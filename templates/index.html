@@ -917,6 +917,185 @@
 
   .bento-large h3 { font-size: 26px; }
   .bento-large p { font-size: 15px; }
+
+
+  /* ============================================================
+     MINDUS FORGE 2026 VISUAL SYSTEM — NEON-INSPIRED, NOT A CLONE
+     Centralized refinements for all existing sections/components.
+  ============================================================ */
+  :root {
+    --mf-ink: #050706;
+    --mf-surface: #0a0e0c;
+    --mf-surface-raised: #101512;
+    --mf-line: rgba(202, 222, 211, 0.16);
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-paper: #dce9e1;
+    --mf-mint: #a9cbb9;
+    --mf-muted: #8d9992;
+    --mf-radius: 3px;
+  }
+
+  html { scroll-padding-top: 90px; }
+  body { background: var(--mf-ink); }
+  ::selection { background: rgba(132, 190, 160, .3); color: #fff; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--mf-mint); outline-offset: 4px; }
+
+  nav {
+    background: rgba(5, 7, 6, .88) !important;
+    border-bottom: 1px solid var(--mf-line) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  nav.scrolled { box-shadow: 0 12px 35px rgba(0,0,0,.28); }
+  .nav-link { font-family: 'Roboto Mono', monospace; font-size: 11px; letter-spacing: .045em; text-transform: uppercase; }
+
+  .section-header { max-width: 820px; margin-left: auto; margin-right: auto; margin-bottom: 48px; }
+  .section-badge {
+    border: 1px solid var(--mf-line) !important; border-radius: var(--mf-radius) !important;
+    background: rgba(154, 194, 171, .055) !important; color: var(--mf-mint) !important;
+    font-family: 'Roboto Mono', monospace; letter-spacing: .1em; font-size: 10px;
+  }
+  .section-heading { letter-spacing: -.055em !important; line-height: .98 !important; }
+  .section-description { max-width: 620px; margin-left: auto; margin-right: auto; line-height: 1.8; }
+
+  .btn-primary, .btn-outline {
+    border-radius: var(--mf-radius) !important; transition: transform .22s ease, background .22s ease, border-color .22s ease, color .22s ease !important;
+    font-weight: 600; min-height: 44px;
+  }
+  .btn-primary { background: #dce9e1 !important; color: #08100b !important; border: 1px solid #dce9e1 !important; box-shadow: none !important; }
+  .btn-primary:hover { background: #b9d3c4 !important; border-color: #b9d3c4 !important; transform: translateY(-2px); }
+  .btn-outline { background: rgba(255,255,255,.015) !important; border: 1px solid var(--mf-line-strong) !important; color: #e6eee9 !important; }
+  .btn-outline:hover { background: rgba(173,211,190,.08) !important; border-color: var(--mf-mint) !important; transform: translateY(-2px); }
+
+  .bento-grid { gap: 12px !important; }
+  .bento-item, .premium-card, .pillar-card, .workflow-step, .faq-card, .terminal-box, .showcase-card {
+    border-radius: var(--mf-radius) !important;
+    box-shadow: none;
+  }
+  .bento-item, .premium-card, .pillar-card, .workflow-step {
+    border-color: var(--mf-line) !important;
+    background: linear-gradient(145deg, rgba(18,24,20,.96), rgba(8,11,9,.98)) !important;
+  }
+  .bento-item:hover, .premium-card:hover, .pillar-card:hover, .workflow-step:hover {
+    border-color: var(--mf-line-strong) !important;
+    box-shadow: 0 18px 42px rgba(0,0,0,.24) !important;
+    transform: translateY(-3px);
+  }
+  .bento-icon, .pillar-icon, .premium-card .card-icon { border-radius: var(--mf-radius) !important; }
+  .terminal-box { border: 1px solid var(--mf-line-strong) !important; background: #070908 !important; }
+  .terminal-header { border-bottom: 1px solid var(--mf-line) !important; }
+  .showcase-grid { gap: 14px !important; }
+  .showcase-card { border-color: var(--mf-line-strong) !important; }
+  .showcase-overlay { padding: clamp(18px, 3vw, 28px) !important; }
+  .showcase-tag { border-radius: var(--mf-radius) !important; font-family: 'Roboto Mono', monospace; }
+  .faq-card { border-color: var(--mf-line) !important; }
+  .faq-icon { border-radius: var(--mf-radius) !important; }
+  .workflow-step:hover { transform: translateX(4px); }
+
+  .section-light {
+    background: #e9eee9 !important; color: #101612 !important;
+    border-top: 1px solid rgba(0,0,0,.12); border-bottom: 1px solid rgba(0,0,0,.12);
+  }
+  .section-light .section-badge { background: #101612 !important; color: #dce9e1 !important; border-color: #101612 !important; }
+  .section-light .bento-item, .section-light .pillar-card, .section-light .workflow-step {
+    background: #f5f7f4 !important; border-color: rgba(13,25,17,.18) !important;
+  }
+  .section-light .bento-item:hover, .section-light .pillar-card:hover { background: #fff !important; border-color: rgba(13,25,17,.35) !important; }
+
+  /* Community showcase: layered panels, fine borders and editorial typography. */
+  .community-section { isolation: isolate; }
+  .community-frame {
+    position: relative; overflow: hidden; border: 1px solid var(--mf-line-strong);
+    background: linear-gradient(135deg, #080b09 0%, #0c110e 60%, #080a09 100%);
+    box-shadow: 0 28px 80px rgba(0,0,0,.26);
+  }
+  .community-frame::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .16;
+    background-image: linear-gradient(rgba(185,211,196,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(185,211,196,.07) 1px, transparent 1px);
+    background-size: 32px 32px; mask-image: linear-gradient(90deg, black, transparent 90%);
+  }
+  .community-framebar {
+    position: relative; z-index: 1; min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 18px; border-bottom: 1px solid var(--mf-line); background: rgba(255,255,255,.018);
+  }
+  .community-window-dots { display: flex; gap: 5px; flex: 0 0 auto; }
+  .community-window-dots span { width: 7px; height: 7px; border: 1px solid #78867d; border-radius: 50%; }
+  .community-frame-label, .community-live, .community-kicker, .community-panel-top, .community-stats-heading, .community-stat-label, .community-stat-foot {
+    font-family: 'Roboto Mono', monospace; text-transform: uppercase; letter-spacing: .08em;
+  }
+  .community-frame-label { color: #aebdb4; font-size: 10px; flex: 1; text-align: center; }
+  .community-frame-label span { color: #5e7466; padding: 0 5px; }
+  .community-live { color: #9dc8ac; font-size: 9px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .community-live span { width: 6px; height: 6px; border-radius: 50%; background: #8ec5a0; box-shadow: 0 0 12px rgba(142,197,160,.6); }
+  .community-layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: clamp(22px, 4vw, 56px); padding: clamp(24px, 5vw, 58px); align-items: center; }
+  .community-intro { min-width: 0; }
+  .community-intro .section-badge { margin-bottom: 26px; }
+  .community-kicker { color: #8eab99; font-size: 10px; margin-bottom: 15px; }
+  .community-intro h2 { color: #edf4ef; font-size: clamp(34px, 4.6vw, 62px); font-weight: 600; letter-spacing: -.065em; line-height: .98; margin-bottom: 22px; }
+  .community-intro h2 span { display: block; color: #94a39a; }
+  .community-lead { max-width: 470px; color: #9aa69e; font-size: clamp(14px, 1.2vw, 17px); line-height: 1.85; margin-bottom: 28px; }
+  .community-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .community-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+  .community-mini-panel { min-width: 0; display: flex; flex-direction: column; position: relative; padding: clamp(15px, 2vw, 23px); min-height: 235px; background: rgba(15,21,17,.88); border: 1px solid var(--mf-line); color: #e6eee8; text-decoration: none; transition: border-color .22s ease, background .22s ease, transform .22s ease; }
+  .community-mini-panel:hover { border-color: rgba(180,216,195,.48); background: #111914; transform: translateY(-3px); }
+  .community-mini-featured { background: linear-gradient(145deg, rgba(27,39,31,.96), rgba(10,14,11,.98)); }
+  .community-panel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #82968a; font-size: 9px; }
+  .community-panel-top i { width: 15px; height: 15px; }
+  .community-panel-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 25px 0 18px; border: 1px solid var(--mf-line-strong); color: #d2e4d8; background: rgba(185,211,196,.045); }
+  .community-panel-icon i { width: 20px; height: 20px; }
+  .community-mini-panel h3 { font-size: clamp(17px, 1.5vw, 21px); font-weight: 600; letter-spacing: -.035em; color: #edf4ef; margin-bottom: 9px; }
+  .community-mini-panel p { color: #929e96; font-size: 12px; line-height: 1.75; margin-bottom: 20px; }
+  .community-panel-link { display: inline-flex; align-items: center; gap: 8px; color: #c4d8cb; font: 10px 'Roboto Mono', monospace; text-transform: uppercase; letter-spacing: .045em; margin-top: auto; }
+  .community-panel-link i { width: 13px; height: 13px; }
+  .community-stack-panel { grid-column: 1 / -1; min-height: auto; }
+  .community-stack-panel h3 { margin-top: 24px; }
+  .community-tech-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+  .community-tech-tags span { padding: 6px 8px; border: 1px solid var(--mf-line); color: #a8b9ae; font: 9px 'Roboto Mono', monospace; letter-spacing: .05em; }
+  .community-stats { position: relative; z-index: 1; display: grid; grid-template-columns: 1.15fr repeat(3, 1fr); border-top: 1px solid var(--mf-line-strong); background: rgba(0,0,0,.2); }
+  .community-stats-heading { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 22px clamp(18px, 3vw, 34px); color: #a8b9ae; font-size: 10px; border-right: 1px solid var(--mf-line); }
+  .community-stats-note { color: #64746a; font-size: 8px; }
+  .community-stat { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 20px clamp(14px, 2vw, 25px); border-right: 1px solid var(--mf-line); }
+  .community-stat:last-child { border-right: 0; }
+  .community-stat-label { color: #7f9085; font-size: 8px; line-height: 1.5; }
+  .community-stat strong { color: #edf4ef; font-size: clamp(25px, 3vw, 38px); font-weight: 500; line-height: 1.1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+  .community-stat-foot { color: #66756b; font-size: 8px; letter-spacing: .03em; }
+
+  .footer-dark { border-top: 1px solid var(--mf-line) !important; background: #050706 !important; }
+  .footer-dark h4 { font-family: 'Roboto Mono', monospace; font-size: 11px !important; text-transform: uppercase; letter-spacing: .08em; }
+  .footer-dark a { text-decoration-color: transparent; text-underline-offset: 4px; }
+  .footer-dark a:hover { text-decoration: underline; }
+
+  @media (max-width: 900px) {
+    .community-layout { grid-template-columns: 1fr; }
+    .community-intro { max-width: 680px; }
+    .community-panels { grid-template-columns: 1fr 1fr; }
+    .community-stats { grid-template-columns: repeat(3, 1fr); }
+    .community-stats-heading { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; border-right: 0; border-bottom: 1px solid var(--mf-line); }
+  }
+  @media (max-width: 560px) {
+    .community-framebar { padding: 10px; gap: 8px; }
+    .community-frame-label { font-size: 8px; }
+    .community-live { font-size: 0; gap: 0; }
+    .community-live span { width: 7px; height: 7px; }
+    .community-layout { padding: 22px 15px; gap: 26px; }
+    .community-intro h2 { font-size: clamp(34px, 10vw, 47px); }
+    .community-actions { flex-direction: column; }
+    .community-actions a { width: 100%; }
+    .community-panels { grid-template-columns: 1fr; }
+    .community-mini-panel { min-height: 205px; }
+    .community-stack-panel { grid-column: auto; }
+    .community-stats { grid-template-columns: 1fr; }
+    .community-stats-heading { padding: 16px; }
+    .community-stat { padding: 16px; border-right: 0; border-bottom: 1px solid var(--mf-line); }
+    .community-stat:last-child { border-bottom: 0; }
+    .community-stat strong { font-size: 30px; }
+    .section-heading { letter-spacing: -.04em !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+
   </style>
 </head>
 <body class="antialiased min-h-screen w-full">
@@ -1189,46 +1368,58 @@
   </section>
 
   <!-- ============================================================
-       EXPLORE CARD - CARRÉE
+       COMMUNITY PROJECTS — MULTI-PANEL EDITORIAL SHOWCASE
+       Existing routes and live statistics are intentionally preserved.
   ============================================================ -->
-  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-20 reveal">
-    <div class="explore-card p-8 md:p-12 text-center w-full relative">
-      <div class="relative z-10">
-        <div class="inline-flex items-center justify-center w-16 h-16 bg-white/5 rounded-lg mb-6 border border-white/10">
-          <i data-lucide="compass" class="w-8 h-8 text-white"></i>
+  <section id="community-projects" class="community-section max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24 reveal">
+    <div class="community-frame">
+      <div class="community-framebar">
+        <div class="community-window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span class="community-frame-label">MINDUS FORGE <span>/</span> COMMUNITY INDEX</span>
+        <span class="community-live"><span></span> OPEN NETWORK</span>
+      </div>
+
+      <div class="community-layout">
+        <div class="community-intro">
+          <div class="section-badge"><i data-lucide="orbit"></i><span>DISCOVER / LEARN / BUILD</span></div>
+          <p class="community-kicker">THE COMMUNITY LAYER</p>
+          <h2>Discover Community <span>Projects.</span></h2>
+          <p class="community-lead">Explore public repositories, study real implementations, and find the next idea worth building. A curated entry point into the work shared by developers.</p>
+          <div class="community-actions">
+            <a href="/explore" class="btn-primary px-6 py-3 inline-flex items-center justify-center gap-2"><i data-lucide="compass" class="w-5 h-5"></i>Explore Projects<i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+            <a href="/connect" class="btn-outline px-6 py-3 inline-flex items-center justify-center gap-2"><i data-lucide="git-pull-request" class="w-5 h-5"></i>Share Your Repos</a>
+          </div>
         </div>
-        <h2 class="text-4xl md:text-5xl font-bold text-white mb-4" style="letter-spacing: -1.5px;">
-          Discover Community <span class="text-gray-400">Projects</span>
-        </h2>
-        <p class="text-gray-400 text-lg max-w-2xl mx-auto mb-8">
-          Explore thousands of public repositories shared by the Mindus Forge community. Get inspired, learn from others, and share your own work.
-        </p>
-        <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <a href="/explore" class="btn-primary px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
-            <i data-lucide="search" class="w-5 h-5"></i>
-            Explore Projects
-            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+
+        <div class="community-panels" aria-label="Community features">
+          <a class="community-mini-panel community-mini-featured" href="/explore">
+            <div class="community-panel-top"><span>01 / EXPLORE</span><i data-lucide="arrow-up-right"></i></div>
+            <div class="community-panel-icon"><i data-lucide="search-code"></i></div>
+            <h3>Public repositories</h3>
+            <p>Find useful code, discover implementation patterns, and learn from projects beyond your own workspace.</p>
+            <span class="community-panel-link">Browse the index <i data-lucide="arrow-right"></i></span>
           </a>
-          <a href="/connect" class="btn-outline px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
-            <i data-lucide="upload" class="w-5 h-5"></i>
-            Share Your Repos
+          <a class="community-mini-panel" href="/connect">
+            <div class="community-panel-top"><span>02 / CONTRIBUTE</span><i data-lucide="arrow-up-right"></i></div>
+            <div class="community-panel-icon"><i data-lucide="git-branch"></i></div>
+            <h3>Your work, shared</h3>
+            <p>Connect your GitHub account and bring your projects into the community workflow.</p>
+            <span class="community-panel-link">Connect GitHub <i data-lucide="arrow-right"></i></span>
           </a>
-        </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 pt-8 border-t border-white/10">
-          <div class="text-center">
-            <p class="text-3xl font-bold text-white stat-number" id="explore-total">0</p>
-            <p class="text-gray-500 text-sm mt-1">Total Repositories</p>
-          </div>
-          <div class="text-center">
-            <p class="text-3xl font-bold text-white stat-number" id="explore-github">0</p>
-            <p class="text-gray-500 text-sm mt-1">GitHub Projects</p>
-          </div>
-          <div class="text-center">
-            <p class="text-3xl font-bold text-white stat-number" id="explore-tech">0</p>
-            <p class="text-gray-500 text-sm mt-1">Tech Stacks</p>
+          <div class="community-mini-panel community-stack-panel">
+            <div class="community-panel-top"><span>03 / TECHNOLOGY MAP</span><i data-lucide="layers-3"></i></div>
+            <h3>Built across stacks.</h3>
+            <p>Explore the languages and tools represented in the public project index.</p>
+            <div class="community-tech-tags"><span>PYTHON</span><span>JS / TS</span><span>API</span><span>WEB</span></div>
           </div>
         </div>
+      </div>
+
+      <div class="community-stats" aria-label="Live community statistics">
+        <div class="community-stats-heading"><span>NETWORK SNAPSHOT</span><span class="community-stats-note">LIVE DATA WHEN AVAILABLE</span></div>
+        <div class="community-stat"><span class="community-stat-label">TOTAL REPOSITORIES</span><strong id="explore-total" class="stat-number">0</strong><span class="community-stat-foot">Across the index</span></div>
+        <div class="community-stat"><span class="community-stat-label">GITHUB PROJECTS</span><strong id="explore-github" class="stat-number">0</strong><span class="community-stat-foot">Connected source</span></div>
+        <div class="community-stat"><span class="community-stat-label">TECH STACKS</span><strong id="explore-tech" class="stat-number">0</strong><span class="community-stat-foot">Technologies detected</span></div>
       </div>
     </div>
   </section>
