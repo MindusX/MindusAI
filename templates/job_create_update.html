@@ -23,8 +23,8 @@
             --text-primary: #ededed;
             --text-secondary: #a1a1a1;
             --text-muted: #666666;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(255, 255, 255, 0.15);
+            --border-color: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
             --accent: #2979FF;
             --accent-hover: #1e5fd0;
         }
@@ -225,6 +225,20 @@
         .form-card:hover {
             border-color: var(--border-hover);
             background: var(--bg-card-hover);
+        }
+
+        /* Shared dashboard border system: same tones, square corners, quiet hover. */
+        .form-card, .ai-site-card, .sticky-actions, .sidebar-user,
+        .credit-popup, .preview-modal-content, .draft-hint {
+            border-radius: 0;
+        }
+        .form-card, .ai-site-card { border-color: var(--border-color); }
+        .form-card:hover, .ai-site-card:hover { border-color: var(--border-hover); }
+        .form-input, select.form-input, textarea.form-input {
+            border-color: var(--border-color); border-radius: 0;
+        }
+        .form-input:focus, select.form-input:focus, textarea.form-input:focus {
+            border-color: var(--border-hover); outline: 1px solid rgba(255,255,255,0.04); outline-offset: 0;
         }
 
         .form-label {
@@ -630,21 +644,6 @@
         /* ============================================================
            PREVIEW MODAL — THÈME SOMBRE
         ============================================================ */
-        .preview-toggle-btn {
-            position: fixed; bottom: 90px; right: 16px;
-            z-index: 30;
-            background: #ffffff; color: #0a0a0a;
-            padding: 0.75rem 1rem; border-radius: 0;
-            border: none; cursor: pointer;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-            display: flex; align-items: center; gap: 0.4rem;
-            font-size: 0.8125rem; font-weight: 700;
-            transition: all 0.2s;
-        }
-        .preview-toggle-btn:hover {
-            background: #e5e5e5; transform: translateY(-2px);
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
-        }
         .preview-modal {
             position: fixed; inset: 0; z-index: 100;
             background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(6px);
@@ -795,7 +794,6 @@
             .credit-popup { right: 10px; width: 260px; }
             .bottom-nav a { font-size: 9px; }
             .bottom-nav a i { width: 20px; height: 20px; }
-            .preview-toggle-btn { bottom: 80px; right: 12px; padding: 0.6rem 0.8rem; font-size: 0.75rem; }
             .form-card { padding: 1.1rem; }
         }
 
@@ -1710,12 +1708,6 @@
             <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
         </nav>
     </main>
-
-    <!-- PREVIEW BUTTON (Floating) -->
-    <button class="preview-toggle-btn" onclick="openPreview()" id="previewFab">
-        <i data-lucide="eye" class="w-4 h-4"></i>
-        <span>Preview</span>
-    </button>
 
     <!-- PREVIEW MODAL -->
     <div class="preview-modal" id="previewModal" onclick="if(event.target===this) closePreview()">
