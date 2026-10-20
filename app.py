@@ -459,6 +459,13 @@ with app.app_context():
                 count = db.session.execute(text("SELECT COUNT(*) FROM job_applications")).scalar()
                 logger.info(f"   📊 {count} candidatures existantes")
                 
+            # 🆕 TRANSLATION CACHE
+            has_translation_cache = 'translation_cache' in tables
+            logger.info(f"🌐 Translation Cache Table: {'✅' if has_translation_cache else '❌'}")
+            if has_translation_cache:
+                count = db.session.execute(text("SELECT COUNT(*) FROM translation_cache")).scalar()
+                logger.info(f"   📊 {count} traductions en cache")
+                
         except Exception as e:
             logger.warning(f"⚠️ Erreur vérification tables: {e}")
 
@@ -967,25 +974,35 @@ def register_blueprints():
     # ============================================================
     # 🆕🔐 BLUEPRINT SSO (écosystème Indpns)
     # ============================================================
-    # Ce blueprint expose les endpoints SSO pour permettre aux
-    # autres produits Indpns (Mindus Data, Mindus Learn...) de
-    # connecter les utilisateurs sans réinscription.
-    # ============================================================
     try:
         from sso_routes import sso_bp
         app.register_blueprint(sso_bp)
         logger.info("=" * 40)
         logger.info("🔐✅ Blueprint SSO ENREGISTRÉ AVEC SUCCÈS")
         logger.info("📍 Préfixe: /api/sso")
-        logger.info("🔗 Endpoints:")
-        logger.info("   - GET  /api/sso/issue-token        → Émet un JWT (redirect)")
-        logger.info("   - GET  /api/sso/whoami             → Debug session")
-        logger.info("   - POST /api/sso/verify-token       → Vérifie un JWT (admin)")
-        logger.info("   - GET  /api/sso/info               → Info config SSO")
         logger.info("=" * 40)
     except Exception as e:
         logger.error("=" * 40)
         logger.error(f"❌ ERREUR CRITIQUE: Échec enregistrement blueprint SSO")
+        logger.error(f"❌ Erreur: {e}")
+        logger.error("=" * 40)
+        import traceback
+        traceback.print_exc()
+
+    # ============================================================
+    # 🆕🌐 BLUEPRINT TRANSLATION (DeepL Cache)
+    # ============================================================
+    try:
+        from routes_translation import translation_bp
+        app.register_blueprint(translation_bp)
+        logger.info("=" * 40)
+        logger.info("🌐✅ Blueprint Translation ENREGISTRÉ AVEC SUCCÈS")
+        logger.info("📍 Préfixe: /api/translate")
+        logger.info("🔗 Endpoints: /set-language, /stats, /clear-cache")
+        logger.info("=" * 40)
+    except Exception as e:
+        logger.error("=" * 40)
+        logger.error(f"❌ ERREUR CRITIQUE: Échec enregistrement blueprint Translation")
         logger.error(f"❌ Erreur: {e}")
         logger.error("=" * 40)
         import traceback
@@ -1046,6 +1063,7 @@ logger.info(f"🤖 DeepSeek: {'✅ (legacy)' if app.config['DEEPSEEK_API_KEY'] e
 logger.info(f"📦 GitHub PAT: {'✅ (admin only)' if app.config['GITHUB_PAT_TOKEN'] else '❌ (non utilisé)'}")
 logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
 logger.info(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
+logger.info(f"🌐 Translation Cache: {'✅' if 'translation_cache' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 Tokens personnels: {'✅' if 'user_personal_tokens' in db.metadata.tables else '❌'}")
 logger.info(f"👑 Codes VIP: {'✅' if 'vip_codes' in db.metadata.tables else '❌'}")
 logger.info(f"👑 Admin Dashboard: {'✅ (colonne is_admin ajoutée)'}")
@@ -1081,19 +1099,13 @@ if app.config.get('JWT_SECRET_KEY'):
     logger.info(f"🌐 Issue Token Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/issue-token")
     logger.info(f"🌐 Whoami Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/whoami")
     logger.info(f"🌐 SSO Info Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/info")
-    logger.info(f"")
-    logger.info(f"📋 Pour connecter un utilisateur à Mindus Data:")
-    logger.info(f"   Rediriger vers: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/issue-token?redirect_to=https://mindusdata.onrender.com")
 else:
     logger.warning("🔐 JWT Secret Key: ❌ NON configurée")
-    logger.warning("   Le SSO écosystème est DÉSACTIVÉ")
-    logger.warning("   Générez une clé: python -c \"import secrets; print(secrets.token_urlsafe(64))\"")
-    logger.warning("   Puis ajoutez JWT_SECRET_KEY dans les variables d'environnement Render")
 
 if app.config.get('INTERNAL_API_TOKEN'):
-    logger.info(f"🔐 Internal API Token: ✅ configuré (routes inter-services sécurisées)")
+    logger.info(f"🔐 Internal API Token: ✅ configuré")
 else:
-    logger.info(f"🔐 Internal API Token: ⚠️ non configuré (routes inter-services désactivées)")
+    logger.info(f"🔐 Internal API Token: ⚠️ non configuré")
 
 # ============================================================
 # 🆕🆕🆕 NOUVELLES VÉRIFICATIONS AI SITE + CV ANALYSIS
@@ -1198,62 +1210,14 @@ logger.info("=" * 80)
 logger.info("💡 INFORMATIONS IMPORTANTES")
 logger.info("=" * 80)
 logger.info("💼 Job Board: Système d'offres d'emploi complet")
-logger.info("   - Création et gestion d'offres d'emploi")
-logger.info("   - Recherche avancée avec filtres")
-logger.info("   - Candidature aux offres")
-logger.info("   - Gestion des statuts de candidature")
-logger.info("   - Notifications pour recruteurs et candidats")
-logger.info("   - Dashboard recruteur avec statistiques")
-logger.info("   - Dashboard candidat avec suivi des candidatures")
-logger.info("   - Offres premium (admin)")
-logger.info("   - Analytics global (admin)")
-logger.info("")
 logger.info("🆕 AI JOB SITE GENERATOR (Phase 4 - Streaming temps réel)")
-logger.info("   - Quotas AI Site: 5 champs sur subscriptions")
-logger.info("   - Quotas CV Analysis: 5 champs sur subscriptions")
-logger.info("   - Feature Flags: 3 champs sur subscriptions")
-logger.info("   - Table credit_packs: packs de crédits one-shot")
-logger.info("   - Table job_site_templates: mini-sites générés par IA")
-logger.info("   - Table job_site_presets: 5 presets officiels seedés")
-logger.info("   - Table job_application_files: upload CV + analyse IA")
-logger.info("   - JobOffer: 11 nouveaux champs (AI Site + Formulaire)")
-logger.info("   - JobApplication: 3 nouveaux champs (custom answers + AI score)")
-logger.info("")
 logger.info("🆕🌐 API PUBLIC v1 + TEST DE CLÉS")
-logger.info("   - Blueprint api_public_bp (préfixe /api/v1)")
-logger.info("   - Endpoints: /ping, /me, /credits, /keys")
-logger.info("   - Routes test proxy: /api/user/api-keys/test-key")
-logger.info("   - Whitelist: /api/user/api-keys/testable-endpoints")
-logger.info("")
 logger.info("🆕🔐 SSO ÉCOSYSTÈME INDPNS")
-logger.info("   - Blueprint sso_bp (préfixe /api/sso)")
-logger.info("   - Émission JWT signés (HMAC-SHA256)")
-logger.info("   - Endpoints: /issue-token, /whoami, /verify-token, /info")
-logger.info("   - Expiration JWT: 5 minutes")
-logger.info("   - Audience: indpns-ecosystem")
-logger.info("   - Issuer: mindus-forge")
-logger.info("")
 logger.info("🆕🔐 OAUTH INDPNS (ÉCOSYSTÈME)")
-logger.info("   - Bouton 'Continue with Indpns' sur /connect")
-logger.info("   - Flow OAuth 2.0 + PKCE (S256)")
-logger.info("   - Scopes OIDC: openid profile email offline_access")
-logger.info("   - Endpoint callback: /auth/indpns/callback")
-if app.config['INDPNS_CLIENT_ID']:
-    logger.info(f"   - Client ID: {app.config['INDPNS_CLIENT_ID'][:12]}...")
-else:
-    logger.info(f"   - ⚠️ Client ID NON configuré")
-logger.info("")
-logger.info("📡 STREAMING SSE (temps réel):")
-logger.info("   - POST /api/jobs/<id>/ai-site/generate-stream   → lance + retourne immédiat")
-logger.info("   - GET  /api/jobs/ai-site/stream/<template_id>   → SSE progress")
-logger.info("   - GET  /api/jobs/ai-site/stream-state/<id>      → polling fallback")
-logger.info("   - POST /api/jobs/ai-site/cleanup-stale          → admin cleanup")
-logger.info("   - Nettoyage auto au démarrage + toutes les " + str(app.config.get('AI_SITE_CLEANUP_INTERVAL_MINUTES', 5)) + " min")
+logger.info("🌐 TRADUCTION AUTOMATIQUE (DeepL + Cache DB)")
+logger.info("📡 STREAMING SSE (temps réel)")
 logger.info("=" * 80)
 logger.info("🔍 LOGGING ACTIF EN MODE DEBUG")
-logger.info("   - Toutes les requêtes SQL sont affichées")
-logger.info("   - Tous les appels API sont loggés")
-logger.info("   - Les erreurs sont affichées avec traceback complet")
 logger.info("=" * 80)
 
 if __name__ == '__main__':
