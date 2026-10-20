@@ -16,6 +16,7 @@ Structure:
                              DirectMessage, CallSession
     - models_jobs.py       → JobOffer, JobApplication, JobMedia,
                              JobSiteTemplate, JobSitePreset, JobApplicationFile
+    - models_translation.py→ TranslationCache  🆕
     - migrations.py        → run_migrations()
 
 ⚠️ IMPORTANT : L'ordre d'import est CRITIQUE pour SQLAlchemy.
@@ -33,7 +34,7 @@ from models_core import (
     ChatMessage,
     ForgeTask,
     Subscription,
-    CreditPack,          # 🆕 AJOUTÉ
+    CreditPack,
     AuthorizedAdmin,
     VipCode,
     License,
@@ -68,12 +69,15 @@ from models_jobs import (
     JobOffer,
     JobApplication,
     JobMedia,
-    JobSiteTemplate,      # 🆕 AJOUTÉ
-    JobSitePreset,        # 🆕 AJOUTÉ
-    JobApplicationFile,   # 🆕 AJOUTÉ
+    JobSiteTemplate,
+    JobSitePreset,
+    JobApplicationFile,
 )
 
-# 5. Migrations
+# 5. 🆕 NOUVEAU : Modèle de traduction (dépend de db uniquement)
+from models_translation import TranslationCache
+
+# 6. Migrations
 from migrations import run_migrations
 
 
@@ -91,7 +95,7 @@ __all__ = [
     'ChatMessage',
     'ForgeTask',
     'Subscription',
-    'CreditPack',          # 🆕 AJOUTÉ
+    'CreditPack',
     'AuthorizedAdmin',
     'VipCode',
     'License',
@@ -117,9 +121,11 @@ __all__ = [
     'JobOffer',
     'JobApplication',
     'JobMedia',
-    'JobSiteTemplate',      # 🆕 AJOUTÉ
-    'JobSitePreset',        # 🆕 AJOUTÉ
-    'JobApplicationFile',   # 🆕 AJOUTÉ
+    'JobSiteTemplate',
+    'JobSitePreset',
+    'JobApplicationFile',
+    # 🆕 Translation
+    'TranslationCache',
     # Migrations
     'run_migrations',
 ]
