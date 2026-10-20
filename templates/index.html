@@ -1096,7 +1096,69 @@
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   }
 
-  </style>
+  
+  /* ===== Language switcher (globe icon + small scrollable card) ===== */
+  .lang-switch { position: relative; display: inline-flex; flex-shrink: 0; }
+  .lang-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0;
+    color: #e6eee9; background: transparent;
+    border: 1px solid transparent; border-radius: var(--mf-radius, 3px);
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease, color .2s ease;
+  }
+  .lang-btn:hover,
+  .lang-btn[aria-expanded="true"] {
+    background: rgba(173, 211, 190, .08);
+    border-color: var(--mf-line-strong, rgba(202, 222, 211, .28));
+    color: var(--mf-mint, #a9cbb9);
+  }
+  .lang-card {
+    position: absolute; top: calc(100% + 10px); right: 0; z-index: 70;
+    width: 232px; max-width: calc(100vw - 24px); max-height: 288px;
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(202, 222, 211, .28) transparent;
+    padding: 6px; text-align: left;
+    background: var(--mf-surface-raised, #101512);
+    border: 1px solid var(--mf-line-strong, rgba(202, 222, 211, .28));
+    border-radius: var(--mf-radius, 3px);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, .45);
+    opacity: 0; visibility: hidden; transform: translateY(-4px);
+    transition: opacity .16s ease, transform .16s ease, visibility .16s;
+  }
+  .lang-switch.open .lang-card { opacity: 1; visibility: visible; transform: none; }
+  .lang-switch[data-dir="up"] .lang-card { top: auto; bottom: calc(100% + 10px); transform: translateY(4px); }
+  .lang-switch[data-dir="up"].open .lang-card { transform: none; }
+  @media (min-width: 768px) {
+    .lang-switch[data-dir="up"] .lang-card { left: 0; right: auto; }
+  }
+  .lang-option {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; font-size: 14px; line-height: 1.2; text-align: left;
+    color: #cbd8d0; background: transparent; border: 0;
+    border-radius: var(--mf-radius, 3px); cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .lang-option:hover { background: rgba(173, 211, 190, .08); color: #ffffff; }
+  .lang-option:focus-visible { outline: 2px solid var(--mf-mint, #a9cbb9); outline-offset: -2px; }
+  .lang-option[aria-selected="true"] { color: var(--mf-mint, #a9cbb9); }
+  .lang-check { width: 14px; height: 14px; flex-shrink: 0; opacity: 0; }
+  .lang-option[aria-selected="true"] .lang-check { opacity: 1; }
+  .lang-status {
+    position: sticky; top: 0; margin: 0 0 4px; padding: 8px 12px; font-size: 12px; line-height: 1.4;
+    color: #f3b4b4; background: var(--mf-surface-raised, #101512);
+    border-bottom: 1px solid var(--mf-line, rgba(202, 222, 211, .16));
+  }
+  .lang-status[hidden] { display: none; }
+  .lang-switch.is-busy .lang-option { opacity: .5; pointer-events: none; }
+  .footer-dark .lang-btn { width: 36px; height: 36px; color: #7a857f; }
+  .footer-dark .lang-btn:hover,
+  .footer-dark .lang-btn[aria-expanded="true"] { color: var(--mf-mint, #a9cbb9); }
+  @media (prefers-reduced-motion: reduce) {
+    .lang-card, .lang-btn, .lang-option { transition: none; }
+  }
+
+</style>
 </head>
 <body class="antialiased min-h-screen w-full">
 
@@ -1201,6 +1263,12 @@
         <i data-lucide="github" class="w-4 h-4"></i>
         <span>Sign in</span>
       </a>
+      <div class="lang-switch notranslate" data-dir="down" translate="no">
+        <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Language" title="Language">
+          <i data-lucide="globe" class="w-5 h-5"></i>
+        </button>
+        <div class="lang-card"></div>
+      </div>
       <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
         <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
       </button>
@@ -1960,7 +2028,15 @@
     </div>
     
     <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
-      <p class="text-gray-600 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+      <div class="flex items-center gap-3">
+        <p class="text-gray-600 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+        <div class="lang-switch notranslate" data-dir="up" translate="no">
+        <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Language" title="Language">
+          <i data-lucide="globe" class="w-5 h-5"></i>
+        </button>
+        <div class="lang-card"></div>
+      </div>
+      </div>
       <div class="flex items-center gap-4">
         <div class="flex items-center gap-2 text-xs">
           <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
@@ -2346,6 +2422,117 @@ window.addEventListener('load', () => { initLucide(); loadExploreStats(); });
 setTimeout(initLucide, 100);
 setTimeout(initLucide, 300);
 setTimeout(initLucide, 500);
+</script>
+
+
+<script>
+(function () {
+  'use strict';
+
+  // 20 languages: [code, native name]. The backend maps each code to the matching DeepL code.
+  var LANGS = [
+    ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+    ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+    ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+    ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+    ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+  ];
+  var ENDPOINT = '/api/translate/set-language';
+  var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+  var CHECK = '<svg class="lang-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch'));
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option')); }
+
+  function openCard(sw) {
+    switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+    sw.classList.add('open');
+    sw.querySelector('.lang-btn').setAttribute('aria-expanded', 'true');
+    var selected = sw.querySelector('.lang-option[aria-selected="true"]') || options(sw)[0];
+    if (selected) {
+      selected.scrollIntoView({ block: 'nearest' });
+      selected.focus({ preventScroll: true });
+    }
+  }
+
+  function closeCard(sw, returnFocus) {
+    if (!sw.classList.contains('open')) return;
+    sw.classList.remove('open');
+    var btn = sw.querySelector('.lang-btn');
+    btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) btn.focus();
+  }
+
+  function choose(code, sw) {
+    if (!code) return;
+    if (code === current) { closeCard(sw, true); return; }
+    var status = sw.querySelector('.lang-status');
+    status.hidden = true;
+    sw.classList.add('is-busy');
+    fetch(ENDPOINT, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: code })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      window.location.reload();
+    }).catch(function () {
+      sw.classList.remove('is-busy');
+      status.textContent = 'Could not change the language. Try again.';
+      status.hidden = false;
+    });
+  }
+
+  switches.forEach(function (sw) {
+    var btn = sw.querySelector('.lang-btn');
+    var card = sw.querySelector('.lang-card');
+
+    card.innerHTML =
+      '<p class="lang-status" role="status" aria-live="polite" hidden></p>' +
+      '<div role="listbox" aria-label="Language">' +
+      LANGS.map(function (l) {
+        return '<button type="button" role="option" class="lang-option" data-lang="' + l[0] +
+               '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+               '<span>' + esc(l[1]) + '</span>' + CHECK + '</button>';
+      }).join('') +
+      '</div>';
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+    });
+
+    card.addEventListener('click', function (e) {
+      var opt = e.target.closest('.lang-option');
+      if (opt) choose(opt.getAttribute('data-lang'), sw);
+    });
+
+    sw.addEventListener('keydown', function (e) {
+      var isOpen = sw.classList.contains('open');
+      if (e.key === 'Escape' && isOpen) { e.preventDefault(); closeCard(sw, true); return; }
+      if (e.key === 'ArrowDown' && !isOpen && document.activeElement === btn) { e.preventDefault(); openCard(sw); return; }
+      if (!isOpen) return;
+      var opts = options(sw);
+      var i = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(i + 1, opts.length - 1)].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); opts[Math.max(i - 1, 0)].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); opts[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1].focus(); }
+      else if (e.key === 'Tab') { closeCard(sw, false); }
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+  });
+})();
 </script>
 
 </body>
