@@ -97,7 +97,9 @@ COPY file_namer_integration.py .
 
 # Configuration Gunicorn
 COPY gunicorn.conf.py .
-
+COPY routes_translation.py .
+COPY models_translation.py .
+COPY translation_service.py .
 # ============================================================
 # DOSSIERS STATIQUES ET TEMPLATES
 # ============================================================
