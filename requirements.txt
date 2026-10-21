@@ -20,6 +20,7 @@ stripe==5.5.0
 # ==================== CLIENTS HTTP ====================
 requests==2.31.0
 httpx==0.24.1
+langdetect
 
 # ==================== UTILITAIRES ====================
 python-dotenv==1.0.0
