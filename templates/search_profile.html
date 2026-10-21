@@ -119,16 +119,26 @@
             max-width: 100%;
         }
 
-        /* BOUTON LANGUE */
-        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        /* ============================================================
+           BOUTON LANGUE — CORRECTION DU CLIC
+           Les SVG générés par lucide héritent de pointer-events: none
+           pour que le clic atteigne toujours le <button>
+        ============================================================ */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 60; }
         .lang-btn-mini {
             display: flex; align-items: center; justify-content: center;
             width: 28px; height: 28px; padding: 0;
             color: #a1a1a1; background: transparent;
             border: 1px solid transparent; border-radius: 3px;
             cursor: pointer; transition: all 0.2s;
+            position: relative; z-index: 2;
         }
         .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        /* Empêche le SVG lucide de capter le clic */
+        .lang-btn-mini svg,
+        .lang-btn-mini i,
+        .lang-btn-mini * { pointer-events: none !important; }
+
         .lang-card-mini {
             position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
             width: 180px; max-height: 240px; overflow-y: auto;
@@ -139,8 +149,12 @@
             box-shadow: 0 10px 25px rgba(0,0,0,0.5);
             opacity: 0; visibility: hidden; transform: translateY(-4px);
             transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+            pointer-events: none;
         }
-        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-switch-mini.open .lang-card-mini {
+            opacity: 1; visibility: visible; transform: none;
+            pointer-events: auto;
+        }
         .lang-option-mini {
             display: flex; width: 100%; align-items: center; justify-content: space-between;
             padding: 6px 8px; font-size: 12px; text-align: left;
@@ -441,6 +455,35 @@
             transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
 
+        /* ============================================================
+           INDICATEUR DE CHARGEMENT INSTANTANÉ (sous la barre)
+        ============================================================ */
+        .search-live-indicator {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: calc(100% + 6px);
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+            background: rgba(10, 10, 10, 0.9);
+            padding: 4px 12px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            z-index: 8;
+            pointer-events: none;
+        }
+        .search-live-indicator.visible { display: inline-flex; }
+        .search-live-indicator .mini-spinner {
+            width: 12px; height: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
         /* RESULTS */
         .result-card {
             background: var(--bg-card);
@@ -640,9 +683,7 @@
 </head>
 <body class="h-dvh flex overflow-hidden">
 
-    <!-- ============================================================
-         OVERLAY MOBILE
-    ============================================================ -->
+    <!-- OVERLAY MOBILE -->
     <div id="sidebarOverlayMobile" onclick="closeSidebar()"
          class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
          style="display: none;">
@@ -777,14 +818,10 @@
         </div>
     </aside>
 
-    <!-- ============================================================
-         MAIN CONTENT
-    ============================================================ -->
+    <!-- MAIN CONTENT -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- ============================================================
-             TOP NAVBAR — IDENTIQUE AU DASHBOARD
-        ============================================================ -->
+        <!-- TOP NAVBAR — IDENTIQUE AU DASHBOARD -->
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
                 <div class="flex items-center gap-2 flex-shrink-0">
@@ -874,9 +911,7 @@
             </div>
         </div>
 
-        <!-- ============================================================
-             SCROLLABLE CONTENT
-        ============================================================ -->
+        <!-- SCROLLABLE CONTENT -->
         <div class="flex-1 overflow-y-auto custom-scrollbar">
             <div class="w-full px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-8">
                 <div class="max-w-5xl mx-auto">
@@ -903,6 +938,12 @@
                                 <button id="searchSubmitBtn" class="search-box-submit" onclick="submitSearch()" title="{{ _('Search') }}">
                                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                                 </button>
+                            </div>
+
+                            <!-- Indicateur de chargement instantané -->
+                            <div class="search-live-indicator" id="searchLiveIndicator">
+                                <div class="mini-spinner"></div>
+                                <span>{{ _("Recherche...") }}</span>
                             </div>
 
                             <div class="suggestions-dropdown" id="suggestionsDropdown">
@@ -964,9 +1005,7 @@
             </div>
         </div>
 
-        <!-- ============================================================
-             BOTTOM NAV (mobile)
-        ============================================================ -->
+        <!-- BOTTOM NAV -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
             <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
             <a href="/search_profile" class="active"><i data-lucide="users"></i><span>{{ _("Network") }}</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
@@ -984,6 +1023,9 @@
     <script>
         // CONFIG
         const RESULTS_PER_PAGE = 20;
+        const MIN_CHARS_FOR_LIVE_SEARCH = 2;   // déclenchement automatique
+        const LIVE_SEARCH_DEBOUNCE_MS = 300;    // debounce pour ne pas spammer l'API
+
         let currentPage = 1;
         let totalResults = 0;
         let totalPages = 1;
@@ -993,7 +1035,12 @@
         let currentSuggestions = [];
         let hasSearchBeenSubmitted = false;
 
-        // SUGGESTIONS DB (uniquement pour l'autocomplétion côté client)
+        // Debounce timer pour la recherche live
+        let liveSearchTimer = null;
+        // Permet d'annuler les requêtes obsolètes (race condition)
+        let currentSearchAbortController = null;
+
+        // SUGGESTIONS DB (autocomplétion locale)
         const SUGGESTIONS_DB = [
             { label: window._('Full Stack Developer'), category: window._('Role'), icon: 'code-2', keywords: ['fullstack', 'full', 'stack', 'developer', 'dev'] },
             { label: window._('Frontend Developer'), category: window._('Role'), icon: 'layout', keywords: ['frontend', 'front', 'react', 'vue', 'angular'] },
@@ -1262,6 +1309,43 @@
             items[activeSuggestionIndex].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }
 
+        // ============================================================
+        // RECHERCHE LIVE (déclenchée dès 2 caractères)
+        // ============================================================
+        function scheduleLiveSearch() {
+            const input = document.getElementById('searchInput');
+            const query = input.value.trim();
+            const liveIndicator = document.getElementById('searchLiveIndicator');
+
+            // Annule le timer précédent
+            if (liveSearchTimer) {
+                clearTimeout(liveSearchTimer);
+                liveSearchTimer = null;
+            }
+
+            // Moins de 2 caractères → on annule la recherche en cours et on reset
+            if (query.length < MIN_CHARS_FOR_LIVE_SEARCH) {
+                if (currentSearchAbortController) {
+                    currentSearchAbortController.abort();
+                    currentSearchAbortController = null;
+                }
+                liveIndicator.classList.remove('visible');
+                if (query.length === 0 && !hasSearchBeenSubmitted) {
+                    resetToHero();
+                }
+                return;
+            }
+
+            // Affiche l'indicateur "Recherche..."
+            liveIndicator.classList.add('visible');
+
+            // Debounce : attend 300ms avant d'appeler l'API
+            liveSearchTimer = setTimeout(() => {
+                currentPage = 1;
+                executeSearch({ live: true });
+            }, LIVE_SEARCH_DEBOUNCE_MS);
+        }
+
         // SEARCH ACTIONS
         function submitSearch() {
             const input = document.getElementById('searchInput');
@@ -1294,6 +1378,18 @@
             closeSuggestions();
             currentPage = 1;
             hasSearchBeenSubmitted = false;
+
+            // Annule toute requête en cours
+            if (currentSearchAbortController) {
+                currentSearchAbortController.abort();
+                currentSearchAbortController = null;
+            }
+            if (liveSearchTimer) {
+                clearTimeout(liveSearchTimer);
+                liveSearchTimer = null;
+            }
+            document.getElementById('searchLiveIndicator').classList.remove('visible');
+
             resetToHero();
             input.focus();
         }
@@ -1311,7 +1407,7 @@
         }
 
         // EXECUTE SEARCH
-        async function executeSearch() {
+        async function executeSearch({ live = false } = {}) {
             const query = document.getElementById('searchInput')?.value?.trim() || '';
 
             const clearBtn = document.getElementById('searchClearBtn');
@@ -1329,18 +1425,27 @@
             const pagination = document.getElementById('pagination-container');
             const status = document.getElementById('search-status');
             const resultsHeader = document.getElementById('resultsHeader');
+            const liveIndicator = document.getElementById('searchLiveIndicator');
 
-            document.getElementById('searchHeroTitle').classList.add('compact');
-            document.getElementById('searchHeroSubtitle').classList.add('hidden');
-            document.getElementById('searchActions').style.display = 'none';
+            // En mode live, on garde les résultats précédents visibles (pas de gros spinner)
+            if (!live) {
+                document.getElementById('searchHeroTitle').classList.add('compact');
+                document.getElementById('searchHeroSubtitle').classList.add('hidden');
+                document.getElementById('searchActions').style.display = 'none';
+                loading.style.display = 'flex';
+                grid.style.display = 'none';
+                empty.style.display = 'none';
+                pagination.style.display = 'none';
+            }
 
             resultsHeader.style.display = 'flex';
-
-            grid.style.display = 'none';
-            empty.style.display = 'none';
-            pagination.style.display = 'none';
-            loading.style.display = 'flex';
             if (status) status.textContent = '';
+
+            // Annule la requête précédente
+            if (currentSearchAbortController) {
+                currentSearchAbortController.abort();
+            }
+            currentSearchAbortController = new AbortController();
 
             const startTime = performance.now();
 
@@ -1351,10 +1456,13 @@
                 params.append('per_page', RESULTS_PER_PAGE);
 
                 const fetchUrl = `/api/profile/search?${params.toString()}`;
-                const response = await fetch(fetchUrl);
+                const response = await fetch(fetchUrl, {
+                    signal: currentSearchAbortController.signal
+                });
                 const data = await response.json();
 
                 loading.style.display = 'none';
+                liveIndicator.classList.remove('visible');
                 const elapsed = Math.round(performance.now() - startTime);
 
                 if (data.success) {
@@ -1377,24 +1485,38 @@
                         pagination.style.display = totalPages > 1 ? 'flex' : 'none';
                         renderResults(currentResults);
                         updatePagination();
+
+                        // En mode live, on compacte le hero et cache les boutons
+                        document.getElementById('searchHeroTitle').classList.add('compact');
+                        document.getElementById('searchHeroSubtitle').classList.add('hidden');
+                        document.getElementById('searchActions').style.display = 'none';
                     }
                     if (status) status.textContent = `${elapsed}ms`;
                     updateResultsTitle(query);
                 } else {
-                    showToast(window._('Search failed') + ': ' + (data.error || window._('Unknown error')), 'error');
-                    grid.style.display = 'none';
-                    empty.style.display = 'block';
-                    document.querySelector('#empty-state h3').textContent = window._('Error loading profiles');
-                    document.getElementById('empty-message').textContent = window._('Please try again later.');
+                    if (!live) {
+                        showToast(window._('Search failed') + ': ' + (data.error || window._('Unknown error')), 'error');
+                        grid.style.display = 'none';
+                        empty.style.display = 'block';
+                        document.querySelector('#empty-state h3').textContent = window._('Error loading profiles');
+                        document.getElementById('empty-message').textContent = window._('Please try again later.');
+                    }
                 }
             } catch (error) {
+                // AbortError = requête annulée volontairement (frappe rapide), on ignore
+                if (error.name === 'AbortError') return;
                 console.error('Search error:', error);
                 loading.style.display = 'none';
-                showToast(window._('Network error performing search.'), 'error');
-                grid.style.display = 'none';
-                empty.style.display = 'block';
-                document.querySelector('#empty-state h3').textContent = window._('Network error');
-                document.getElementById('empty-message').textContent = window._('Please check your connection.');
+                liveIndicator.classList.remove('visible');
+                if (!live) {
+                    showToast(window._('Network error performing search.'), 'error');
+                    grid.style.display = 'none';
+                    empty.style.display = 'block';
+                    document.querySelector('#empty-state h3').textContent = window._('Network error');
+                    document.getElementById('empty-message').textContent = window._('Please check your connection.');
+                }
+            } finally {
+                currentSearchAbortController = null;
             }
 
             setTimeout(initLucide, 100);
@@ -1658,17 +1780,22 @@
             const searchInput = document.getElementById('searchInput');
             const searchBoxContainer = document.getElementById('searchBoxContainer');
 
+            // ✅ CORRECTION : déclenche la recherche live dès 2 caractères
             searchInput.addEventListener('input', function() {
                 const query = this.value.trim();
                 const clearBtn = document.getElementById('searchClearBtn');
                 if (query) clearBtn.classList.remove('hidden');
                 else clearBtn.classList.add('hidden');
-                if (!query) {
-                    resetToHero();
+
+                // Affiche les suggestions locales
+                if (query) {
+                    renderSuggestions(query);
+                } else {
                     closeSuggestions();
-                    return;
                 }
-                renderSuggestions(query);
+
+                // ✅ Déclenche la recherche live si >= 2 caractères
+                scheduleLiveSearch();
             });
 
             searchInput.addEventListener('focus', function() {
@@ -1712,7 +1839,7 @@
         });
 
         // ============================================================
-        // SÉLECTEUR DE LANGUE (Sidebar)
+        // SÉLECTEUR DE LANGUE (Sidebar) — CORRECTION DU CLIC
         // ============================================================
         (function () {
           'use strict';
@@ -1773,10 +1900,15 @@
                        '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
               }).join('') +
               '</div>';
+
+            // ✅ CORRECTION : le listener est sur le <button>, et les SVG enfants
+            // ont pointer-events: none (via CSS) → le clic atteint TOUJOURS le bouton
             btn.addEventListener('click', function (e) {
+              e.preventDefault();
               e.stopPropagation();
               if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
             });
+
             card.addEventListener('click', function (e) {
               var opt = e.target.closest('.lang-option-mini');
               if (opt) choose(opt.getAttribute('data-lang'), sw);
@@ -1784,7 +1916,9 @@
           });
 
           document.addEventListener('click', function (e) {
-            switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+            switches.forEach(function (sw) {
+              if (!sw.contains(e.target)) closeCard(sw, false);
+            });
           });
         })();
     </script>
