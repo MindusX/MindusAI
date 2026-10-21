@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default('en') }}">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" />
-    <title>Mindus Forge · My Applications</title>
-    <meta name="description" content="Track your job applications on Mindus Forge" />
+    <title>{{ _("Mindus Forge · My Applications") }}</title>
+    <meta name="description" content="{{ _('Track your job applications on Mindus Forge') }}" />
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,9 +23,14 @@
             --text-primary: #ededed;
             --text-secondary: #a1a1a1;
             --text-muted: #666666;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(255, 255, 255, 0.15);
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-hover: rgba(255, 255, 255, 0.18);
             --accent: #2979FF;
+            
+            --mf-surface-raised: #101512;
+            --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --mf-mint: #a9cbb9;
+            --mf-radius: 3px;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -101,8 +106,9 @@
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
-            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
             border: 1px solid var(--border-color);
+            position: relative;
         }
         .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
@@ -111,7 +117,7 @@
             justify-content: center; font-weight: 700;
             font-size: 16px; color: #aaa;
         }
-        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
         .sidebar-user .user-info .name {
             font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -121,13 +127,44 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
+        /* BOUTON LANGUE */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
         /* ============================================================
            CREDIT POPUP
         ============================================================ */
         .credit-popup {
             position: absolute;
             top: 60px; right: 80px;
-            background: var(--bg-card); border-radius: 0;
+            background: var(--bg-card); border-radius: 4px;
             border: 1px solid var(--border-color);
             box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
             width: 280px; z-index: 200;
@@ -139,24 +176,25 @@
             padding: 1rem;
             background: #0d0d0d;
             border-bottom: 1px solid var(--border-color);
-            color: white;
+            border-radius: 4px 4px 0 0; color: white;
         }
         .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
             display: inline-block; background: rgba(255, 255, 255, 0.1);
-            padding: 0.2rem 0.7rem; font-size: 0.7rem; margin-top: 0.5rem;
+            border-radius: 4px; padding: 0.2rem 0.7rem;
+            font-size: 0.7rem; margin-top: 0.5rem;
             border: 1px solid var(--border-color);
         }
         .upgrade-message {
             background: rgba(245, 158, 11, 0.12);
             border: 1px solid rgba(245, 158, 11, 0.3);
             padding: 0.75rem; margin: 0.75rem;
-            font-size: 0.75rem; color: #fbbf24;
+            border-radius: 4px; font-size: 0.75rem; color: #fbbf24;
         }
         .popup-action-btn {
             display: flex; align-items: center; gap: 0.75rem;
             width: 100%; padding: 0.75rem 1rem;
-            background: transparent; border: none;
+            background: transparent; border: none; border-radius: 4px;
             font-size: 0.875rem; font-weight: 500; cursor: pointer;
             transition: background 0.2s; color: var(--text-primary); text-align: left;
         }
@@ -166,7 +204,7 @@
         .credits-nav-item {
             display: flex; align-items: center; gap: 0.5rem;
             background: rgba(255, 255, 255, 0.05);
-            padding: 0.5rem 1rem;
+            padding: 0.5rem 1rem; border-radius: 4px;
             border: 1px solid var(--border-color);
             cursor: pointer; transition: all 0.2s;
             margin-right: 0.5rem;
@@ -179,7 +217,7 @@
         .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
         .vip-dot {
             width: 8px; height: 8px; background: #f59e0b;
-            display: inline-block; margin-left: 4px;
+            border-radius: 4px; display: inline-block; margin-left: 4px;
         }
 
         /* ============================================================
@@ -189,7 +227,7 @@
             position: absolute; top: -5px; right: -5px;
             background: #ef4444; color: white;
             font-size: 0.6rem; font-weight: 600;
-            padding: 0.1rem 0.3rem;
+            padding: 0.1rem 0.3rem; border-radius: 4px;
             border: 2px solid var(--bg-dark);
             min-width: 18px; height: 18px;
             display: flex; align-items: center; justify-content: center;
@@ -199,7 +237,7 @@
 
         .notif-bell-btn, .messages-btn {
             position: relative; padding: 0.5rem;
-            transition: all 0.2s;
+            border-radius: 4px; transition: all 0.2s;
             background: transparent; border: none;
             cursor: pointer; color: var(--text-secondary);
         }
@@ -213,6 +251,7 @@
         .stat-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             padding: 1rem 1.25rem;
             transition: 0.15s;
             text-align: center;
@@ -237,6 +276,7 @@
             padding: 0.4rem;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             margin-bottom: 0.3rem;
         }
 
@@ -246,6 +286,7 @@
         .app-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             transition: all 0.2s ease;
         }
         .app-card:hover {
@@ -260,6 +301,7 @@
             align-items: center;
             gap: 0.35rem;
             padding: 0.25rem 0.8rem;
+            border-radius: 4px;
             font-size: 0.75rem;
             font-weight: 600;
             border: 1px solid;
@@ -309,6 +351,7 @@
             background: var(--bg-input);
             border: 1px solid var(--border-color);
             color: var(--text-primary);
+            border-radius: 4px;
             padding: 0.55rem 0.85rem;
             font-size: 0.875rem;
             outline: none;
@@ -331,6 +374,7 @@
             background: var(--bg-input);
             border: 1px solid var(--border-color);
             color: var(--text-primary);
+            border-radius: 4px;
             padding: 0.55rem 0.85rem 0.55rem 2.5rem;
             font-size: 0.875rem;
             outline: none;
@@ -361,6 +405,7 @@
             display: flex; flex-direction: column; align-items: center; gap: 2px;
             font-size: 10px; font-weight: 500; color: var(--text-secondary);
             text-decoration: none; padding: 4px 8px;
+            border-radius: 4px;
             transition: 0.2s; position: relative;
         }
         .bottom-nav a.active { color: #ffffff; }
@@ -369,6 +414,7 @@
             position: absolute; top: 0; right: -2px;
             background: #ef4444; color: white; font-size: 9px; font-weight: 600;
             min-width: 16px; height: 16px;
+            border-radius: 4px;
             display: flex; align-items: center; justify-content: center;
             padding: 0 4px; border: 2px solid var(--bg-dark);
         }
@@ -379,7 +425,7 @@
         ============================================================ */
         .toast {
             position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
-            padding: 14px 26px; color: white;
+            padding: 14px 26px; border-radius: 4px; color: white;
             font-weight: 500; font-size: 14px;
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
             z-index: 999; max-width: 90%;
@@ -408,6 +454,7 @@
         .modal-container {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             max-width: 720px; width: 100%; max-height: 92vh;
             overflow-y: auto; padding: 1.5rem;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
@@ -440,7 +487,7 @@
         <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
-                <span class="font-bold text-white text-xl">My Applications</span>
+                <span class="font-bold text-white text-xl">{{ _("My Applications") }}</span>
             </div>
             <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -452,8 +499,16 @@
                 <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
-                    <div class="name" id="sidebar-name">User</div>
-                    <div class="email" id="sidebar-email">Loading...</div>
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'Loading...' }}</div>
+                </div>
+
+                <!-- SÉLECTEUR DE LANGUE -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
                 </div>
             </div>
         </div>
@@ -463,87 +518,87 @@
             <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
-                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
                 </div>
             </div>
 
-            <!-- HUB: Jobs (actif) -->
+            <!-- HUB: Jobs -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron open"></i>
                 </div>
                 <div class="hub-body open">
-                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/my-applications" class="hub-link active-link"><i data-lucide="file-check"></i> My Applications</a>
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/my-applications" class="hub-link active-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                     <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
                 </div>
                 <div class="hub-body">
-                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
                 </div>
             </div>
         </div>
@@ -551,7 +606,7 @@
         <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
             <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out"></i>
-                <span>Logout</span>
+                <span>{{ _("Logout") }}</span>
             </a>
         </div>
     </aside>
@@ -561,46 +616,38 @@
     ============================================================ -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- ============================================================
-             TOP NAVBAR — IDENTIQUE AU DASHBOARD
-        ============================================================ -->
+        <!-- TOP NAVBAR -->
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
-                <!-- Left side: Menu + Logo + Back -->
                 <div class="flex items-center gap-2">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
-                    <button onclick="history.back()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all hidden sm:flex" title="Back">
+                    <button onclick="history.back()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all hidden sm:flex" title="{{ _('Back') }}">
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </button>
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
                 </div>
 
-                <!-- Right side: Credits, Search, Messages, Notifications -->
                 <div class="flex items-center space-x-2">
-                    <!-- CREDITS DISPLAY -->
                     <div class="credits-nav-item" id="credits-nav-trigger">
                         <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
                             <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-                            <span class="credits-nav-label"> credits</span>
+                            <span class="credits-nav-label"> {{ _("credits") }}</span>
                         </div>
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <!-- Search -->
-                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Browse jobs">
+                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Browse jobs') }}">
                         <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
                     </button>
 
-                    <!-- Messages -->
-                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
 
-                    <!-- Notifications -->
                     <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
                         <i data-lucide="bell" class="w-5 h-5"></i>
                         <span id="notification-count" class="notification-badge hidden">0</span>
@@ -613,14 +660,14 @@
         <div id="credit-popup" class="credit-popup">
             <div class="credit-popup-header">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-medium">Your Credits</span>
+                    <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
                     <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
                 <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
                 <div>
-                    <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+                    <span class="credit-plan-badge" id="popup-plan-badge">{{ _("Free Plan") }}</span>
                 </div>
             </div>
             <div class="p-3">
@@ -628,28 +675,28 @@
                     <div class="flex items-start gap-2">
                         <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
                         <div>
-                            <strong>Upgrade for more features</strong><br>
-                            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                            <strong>{{ _("Upgrade for more features") }}</strong><br>
+                            <span class="text-xs">{{ _("Get more credits, advanced AI, and priority support.") }}</span>
                         </div>
                     </div>
                 </div>
 
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
                     <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
-                    <span>Credits Management</span>
+                    <span>{{ _("Credits Management") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
                     <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
-                    <span>View Pricing Plans</span>
+                    <span>{{ _("View Pricing Plans") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
                     <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-                    <span>VIP Access</span>
+                    <span>{{ _("VIP Access") }}</span>
                 </button>
                 <div class="popup-divider"></div>
                 <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
                     <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                    <span>Close</span>
+                    <span>{{ _("Close") }}</span>
                 </button>
             </div>
         </div>
@@ -663,11 +710,11 @@
                 <!-- En-tête -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
-                        <h1 class="text-2xl font-bold text-white">My Applications</h1>
-                        <p class="text-sm text-gray-400 mt-1">Track all your job applications in one place</p>
+                        <h1 class="text-2xl font-bold text-white">{{ _("My Applications") }}</h1>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Track all your job applications in one place") }}</p>
                     </div>
                     <a href="/jobs" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-none transition inline-flex items-center gap-1.5">
-                        <i data-lucide="briefcase" class="w-4 h-4"></i> Browse Jobs
+                        <i data-lucide="briefcase" class="w-4 h-4"></i> {{ _("Browse Jobs") }}
                     </a>
                 </div>
 
@@ -676,54 +723,54 @@
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="file-check" class="w-5 h-5 text-blue-400"></i></div>
                         <div class="stat-number" id="statTotal">0</div>
-                        <div class="stat-label">Total</div>
+                        <div class="stat-label">{{ _("Total") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="clock" class="w-5 h-5 text-amber-400"></i></div>
                         <div class="stat-number text-amber-400" id="statPending">0</div>
-                        <div class="stat-label">Pending</div>
+                        <div class="stat-label">{{ _("Pending") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="eye" class="w-5 h-5 text-blue-400"></i></div>
                         <div class="stat-number text-blue-400" id="statReviewed">0</div>
-                        <div class="stat-label">Reviewed</div>
+                        <div class="stat-label">{{ _("Reviewed") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="star" class="w-5 h-5 text-purple-400"></i></div>
                         <div class="stat-number text-purple-400" id="statShortlisted">0</div>
-                        <div class="stat-label">Shortlisted</div>
+                        <div class="stat-label">{{ _("Shortlisted") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="trophy" class="w-5 h-5 text-green-400"></i></div>
                         <div class="stat-number text-green-400" id="statHired">0</div>
-                        <div class="stat-label">Hired</div>
+                        <div class="stat-label">{{ _("Hired") }}</div>
                     </div>
                 </div>
 
                 <!-- Filtres -->
-                <div class="bg-[#111111] border border-white/5 p-4 mb-6">
+                <div class="bg-[#111111] border border-white/5 rounded-none p-4 mb-6">
                     <div class="flex flex-wrap items-center gap-3">
                         <div class="flex-1 min-w-[180px]">
                             <div class="relative">
                                 <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 z-10"></i>
-                                <input type="text" id="filterSearch" placeholder="Search by job title..."
+                                <input type="text" id="filterSearch" placeholder="{{ _('Search by job title...') }}"
                                        class="dark-input" />
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <select id="filterStatus" class="dark-select">
-                                <option value="">All Status</option>
-                                <option value="pending">Pending</option>
-                                <option value="reviewed">Reviewed</option>
-                                <option value="shortlisted">Shortlisted</option>
-                                <option value="rejected">Rejected</option>
-                                <option value="hired">Hired</option>
+                                <option value="">{{ _("All Status") }}</option>
+                                <option value="pending">{{ _("Pending") }}</option>
+                                <option value="reviewed">{{ _("Reviewed") }}</option>
+                                <option value="shortlisted">{{ _("Shortlisted") }}</option>
+                                <option value="rejected">{{ _("Rejected") }}</option>
+                                <option value="hired">{{ _("Hired") }}</option>
                             </select>
                             <button onclick="applyFilters()" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-none transition inline-flex items-center gap-1.5">
-                                <i data-lucide="filter" class="w-4 h-4"></i> Filter
+                                <i data-lucide="filter" class="w-4 h-4"></i> {{ _("Filter") }}
                             </button>
                             <button onclick="resetFilters()" class="text-gray-400 hover:text-white text-sm font-medium px-3 py-2 rounded-none transition border border-white/10 hover:border-white/20">
-                                Reset
+                                {{ _("Reset") }}
                             </button>
                         </div>
                     </div>
@@ -731,14 +778,14 @@
 
                 <!-- Résultats -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <span id="resultsCount" class="text-sm text-gray-400">Loading...</span>
+                    <span id="resultsCount" class="text-sm text-gray-400">{{ _("Loading...") }}</span>
                 </div>
 
                 <!-- Liste des candidatures -->
                 <div id="applicationList" class="space-y-3">
                     <div class="text-center py-12">
                         <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
-                        <p class="text-gray-400 mt-3">Loading your applications...</p>
+                        <p class="text-gray-400 mt-3">{{ _("Loading your applications...") }}</p>
                     </div>
                 </div>
 
@@ -752,10 +799,10 @@
              BOTTOM NAVIGATION (mobile)
         ============================================================ -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
-            <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span></a>
-            <a href="/jobs" class="active"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-            <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+            <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
+            <a href="/search_profile"><i data-lucide="users"></i><span>{{ _("Network") }}</span></a>
+            <a href="/jobs" class="active"><i data-lucide="briefcase"></i><span>{{ _("Jobs") }}</span></a>
+            <a href="/mindus_forge"><i data-lucide="plus"></i><span>{{ _("Plus") }}</span></a>
         </nav>
     </main>
 
@@ -775,7 +822,7 @@
     <div id="appModal" class="modal-overlay">
         <div class="modal-container">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-bold text-white">Application Details</h3>
+                <h3 class="text-xl font-bold text-white">{{ _("Application Details") }}</h3>
                 <button onclick="closeAppModal()" class="p-1.5 hover:bg-white/5 rounded-none transition">
                     <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
                 </button>
@@ -783,7 +830,7 @@
             <div id="appModalContent">
                 <div class="text-center py-8">
                     <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
-                    <p class="text-gray-400 mt-3">Loading...</p>
+                    <p class="text-gray-400 mt-3">{{ _("Loading...") }}</p>
                 </div>
             </div>
         </div>
@@ -864,6 +911,16 @@
         // ============================================================
         // SIDEBAR USER INFO
         // ============================================================
+        function truncateEmail(email) {
+            if (!email) return '';
+            if (window.innerWidth >= 1024) return email;
+            const parts = email.split('@');
+            if (parts.length !== 2) return email;
+            const [localPart, domain] = parts;
+            if (localPart.length <= 2) return email;
+            return localPart[0] + '...' + localPart[localPart.length - 1] + '@' + domain;
+        }
+
         async function loadSidebarUser() {
             try {
                 const response = await fetch('/api/profile/me');
@@ -886,7 +943,7 @@
                     }
 
                     document.getElementById('sidebar-name').textContent = profile.name || 'User';
-                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+                    document.getElementById('sidebar-email').textContent = truncateEmail(profile.email) || window._('No email configured');
                 }
             } catch (error) {
                 console.error('Error loading sidebar user:', error);
@@ -903,7 +960,7 @@
             appList.innerHTML = `
                 <div class="text-center py-12">
                     <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
-                    <p class="text-gray-400 mt-3">Loading your applications...</p>
+                    <p class="text-gray-400 mt-3">${window._('Loading your applications...')}</p>
                 </div>
             `;
 
@@ -921,15 +978,15 @@
                     totalPages = data.pagination?.total_pages || 1;
                     currentPage = page;
 
-                    resultsCount.textContent = `${data.pagination?.total || 0} application(s) found`;
+                    resultsCount.textContent = `${data.pagination?.total || 0} ${window._('application(s) found')}`;
 
                     if (applications.length === 0) {
                         appList.innerHTML = `
                             <div class="text-center py-16 bg-[#111111] border border-white/5">
                                 <i data-lucide="file-check" class="w-12 h-12 text-gray-600 mx-auto mb-3"></i>
-                                <h3 class="text-lg font-medium text-white">No applications yet</h3>
-                                <p class="text-gray-500 text-sm mt-1">You haven't applied to any jobs yet.</p>
-                                <a href="/jobs" class="mt-4 inline-block bg-white hover:bg-gray-200 text-black font-semibold px-6 py-2 rounded-none transition">Browse Jobs</a>
+                                <h3 class="text-lg font-medium text-white">${window._('No applications yet')}</h3>
+                                <p class="text-gray-500 text-sm mt-1">${window._("You haven't applied to any jobs yet.")}</p>
+                                <a href="/jobs" class="mt-4 inline-block bg-white hover:bg-gray-200 text-black font-semibold px-6 py-2 rounded-none transition">${window._('Browse Jobs')}</a>
                             </div>
                         `;
                     } else {
@@ -943,8 +1000,8 @@
                     appList.innerHTML = `
                         <div class="text-center py-16 bg-[#111111] border border-white/5">
                             <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                            <h3 class="text-lg font-medium text-white">Error loading applications</h3>
-                            <p class="text-gray-500 text-sm mt-1">${data.error || 'Please try again later'}</p>
+                            <h3 class="text-lg font-medium text-white">${window._('Error loading applications')}</h3>
+                            <p class="text-gray-500 text-sm mt-1">${data.error || window._('Please try again later')}</p>
                         </div>
                     `;
                 }
@@ -953,9 +1010,9 @@
                 appList.innerHTML = `
                     <div class="text-center py-16 bg-[#111111] border border-white/5">
                         <i data-lucide="wifi-off" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                        <h3 class="text-lg font-medium text-white">Network error</h3>
-                        <p class="text-gray-500 text-sm mt-1">Please check your connection and try again</p>
-                        <button onclick="loadMyApplications(${currentPage})" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">Retry</button>
+                        <h3 class="text-lg font-medium text-white">${window._('Network error')}</h3>
+                        <p class="text-gray-500 text-sm mt-1">${window._('Please check your connection and try again')}</p>
+                        <button onclick="loadMyApplications(${currentPage})" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">${window._('Retry')}</button>
                     </div>
                 `;
             }
@@ -964,16 +1021,16 @@
         function renderApplicationCard(app) {
             const status = app.status || 'pending';
             const statusLabels = {
-                'pending': 'Pending',
-                'reviewed': 'Reviewed',
-                'shortlisted': 'Shortlisted',
-                'rejected': 'Rejected',
-                'hired': 'Hired'
+                'pending': window._('Pending'),
+                'reviewed': window._('Reviewed'),
+                'shortlisted': window._('Shortlisted'),
+                'rejected': window._('Rejected'),
+                'hired': window._('Hired')
             };
 
-            const jobTitle = app.job_offer?.title || 'Unknown Job';
-            const companyName = app.job_offer?.company_name || 'Unknown Company';
-            const appliedDate = app.applied_at ? new Date(app.applied_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently';
+            const jobTitle = app.job_offer?.title || window._('Unknown Job');
+            const companyName = app.job_offer?.company_name || window._('Unknown Company');
+            const appliedDate = app.applied_at ? new Date(app.applied_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : window._('Recently');
 
             const canWithdraw = status === 'pending';
 
@@ -989,28 +1046,28 @@
                             </div>
                             <p class="text-gray-400 text-sm mt-0.5">${escapeHtml(companyName)}</p>
                             <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500">
-                                <span><i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1"></i>Applied: ${appliedDate}</span>
-                                <span><i data-lucide="briefcase" class="w-3.5 h-3.5 inline mr-1"></i>Job ID: #${app.job_offer_id}</span>
-                                ${app.cover_letter ? `<span class="text-blue-400"><i data-lucide="file-text" class="w-3.5 h-3.5 inline mr-1"></i>Cover letter included</span>` : ''}
+                                <span><i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1"></i>${window._('Applied:')} ${appliedDate}</span>
+                                <span><i data-lucide="briefcase" class="w-3.5 h-3.5 inline mr-1"></i>${window._('Job ID:')} #${app.job_offer_id}</span>
+                                ${app.cover_letter ? `<span class="text-blue-400"><i data-lucide="file-text" class="w-3.5 h-3.5 inline mr-1"></i>${window._('Cover letter included')}</span>` : ''}
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
                             <button onclick="viewApplication(${app.id})" class="text-blue-400 hover:text-blue-300 text-sm font-medium px-3 py-1.5 rounded-none border border-blue-500/30 hover:bg-blue-500/10 transition">
-                                View Details
+                                ${window._('View Details')}
                             </button>
                             ${canWithdraw ? `
                                 <button onclick="withdrawApplication(${app.id})" class="text-red-400 hover:text-red-300 text-sm font-medium px-3 py-1.5 rounded-none border border-red-500/30 hover:bg-red-500/10 transition inline-flex items-center gap-1">
-                                    <i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Withdraw
+                                    <i data-lucide="x-circle" class="w-3.5 h-3.5"></i> ${window._('Withdraw')}
                                 </button>
                             ` : ''}
                             <a href="/jobs/${app.job_offer_id}" class="text-gray-400 hover:text-white text-sm font-medium px-3 py-1.5 rounded-none border border-white/10 hover:bg-white/5 transition">
-                                View Job
+                                ${window._('View Job')}
                             </a>
                         </div>
                     </div>
                     ${app.recruiter_notes ? `
                         <div class="mt-3 pt-3 border-t border-white/5">
-                            <p class="text-xs text-gray-400"><span class="font-medium text-gray-300">Recruiter note:</span> ${escapeHtml(app.recruiter_notes)}</p>
+                            <p class="text-xs text-gray-400"><span class="font-medium text-gray-300">${window._('Recruiter note:')}</span> ${escapeHtml(app.recruiter_notes)}</p>
                         </div>
                     ` : ''}
                 </div>
@@ -1026,7 +1083,7 @@
 
             let html = '';
             if (currentPage > 1) {
-                html += `<button onclick="loadMyApplications(${currentPage - 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">← Prev</button>`;
+                html += `<button onclick="loadMyApplications(${currentPage - 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">← ${window._('Prev')}</button>`;
             }
 
             let startPage = Math.max(1, currentPage - 2);
@@ -1048,7 +1105,7 @@
             }
 
             if (currentPage < totalPages) {
-                html += `<button onclick="loadMyApplications(${currentPage + 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">Next →</button>`;
+                html += `<button onclick="loadMyApplications(${currentPage + 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">${window._('Next')} →</button>`;
             }
 
             pagination.innerHTML = html;
@@ -1084,7 +1141,7 @@
             content.innerHTML = `
                 <div class="text-center py-8">
                     <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
-                    <p class="text-gray-400 mt-3">Loading application details...</p>
+                    <p class="text-gray-400 mt-3">${window._('Loading application details...')}</p>
                 </div>
             `;
 
@@ -1095,16 +1152,16 @@
                 if (data.success && data.application) {
                     const app = data.application;
                     const statusLabels = {
-                        'pending': 'Pending',
-                        'reviewed': 'Reviewed',
-                        'shortlisted': 'Shortlisted',
-                        'rejected': 'Rejected',
-                        'hired': 'Hired'
+                        'pending': window._('Pending'),
+                        'reviewed': window._('Reviewed'),
+                        'shortlisted': window._('Shortlisted'),
+                        'rejected': window._('Rejected'),
+                        'hired': window._('Hired')
                     };
-                    const jobTitle = app.job_offer?.title || 'Unknown Job';
-                    const companyName = app.job_offer?.company_name || 'Unknown Company';
-                    const appliedDate = app.applied_at ? new Date(app.applied_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Recently';
-                    const updatedDate = app.updated_at ? new Date(app.updated_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Recently';
+                    const jobTitle = app.job_offer?.title || window._('Unknown Job');
+                    const companyName = app.job_offer?.company_name || window._('Unknown Company');
+                    const appliedDate = app.applied_at ? new Date(app.applied_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : window._('Recently');
+                    const updatedDate = app.updated_at ? new Date(app.updated_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : window._('Recently');
 
                     content.innerHTML = `
                         <div class="space-y-4">
@@ -1120,37 +1177,37 @@
 
                             <div class="grid grid-cols-2 gap-3 text-sm">
                                 <div>
-                                    <span class="text-gray-500">Applied on</span>
+                                    <span class="text-gray-500">${window._('Applied on')}</span>
                                     <p class="font-medium text-white">${appliedDate}</p>
                                 </div>
                                 <div>
-                                    <span class="text-gray-500">Last updated</span>
+                                    <span class="text-gray-500">${window._('Last updated')}</span>
                                     <p class="font-medium text-white">${updatedDate}</p>
                                 </div>
                             </div>
 
                             ${app.cover_letter ? `
                                 <div>
-                                    <h5 class="text-sm font-semibold text-gray-300 mb-1">Cover Letter</h5>
+                                    <h5 class="text-sm font-semibold text-gray-300 mb-1">${window._('Cover Letter')}</h5>
                                     <div class="bg-white/[0.03] border border-white/5 p-4 text-sm text-gray-300 whitespace-pre-wrap">${escapeHtml(app.cover_letter)}</div>
                                 </div>
                             ` : ''}
 
                             ${app.recruiter_notes ? `
                                 <div>
-                                    <h5 class="text-sm font-semibold text-gray-300 mb-1">Recruiter Notes</h5>
+                                    <h5 class="text-sm font-semibold text-gray-300 mb-1">${window._('Recruiter Notes')}</h5>
                                     <div class="bg-blue-500/10 border border-blue-500/20 p-4 text-sm text-blue-200">${escapeHtml(app.recruiter_notes)}</div>
                                 </div>
                             ` : ''}
 
                             <div class="flex flex-wrap gap-3 pt-2">
-                                <a href="/jobs/${app.job_offer_id}" class="bg-white hover:bg-gray-200 text-black font-semibold px-4 py-2 rounded-none transition text-sm">View Job</a>
+                                <a href="/jobs/${app.job_offer_id}" class="bg-white hover:bg-gray-200 text-black font-semibold px-4 py-2 rounded-none transition text-sm">${window._('View Job')}</a>
                                 ${app.status === 'pending' ? `
                                     <button onclick="withdrawApplication(${app.id}); closeAppModal();" class="border border-red-500/30 hover:border-red-500/60 text-red-400 hover:bg-red-500/10 font-medium px-4 py-2 rounded-none transition text-sm inline-flex items-center gap-1">
-                                        <i data-lucide="x-circle" class="w-4 h-4"></i> Withdraw Application
+                                        <i data-lucide="x-circle" class="w-4 h-4"></i> ${window._('Withdraw Application')}
                                     </button>
                                 ` : ''}
-                                <button onclick="closeAppModal()" class="border border-white/10 hover:border-white/20 text-gray-300 hover:bg-white/5 font-medium px-4 py-2 rounded-none transition text-sm">Close</button>
+                                <button onclick="closeAppModal()" class="border border-white/10 hover:border-white/20 text-gray-300 hover:bg-white/5 font-medium px-4 py-2 rounded-none transition text-sm">${window._('Close')}</button>
                             </div>
                         </div>
                     `;
@@ -1159,9 +1216,9 @@
                     content.innerHTML = `
                         <div class="text-center py-8">
                             <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                            <h4 class="text-lg font-medium text-white">Application not found</h4>
-                            <p class="text-gray-500 text-sm mt-1">${escapeHtml(data.error || "The application you're looking for doesn't exist.")}</p>
-                            <button onclick="closeAppModal()" class="mt-4 text-blue-400 hover:text-blue-300 font-medium">Close</button>
+                            <h4 class="text-lg font-medium text-white">${window._('Application not found')}</h4>
+                            <p class="text-gray-500 text-sm mt-1">${escapeHtml(data.error || window._("The application you're looking for doesn't exist."))}</p>
+                            <button onclick="closeAppModal()" class="mt-4 text-blue-400 hover:text-blue-300 font-medium">${window._('Close')}</button>
                         </div>
                     `;
                     setTimeout(initLucide, 100);
@@ -1171,9 +1228,9 @@
                 content.innerHTML = `
                     <div class="text-center py-8">
                         <i data-lucide="wifi-off" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                        <h4 class="text-lg font-medium text-white">Network error</h4>
-                        <p class="text-gray-500 text-sm mt-1">Please try again later.</p>
-                        <button onclick="viewApplication(${appId})" class="mt-4 text-blue-400 hover:text-blue-300 font-medium">Retry</button>
+                        <h4 class="text-lg font-medium text-white">${window._('Network error')}</h4>
+                        <p class="text-gray-500 text-sm mt-1">${window._('Please try again later.')}</p>
+                        <button onclick="viewApplication(${appId})" class="mt-4 text-blue-400 hover:text-blue-300 font-medium">${window._('Retry')}</button>
                     </div>
                 `;
                 setTimeout(initLucide, 100);
@@ -1188,7 +1245,7 @@
         // WITHDRAW APPLICATION
         // ============================================================
         async function withdrawApplication(appId) {
-            if (!confirm('Are you sure you want to withdraw this application? This action cannot be undone.')) {
+            if (!confirm(window._('Are you sure you want to withdraw this application? This action cannot be undone.'))) {
                 return;
             }
 
@@ -1200,15 +1257,15 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    showToast('✅ Application withdrawn successfully', 'success');
+                    showToast(window._('✅ Application withdrawn successfully'), 'success');
                     loadMyApplications(currentPage);
                     closeAppModal();
                 } else {
-                    showToast('Error: ' + (data.error || 'Failed to withdraw application'), 'error');
+                    showToast(window._('Error: ') + (data.error || window._('Failed to withdraw application')), 'error');
                 }
             } catch (error) {
                 console.error('Error withdrawing application:', error);
-                showToast('Network error. Please try again.', 'error');
+                showToast(window._('Network error. Please try again.'), 'error');
             }
         }
 
@@ -1339,6 +1396,92 @@
         }
 
         // ============================================================
+        // LANGUAGE SELECTOR (Sidebar)
+        // ============================================================
+        (function () {
+          'use strict';
+          var LANGS = [
+            ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+            ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+            ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+            ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+            ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+          ];
+          var ENDPOINT = '/api/translate/set-language';
+          var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+          var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+          function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+          function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+          function openCard(sw) {
+            switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+            sw.classList.add('open');
+            sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+            var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+            if (selected) { selected.scrollIntoView({ block: 'nearest' }); selected.focus({ preventScroll: true }); }
+          }
+          function closeCard(sw, returnFocus) {
+            if (!sw.classList.contains('open')) return;
+            sw.classList.remove('open');
+            var btn = sw.querySelector('.lang-btn-mini');
+            btn.setAttribute('aria-expanded', 'false');
+            if (returnFocus) btn.focus();
+          }
+          function choose(code, sw) {
+            if (!code) return;
+            if (code === current) { closeCard(sw, true); return; }
+            sw.classList.add('is-busy');
+            fetch(ENDPOINT, {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ language: code })
+            }).then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              window.location.reload();
+            }).catch(function () {
+              sw.classList.remove('is-busy');
+              alert(window._('Could not change the language. Try again.'));
+            });
+          }
+
+          switches.forEach(function (sw) {
+            var btn = sw.querySelector('.lang-btn-mini');
+            var card = sw.querySelector('.lang-card-mini');
+            card.innerHTML =
+              '<div role="listbox" aria-label="Language">' +
+              LANGS.map(function (l) {
+                return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                       '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                       '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+              }).join('') +
+              '</div>';
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+            });
+            card.addEventListener('click', function (e) {
+              var opt = e.target.closest('.lang-option-mini');
+              if (opt) choose(opt.getAttribute('data-lang'), sw);
+            });
+          });
+
+          document.addEventListener('click', function (e) {
+            switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+          });
+        })();
+
+        // ============================================================
+        // INJECTION DU DICTIONNAIRE JS
+        // ============================================================
+        window._ = function(text) {
+            var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+            if (translations && translations[text]) return translations[text];
+            return text;
+        };
+
+        // ============================================================
         // INIT
         // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
@@ -1366,6 +1509,10 @@
                 if (popup && popup.classList.contains('show') && trigger && !trigger.contains(e.target) && !popup.contains(e.target)) {
                     closeCreditPopup();
                 }
+            });
+
+            window.addEventListener('resize', () => {
+                loadSidebarUser();
             });
 
             setTimeout(initLucide, 200);
