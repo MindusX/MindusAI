@@ -256,7 +256,7 @@
         }
 
         /* ============================================================
-           JOB CARDS
+           JOB CARDS (avec image de couverture)
         ============================================================ */
         .job-card {
             background: var(--bg-card);
@@ -264,6 +264,7 @@
             border-radius: 4px;
             transition: all 0.2s ease;
             cursor: pointer;
+            overflow: hidden; /* Important pour que l'image respecte les bordures */
         }
         .job-card:hover {
             border-color: var(--border-hover);
@@ -271,9 +272,38 @@
             box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
             background: var(--bg-card-hover);
         }
+        
+        /* 🆕 IMAGE DE COUVERTURE */
+        .job-card .job-cover {
+            width: 100%;
+            height: 120px;
+            overflow: hidden;
+            position: relative;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .job-card .job-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease, opacity 0.3s ease;
+            opacity: 0.75;
+        }
+        .job-card:hover .job-cover img {
+            transform: scale(1.05);
+            opacity: 0.9;
+        }
+        /* Overlay dégradé pour lisibilité si besoin */
+        .job-card .job-cover::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 50%, rgba(10,10,10,0.4) 100%);
+            pointer-events: none;
+        }
+
         .job-card .company-logo {
-            width: 52px;
-            height: 52px;
+            width: 48px;
+            height: 48px;
             border-radius: 4px;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color);
@@ -285,6 +315,10 @@
             color: #93c5fd;
             flex-shrink: 0;
             overflow: hidden;
+            margin-top: -24px; /* Fait remonter le logo sur l'image */
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
         }
         .job-card .company-logo img {
             width: 100%;
@@ -526,7 +560,8 @@
            RESPONSIVE
         ============================================================ */
         @media (max-width: 640px) {
-            .job-card .company-logo { width: 44px; height: 44px; font-size: 15px; }
+            .job-card .job-cover { height: 100px; }
+            .job-card .company-logo { width: 44px; height: 44px; font-size: 15px; margin-top: -22px; }
             .bottom-nav a { font-size: 9px; }
             .bottom-nav a i { width: 20px; height: 20px; }
             .credit-popup { right: 10px; width: 260px; }
@@ -1094,36 +1129,69 @@
                 'Freelance': 'freelance'
             }[job.job_type] || '';
 
+            // 🆕 SÉLECTION INTELLIGENTE DE L'IMAGE
+            const jobTitle = (job.title || '').toLowerCase();
+            let coverImage = '';
+            
+            if (jobTitle.includes('dev') || jobTitle.includes('ingénieur') || jobTitle.includes('software') || jobTitle.includes('python') || jobTitle.includes('react') || jobTitle.includes('web') || jobTitle.includes('fullstack') || jobTitle.includes('frontend') || jobTitle.includes('backend')) {
+                // Développeurs / Tech
+                coverImage = 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=600&auto=format&fit=crop&q=60';
+            } else if (jobTitle.includes('design') || jobTitle.includes('ui') || jobTitle.includes('ux') || jobTitle.includes('graphique') || jobTitle.includes('créatif')) {
+                // Designers
+                coverImage = 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=600&auto=format&fit=crop&q=60';
+            } else if (jobTitle.includes('market') || jobTitle.includes('growth') || jobTitle.includes('communication') || jobTitle.includes('seo') || jobTitle.includes('digital')) {
+                // Marketing / Communication
+                coverImage = 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&auto=format&fit=crop&q=60';
+            } else if (jobTitle.includes('data') || jobTitle.includes('analyst') || jobTitle.includes('science') || jobTitle.includes('machine') || jobTitle.includes('ia') || jobTitle.includes('ai')) {
+                // Data / IA
+                coverImage = 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&auto=format&fit=crop&q=60';
+            } else if (jobTitle.includes('commercial') || jobTitle.includes('vente') || jobTitle.includes('sales') || jobTitle.includes('business')) {
+                // Commercial / Vente
+                coverImage = 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=600&auto=format&fit=crop&q=60';
+            } else {
+                // Image par défaut (Bureau moderne)
+                coverImage = 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&auto=format&fit=crop&q=60';
+            }
+
             const logoInitial = (job.company_name || 'C')[0].toUpperCase();
 
             return `
-                <div class="job-card p-4" onclick="window.location.href='/jobs/${job.id}'">
-                    <div class="flex gap-4">
-                        <div class="company-logo">
-                            ${job.company_logo_url 
-                                ? `<img src="${job.company_logo_url}" alt="${job.company_name}">` 
-                                : logoInitial}
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex flex-wrap items-start justify-between gap-2">
-                                <div>
-                                    <h3 class="font-semibold text-white hover:text-blue-400 transition">${job.title}</h3>
-                                    <p class="text-gray-400 text-sm">${job.company_name}</p>
+                <div class="job-card" onclick="window.location.href='/jobs/${job.id}'">
+                    <!-- 🆕 IMAGE DE COUVERTURE -->
+                    <div class="job-cover">
+                        <img src="${coverImage}" alt="${job.title}" loading="lazy">
+                    </div>
+                    
+                    <div class="p-4">
+                        <div class="flex gap-4">
+                            <!-- Logo de l'entreprise (remonte sur l'image) -->
+                            <div class="company-logo">
+                                ${job.company_logo_url 
+                                    ? `<img src="${job.company_logo_url}" alt="${job.company_name}">` 
+                                    : logoInitial}
+                            </div>
+                            
+                            <div class="flex-1 min-w-0 pt-1">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                        <h3 class="font-semibold text-white hover:text-blue-400 transition">${job.title}</h3>
+                                        <p class="text-gray-400 text-sm">${job.company_name}</p>
+                                    </div>
+                                    ${job.is_premium ? '<span class="job-tag premium">⭐ ' + window._('Premium') + '</span>' : ''}
                                 </div>
-                                ${job.is_premium ? '<span class="job-tag premium">⭐ ' + window._('Premium') + '</span>' : ''}
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2 mt-2">
-                                <span class="job-tag ${workModelClass}">${job.work_model}</span>
-                                <span class="job-tag ${jobTypeClass}">${job.job_type}</span>
-                                <span class="job-tag">📍 ${job.location}</span>
-                            </div>
-                            <p class="text-sm text-gray-500 mt-2 line-clamp-2">${job.description ? job.description.substring(0, 150) + (job.description.length > 150 ? '...' : '') : window._('No description provided')}</p>
-                            <div class="flex flex-wrap items-center gap-3 mt-3 text-xs text-gray-500">
-                                <span class="flex items-center gap-1"><i data-lucide="coins" class="w-3.5 h-3.5"></i> ${salaryText}</span>
-                                <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${job.created_at ? new Date(job.created_at).toLocaleDateString() : window._('Recently')}</span>
-                                <span class="flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5"></i> ${job.views_count || 0} ${window._('views')}</span>
-                                <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${job.applications_count || 0} ${window._('applications')}</span>
-                                ${!isActive ? '<span class="text-red-400 font-medium">' + window._('Closed') + '</span>' : ''}
+                                <div class="flex flex-wrap items-center gap-2 mt-2">
+                                    <span class="job-tag ${workModelClass}">${job.work_model}</span>
+                                    <span class="job-tag ${jobTypeClass}">${job.job_type}</span>
+                                    <span class="job-tag">📍 ${job.location}</span>
+                                </div>
+                                <p class="text-sm text-gray-500 mt-2 line-clamp-2">${job.description ? job.description.substring(0, 150) + (job.description.length > 150 ? '...' : '') : window._('No description provided')}</p>
+                                <div class="flex flex-wrap items-center gap-3 mt-3 text-xs text-gray-500">
+                                    <span class="flex items-center gap-1"><i data-lucide="coins" class="w-3.5 h-3.5"></i> ${salaryText}</span>
+                                    <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${job.created_at ? new Date(job.created_at).toLocaleDateString() : window._('Recently')}</span>
+                                    <span class="flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5"></i> ${job.views_count || 0} ${window._('views')}</span>
+                                    <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${job.applications_count || 0} ${window._('applications')}</span>
+                                    ${!isActive ? '<span class="text-red-400 font-medium">' + window._('Closed') + '</span>' : ''}
+                                </div>
                             </div>
                         </div>
                     </div>
