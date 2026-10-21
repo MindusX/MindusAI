@@ -100,7 +100,8 @@ COPY gunicorn.conf.py .
 COPY routes_translation.py .
 COPY models_translation.py .
 COPY translation_service.py .
-# ============================================================
+COPY auto_translate_templates.py .
+# auto_translate_templates.py
 # DOSSIERS STATIQUES ET TEMPLATES
 # ============================================================
 
