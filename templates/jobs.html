@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default('en') }}">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" />
-    <title>Mindus Forge · Job Offers</title>
-    <meta name="description" content="Find your next job opportunity on Mindus Forge" />
+    <title>{{ _("Mindus Forge · Job Offers") }}</title>
+    <meta name="description" content="{{ _('Find your next job opportunity on Mindus Forge') }}" />
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,9 +23,14 @@
             --text-primary: #ededed;
             --text-secondary: #a1a1a1;
             --text-muted: #666666;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(255, 255, 255, 0.15);
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-hover: rgba(255, 255, 255, 0.18);
             --accent: #2979FF;
+            
+            --mf-surface-raised: #101512;
+            --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --mf-mint: #a9cbb9;
+            --mf-radius: 3px;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -55,7 +60,7 @@
         }
 
         /* ============================================================
-           SIDEBAR HUBS — THÈME SOMBRE
+           SIDEBAR HUBS
         ============================================================ */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
@@ -109,8 +114,9 @@
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
-            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
             border: 1px solid var(--border-color);
+            position: relative;
         }
         .sidebar-user img {
             width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
@@ -121,7 +127,7 @@
             justify-content: center; font-weight: 700;
             font-size: 16px; color: #aaa;
         }
-        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
         .sidebar-user .user-info .name {
             font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -131,13 +137,44 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
+        /* BOUTON LANGUE */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
         /* ============================================================
-           CREDIT POPUP — THÈME SOMBRE
+           CREDIT POPUP
         ============================================================ */
         .credit-popup {
             position: absolute;
             top: 60px; right: 80px;
-            background: var(--bg-card); border-radius: 0;
+            background: var(--bg-card); border-radius: 4px;
             border: 1px solid var(--border-color);
             box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
             width: 280px; z-index: 200;
@@ -149,12 +186,12 @@
             padding: 1rem;
             background: #0d0d0d;
             border-bottom: 1px solid var(--border-color);
-            border-radius: 0; color: white;
+            border-radius: 4px 4px 0 0; color: white;
         }
         .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
             display: inline-block; background: rgba(255, 255, 255, 0.1);
-            border-radius: 0; padding: 0.2rem 0.7rem;
+            border-radius: 4px; padding: 0.2rem 0.7rem;
             font-size: 0.7rem; margin-top: 0.5rem;
             border: 1px solid var(--border-color);
         }
@@ -162,12 +199,12 @@
             background: rgba(245, 158, 11, 0.12);
             border: 1px solid rgba(245, 158, 11, 0.3);
             padding: 0.75rem; margin: 0.75rem;
-            border-radius: 0; font-size: 0.75rem; color: #fbbf24;
+            border-radius: 4px; font-size: 0.75rem; color: #fbbf24;
         }
         .popup-action-btn {
             display: flex; align-items: center; gap: 0.75rem;
             width: 100%; padding: 0.75rem 1rem;
-            background: transparent; border: none; border-radius: 0;
+            background: transparent; border: none; border-radius: 4px;
             font-size: 0.875rem; font-weight: 500; cursor: pointer;
             transition: background 0.2s; color: var(--text-primary); text-align: left;
         }
@@ -177,7 +214,7 @@
         .credits-nav-item {
             display: flex; align-items: center; gap: 0.5rem;
             background: rgba(255, 255, 255, 0.05);
-            padding: 0.5rem 1rem; border-radius: 0;
+            padding: 0.5rem 1rem; border-radius: 4px;
             border: 1px solid var(--border-color);
             cursor: pointer; transition: all 0.2s;
             margin-right: 0.5rem;
@@ -190,7 +227,7 @@
         .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
         .vip-dot {
             width: 8px; height: 8px; background: #f59e0b;
-            border-radius: 0; display: inline-block; margin-left: 4px;
+            border-radius: 4px; display: inline-block; margin-left: 4px;
         }
 
         /* ============================================================
@@ -200,7 +237,7 @@
             position: absolute; top: -5px; right: -5px;
             background: #ef4444; color: white;
             font-size: 0.6rem; font-weight: 600;
-            padding: 0.1rem 0.3rem; border-radius: 0;
+            padding: 0.1rem 0.3rem; border-radius: 4px;
             border: 2px solid var(--bg-dark);
             min-width: 18px; height: 18px;
             display: flex; align-items: center; justify-content: center;
@@ -210,7 +247,7 @@
 
         .notif-bell-btn, .messages-btn {
             position: relative; padding: 0.5rem;
-            border-radius: 0; transition: all 0.2s;
+            border-radius: 4px; transition: all 0.2s;
             background: transparent; border: none;
             cursor: pointer; color: var(--text-secondary);
         }
@@ -219,12 +256,12 @@
         }
 
         /* ============================================================
-           JOB CARDS — THÈME SOMBRE
+           JOB CARDS
         ============================================================ */
         .job-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             transition: all 0.2s ease;
             cursor: pointer;
         }
@@ -237,7 +274,7 @@
         .job-card .company-logo {
             width: 52px;
             height: 52px;
-            border-radius: 0;
+            border-radius: 4px;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color);
             display: flex;
@@ -257,7 +294,7 @@
         .job-tag {
             display: inline-block;
             padding: 3px 11px;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 11px;
             font-weight: 500;
             background: rgba(255, 255, 255, 0.06);
@@ -311,14 +348,14 @@
         }
 
         /* ============================================================
-           FILTER CHIPS — THÈME SOMBRE
+           FILTER CHIPS
         ============================================================ */
         .filter-chip {
             display: inline-flex;
             align-items: center;
             gap: 0.3rem;
             padding: 0.35rem 0.85rem;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.75rem;
             font-weight: 500;
             background: rgba(255, 255, 255, 0.05);
@@ -349,13 +386,13 @@
         }
 
         /* ============================================================
-           SEARCH BAR & SELECTS — THÈME SOMBRE
+           SEARCH BAR & SELECTS
         ============================================================ */
         .search-container input {
             background: rgba(255, 255, 255, 0.05) !important;
             border: 1px solid var(--border-color) !important;
             color: var(--text-primary) !important;
-            border-radius: 0 !important;
+            border-radius: 4px !important;
         }
         .search-container input::placeholder { color: #555; }
         .search-container input:focus {
@@ -369,7 +406,7 @@
             background: var(--bg-input);
             border: 1px solid var(--border-color);
             color: var(--text-primary);
-            border-radius: 0;
+            border-radius: 4px;
             padding: 0.5rem 0.85rem;
             font-size: 0.875rem;
             outline: none;
@@ -392,7 +429,7 @@
             background: var(--bg-input);
             border: 1px solid var(--border-color);
             color: var(--text-primary);
-            border-radius: 0;
+            border-radius: 4px;
             padding: 0.55rem 0.85rem 0.55rem 2.5rem;
             font-size: 0.875rem;
             outline: none;
@@ -408,7 +445,7 @@
         }
 
         /* ============================================================
-           BOTTOM NAV (mobile) — THÈME SOMBRE
+           BOTTOM NAV (mobile)
         ============================================================ */
         .bottom-nav {
             position: fixed;
@@ -433,7 +470,7 @@
             color: var(--text-secondary);
             text-decoration: none;
             padding: 4px 8px;
-            border-radius: 0;
+            border-radius: 4px;
             transition: 0.2s;
             position: relative;
         }
@@ -449,7 +486,7 @@
             font-weight: 600;
             min-width: 16px;
             height: 16px;
-            border-radius: 0;
+            border-radius: 4px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -459,7 +496,7 @@
         .bottom-nav .nav-badge.hidden { display: none; }
 
         /* ============================================================
-           TOAST — THÈME SOMBRE
+           TOAST
         ============================================================ */
         .toast {
             position: fixed;
@@ -467,7 +504,7 @@
             left: 50%;
             transform: translateX(-50%);
             padding: 14px 26px;
-            border-radius: 0;
+            border-radius: 4px;
             color: white;
             font-weight: 500;
             font-size: 14px;
@@ -506,7 +543,7 @@
          style="display: none;"></div>
 
     <!-- ============================================================
-         SIDEBAR — IDENTIQUE AU DASHBOARD
+         SIDEBAR
     ============================================================ -->
     <aside id="sidebar"
         class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
@@ -514,7 +551,7 @@
         <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
-                <span class="font-bold text-white text-xl">Jobs</span>
+                <span class="font-bold text-white text-xl">{{ _("Jobs") }}</span>
             </div>
             <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -526,8 +563,16 @@
                 <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
-                    <div class="name" id="sidebar-name">User</div>
-                    <div class="email" id="sidebar-email">Loading...</div>
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'Loading...' }}</div>
+                </div>
+
+                <!-- SÉLECTEUR DE LANGUE -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
                 </div>
             </div>
         </div>
@@ -537,87 +582,87 @@
             <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
-                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
                 </div>
             </div>
 
-            <!-- HUB: Jobs (actif) -->
+            <!-- HUB: Jobs -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron open"></i>
                 </div>
                 <div class="hub-body open">
-                    <a href="/jobs" class="hub-link active-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+                    <a href="/jobs" class="hub-link active-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                     <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
                 </div>
                 <div class="hub-body">
-                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
                 </div>
             </div>
         </div>
@@ -625,7 +670,7 @@
         <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
             <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out"></i>
-                <span>Logout</span>
+                <span>{{ _("Logout") }}</span>
             </a>
         </div>
     </aside>
@@ -635,54 +680,45 @@
     ============================================================ -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- ============================================================
-             TOP NAVBAR — IDENTIQUE AU DASHBOARD
-        ============================================================ -->
+        <!-- TOP NAVBAR -->
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
-                <!-- Left side: Menu + Logo + Search -->
                 <div class="flex items-center gap-2 flex-1 min-w-0">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1 hidden sm:block">
                     
-                    <!-- Search -->
                     <div class="search-container flex-1 max-w-md ml-2 hidden sm:block">
                         <div class="relative">
                             <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"></i>
-                            <input type="text" id="searchInput" placeholder="Search jobs..."
+                            <input type="text" id="searchInput" placeholder="{{ _('Search jobs...') }}"
                                    class="w-full py-2 pl-9 pr-4 text-sm outline-none transition"
                                    onkeydown="if(event.key==='Enter') performSearch()" />
                         </div>
                     </div>
                 </div>
 
-                <!-- Right side: Credits, Search (mobile), Messages, Notifications -->
                 <div class="flex items-center space-x-2">
-                    <!-- CREDITS DISPLAY -->
                     <div class="credits-nav-item" id="credits-nav-trigger">
                         <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
                             <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-                            <span class="credits-nav-label"> credits</span>
+                            <span class="credits-nav-label"> {{ _("credits") }}</span>
                         </div>
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <!-- Search (mobile) -->
                     <button onclick="document.getElementById('searchInput').focus(); document.getElementById('searchInput').classList.toggle('hidden');" 
-                            class="p-2 hover:bg-white/5 rounded-none transition-colors sm:hidden" title="Search">
+                            class="p-2 hover:bg-white/5 rounded-none transition-colors sm:hidden" title="{{ _('Search') }}">
                         <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
                     </button>
 
-                    <!-- Messages -->
-                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
 
-                    <!-- Notifications -->
                     <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
                         <i data-lucide="bell" class="w-5 h-5"></i>
                         <span id="notification-count" class="notification-badge hidden">0</span>
@@ -695,14 +731,14 @@
         <div id="credit-popup" class="credit-popup">
             <div class="credit-popup-header">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-medium">Your Credits</span>
+                    <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
                     <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
                 <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
                 <div>
-                    <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+                    <span class="credit-plan-badge" id="popup-plan-badge">{{ _("Free Plan") }}</span>
                 </div>
             </div>
             <div class="p-3">
@@ -710,28 +746,28 @@
                     <div class="flex items-start gap-2">
                         <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
                         <div>
-                            <strong>Upgrade for more features</strong><br>
-                            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                            <strong>{{ _("Upgrade for more features") }}</strong><br>
+                            <span class="text-xs">{{ _("Get more credits, advanced AI, and priority support.") }}</span>
                         </div>
                     </div>
                 </div>
 
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
                     <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
-                    <span>Credits Management</span>
+                    <span>{{ _("Credits Management") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
                     <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
-                    <span>View Pricing Plans</span>
+                    <span>{{ _("View Pricing Plans") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
                     <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-                    <span>VIP Access</span>
+                    <span>{{ _("VIP Access") }}</span>
                 </button>
                 <div class="popup-divider"></div>
                 <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
                     <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                    <span>Close</span>
+                    <span>{{ _("Close") }}</span>
                 </button>
             </div>
         </div>
@@ -745,11 +781,11 @@
                 <!-- En-tête -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
-                        <h1 class="text-2xl font-bold text-white">Job Offers</h1>
-                        <p class="text-sm text-gray-400 mt-1">Find your next career opportunity</p>
+                        <h1 class="text-2xl font-bold text-white">{{ _("Job Offers") }}</h1>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Find your next career opportunity") }}</p>
                     </div>
                     <a href="/jobs/create" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-none transition inline-flex items-center gap-1.5">
-                        <i data-lucide="plus" class="w-4 h-4"></i> Post a Job
+                        <i data-lucide="plus" class="w-4 h-4"></i> {{ _("Post a Job") }}
                     </a>
                 </div>
 
@@ -759,33 +795,33 @@
                         <div class="flex-1 min-w-[180px]">
                             <div class="relative">
                                 <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 z-10"></i>
-                                <input type="text" id="filterSearch" placeholder="Search jobs..." 
+                                <input type="text" id="filterSearch" placeholder="{{ _('Search jobs...') }}" 
                                        class="dark-input" />
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 filter-chips">
                             <select id="filterWorkModel" class="dark-select">
-                                <option value="">All Work Models</option>
-                                <option value="On-site">On-site</option>
-                                <option value="Remote">Remote</option>
-                                <option value="Hybrid">Hybrid</option>
+                                <option value="">{{ _("All Work Models") }}</option>
+                                <option value="On-site">{{ _("On-site") }}</option>
+                                <option value="Remote">{{ _("Remote") }}</option>
+                                <option value="Hybrid">{{ _("Hybrid") }}</option>
                             </select>
                             <select id="filterJobType" class="dark-select">
-                                <option value="">All Job Types</option>
-                                <option value="Full-time">Full-time</option>
-                                <option value="Part-time">Part-time</option>
-                                <option value="Contract">Contract</option>
-                                <option value="Internship">Internship</option>
-                                <option value="Freelance">Freelance</option>
+                                <option value="">{{ _("All Job Types") }}</option>
+                                <option value="Full-time">{{ _("Full-time") }}</option>
+                                <option value="Part-time">{{ _("Part-time") }}</option>
+                                <option value="Contract">{{ _("Contract") }}</option>
+                                <option value="Internship">{{ _("Internship") }}</option>
+                                <option value="Freelance">{{ _("Freelance") }}</option>
                             </select>
                             <select id="filterLocation" class="dark-select">
-                                <option value="">All Locations</option>
+                                <option value="">{{ _("All Locations") }}</option>
                             </select>
                             <button onclick="applyFilters()" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-none transition inline-flex items-center gap-1.5">
-                                <i data-lucide="filter" class="w-4 h-4"></i> Filter
+                                <i data-lucide="filter" class="w-4 h-4"></i> {{ _("Filter") }}
                             </button>
                             <button onclick="resetFilters()" class="text-gray-400 hover:text-white text-sm font-medium px-3 py-2 rounded-none transition border border-white/10 hover:border-white/20">
-                                Reset
+                                {{ _("Reset") }}
                             </button>
                         </div>
                     </div>
@@ -795,13 +831,13 @@
 
                 <!-- Statistiques + Tri -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <span id="resultsCount" class="text-sm text-gray-400">Loading...</span>
+                    <span id="resultsCount" class="text-sm text-gray-400">{{ _("Loading...") }}</span>
                     <div class="flex items-center gap-2">
-                        <span class="text-sm text-gray-400">Sort by:</span>
+                        <span class="text-sm text-gray-400">{{ _("Sort by:") }}</span>
                         <select id="sortBy" class="dark-select" onchange="applyFilters()">
-                            <option value="newest">Newest</option>
-                            <option value="oldest">Oldest</option>
-                            <option value="popular">Most Popular</option>
+                            <option value="newest">{{ _("Newest") }}</option>
+                            <option value="oldest">{{ _("Oldest") }}</option>
+                            <option value="popular">{{ _("Most Popular") }}</option>
                         </select>
                     </div>
                 </div>
@@ -810,7 +846,7 @@
                 <div id="jobList" class="space-y-3">
                     <div class="text-center py-12">
                         <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
-                        <p class="text-gray-400 mt-3">Loading job offers...</p>
+                        <p class="text-gray-400 mt-3">{{ _("Loading job offers...") }}</p>
                     </div>
                 </div>
 
@@ -824,10 +860,10 @@
              BOTTOM NAVIGATION (mobile)
         ============================================================ -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
-            <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span></a>
-            <a href="/jobs" class="active"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-            <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+            <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
+            <a href="/search_profile"><i data-lucide="users"></i><span>{{ _("Network") }}</span></a>
+            <a href="/jobs" class="active"><i data-lucide="briefcase"></i><span>{{ _("Jobs") }}</span></a>
+            <a href="/mindus_forge"><i data-lucide="plus"></i><span>{{ _("Plus") }}</span></a>
         </nav>
     </main>
 
@@ -923,6 +959,16 @@
         // ============================================================
         // SIDEBAR USER INFO
         // ============================================================
+        function truncateEmail(email) {
+            if (!email) return '';
+            if (window.innerWidth >= 1024) return email;
+            const parts = email.split('@');
+            if (parts.length !== 2) return email;
+            const [localPart, domain] = parts;
+            if (localPart.length <= 2) return email;
+            return localPart[0] + '...' + localPart[localPart.length - 1] + '@' + domain;
+        }
+
         async function loadSidebarUser() {
             try {
                 const response = await fetch('/api/profile/me');
@@ -944,7 +990,7 @@
                     }
 
                     document.getElementById('sidebar-name').textContent = profile.name || 'User';
-                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+                    document.getElementById('sidebar-email').textContent = truncateEmail(profile.email) || window._('No email configured');
                     currentUserId = profile.id;
                 }
             } catch (error) {
@@ -962,7 +1008,7 @@
             jobList.innerHTML = `
                 <div class="text-center py-12">
                     <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
-                    <p class="text-gray-400 mt-3">Loading job offers...</p>
+                    <p class="text-gray-400 mt-3">${window._('Loading job offers...')}</p>
                 </div>
             `;
 
@@ -985,15 +1031,15 @@
                     totalPages = data.pagination?.total_pages || 1;
                     currentPage = page;
 
-                    resultsCount.textContent = `${data.pagination?.total || 0} job offer(s) found`;
+                    resultsCount.textContent = `${data.pagination?.total || 0} ${window._('job offer(s) found')}`;
 
                     if (jobs.length === 0) {
                         jobList.innerHTML = `
                             <div class="text-center py-16 bg-[#111111] border border-white/5 rounded-none">
                                 <i data-lucide="briefcase" class="w-12 h-12 text-gray-600 mx-auto mb-3"></i>
-                                <h3 class="text-lg font-medium text-white">No job offers found</h3>
-                                <p class="text-gray-500 text-sm mt-1">Try adjusting your search filters</p>
-                                <button onclick="resetFilters()" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">Clear filters</button>
+                                <h3 class="text-lg font-medium text-white">${window._('No job offers found')}</h3>
+                                <p class="text-gray-500 text-sm mt-1">${window._('Try adjusting your search filters')}</p>
+                                <button onclick="resetFilters()" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">${window._('Clear filters')}</button>
                             </div>
                         `;
                     } else {
@@ -1007,8 +1053,8 @@
                     jobList.innerHTML = `
                         <div class="text-center py-16 bg-[#111111] border border-white/5 rounded-none">
                             <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                            <h3 class="text-lg font-medium text-white">Error loading jobs</h3>
-                            <p class="text-gray-500 text-sm mt-1">${data.error || 'Please try again later'}</p>
+                            <h3 class="text-lg font-medium text-white">${window._('Error loading jobs')}</h3>
+                            <p class="text-gray-500 text-sm mt-1">${data.error || window._('Please try again later')}</p>
                         </div>
                     `;
                 }
@@ -1017,9 +1063,9 @@
                 jobList.innerHTML = `
                     <div class="text-center py-16 bg-[#111111] border border-white/5 rounded-none">
                         <i data-lucide="wifi-off" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                        <h3 class="text-lg font-medium text-white">Network error</h3>
-                        <p class="text-gray-500 text-sm mt-1">Please check your connection and try again</p>
-                        <button onclick="loadJobs(${currentPage})" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">Retry</button>
+                        <h3 class="text-lg font-medium text-white">${window._('Network error')}</h3>
+                        <p class="text-gray-500 text-sm mt-1">${window._('Please check your connection and try again')}</p>
+                        <button onclick="loadJobs(${currentPage})" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">${window._('Retry')}</button>
                     </div>
                 `;
             }
@@ -1030,9 +1076,9 @@
             const isActive = job.is_active && !isExpired;
             const salaryText = job.salary_min && job.salary_max 
                 ? `${job.salary_min} - ${job.salary_max} ${job.salary_currency || 'USD'}`
-                : job.salary_min ? `From ${job.salary_min} ${job.salary_currency || 'USD'}` 
-                : job.salary_max ? `Up to ${job.salary_max} ${job.salary_currency || 'USD'}`
-                : 'Salary not specified';
+                : job.salary_min ? `${window._('From')} ${job.salary_min} ${job.salary_currency || 'USD'}` 
+                : job.salary_max ? `${window._('Up to')} ${job.salary_max} ${job.salary_currency || 'USD'}`
+                : window._('Salary not specified');
 
             const workModelClass = {
                 'Remote': 'remote',
@@ -1064,20 +1110,20 @@
                                     <h3 class="font-semibold text-white hover:text-blue-400 transition">${job.title}</h3>
                                     <p class="text-gray-400 text-sm">${job.company_name}</p>
                                 </div>
-                                ${job.is_premium ? '<span class="job-tag premium">⭐ Premium</span>' : ''}
+                                ${job.is_premium ? '<span class="job-tag premium">⭐ ' + window._('Premium') + '</span>' : ''}
                             </div>
                             <div class="flex flex-wrap items-center gap-2 mt-2">
                                 <span class="job-tag ${workModelClass}">${job.work_model}</span>
                                 <span class="job-tag ${jobTypeClass}">${job.job_type}</span>
                                 <span class="job-tag">📍 ${job.location}</span>
                             </div>
-                            <p class="text-sm text-gray-500 mt-2 line-clamp-2">${job.description ? job.description.substring(0, 150) + (job.description.length > 150 ? '...' : '') : 'No description provided'}</p>
+                            <p class="text-sm text-gray-500 mt-2 line-clamp-2">${job.description ? job.description.substring(0, 150) + (job.description.length > 150 ? '...' : '') : window._('No description provided')}</p>
                             <div class="flex flex-wrap items-center gap-3 mt-3 text-xs text-gray-500">
                                 <span class="flex items-center gap-1"><i data-lucide="coins" class="w-3.5 h-3.5"></i> ${salaryText}</span>
-                                <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${job.created_at ? new Date(job.created_at).toLocaleDateString() : 'Recently'}</span>
-                                <span class="flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5"></i> ${job.views_count || 0} views</span>
-                                <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${job.applications_count || 0} applications</span>
-                                ${!isActive ? '<span class="text-red-400 font-medium">Closed</span>' : ''}
+                                <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${job.created_at ? new Date(job.created_at).toLocaleDateString() : window._('Recently')}</span>
+                                <span class="flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5"></i> ${job.views_count || 0} ${window._('views')}</span>
+                                <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${job.applications_count || 0} ${window._('applications')}</span>
+                                ${!isActive ? '<span class="text-red-400 font-medium">' + window._('Closed') + '</span>' : ''}
                             </div>
                         </div>
                     </div>
@@ -1094,7 +1140,7 @@
 
             let html = '';
             if (currentPage > 1) {
-                html += `<button onclick="loadJobs(${currentPage - 1})" class="px-3 py-1.5 rounded-none border border-white/10 hover:bg-white/5 text-sm text-gray-300">← Prev</button>`;
+                html += `<button onclick="loadJobs(${currentPage - 1})" class="px-3 py-1.5 rounded-none border border-white/10 hover:bg-white/5 text-sm text-gray-300">← ${window._('Prev')}</button>`;
             }
 
             let startPage = Math.max(1, currentPage - 2);
@@ -1116,7 +1162,7 @@
             }
 
             if (currentPage < totalPages) {
-                html += `<button onclick="loadJobs(${currentPage + 1})" class="px-3 py-1.5 rounded-none border border-white/10 hover:bg-white/5 text-sm text-gray-300">Next →</button>`;
+                html += `<button onclick="loadJobs(${currentPage + 1})" class="px-3 py-1.5 rounded-none border border-white/10 hover:bg-white/5 text-sm text-gray-300">${window._('Next')} →</button>`;
             }
 
             pagination.innerHTML = html;
@@ -1173,7 +1219,7 @@
             const container = document.getElementById('activeFilters');
             const activeFilters = [];
 
-            if (filters.q) activeFilters.push({ key: 'q', label: `Search: "${filters.q}"` });
+            if (filters.q) activeFilters.push({ key: 'q', label: `${window._('Search')}: "${filters.q}"` });
             if (filters.location) activeFilters.push({ key: 'location', label: `📍 ${filters.location}` });
             if (filters.work_model) activeFilters.push({ key: 'work_model', label: `🏢 ${filters.work_model}` });
             if (filters.job_type) activeFilters.push({ key: 'job_type', label: `📋 ${filters.job_type}` });
@@ -1295,7 +1341,7 @@
         }
 
         // ============================================================
-        // LOAD LOCATIONS (pour le filtre)
+        // LOAD LOCATIONS
         // ============================================================
         async function loadLocations() {
             try {
@@ -1316,6 +1362,92 @@
                 console.error('Error loading locations:', error);
             }
         }
+
+        // ============================================================
+        // LANGUAGE SELECTOR (Sidebar)
+        // ============================================================
+        (function () {
+          'use strict';
+          var LANGS = [
+            ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+            ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+            ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+            ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+            ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+          ];
+          var ENDPOINT = '/api/translate/set-language';
+          var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+          var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+          function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+          function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+          function openCard(sw) {
+            switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+            sw.classList.add('open');
+            sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+            var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+            if (selected) { selected.scrollIntoView({ block: 'nearest' }); selected.focus({ preventScroll: true }); }
+          }
+          function closeCard(sw, returnFocus) {
+            if (!sw.classList.contains('open')) return;
+            sw.classList.remove('open');
+            var btn = sw.querySelector('.lang-btn-mini');
+            btn.setAttribute('aria-expanded', 'false');
+            if (returnFocus) btn.focus();
+          }
+          function choose(code, sw) {
+            if (!code) return;
+            if (code === current) { closeCard(sw, true); return; }
+            sw.classList.add('is-busy');
+            fetch(ENDPOINT, {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ language: code })
+            }).then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              window.location.reload();
+            }).catch(function () {
+              sw.classList.remove('is-busy');
+              alert(window._('Could not change the language. Try again.'));
+            });
+          }
+
+          switches.forEach(function (sw) {
+            var btn = sw.querySelector('.lang-btn-mini');
+            var card = sw.querySelector('.lang-card-mini');
+            card.innerHTML =
+              '<div role="listbox" aria-label="Language">' +
+              LANGS.map(function (l) {
+                return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                       '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                       '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+              }).join('') +
+              '</div>';
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+            });
+            card.addEventListener('click', function (e) {
+              var opt = e.target.closest('.lang-option-mini');
+              if (opt) choose(opt.getAttribute('data-lang'), sw);
+            });
+          });
+
+          document.addEventListener('click', function (e) {
+            switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+          });
+        })();
+
+        // ============================================================
+        // INJECTION DU DICTIONNAIRE JS
+        // ============================================================
+        window._ = function(text) {
+            var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+            if (translations && translations[text]) return translations[text];
+            return text;
+        };
 
         // ============================================================
         // INIT
@@ -1346,6 +1478,10 @@
                 if (popup && popup.classList.contains('show') && trigger && !trigger.contains(e.target) && !popup.contains(e.target)) {
                     closeCreditPopup();
                 }
+            });
+
+            window.addEventListener('resize', () => {
+                loadSidebarUser();
             });
 
             setTimeout(initLucide, 200);
