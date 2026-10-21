@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default('en') }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-  <title>Settings · Mindus Forge</title>
-  <meta name="description" content="Manage your account settings, security and preferences">
+  <title>{{ _("Settings · Mindus Forge") }}</title>
+  <meta name="description" content="{{ _('Manage your account settings, security and preferences') }}">
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -25,8 +25,13 @@
     --text-primary: #ededed;
     --text-secondary: #888888;
     --text-muted: #666666;
-    --border-color: rgba(255, 255, 255, 0.06);
-    --border-hover: rgba(255, 255, 255, 0.12);
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    
+    --mf-surface-raised: #101512;
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-mint: #a9cbb9;
+    --mf-radius: 3px;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -103,6 +108,7 @@
     padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
     border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
     border: 1px solid var(--border-color);
+    position: relative;
   }
   .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
   .sidebar-user .placeholder-avatar {
@@ -110,7 +116,7 @@
     background: #333; display: flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: 16px; color: #aaa;
   }
-  .sidebar-user .user-info { flex: 1; min-width: 0; }
+  .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
   .sidebar-user .user-info .name {
     font-weight: 600; font-size: 0.875rem; color: #ededed;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -118,15 +124,47 @@
   .sidebar-user .user-info .email {
     font-size: 0.75rem; color: #888;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
   }
 
+  /* BOUTON LANGUE (dans la sidebar) */
+  .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+  .lang-btn-mini {
+    display: flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; padding: 0;
+    color: #a1a1a1; background: transparent;
+    border: 1px solid transparent; border-radius: 3px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+  .lang-card-mini {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+    width: 180px; max-height: 240px; overflow-y: auto;
+    padding: 4px; text-align: left;
+    background: var(--mf-surface-raised);
+    border: 1px solid var(--mf-line-strong);
+    border-radius: 3px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    opacity: 0; visibility: hidden; transform: translateY(-4px);
+    transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+  }
+  .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+  .lang-option-mini {
+    display: flex; width: 100%; align-items: center; justify-content: space-between;
+    padding: 6px 8px; font-size: 12px; text-align: left;
+    color: #cbd8d0; background: transparent; border: 0;
+    border-radius: 2px; cursor: pointer; transition: background 0.15s;
+  }
+  .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+  .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
   /* ============================================================
-     SETTINGS CARDS — BORDURES ARRONDIES
+     SETTINGS CARDS — MÊME STYLE QUE DASHBOARD (rounded-none)
   ============================================================ */
   .settings-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 0; /* Changé de 16px à 0 */
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     margin-bottom: 24px;
     padding: 28px;
@@ -147,7 +185,7 @@
   .danger-zone {
     border: 1px solid rgba(220, 38, 38, 0.3);
     background: rgba(220, 38, 38, 0.05);
-    border-radius: 16px;
+    border-radius: 0; /* Changé de 16px à 0 */
     padding: 28px;
     margin-bottom: 24px;
   }
@@ -157,7 +195,7 @@
   ============================================================ */
   .email-status-badge {
     display: inline-flex; align-items: center; gap: 0.5rem;
-    padding: 0.35rem 0.85rem; border-radius: 9999px;
+    padding: 0.35rem 0.85rem; border-radius: 0; /* Changé de 9999px à 0 */
     font-size: 0.75rem; font-weight: 600;
   }
   .email-status-valid { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
@@ -170,7 +208,7 @@
     background: #ffffff; color: #0a0a0a; border: none;
     transition: all 0.3s;
     padding: 0.7rem 1.5rem;
-    border-radius: 12px;
+    border-radius: 0; /* Changé de 12px à 0 */
     font-weight: 600;
     cursor: pointer;
     font-family: 'Inter', sans-serif;
@@ -188,7 +226,7 @@
     color: #ededed;
     transition: all 0.3s;
     padding: 0.7rem 1.5rem;
-    border-radius: 12px;
+    border-radius: 0;
     font-weight: 600;
     cursor: pointer;
     font-family: 'Inter', sans-serif;
@@ -204,7 +242,7 @@
     color: white;
     transition: all 0.2s;
     padding: 0.7rem 1.5rem;
-    border-radius: 12px;
+    border-radius: 0;
     font-weight: 600;
     cursor: pointer;
     border: none;
@@ -222,7 +260,7 @@
     color: #0a0a0a;
     border: none;
     padding: 0.7rem 1.5rem;
-    border-radius: 12px;
+    border-radius: 0;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
@@ -243,7 +281,7 @@
     border: 1px solid var(--border-color);
     color: #ededed;
     padding: 0.6rem 1.25rem;
-    border-radius: 40px;
+    border-radius: 0;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
@@ -262,7 +300,7 @@
     border: 1px solid var(--border-color);
     color: #ededed;
     padding: 0.6rem 1rem;
-    border-radius: 40px;
+    border-radius: 0;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
@@ -283,7 +321,7 @@
     width: 100%;
     padding: 0.75rem 1rem;
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 0;
     font-size: 0.875rem;
     transition: all 0.2s;
     background: rgba(255, 255, 255, 0.03);
@@ -328,7 +366,7 @@
     width: 100%;
     padding: 0.75rem 1rem;
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 0;
     font-size: 0.875rem;
     transition: all 0.2s;
     font-family: 'Inter', sans-serif;
@@ -346,7 +384,7 @@
   ============================================================ */
   .pat-card {
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 0;
     padding: 20px;
     margin-bottom: 20px;
     transition: all 0.2s;
@@ -371,7 +409,7 @@
   }
   .pat-icon {
     width: 48px; height: 48px;
-    border-radius: 12px;
+    border-radius: 0;
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
   }
@@ -395,7 +433,7 @@
     align-items: center;
     gap: 6px;
     padding: 6px 14px;
-    border-radius: 20px;
+    border-radius: 0;
     font-size: 12px;
     font-weight: 600;
   }
@@ -411,7 +449,7 @@
     flex: 1;
     padding: 12px 16px;
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 0;
     font-size: 0.875rem;
     font-family: 'Roboto Mono', monospace;
     background: rgba(255, 255, 255, 0.03);
@@ -426,7 +464,7 @@
     display: inline-block;
     background: rgba(255, 255, 255, 0.05);
     padding: 3px 10px;
-    border-radius: 20px;
+    border-radius: 0;
     font-size: 10px;
     font-family: 'Roboto Mono', monospace;
     margin: 2px;
@@ -460,7 +498,7 @@
     left: 50%;
     transform: translateX(-50%);
     padding: 12px 26px;
-    border-radius: 40px;
+    border-radius: 0;
     color: white;
     font-weight: 600;
     font-size: 14px;
@@ -662,7 +700,7 @@
     <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
         <div class="flex items-center gap-2">
             <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
-            <span class="font-bold text-white text-xl">Settings</span>
+            <span class="font-bold text-white text-xl">{{ _("Settings") }}</span>
         </div>
         <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
             <i data-lucide="x" class="w-5 h-5"></i>
@@ -674,8 +712,16 @@
             <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
             <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
             <div class="user-info">
-                <div class="name" id="sidebar-name">User</div>
-                <div class="email" id="sidebar-email">Loading...</div>
+                <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'Loading...' }}</div>
+            </div>
+
+            <!-- SÉLECTEUR DE LANGUE (en haut à droite de la carte) -->
+            <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                    <i data-lucide="globe" class="w-4 h-4"></i>
+                </button>
+                <div class="lang-card-mini"></div>
             </div>
         </div>
     </div>
@@ -684,82 +730,82 @@
 
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
                 <i data-lucide="chevron-down" class="hub-chevron open"></i>
             </div>
             <div class="hub-body open">
-                <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
             </div>
         </div>
 
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
                 <i data-lucide="chevron-down" class="hub-chevron open"></i>
             </div>
             <div class="hub-body open">
-                <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                <a href="/parametre" class="hub-link active-link"><i data-lucide="settings"></i> Profile Settings</a>
-                <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-                <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+                <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                <a href="/parametre" class="hub-link active-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
             </div>
         </div>
 
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
                 <i data-lucide="chevron-down" class="hub-chevron"></i>
             </div>
             <div class="hub-body">
-                <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-                <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-                <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+                <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
             </div>
         </div>
 
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
                 <i data-lucide="chevron-down" class="hub-chevron"></i>
                 <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
             </div>
             <div class="hub-body">
-                <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
             </div>
         </div>
 
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
                 <i data-lucide="chevron-down" class="hub-chevron open"></i>
             </div>
             <div class="hub-body open">
-                <a href="/parametre" class="hub-link active-link"><i data-lucide="settings"></i> General Settings</a>
-                <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                <a href="/parametre" class="hub-link active-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
             </div>
         </div>
 
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
                 <i data-lucide="chevron-down" class="hub-chevron"></i>
             </div>
             <div class="hub-body">
-                <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
             </div>
         </div>
 
@@ -768,7 +814,7 @@
     <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
         <a href="/auth/logout" class="sidebar-link">
             <i data-lucide="log-out"></i>
-            <span>Logout</span>
+            <span>{{ _("Logout") }}</span>
         </a>
     </div>
 </aside>
@@ -784,7 +830,7 @@
     <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
         <div class="flex items-center justify-between px-4 md:px-6 py-3">
             <div class="flex items-center gap-2">
-                <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
@@ -795,16 +841,16 @@
                     <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                     <div class="hidden sm:block">
                         <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-                        <span class="credits-nav-label"> credits</span>
+                        <span class="credits-nav-label"> {{ _("credits") }}</span>
                     </div>
                     <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                 </div>
 
-                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Search projects">
+                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Search projects') }}">
                     <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
                 </button>
 
-                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
                     <i data-lucide="message-circle" class="w-5 h-5"></i>
                     <span id="nav-msg-badge" class="message-badge hidden">0</span>
                 </a>
@@ -825,14 +871,14 @@
     <div id="credit-popup" class="credit-popup">
         <div class="credit-popup-header">
             <div class="flex justify-between items-center">
-                <span class="text-sm font-medium">Your Credits</span>
+                <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
                 <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
             <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
             <div>
-                <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+                <span class="credit-plan-badge" id="popup-plan-badge">{{ _("Free Plan") }}</span>
             </div>
         </div>
         <div class="p-3">
@@ -840,32 +886,32 @@
                 <div class="flex items-start gap-2">
                     <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
                     <div>
-                        <strong>Upgrade for more features</strong><br>
-                        <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                        <strong>{{ _("Upgrade for more features") }}</strong><br>
+                        <span class="text-xs">{{ _("Get more credits, advanced AI, and priority support.") }}</span>
                     </div>
                 </div>
             </div>
 
             <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
                 <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
-                <span>Credits Management</span>
+                <span>{{ _("Credits Management") }}</span>
             </button>
             <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
                 <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
-                <span>View Pricing Plans</span>
+                <span>{{ _("View Pricing Plans") }}</span>
             </button>
             <button onclick="closeCreditPopup(); window.location.href='/pricing#credit-packs'" class="popup-action-btn">
                 <i data-lucide="package" class="w-5 h-5 text-purple-400"></i>
-                <span>Buy Credit Packs</span>
+                <span>{{ _("Buy Credit Packs") }}</span>
             </button>
             <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
                 <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-                <span>VIP Access</span>
+                <span>{{ _("VIP Access") }}</span>
             </button>
             <div class="popup-divider"></div>
             <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
                 <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                <span>Close</span>
+                <span>{{ _("Close") }}</span>
             </button>
         </div>
     </div>
@@ -880,11 +926,11 @@
             <div class="mb-8">
                 <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs font-mono uppercase tracking-widest text-gray-400 mb-4 border border-white/10">
                     <i data-lucide="settings" class="w-3 h-3"></i>
-                    <span>ACCOUNT_CONFIGURATION</span>
+                    <span>{{ _("ACCOUNT_CONFIGURATION") }}</span>
                 </div>
-                <h1 class="text-4xl md:text-5xl font-black text-white mb-3 tracking-tight">Settings</h1>
+                <h1 class="text-4xl md:text-5xl font-black text-white mb-3 tracking-tight">{{ _("Settings") }}</h1>
                 <p class="text-gray-400 text-base max-w-2xl">
-                    Manage your account, security, integrations and preferences all in one place.
+                    {{ _("Manage your account, security, integrations and preferences all in one place.") }}
                 </p>
                 <div class="w-24 h-1 bg-white mt-5"></div>
             </div>
@@ -894,30 +940,30 @@
             ========================================================== -->
             <div id="email-section" class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="mail" class="w-6 h-6 text-white"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-white">Email Address</h2>
-                        <p class="text-sm text-gray-400 mt-1">Used for account notifications and password recovery.</p>
+                        <h2 class="text-xl font-bold text-white">{{ _("Email Address") }}</h2>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Used for account notifications and password recovery.") }}</p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                     <div class="md:col-span-2">
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Email address</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Email address") }}</label>
                         <div class="flex gap-2">
                             <input type="email" id="user-email" class="form-input-pro flex-1" placeholder="your@email.com">
                             <button onclick="updateEmail()" class="btn-primary px-5 flex items-center gap-2">
                                 <i data-lucide="save" class="w-4 h-4"></i>
-                                <span class="hidden sm:inline">Save</span>
+                                <span class="hidden sm:inline">{{ _("Save") }}</span>
                             </button>
                         </div>
                     </div>
                     <div class="flex md:justify-end">
                         <div id="email-status-badge" class="email-status-badge email-status-warning">
                             <i data-lucide="alert-circle" class="w-4 h-4"></i>
-                            <span>Checking...</span>
+                            <span>{{ _("Checking...") }}</span>
                         </div>
                     </div>
                 </div>
@@ -928,30 +974,30 @@
             ========================================================== -->
             <div id="pat-section" class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="key" class="w-6 h-6 text-white"></i>
                     </div>
                     <div class="flex-1">
                         <div class="flex justify-between items-start flex-wrap gap-3">
                             <div>
-                                <h2 class="text-xl font-bold text-white">Personal Access Tokens</h2>
+                                <h2 class="text-xl font-bold text-white">{{ _("Personal Access Tokens") }}</h2>
                                 <p class="text-sm text-gray-400 mt-1">
-                                    Enable Mindus Forge to create repositories and push code on your behalf.
+                                    {{ _("Enable Mindus Forge to create repositories and push code on your behalf.") }}
                                 </p>
                             </div>
                             <button onclick="refreshAllPATs()" class="btn-refresh">
                                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                                Refresh
+                                {{ _("Refresh") }}
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <div class="p-4 bg-blue-500/10 border-l-4 border-blue-500 rounded-lg mb-6">
+                <div class="p-4 bg-blue-500/10 border-l-4 border-blue-500 rounded-none mb-6">
                     <div class="flex items-start gap-3">
                         <i data-lucide="info" class="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5"></i>
                         <p class="text-sm text-blue-200">
-                            <strong>Create your token manually</strong> on your Git provider and paste it below. We never see your password.
+                            <strong>{{ _("Create your token manually") }}</strong> {{ _("on your Git provider and paste it below. We never see your password.") }}
                         </p>
                     </div>
                 </div>
@@ -964,26 +1010,26 @@
                                 <div class="pat-icon github"><i data-lucide="github"></i></div>
                                 <div class="pat-details">
                                     <h3>GitHub</h3>
-                                    <p>Personal Access Token (classic)</p>
+                                    <p>{{ _("Personal Access Token (classic)") }}</p>
                                 </div>
                             </div>
                             <div id="github-pat-status" class="pat-status pat-status-inactive">
-                                <i data-lucide="circle"></i> Not configured
+                                <i data-lucide="circle"></i> {{ _("Not configured") }}
                             </div>
                         </div>
                         <div id="github-scopes-badge" class="text-xs mb-2"></div>
                         <div class="pat-input-group">
-                            <input type="password" id="github-token-input" placeholder="Paste your GitHub token (ghp_...)">
+                            <input type="password" id="github-token-input" placeholder="{{ _('Paste your GitHub token (ghp_...)') }}">
                             <button onclick="saveGithubTokenManually()" class="btn-save">
-                                <i data-lucide="save"></i> Save Token
+                                <i data-lucide="save"></i> {{ _("Save Token") }}
                             </button>
                         </div>
                         <div class="help-link">
-                            📖 <a href="/token-documentation#github" target="_blank">Complete GitHub token guide →</a>
+                            📖 <a href="/token-documentation#github" target="_blank">{{ _("Complete GitHub token guide") }} →</a>
                         </div>
                         <div class="mt-3">
                             <button onclick="deleteGithubPAT()" id="github-pat-delete" class="btn-delete" style="display:none;">
-                                <i data-lucide="trash-2"></i> Delete Token
+                                <i data-lucide="trash-2"></i> {{ _("Delete Token") }}
                             </button>
                         </div>
                     </div>
@@ -997,26 +1043,26 @@
                                 <div class="pat-icon gitlab"><i data-lucide="gitlab"></i></div>
                                 <div class="pat-details">
                                     <h3>GitLab</h3>
-                                    <p>Personal Access Token</p>
+                                    <p>{{ _("Personal Access Token") }}</p>
                                 </div>
                             </div>
                             <div id="gitlab-pat-status" class="pat-status pat-status-inactive">
-                                <i data-lucide="circle"></i> Not configured
+                                <i data-lucide="circle"></i> {{ _("Not configured") }}
                             </div>
                         </div>
                         <div id="gitlab-scopes-badge" class="text-xs mb-2"></div>
                         <div class="pat-input-group">
-                            <input type="password" id="gitlab-token-input" placeholder="Paste your GitLab token (glpat-...)">
+                            <input type="password" id="gitlab-token-input" placeholder="{{ _('Paste your GitLab token (glpat-...)') }}">
                             <button onclick="saveGitlabTokenManually()" class="btn-save">
-                                <i data-lucide="save"></i> Save Token
+                                <i data-lucide="save"></i> {{ _("Save Token") }}
                             </button>
                         </div>
                         <div class="help-link">
-                            📖 <a href="/token-documentation#gitlab" target="_blank">Complete GitLab token guide →</a>
+                            📖 <a href="/token-documentation#gitlab" target="_blank">{{ _("Complete GitLab token guide") }} →</a>
                         </div>
                         <div class="mt-3">
                             <button onclick="deleteGitlabPAT()" id="gitlab-pat-delete" class="btn-delete" style="display:none;">
-                                <i data-lucide="trash-2"></i> Delete Token
+                                <i data-lucide="trash-2"></i> {{ _("Delete Token") }}
                             </button>
                         </div>
                     </div>
@@ -1030,26 +1076,26 @@
                                 <div class="pat-icon bitbucket"><i data-lucide="bitbucket"></i></div>
                                 <div class="pat-details">
                                     <h3>Bitbucket</h3>
-                                    <p>App Password</p>
+                                    <p>{{ _("App Password") }}</p>
                                 </div>
                             </div>
                             <div id="bitbucket-pat-status" class="pat-status pat-status-inactive">
-                                <i data-lucide="circle"></i> Not configured
+                                <i data-lucide="circle"></i> {{ _("Not configured") }}
                             </div>
                         </div>
                         <div id="bitbucket-scopes-badge" class="text-xs mb-2"></div>
                         <div class="pat-input-group">
-                            <input type="password" id="bitbucket-token-input" placeholder="Paste your Bitbucket App Password">
+                            <input type="password" id="bitbucket-token-input" placeholder="{{ _('Paste your Bitbucket App Password') }}">
                             <button onclick="saveBitbucketTokenManually()" class="btn-save">
-                                <i data-lucide="save"></i> Save Token
+                                <i data-lucide="save"></i> {{ _("Save Token") }}
                             </button>
                         </div>
                         <div class="help-link">
-                            📖 <a href="/token-documentation#bitbucket" target="_blank">Complete Bitbucket guide →</a>
+                            📖 <a href="/token-documentation#bitbucket" target="_blank">{{ _("Complete Bitbucket guide") }} →</a>
                         </div>
                         <div class="mt-3">
                             <button onclick="deleteBitbucketPAT()" id="bitbucket-pat-delete" class="btn-delete" style="display:none;">
-                                <i data-lucide="trash-2"></i> Delete Token
+                                <i data-lucide="trash-2"></i> {{ _("Delete Token") }}
                             </button>
                         </div>
                     </div>
@@ -1061,50 +1107,50 @@
             ========================================================== -->
             <div id="profile-section" class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="user" class="w-6 h-6 text-white"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-white">Personal Information</h2>
-                        <p class="text-sm text-gray-400 mt-1">Your public profile details visible across Mindus Forge.</p>
+                        <h2 class="text-xl font-bold text-white">{{ _("Personal Information") }}</h2>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Your public profile details visible across Mindus Forge.") }}</p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Full Name</label>
-                        <input type="text" id="fullname" class="form-input-pro" placeholder="Your name">
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Full Name") }}</label>
+                        <input type="text" id="fullname" class="form-input-pro" placeholder="{{ _('Your name') }}">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Platform</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Platform") }}</label>
                         <input type="text" id="platform" class="form-input-pro" disabled>
                     </div>
                     <div class="md:col-span-2">
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Bio</label>
-                        <textarea id="bio" rows="3" class="form-input-pro" placeholder="Tell us about yourself..."></textarea>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Bio") }}</label>
+                        <textarea id="bio" rows="3" class="form-input-pro" placeholder="{{ _('Tell us about yourself...') }}"></textarea>
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Website</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Website") }}</label>
                         <input type="url" id="website" class="form-input-pro" placeholder="https://">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Company</label>
-                        <input type="text" id="company" class="form-input-pro" placeholder="Your company">
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Company") }}</label>
+                        <input type="text" id="company" class="form-input-pro" placeholder="{{ _('Your company') }}">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Location</label>
-                        <input type="text" id="location" class="form-input-pro" placeholder="City, Country">
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Location") }}</label>
+                        <input type="text" id="location" class="form-input-pro" placeholder="{{ _('City, Country') }}">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Phone Number</label>
-                        <input type="tel" id="phone" class="phone-input" placeholder="Phone number">
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Phone Number") }}</label>
+                        <input type="tel" id="phone" class="phone-input" placeholder="{{ _('Phone number') }}">
                     </div>
                 </div>
 
                 <div class="mt-6">
                     <button onclick="saveProfile()" class="btn-primary px-6 flex items-center gap-2">
                         <i data-lucide="save" class="w-4 h-4"></i>
-                        Save Changes
+                        {{ _("Save Changes") }}
                     </button>
                 </div>
             </div>
@@ -1114,18 +1160,18 @@
             ========================================================== -->
             <div id="preferences-section" class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="sliders" class="w-6 h-6 text-white"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-white">Preferences</h2>
-                        <p class="text-sm text-gray-400 mt-1">Customize how Mindus Forge works for you.</p>
+                        <h2 class="text-xl font-bold text-white">{{ _("Preferences") }}</h2>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Customize how Mindus Forge works for you.") }}</p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Default AI Model</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Default AI Model") }}</label>
                         <select id="default-model" class="form-input-pro">
                             <option value="openrouter/free">OpenRouter Free</option>
                             <option value="openrouter/gpt-4">GPT-4</option>
@@ -1135,24 +1181,41 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Theme</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Theme") }}</label>
                         <select id="theme" class="form-input-pro">
-                            <option value="light">Light</option>
-                            <option value="dark">Dark</option>
-                            <option value="system">System</option>
+                            <option value="light">{{ _("Light") }}</option>
+                            <option value="dark">{{ _("Dark") }}</option>
+                            <option value="system">{{ _("System") }}</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Language</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Language") }}</label>
+                        <!-- Le sélecteur de langue existant, mis à jour avec les 20 langues -->
                         <select id="language" class="form-input-pro">
                             <option value="en">English</option>
-                            <option value="fr">Français</option>
                             <option value="es">Español</option>
+                            <option value="fr">Français</option>
                             <option value="de">Deutsch</option>
+                            <option value="pt">Português</option>
+                            <option value="it">Italiano</option>
+                            <option value="nl">Nederlands</option>
+                            <option value="pl">Polski</option>
+                            <option value="ru">Русский</option>
+                            <option value="uk">Українська</option>
+                            <option value="tr">Türkçe</option>
+                            <option value="ja">日本語</option>
+                            <option value="ko">한국어</option>
+                            <option value="zh">中文 (简体)</option>
+                            <option value="id">Bahasa Indonesia</option>
+                            <option value="ar">العربية</option>
+                            <option value="sv">Svenska</option>
+                            <option value="ro">Română</option>
+                            <option value="cs">Čeština</option>
+                            <option value="el">Ελληνικά</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Code Editor Theme</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Code Editor Theme") }}</label>
                         <select id="code-editor-theme" class="form-input-pro">
                             <option value="vs-dark">VS Code Dark</option>
                             <option value="vs-light">VS Code Light</option>
@@ -1161,24 +1224,24 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Max Tokens</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Max Tokens") }}</label>
                         <input type="number" id="max-tokens" class="form-input-pro" placeholder="4096" value="4096" step="512" min="512" max="16384">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-300 mb-2">Temperature (Creativity)</label>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">{{ _("Temperature (Creativity)") }}</label>
                         <input type="range" id="temperature" min="0" max="2" step="0.1" class="w-full accent-white">
                         <div class="flex justify-between text-xs text-gray-500 mt-2">
-                            <span>Precise</span>
+                            <span>{{ _("Precise") }}</span>
                             <span class="font-semibold text-white" id="temperature-value">0.7</span>
-                            <span>Creative</span>
+                            <span>{{ _("Creative") }}</span>
                         </div>
                     </div>
                     <div class="md:col-span-2">
-                        <label class="flex items-center gap-3 cursor-pointer p-4 bg-white/5 hover:bg-white/10 transition border border-white/10 rounded-lg">
-                            <input type="checkbox" id="auto-save" class="w-5 h-5 rounded border-white/20 text-white focus:ring-white bg-transparent">
+                        <label class="flex items-center gap-3 cursor-pointer p-4 bg-white/5 hover:bg-white/10 transition border border-white/10 rounded-none">
+                            <input type="checkbox" id="auto-save" class="w-5 h-5 rounded-none border-white/20 text-white focus:ring-white bg-transparent">
                             <div>
-                                <span class="text-sm font-semibold text-white">Auto-save messages</span>
-                                <p class="text-xs text-gray-400 mt-0.5">Automatically save chat messages and conversations</p>
+                                <span class="text-sm font-semibold text-white">{{ _("Auto-save messages") }}</span>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ _("Automatically save chat messages and conversations") }}</p>
                             </div>
                         </label>
                     </div>
@@ -1187,7 +1250,7 @@
                 <div class="mt-6">
                     <button onclick="savePreferences()" class="btn-primary px-6 flex items-center gap-2">
                         <i data-lucide="save" class="w-4 h-4"></i>
-                        Save Preferences
+                        {{ _("Save Preferences") }}
                     </button>
                 </div>
             </div>
@@ -1197,35 +1260,35 @@
             ========================================================== -->
             <div id="security-section" class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="shield" class="w-6 h-6 text-white"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-white">Security</h2>
-                        <p class="text-sm text-gray-400 mt-1">Keep your account safe with strong authentication.</p>
+                        <h2 class="text-xl font-bold text-white">{{ _("Security") }}</h2>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Keep your account safe with strong authentication.") }}</p>
                     </div>
                 </div>
 
                 <div class="setting-group">
                     <h3 class="font-bold mb-4 flex items-center gap-2 text-white">
                         <i data-lucide="key" class="w-4 h-4 text-gray-400"></i>
-                        Change Password
+                        {{ _("Change Password") }}
                     </h3>
                     <div class="space-y-3">
                         <div class="password-wrapper">
-                            <input type="password" id="current-password" placeholder="Current password" class="form-input-pro">
+                            <input type="password" id="current-password" placeholder="{{ _('Current password') }}" class="form-input-pro">
                             <button type="button" class="toggle-password" onclick="togglePassword('current-password')">
                                 <i data-lucide="eye" class="w-5 h-5"></i>
                             </button>
                         </div>
                         <div class="password-wrapper">
-                            <input type="password" id="new-password" placeholder="New password" class="form-input-pro">
+                            <input type="password" id="new-password" placeholder="{{ _('New password') }}" class="form-input-pro">
                             <button type="button" class="toggle-password" onclick="togglePassword('new-password')">
                                 <i data-lucide="eye" class="w-5 h-5"></i>
                             </button>
                         </div>
                         <div class="password-wrapper">
-                            <input type="password" id="confirm-password" placeholder="Confirm new password" class="form-input-pro">
+                            <input type="password" id="confirm-password" placeholder="{{ _('Confirm new password') }}" class="form-input-pro">
                             <button type="button" class="toggle-password" onclick="togglePassword('confirm-password')">
                                 <i data-lucide="eye" class="w-5 h-5"></i>
                             </button>
@@ -1233,7 +1296,7 @@
                         <div>
                             <button onclick="changePassword()" class="btn-primary px-6 flex items-center gap-2">
                                 <i data-lucide="shield-check" class="w-4 h-4"></i>
-                                Update Password
+                                {{ _("Update Password") }}
                             </button>
                         </div>
                     </div>
@@ -1242,18 +1305,18 @@
                 <div class="setting-group">
                     <h3 class="font-bold mb-4 flex items-center gap-2 text-white">
                         <i data-lucide="smartphone" class="w-4 h-4 text-gray-400"></i>
-                        Two-Factor Authentication (2FA)
+                        {{ _("Two-Factor Authentication (2FA)") }}
                     </h3>
-                    <div class="flex items-center justify-between flex-wrap gap-4 p-4 bg-white/5 border border-white/10 rounded-lg">
+                    <div class="flex items-center justify-between flex-wrap gap-4 p-4 bg-white/5 border border-white/10 rounded-none">
                         <div>
-                            <p class="text-sm text-gray-300 font-medium">Secure your account with 2FA</p>
+                            <p class="text-sm text-gray-300 font-medium">{{ _("Secure your account with 2FA") }}</p>
                             <div class="flex items-center gap-3 mt-2">
-                                <span id="2fa-status" class="text-xs font-semibold px-3 py-1.5 bg-white/10 rounded-full text-gray-400">Disabled</span>
+                                <span id="2fa-status" class="text-xs font-semibold px-3 py-1.5 bg-white/10 rounded-none text-gray-400">{{ _("Disabled") }}</span>
                             </div>
                         </div>
                         <button onclick="setup2FA()" class="btn-secondary px-5 flex items-center gap-2">
                             <i data-lucide="shield-plus" class="w-4 h-4"></i>
-                            Setup 2FA
+                            {{ _("Setup 2FA") }}
                         </button>
                     </div>
                 </div>
@@ -1264,17 +1327,17 @@
             ========================================================== -->
             <div class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="link" class="w-6 h-6 text-white"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-white">Connected Accounts</h2>
-                        <p class="text-sm text-gray-400 mt-1">Manage platforms linked to your Mindus Forge account.</p>
+                        <h2 class="text-xl font-bold text-white">{{ _("Connected Accounts") }}</h2>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Manage platforms linked to your Mindus Forge account.") }}</p>
                     </div>
                 </div>
 
                 <div id="connected-accounts" class="space-y-3">
-                    <div class="text-center text-gray-500 py-6">Loading...</div>
+                    <div class="text-center text-gray-500 py-6">{{ _("Loading...") }}</div>
                 </div>
             </div>
 
@@ -1283,17 +1346,17 @@
             ========================================================== -->
             <div id="sessions-section" class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="monitor" class="w-6 h-6 text-white"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-white">Active Sessions</h2>
-                        <p class="text-sm text-gray-400 mt-1">Devices currently connected to your account.</p>
+                        <h2 class="text-xl font-bold text-white">{{ _("Active Sessions") }}</h2>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Devices currently connected to your account.") }}</p>
                     </div>
                 </div>
 
                 <div id="sessions-list" class="space-y-3">
-                    <div class="text-center text-gray-500 py-6">Loading...</div>
+                    <div class="text-center text-gray-500 py-6">{{ _("Loading...") }}</div>
                 </div>
             </div>
 
@@ -1302,20 +1365,20 @@
             ========================================================== -->
             <div class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="key-round" class="w-6 h-6 text-white"></i>
                     </div>
                     <div class="flex-1">
                         <div class="flex justify-between items-start flex-wrap gap-3">
                             <div>
-                                <h2 class="text-xl font-bold text-white">API Keys</h2>
+                                <h2 class="text-xl font-bold text-white">{{ _("API Keys") }}</h2>
                                 <p class="text-sm text-gray-400 mt-1">
-                                    Manage your API keys for programmatic access to Mindus Forge.
+                                    {{ _("Manage your API keys for programmatic access to Mindus Forge.") }}
                                 </p>
                             </div>
                             <a href="/api-keys" class="btn-primary px-5 flex items-center gap-2 text-sm">
                                 <i data-lucide="external-link" class="w-4 h-4"></i>
-                                Manage API Keys
+                                {{ _("Manage API Keys") }}
                             </a>
                         </div>
                     </div>
@@ -1327,40 +1390,40 @@
             ========================================================== -->
             <div class="settings-card">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-white/10 border border-white/10 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="bell" class="w-6 h-6 text-white"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-white">Notification Preferences</h2>
-                        <p class="text-sm text-gray-400 mt-1">Choose how you want to be notified.</p>
+                        <h2 class="text-xl font-bold text-white">{{ _("Notification Preferences") }}</h2>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Choose how you want to be notified.") }}</p>
                     </div>
                 </div>
 
                 <div class="space-y-4">
-                    <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-lg">
+                    <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-none">
                         <div>
-                            <p class="font-semibold text-white">Email Notifications</p>
-                            <p class="text-sm text-gray-400">Receive emails about account activity</p>
+                            <p class="font-semibold text-white">{{ _("Email Notifications") }}</p>
+                            <p class="text-sm text-gray-400">{{ _("Receive emails about account activity") }}</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" id="email-notif" class="sr-only peer">
-                            <div class="w-11 h-6 bg-white/10 rounded-full peer peer-checked:bg-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:bg-black"></div>
+                            <div class="w-11 h-6 bg-white/10 rounded-none peer peer-checked:bg-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:rounded-none after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:bg-black"></div>
                         </label>
                     </div>
-                    <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-lg">
+                    <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-none">
                         <div>
-                            <p class="font-semibold text-white">Push Notifications</p>
-                            <p class="text-sm text-gray-400">Browser notifications</p>
+                            <p class="font-semibold text-white">{{ _("Push Notifications") }}</p>
+                            <p class="text-sm text-gray-400">{{ _("Browser notifications") }}</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" id="push-notif" class="sr-only peer">
-                            <div class="w-11 h-6 bg-white/10 rounded-full peer peer-checked:bg-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:bg-black"></div>
+                            <div class="w-11 h-6 bg-white/10 rounded-none peer peer-checked:bg-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:rounded-none after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:bg-black"></div>
                         </label>
                     </div>
                     <div class="pt-4">
                         <button onclick="saveNotifications()" class="btn-primary px-6 flex items-center gap-2">
                             <i data-lucide="save" class="w-4 h-4"></i>
-                            Save Preferences
+                            {{ _("Save Preferences") }}
                         </button>
                     </div>
                 </div>
@@ -1371,25 +1434,25 @@
             ========================================================== -->
             <div id="danger-section" class="danger-zone">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-red-500/20 border border-red-500/30 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 bg-red-500/20 border border-red-500/30 rounded-none flex items-center justify-center flex-shrink-0">
                         <i data-lucide="alert-triangle" class="w-6 h-6 text-red-400"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-red-400">Danger Zone</h2>
-                        <p class="text-sm text-gray-400 mt-1">These actions are irreversible. Please be careful.</p>
+                        <h2 class="text-xl font-bold text-red-400">{{ _("Danger Zone") }}</h2>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("These actions are irreversible. Please be careful.") }}</p>
                     </div>
                 </div>
 
                 <div class="border-t border-red-500/20 pt-5">
-                    <h3 class="font-bold mb-2 text-white">Delete my account</h3>
+                    <h3 class="font-bold mb-2 text-white">{{ _("Delete my account") }}</h3>
                     <p class="text-sm text-gray-400 mb-4">
-                        This action permanently deletes your account and all associated data, including projects, tokens, and history.
+                        {{ _("This action permanently deletes your account and all associated data, including projects, tokens, and history.") }}
                     </p>
                     <div class="flex flex-col sm:flex-row gap-3 items-start">
-                        <input type="text" id="delete-confirm" placeholder='Type "DELETE" to confirm' class="form-input-pro sm:w-72" style="border-color:rgba(239,68,68,0.3);">
+                        <input type="text" id="delete-confirm" placeholder="{{ _('Type DELETE to confirm') }}" class="form-input-pro sm:w-72" style="border-color:rgba(239,68,68,0.3);">
                         <button onclick="deleteAccount()" class="btn-danger px-6 flex items-center gap-2">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            Delete Account
+                            {{ _("Delete Account") }}
                         </button>
                     </div>
                 </div>
@@ -1397,9 +1460,9 @@
 
             <!-- LOGOUT -->
             <div class="text-center mt-8">
-                <a href="/auth/logout" class="inline-flex items-center gap-2 text-red-400 hover:text-red-300 font-semibold px-6 py-3 border border-red-500/30 hover:bg-red-500/10 transition rounded-xl">
+                <a href="/auth/logout" class="inline-flex items-center gap-2 text-red-400 hover:text-red-300 font-semibold px-6 py-3 border border-red-500/30 hover:bg-red-500/10 transition rounded-none">
                     <i data-lucide="log-out" class="w-5 h-5"></i>
-                    Logout from Mindus Forge
+                    {{ _("Logout from Mindus Forge") }}
                 </a>
             </div>
 
@@ -1408,10 +1471,10 @@
 
     <!-- BOTTOM NAV (mobile uniquement) -->
     <nav class="bottom-nav lg:hidden" id="bottomNav">
-        <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-        <a href="/profile/connections"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
-        <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+        <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
+        <a href="/profile/connections"><i data-lucide="users"></i><span>{{ _("Network") }}</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+        <a href="/jobs"><i data-lucide="briefcase"></i><span>{{ _("Jobs") }}</span></a>
+        <a href="/mindus_forge"><i data-lucide="plus"></i><span>{{ _("Plus") }}</span></a>
     </nav>
 
 </main>
@@ -1545,8 +1608,18 @@ async function loadCredits() {
 }
 
 // ============================================================
-// SIDEBAR USER INFO
+// SIDEBAR USER INFO (avec troncature mobile)
 // ============================================================
+function truncateEmail(email) {
+  if (!email) return '';
+  if (window.innerWidth >= 1024) return email;
+  const parts = email.split('@');
+  if (parts.length !== 2) return email;
+  const [localPart, domain] = parts;
+  if (localPart.length <= 2) return email;
+  return localPart[0] + '...' + localPart[localPart.length - 1] + '@' + domain;
+}
+
 async function loadSidebarUserInfo() {
   try {
     const response = await fetch('/api/profile/me');
@@ -1566,7 +1639,7 @@ async function loadSidebarUserInfo() {
         avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
       }
       document.getElementById('sidebar-name').textContent = profile.name || 'User';
-      document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+      document.getElementById('sidebar-email').textContent = truncateEmail(profile.email) || window._('No email configured');
     }
   } catch (error) { console.error('Error loading sidebar user info:', error); }
 }
@@ -1632,7 +1705,7 @@ async function updateEmail() {
   const emailInput = document.getElementById('user-email');
   const email = emailInput.value.trim();
   if (!email || !email.includes('@')) {
-    showToast('Please enter a valid email address', 'error');
+    showToast(window._('Please enter a valid email address'), 'error');
     return;
   }
   try {
@@ -1643,12 +1716,12 @@ async function updateEmail() {
     });
     const data = await response.json();
     if (data.success) {
-      showToast('Email updated successfully', 'success');
+      showToast(window._('Email updated successfully'), 'success');
       await loadUserEmail();
     } else {
-      showToast(data.error || 'Error updating email', 'error');
+      showToast(data.error || window._('Error updating email'), 'error');
     }
-  } catch (error) { showToast('Error updating email', 'error'); }
+  } catch (error) { showToast(window._('Error updating email'), 'error'); }
 }
 
 async function loadUserEmail() {
@@ -1661,15 +1734,15 @@ async function loadUserEmail() {
     if (data.success) {
       if (data.email && data.email !== 'None' && !data.email.includes('@users.noreply.github.com')) {
         emailInput.value = data.email;
-        statusBadge.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>Email configured ✓</span>';
+        statusBadge.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>' + window._('Email configured') + ' ✓</span>';
         statusBadge.className = 'email-status-badge email-status-valid';
-        if (sidebarEmail) sidebarEmail.textContent = data.email;
+        if (sidebarEmail) sidebarEmail.textContent = truncateEmail(data.email);
       } else {
         emailInput.value = '';
-        emailInput.placeholder = 'No email configured - add one';
-        statusBadge.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i><span>Email required ⚠</span>';
+        emailInput.placeholder = window._('No email configured - add one');
+        statusBadge.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i><span>' + window._('Email required') + ' ⚠</span>';
         statusBadge.className = 'email-status-badge email-status-warning';
-        if (sidebarEmail) sidebarEmail.textContent = 'Email required';
+        if (sidebarEmail) sidebarEmail.textContent = window._('Email required');
       }
     }
     if (window.lucide) lucide.createIcons();
@@ -1728,8 +1801,8 @@ async function loadUserProfile() {
 
     const twoFAStatus = document.getElementById('2fa-status');
     if (twoFAStatus) {
-      twoFAStatus.textContent = data.two_factor_enabled ? 'Enabled' : 'Disabled';
-      twoFAStatus.className = `text-xs font-semibold px-3 py-1.5 rounded-full ${data.two_factor_enabled ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-gray-400'}`;
+      twoFAStatus.textContent = data.two_factor_enabled ? window._('Enabled') : window._('Disabled');
+      twoFAStatus.className = `text-xs font-semibold px-3 py-1.5 rounded-none ${data.two_factor_enabled ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-gray-400'}`;
     }
 
     await loadUserEmail();
@@ -1774,7 +1847,8 @@ async function saveProfile() {
   };
   try {
     await apiRequest('/api/user/profile', { method: 'PUT', body: JSON.stringify(profileData) });
-    showToast('Profile updated successfully', 'success');
+    showToast(window._('Profile updated successfully'), 'success');
+    await loadSidebarUserInfo();
   } catch (error) {}
 }
 
@@ -1790,7 +1864,11 @@ async function savePreferences() {
   };
   try {
     await apiRequest('/api/user/preferences', { method: 'PUT', body: JSON.stringify(preferencesData) });
-    showToast('Preferences saved successfully', 'success');
+    showToast(window._('Preferences saved successfully'), 'success');
+    // Optionnel : recharger la page pour appliquer la nouvelle langue si changée
+    if (preferencesData.language !== '{{ current_lang }}') {
+      window.location.reload();
+    }
   } catch (error) {}
 }
 
@@ -1801,15 +1879,15 @@ async function changePassword() {
   const current = document.getElementById('current-password').value;
   const newPass = document.getElementById('new-password').value;
   const confirm = document.getElementById('confirm-password').value;
-  if (!current || !newPass) { showToast('Please fill all fields', 'error'); return; }
-  if (newPass !== confirm) { showToast('Passwords do not match', 'error'); return; }
-  if (newPass.length < 8) { showToast('Password must be at least 8 characters', 'error'); return; }
+  if (!current || !newPass) { showToast(window._('Please fill all fields'), 'error'); return; }
+  if (newPass !== confirm) { showToast(window._('Passwords do not match'), 'error'); return; }
+  if (newPass.length < 8) { showToast(window._('Password must be at least 8 characters'), 'error'); return; }
   try {
     await apiRequest('/api/user/change-password', {
       method: 'POST',
       body: JSON.stringify({ current_password: current, new_password: newPass, confirm_password: confirm })
     });
-    showToast('Password changed successfully', 'success');
+    showToast(window._('Password changed successfully'), 'success');
     document.getElementById('current-password').value = '';
     document.getElementById('new-password').value = '';
     document.getElementById('confirm-password').value = '';
@@ -1826,7 +1904,7 @@ async function saveNotifications() {
   };
   try {
     await apiRequest('/api/user/notifications', { method: 'PUT', body: JSON.stringify(data) });
-    showToast('Preferences saved', 'success');
+    showToast(window._('Preferences saved'), 'success');
   } catch (error) {}
 }
 
@@ -1839,33 +1917,33 @@ async function loadConnectedAccounts() {
     const data = await apiRequest('/api/user/connected-accounts');
     const accounts = data.accounts || [];
     if (accounts.length === 0) {
-      container.innerHTML = '<div class="text-center text-gray-500 py-6">No connected accounts</div>';
+      container.innerHTML = '<div class="text-center text-gray-500 py-6">' + window._('No connected accounts') + '</div>';
       return;
     }
     container.innerHTML = accounts.map(acc => `
-      <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-lg">
+      <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-none">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center">
+          <div class="w-10 h-10 bg-white/10 rounded-none flex items-center justify-center">
             <i data-lucide="${acc.platform === 'github' ? 'github' : acc.platform === 'gitlab' ? 'gitlab' : 'bitbucket'}" class="w-5 h-5 text-white"></i>
           </div>
           <div>
             <p class="font-semibold capitalize text-white">${acc.platform}</p>
             <p class="text-xs text-gray-400">${acc.email || acc.username}</p>
-            <p class="text-xs text-gray-500">Connected: ${new Date(acc.connected_at).toLocaleDateString()}</p>
+            <p class="text-xs text-gray-500">${window._('Connected')}: ${new Date(acc.connected_at).toLocaleDateString()}</p>
           </div>
         </div>
-        ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-400 text-sm font-semibold">Disconnect</button>` : '<span class="text-xs font-semibold text-emerald-400">Primary</span>'}
+        ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-400 text-sm font-semibold">${window._('Disconnect')}</button>` : '<span class="text-xs font-semibold text-emerald-400">' + window._('Primary') + '</span>'}
       </div>
     `).join('');
     if (window.lucide) lucide.createIcons();
   } catch (error) {
-    container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading accounts</div>';
+    container.innerHTML = '<div class="text-center text-gray-500 py-6">' + window._('Error loading accounts') + '</div>';
   }
 }
 
 async function disconnectAccount(platform) {
-  if (!confirm(`Disconnect ${platform} account?`)) return;
-  showToast('Disconnect feature coming soon', 'info');
+  if (!confirm(window._('Disconnect') + ' ' + platform + ' ' + window._('account?'))) return;
+  showToast(window._('Disconnect feature coming soon'), 'info');
 }
 
 async function loadSessions() {
@@ -1874,37 +1952,37 @@ async function loadSessions() {
     const data = await apiRequest('/api/user/sessions');
     const sessions = data.sessions || [];
     if (sessions.length === 0) {
-      container.innerHTML = '<div class="text-center text-gray-500 py-6">No active sessions</div>';
+      container.innerHTML = '<div class="text-center text-gray-500 py-6">' + window._('No active sessions') + '</div>';
       return;
     }
     container.innerHTML = sessions.map(session => `
-      <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-lg">
+      <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-none">
         <div>
           <p class="font-semibold text-white">${session.device}</p>
           <p class="text-xs text-gray-400">${session.browser} · ${session.os} · IP: ${session.ip}</p>
-          <p class="text-xs text-gray-500">Last activity: ${new Date(session.last_active).toLocaleString()}</p>
+          <p class="text-xs text-gray-500">${window._('Last activity')}: ${new Date(session.last_active).toLocaleString()}</p>
         </div>
-        ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-400 text-sm font-semibold">Revoke</button>` : '<span class="text-xs font-semibold text-emerald-400">Current session</span>'}
+        ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-400 text-sm font-semibold">${window._('Revoke')}</button>` : '<span class="text-xs font-semibold text-emerald-400">' + window._('Current session') + '</span>'}
       </div>
     `).join('');
   } catch (error) {
-    container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading sessions</div>';
+    container.innerHTML = '<div class="text-center text-gray-500 py-6">' + window._('Error loading sessions') + '</div>';
   }
 }
 
 async function revokeSession(sessionId) {
-  if (!confirm('Revoke this session? The device will be disconnected.')) return;
+  if (!confirm(window._('Revoke this session? The device will be disconnected.'))) return;
   try {
     await apiRequest('/api/user/revoke-session', { method: 'POST', body: JSON.stringify({ session_id: sessionId }) });
-    showToast('Session revoked', 'success');
+    showToast(window._('Session revoked'), 'success');
     loadSessions();
-  } catch (error) { showToast('Error revoking session', 'error'); }
+  } catch (error) { showToast(window._('Error revoking session'), 'error'); }
 }
 
 async function deleteAccount() {
   const confirmation = document.getElementById('delete-confirm').value;
-  if (confirmation !== 'DELETE') { showToast('Type "DELETE" to confirm', 'error'); return; }
-  if (!confirm('⚠️ PERMANENT DELETION. All your data will be lost. Confirm?')) return;
+  if (confirmation !== 'DELETE') { showToast(window._('Type "DELETE" to confirm'), 'error'); return; }
+  if (!confirm(window._('⚠️ PERMANENT DELETION. All your data will be lost. Confirm?'))) return;
   try {
     const response = await fetch('/api/user/delete-account', {
       method: 'POST',
@@ -1913,10 +1991,10 @@ async function deleteAccount() {
     });
     const data = await response.json();
     if (data.redirect) window.location.href = data.redirect;
-  } catch (error) { showToast('Error deleting account', 'error'); }
+  } catch (error) { showToast(window._('Error deleting account'), 'error'); }
 }
 
-function setup2FA() { showToast('2FA setup coming soon', 'info'); }
+function setup2FA() { showToast(window._('2FA setup coming soon'), 'info'); }
 
 // ============================================================
 // PAT FUNCTIONS
@@ -1925,14 +2003,14 @@ function refreshAllPATs() {
   if (currentUserPlatform === 'github') loadGithubPAT();
   else if (currentUserPlatform === 'gitlab') loadGitlabPAT();
   else if (currentUserPlatform === 'bitbucket') loadBitbucketPAT();
-  showToast('Token status refreshed', 'info');
+  showToast(window._('Token status refreshed'), 'info');
 }
 
 async function saveGithubTokenManually() {
   const tokenInput = document.getElementById('github-token-input');
   const token = tokenInput.value.trim();
-  if (!token) { showToast('Please enter a GitHub token', 'error'); return; }
-  showToast('🔍 Verifying token...', 'info');
+  if (!token) { showToast(window._('Please enter a GitHub token'), 'error'); return; }
+  showToast(window._('🔍 Verifying token...'), 'info');
   try {
     const response = await fetch('/api/user/pat/github', {
       method: 'POST',
@@ -1941,7 +2019,7 @@ async function saveGithubTokenManually() {
     });
     const data = await response.json();
     if (data.success) {
-      showToast('✅ GitHub token saved successfully!', 'success');
+      showToast(window._('✅ GitHub token saved successfully!'), 'success');
       tokenInput.value = '';
       await loadGithubPAT();
     } else { showToast('❌ ' + data.error, 'error'); }
@@ -1951,8 +2029,8 @@ async function saveGithubTokenManually() {
 async function saveGitlabTokenManually() {
   const tokenInput = document.getElementById('gitlab-token-input');
   const token = tokenInput.value.trim();
-  if (!token) { showToast('Please enter a GitLab token', 'error'); return; }
-  showToast('🔍 Verifying token...', 'info');
+  if (!token) { showToast(window._('Please enter a GitLab token'), 'error'); return; }
+  showToast(window._('🔍 Verifying token...'), 'info');
   try {
     const response = await fetch('/api/user/pat/gitlab', {
       method: 'POST',
@@ -1961,7 +2039,7 @@ async function saveGitlabTokenManually() {
     });
     const data = await response.json();
     if (data.success) {
-      showToast('✅ GitLab token saved successfully!', 'success');
+      showToast(window._('✅ GitLab token saved successfully!'), 'success');
       tokenInput.value = '';
       await loadGitlabPAT();
     } else { showToast('❌ ' + data.error, 'error'); }
@@ -1971,8 +2049,8 @@ async function saveGitlabTokenManually() {
 async function saveBitbucketTokenManually() {
   const tokenInput = document.getElementById('bitbucket-token-input');
   const token = tokenInput.value.trim();
-  if (!token) { showToast('Please enter a Bitbucket App Password', 'error'); return; }
-  showToast('🔍 Verifying token...', 'info');
+  if (!token) { showToast(window._('Please enter a Bitbucket App Password'), 'error'); return; }
+  showToast(window._('🔍 Verifying token...'), 'info');
   try {
     const response = await fetch('/api/user/pat/bitbucket', {
       method: 'POST',
@@ -1981,7 +2059,7 @@ async function saveBitbucketTokenManually() {
     });
     const data = await response.json();
     if (data.success) {
-      showToast('✅ Bitbucket token saved successfully!', 'success');
+      showToast(window._('✅ Bitbucket token saved successfully!'), 'success');
       tokenInput.value = '';
       await loadBitbucketPAT();
     } else { showToast('❌ ' + data.error, 'error'); }
@@ -1998,17 +2076,17 @@ async function loadGithubPAT() {
       const scopes = data.scopes || '';
       const hasRepoScope = scopes.includes('repo');
       if (hasRepoScope) {
-        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
+        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> ' + window._('Configured') + ' ✓';
         statusDiv.className = 'pat-status pat-status-active';
         if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repo scope OK</span>`;
       } else {
-        statusDiv.innerHTML = '<i data-lucide="alert-triangle"></i> Limited permissions';
+        statusDiv.innerHTML = '<i data-lucide="alert-triangle"></i> ' + window._('Limited permissions');
         statusDiv.className = 'pat-status pat-status-warning';
         if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-missing">⚠️ Missing "repo" scope</span>`;
       }
       if (deleteBtn) deleteBtn.style.display = 'inline-flex';
     } else {
-      statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
+      statusDiv.innerHTML = '<i data-lucide="circle"></i> ' + window._('Not configured');
       statusDiv.className = 'pat-status pat-status-inactive';
       if (deleteBtn) deleteBtn.style.display = 'none';
       if (scopesBadge) scopesBadge.innerHTML = '';
@@ -2018,16 +2096,16 @@ async function loadGithubPAT() {
 }
 
 async function deleteGithubPAT() {
-  if (!confirm('Delete your GitHub Personal Access Token?')) return;
+  if (!confirm(window._('Delete your GitHub Personal Access Token?'))) return;
   try {
     const response = await fetch('/api/user/pat/github', { method: 'DELETE' });
     const data = await response.json();
     if (data.success) {
-      showToast('✅ GitHub PAT deleted', 'success');
+      showToast(window._('✅ GitHub PAT deleted'), 'success');
       document.getElementById('github-token-input').value = '';
       await loadGithubPAT();
-    } else { showToast(data.error || 'Error deleting token', 'error'); }
-  } catch (error) { showToast('Error deleting token', 'error'); }
+    } else { showToast(data.error || window._('Error deleting token'), 'error'); }
+  } catch (error) { showToast(window._('Error deleting token'), 'error'); }
 }
 
 async function loadGitlabPAT() {
@@ -2037,12 +2115,12 @@ async function loadGitlabPAT() {
     const deleteBtn = document.getElementById('gitlab-pat-delete');
     const scopesBadge = document.getElementById('gitlab-scopes-badge');
     if (data.has_token) {
-      statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
+      statusDiv.innerHTML = '<i data-lucide="check-circle"></i> ' + window._('Configured') + ' ✓';
       statusDiv.className = 'pat-status pat-status-active';
       if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ api, write_repository OK</span>`;
       if (deleteBtn) deleteBtn.style.display = 'inline-flex';
     } else {
-      statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
+      statusDiv.innerHTML = '<i data-lucide="circle"></i> ' + window._('Not configured');
       statusDiv.className = 'pat-status pat-status-inactive';
       if (deleteBtn) deleteBtn.style.display = 'none';
       if (scopesBadge) scopesBadge.innerHTML = '';
@@ -2052,16 +2130,16 @@ async function loadGitlabPAT() {
 }
 
 async function deleteGitlabPAT() {
-  if (!confirm('Delete your GitLab Personal Access Token?')) return;
+  if (!confirm(window._('Delete your GitLab Personal Access Token?'))) return;
   try {
     const response = await fetch('/api/user/pat/gitlab', { method: 'DELETE' });
     const data = await response.json();
     if (data.success) {
-      showToast('✅ GitLab PAT deleted', 'success');
+      showToast(window._('✅ GitLab PAT deleted'), 'success');
       document.getElementById('gitlab-token-input').value = '';
       await loadGitlabPAT();
-    } else { showToast(data.error || 'Error deleting token', 'error'); }
-  } catch (error) { showToast('Error deleting token', 'error'); }
+    } else { showToast(data.error || window._('Error deleting token'), 'error'); }
+  } catch (error) { showToast(window._('Error deleting token'), 'error'); }
 }
 
 async function loadBitbucketPAT() {
@@ -2071,12 +2149,12 @@ async function loadBitbucketPAT() {
     const deleteBtn = document.getElementById('bitbucket-pat-delete');
     const scopesBadge = document.getElementById('bitbucket-scopes-badge');
     if (data.has_token) {
-      statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
+      statusDiv.innerHTML = '<i data-lucide="check-circle"></i> ' + window._('Configured') + ' ✓';
       statusDiv.className = 'pat-status pat-status-active';
       if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repository:write OK</span>`;
       if (deleteBtn) deleteBtn.style.display = 'inline-flex';
     } else {
-      statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
+      statusDiv.innerHTML = '<i data-lucide="circle"></i> ' + window._('Not configured');
       statusDiv.className = 'pat-status pat-status-inactive';
       if (deleteBtn) deleteBtn.style.display = 'none';
       if (scopesBadge) scopesBadge.innerHTML = '';
@@ -2086,16 +2164,16 @@ async function loadBitbucketPAT() {
 }
 
 async function deleteBitbucketPAT() {
-  if (!confirm('Delete your Bitbucket App Password?')) return;
+  if (!confirm(window._('Delete your Bitbucket App Password?'))) return;
   try {
     const response = await fetch('/api/user/pat/bitbucket', { method: 'DELETE' });
     const data = await response.json();
     if (data.success) {
-      showToast('✅ Bitbucket App Password deleted', 'success');
+      showToast(window._('✅ Bitbucket App Password deleted'), 'success');
       document.getElementById('bitbucket-token-input').value = '';
       await loadBitbucketPAT();
-    } else { showToast(data.error || 'Error deleting token', 'error'); }
-  } catch (error) { showToast('Error deleting token', 'error'); }
+    } else { showToast(data.error || window._('Error deleting token'), 'error'); }
+  } catch (error) { showToast(window._('Error deleting token'), 'error'); }
 }
 
 // ============================================================
@@ -2107,6 +2185,92 @@ if (temperatureSlider) {
     document.getElementById('temperature-value').textContent = this.value;
   });
 }
+
+// ============================================================
+// LANGUAGE SELECTOR (Sidebar)
+// ============================================================
+(function () {
+  'use strict';
+  var LANGS = [
+    ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+    ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+    ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+    ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+    ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+  ];
+  var ENDPOINT = '/api/translate/set-language';
+  var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+  var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+  function openCard(sw) {
+    switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+    sw.classList.add('open');
+    sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+    var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+    if (selected) { selected.scrollIntoView({ block: 'nearest' }); selected.focus({ preventScroll: true }); }
+  }
+  function closeCard(sw, returnFocus) {
+    if (!sw.classList.contains('open')) return;
+    sw.classList.remove('open');
+    var btn = sw.querySelector('.lang-btn-mini');
+    btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) btn.focus();
+  }
+  function choose(code, sw) {
+    if (!code) return;
+    if (code === current) { closeCard(sw, true); return; }
+    sw.classList.add('is-busy');
+    fetch(ENDPOINT, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: code })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      window.location.reload();
+    }).catch(function () {
+      sw.classList.remove('is-busy');
+      alert('Could not change the language. Try again.');
+    });
+  }
+
+  switches.forEach(function (sw) {
+    var btn = sw.querySelector('.lang-btn-mini');
+    var card = sw.querySelector('.lang-card-mini');
+    card.innerHTML =
+      '<div role="listbox" aria-label="Language">' +
+      LANGS.map(function (l) {
+        return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+               '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+               '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+      }).join('') +
+      '</div>';
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+    });
+    card.addEventListener('click', function (e) {
+      var opt = e.target.closest('.lang-option-mini');
+      if (opt) choose(opt.getAttribute('data-lang'), sw);
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+  });
+})();
+
+// ============================================================
+// INJECTION DU DICTIONNAIRE JS
+// ============================================================
+window._ = function(text) {
+    var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+    if (translations && translations[text]) return translations[text];
+    return text;
+};
 
 // ============================================================
 // INIT
@@ -2127,6 +2291,11 @@ window.addEventListener('DOMContentLoaded', () => {
   initLucide();
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
+});
+
+// Re-tronquer l'email au redimensionnement
+window.addEventListener('resize', () => {
+  loadSidebarUserInfo();
 });
 
 const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
