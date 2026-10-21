@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default('en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-    <title>Mindus Forge · My Jobs</title>
-    <meta name="description" content="Manage your job offers on Mindus Forge">
+    <title>{{ _("My Jobs · Mindus Forge") }}</title>
+    <meta name="description" content="{{ _('Manage your job offers on Mindus Forge') }}">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -20,11 +20,16 @@
             --bg-card: #111111;
             --bg-card-hover: #161616;
             --bg-input: #161616;
+            --bg-light-section: #f5f5f0;
             --text-primary: #ededed;
-            --text-secondary: #a1a1a1;
+            --text-secondary: #888888;
             --text-muted: #666666;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(255, 255, 255, 0.15);
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-hover: rgba(255, 255, 255, 0.18);
+            --mf-surface-raised: #101512;
+            --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --mf-mint: #a9cbb9;
+            --mf-radius: 3px;
             --accent: #2979FF;
         }
 
@@ -39,10 +44,7 @@
             color: var(--text-primary);
         }
 
-        .sidebar, main, .credit-popup {
-            position: relative;
-            z-index: 1;
-        }
+        .sidebar, main, header, nav, .credit-popup, .modal-overlay { position: relative; z-index: 1; }
         header, nav { z-index: 10; }
 
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
@@ -50,39 +52,33 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
         .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
-        .sidebar-transition {
-            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
-        }
+        .sidebar-transition { transition: width 0.3s ease-in-out, transform 0.3s ease-in-out; }
 
-        /* ============================================================
-           HUBS SIDEBAR
-        ============================================================ */
+        /* SIDEBAR HUBS */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 0.6rem 0.75rem; border-radius: 0; cursor: pointer;
-            transition: all 0.2s; font-weight: 600; font-size: 0.8125rem;
-            color: var(--text-primary); user-select: none;
+            padding: 0.6rem 0.75rem; border-radius: 4px;
+            cursor: pointer; transition: all 0.2s;
+            font-weight: 600; font-size: 0.8125rem;
+            color: #ededed; user-select: none;
         }
         .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
         .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
-        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
-        .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #888; }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #666; }
         .hub-header .hub-chevron.open { transform: rotate(180deg); }
-        .hub-body {
-            max-height: 0; overflow: hidden;
-            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+        .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
         .hub-body.open { max-height: 800px; }
         .hub-body .hub-link {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius: 0; transition: all 0.15s;
-            color: var(--text-secondary); text-decoration: none;
+            border-radius: 3px; transition: all 0.15s;
+            color: #a1a1a1; text-decoration: none;
             font-size: 0.8125rem; font-weight: 400;
         }
         .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
-        .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #666; }
         .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
 
         .sidebar-footer {
@@ -98,37 +94,128 @@
         .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
         .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
+        /* SIDEBAR USER CARD */
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
-            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
             border: 1px solid var(--border-color);
+            position: relative;
         }
         .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
-            background: #333; display: flex; align-items: center;
-            justify-content: center; font-weight: 700;
-            font-size: 16px; color: #aaa;
+            background: #333; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px; color: #aaa; flex-shrink: 0;
         }
-        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
         .sidebar-user .user-info .name {
-            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
+            font-weight: 600; font-size: 0.875rem; color: #ededed;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size: 0.75rem; color: var(--text-secondary);
+            font-size: 0.75rem; color: #888;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 100%;
         }
 
-        /* ============================================================
-           CREDIT POPUP
-        ============================================================ */
-        .credit-popup {
-            position: absolute;
-            top: 60px; right: 80px;
-            background: var(--bg-card); border-radius: 0;
+        /* BOUTON LANGUE — identique au dashboard */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
+        /* BADGES NAV */
+        .notification-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
+            padding: 0.1rem 0.3rem; border-radius: 4px;
+            border: 2px solid var(--bg-dark);
+            min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
+            line-height: 1;
+        }
+        .notification-badge.hidden { display: none; }
+
+        .notif-bell-btn {
+            position: relative; padding: 0.5rem;
+            border-radius: 4px; transition: all 0.2s;
+            background: transparent; border: none;
+            cursor: pointer; color: #a1a1a1;
+        }
+        .notif-bell-btn:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+
+        .messages-btn {
+            position: relative; padding: 0.5rem;
+            border-radius: 4px; transition: all 0.2s;
+            background: transparent; border: none;
+            cursor: pointer; color: #a1a1a1;
+        }
+        .messages-btn:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .messages-btn .message-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
+            padding: 0.1rem 0.3rem; border-radius: 4px;
+            border: 2px solid var(--bg-dark);
+            min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
+            line-height: 1;
+        }
+        .messages-btn .message-badge.hidden { display: none; }
+
+        /* CREDITS NAV ITEM */
+        .credits-nav-item {
+            display: flex; align-items: center; gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem; border-radius: 4px;
+            cursor: pointer; transition: all 0.2s;
+            margin-right: 0.5rem;
             border: 1px solid var(--border-color);
+        }
+        .credits-nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: #ededed; }
+        .credits-nav-label { font-size: 0.7rem; color: #888; }
+        .vip-dot {
+            width: 8px; height: 8px; background: #f59e0b;
+            border-radius: 4px; display: inline-block; margin-left: 4px;
+        }
+
+        /* CREDIT POPUP */
+        .credit-popup {
+            position: absolute; top: 60px; right: 80px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
             box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
             width: 280px; z-index: 200;
             opacity: 0; visibility: hidden;
@@ -139,80 +226,40 @@
             padding: 1rem;
             background: #0d0d0d;
             border-bottom: 1px solid var(--border-color);
-            color: white;
+            border-radius: 4px 4px 0 0; color: white;
         }
         .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
-            display: inline-block; background: rgba(255, 255, 255, 0.1);
-            padding: 0.2rem 0.7rem; font-size: 0.7rem; margin-top: 0.5rem;
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px; padding: 0.2rem 0.7rem;
+            font-size: 0.7rem; margin-top: 0.5rem;
             border: 1px solid var(--border-color);
         }
         .upgrade-message {
-            background: rgba(245, 158, 11, 0.12);
+            background: rgba(245, 158, 11, 0.15);
             border: 1px solid rgba(245, 158, 11, 0.3);
             padding: 0.75rem; margin: 0.75rem;
-            font-size: 0.75rem; color: #fbbf24;
+            border-radius: 4px; font-size: 0.75rem; color: #fbbf24;
         }
         .popup-action-btn {
             display: flex; align-items: center; gap: 0.75rem;
             width: 100%; padding: 0.75rem 1rem;
-            background: transparent; border: none;
+            background: transparent; border: none; border-radius: 4px;
             font-size: 0.875rem; font-weight: 500; cursor: pointer;
-            transition: background 0.2s; color: var(--text-primary); text-align: left;
+            transition: background 0.2s; color: #ededed; text-align: left;
         }
         .popup-action-btn:hover { background: rgba(255, 255, 255, 0.05); }
-        .popup-divider { height: 1px; background: var(--border-color); margin: 0.5rem 1rem; }
-
-        .credits-nav-item {
-            display: flex; align-items: center; gap: 0.5rem;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 0.5rem 1rem;
-            border: 1px solid var(--border-color);
-            cursor: pointer; transition: all 0.2s;
-            margin-right: 0.5rem;
-        }
-        .credits-nav-item:hover {
-            background: rgba(255, 255, 255, 0.1);
-            transform: translateY(-1px);
-        }
-        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
-        .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
-        .vip-dot {
-            width: 8px; height: 8px; background: #f59e0b;
-            display: inline-block; margin-left: 4px;
+        .popup-divider {
+            height: 1px; background: var(--border-color);
+            margin: 0.5rem 1rem;
         }
 
-        /* ============================================================
-           BADGES NAV
-        ============================================================ */
-        .notification-badge, .message-badge {
-            position: absolute; top: -5px; right: -5px;
-            background: #ef4444; color: white;
-            font-size: 0.6rem; font-weight: 600;
-            padding: 0.1rem 0.3rem;
-            border: 2px solid var(--bg-dark);
-            min-width: 18px; height: 18px;
-            display: flex; align-items: center; justify-content: center;
-            line-height: 1;
-        }
-        .notification-badge.hidden, .message-badge.hidden { display: none; }
-
-        .notif-bell-btn, .messages-btn {
-            position: relative; padding: 0.5rem;
-            transition: all 0.2s;
-            background: transparent; border: none;
-            cursor: pointer; color: var(--text-secondary);
-        }
-        .notif-bell-btn:hover, .messages-btn:hover {
-            background: rgba(255, 255, 255, 0.05); color: #ffffff;
-        }
-
-        /* ============================================================
-           🆕 DRAFT ALERT BANNER
-        ============================================================ */
+        /* DRAFT ALERT BANNER */
         .draft-alert {
             background: rgba(245, 158, 11, 0.08);
             border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 4px;
             padding: 1rem 1.25rem;
             margin-bottom: 1.25rem;
             display: flex;
@@ -225,6 +272,7 @@
             display: flex; align-items: center; justify-content: center;
             background: rgba(245, 158, 11, 0.15);
             border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 4px;
             flex-shrink: 0;
         }
         .draft-alert-content { flex: 1; min-width: 200px; }
@@ -242,6 +290,7 @@
             padding: 0.55rem 1rem;
             background: #ffffff; color: #0a0a0a;
             border: none; font-size: 0.8125rem; font-weight: 700;
+            border-radius: 4px;
             cursor: pointer; transition: all 0.2s;
             font-family: inherit;
             display: inline-flex; align-items: center; gap: 0.35rem;
@@ -254,6 +303,7 @@
             padding: 0.55rem 0.9rem;
             background: transparent; color: #fbbf24;
             border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 4px;
             font-size: 0.8125rem; font-weight: 600;
             cursor: pointer; transition: all 0.2s;
             font-family: inherit;
@@ -263,12 +313,11 @@
             border-color: rgba(245, 158, 11, 0.5);
         }
 
-        /* ============================================================
-           AI QUOTA WIDGET
-        ============================================================ */
+        /* AI QUOTA WIDGET */
         .ai-quota-widget {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             padding: 1.5rem;
             color: white;
             position: relative;
@@ -276,21 +325,19 @@
             margin-bottom: 1.5rem;
         }
         .ai-quota-widget:hover { border-color: var(--border-hover); }
-
         .quota-header {
             display: flex; align-items: center; justify-content: space-between;
             margin-bottom: 1.25rem; flex-wrap: wrap; gap: 12px;
         }
-
         .quota-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: 12px;
         }
-
         .quota-item {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             padding: 1rem; transition: all 0.2s;
         }
         .quota-item:hover { background: rgba(255, 255, 255, 0.06); transform: translateY(-2px); }
@@ -316,14 +363,15 @@
         .quota-progress {
             margin-top: 8px; height: 4px;
             background: rgba(255, 255, 255, 0.1); overflow: hidden;
+            border-radius: 4px;
         }
         .quota-progress-fill {
             height: 100%; transition: width 0.4s ease;
         }
-
         .btn-buy-credits {
             display: inline-flex; align-items: center; gap: 6px;
             padding: 8px 16px; background: white; color: #0a0a0a;
+            border-radius: 4px;
             font-weight: 700; font-size: 13px; text-decoration: none;
             transition: all 0.2s;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
@@ -343,11 +391,10 @@
             50% { box-shadow: 0 4px 24px rgba(239, 68, 68, 0.7); }
         }
 
-        /* ============================================================
-           STAT CARDS
-        ============================================================ */
+        /* STAT CARDS */
         .stat-card {
             background: var(--bg-card);
+            border-radius: 4px;
             padding: 1rem 1.25rem;
             border: 1px solid var(--border-color);
             transition: all 0.2s;
@@ -368,15 +415,15 @@
             display: inline-flex; padding: 0.4rem;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             margin-bottom: 0.3rem;
         }
 
-        /* ============================================================
-           JOB CARDS
-        ============================================================ */
+        /* JOB CARDS */
         .job-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             transition: all 0.2s ease;
             overflow: hidden;
             position: relative;
@@ -394,7 +441,6 @@
             width: 4px;
             background: var(--job-brand, #2979FF);
         }
-        /* 🆕 Bordure orange pour les brouillons */
         .job-card.is-draft::before {
             content: '';
             position: absolute;
@@ -411,6 +457,7 @@
             background: rgba(255, 255, 255, 0.06);
             color: var(--text-secondary);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
         }
         .job-tag.premium {
             background: rgba(245, 158, 11, 0.15);
@@ -432,7 +479,6 @@
             color: #fbbf24;
             border-color: rgba(245, 158, 11, 0.3);
         }
-        /* 🆕 Tag DRAFT */
         .job-tag.draft {
             background: rgba(245, 158, 11, 0.15);
             color: #fbbf24;
@@ -501,6 +547,7 @@
             width: 8px; height: 8px;
             display: inline-block; margin-right: 5px;
             vertical-align: middle;
+            border-radius: 50%;
         }
         .status-dot.active { background: #22c55e; }
         .status-dot.inactive { background: #ef4444; }
@@ -516,6 +563,7 @@
             background: rgba(41, 121, 255, 0.15);
             color: #93c5fd;
             border: 1px solid rgba(41, 121, 255, 0.3);
+            border-radius: 4px;
             text-decoration: none;
             transition: all 0.2s;
         }
@@ -535,6 +583,7 @@
             background: rgba(255, 255, 255, 0.05);
             color: var(--text-secondary);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
         }
         .media-chip svg { width: 11px; height: 11px; }
         .media-chip.images {
@@ -563,6 +612,7 @@
             padding: 6px 12px;
             font-size: 12px; font-weight: 600;
             background: #ffffff; color: #0a0a0a;
+            border-radius: 4px;
             text-decoration: none;
             transition: all 0.2s;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -581,6 +631,7 @@
             background: rgba(255, 255, 255, 0.05);
             color: var(--text-secondary);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             text-decoration: none;
             transition: all 0.2s;
         }
@@ -597,6 +648,7 @@
             font-size: 12px; font-weight: 600;
             background: linear-gradient(135deg, #8b5cf6, #6366f1);
             color: white;
+            border-radius: 4px;
             text-decoration: none;
             transition: all 0.2s;
             box-shadow: 0 2px 6px rgba(139, 92, 246, 0.25);
@@ -607,12 +659,12 @@
         }
         .btn-ai-builder svg { width: 13px; height: 13px; }
 
-        /* 🆕 Bouton "Continue design" pour les brouillons */
         .btn-continue-design {
             display: inline-flex; align-items: center; gap: 4px;
             padding: 6px 12px;
             font-size: 12px; font-weight: 700;
             background: #ffffff; color: #0a0a0a;
+            border-radius: 4px;
             text-decoration: none;
             transition: all 0.2s;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -624,7 +676,6 @@
         }
         .btn-continue-design svg { width: 13px; height: 13px; }
 
-        /* 🆕 Bouton "Publish" rapide */
         .btn-publish-quick {
             display: inline-flex; align-items: center; gap: 4px;
             padding: 6px 12px;
@@ -632,6 +683,7 @@
             background: linear-gradient(135deg, #10b981, #059669);
             color: white;
             border: none;
+            border-radius: 4px;
             text-decoration: none;
             transition: all 0.2s;
             cursor: pointer;
@@ -647,20 +699,20 @@
         .minisite-empty-help {
             background: rgba(41, 121, 255, 0.08);
             border: 1px dashed rgba(41, 121, 255, 0.3);
+            border-radius: 4px;
             padding: 10px 12px; margin-top: 10px;
             font-size: 11px; color: #93c5fd;
             display: flex; align-items: center; gap: 8px;
         }
         .minisite-empty-help svg { width: 14px; height: 14px; flex-shrink: 0; }
 
-        /* ============================================================
-           FILTER SELECTS
-        ============================================================ */
+        /* FILTER SELECTS */
         .dark-select {
             background: var(--bg-input);
             border: 1px solid var(--border-color);
             color: var(--text-primary);
             padding: 0.55rem 0.85rem;
+            border-radius: 4px;
             font-size: 0.875rem;
             outline: none;
             transition: all 0.2s;
@@ -683,6 +735,7 @@
             border: 1px solid var(--border-color);
             color: var(--text-primary);
             padding: 0.55rem 0.85rem 0.55rem 2.5rem;
+            border-radius: 4px;
             font-size: 0.875rem;
             outline: none;
             transition: all 0.2s;
@@ -696,9 +749,7 @@
             background: #1a1a1a;
         }
 
-        /* ============================================================
-           BOTTOM NAV (mobile)
-        ============================================================ */
+        /* BOTTOM NAV (mobile) */
         .bottom-nav {
             position: fixed; bottom: 0; left: 0; right: 0;
             background: rgba(10, 10, 10, 0.95);
@@ -710,8 +761,9 @@
         }
         .bottom-nav a {
             display: flex; flex-direction: column; align-items: center; gap: 2px;
-            font-size: 10px; font-weight: 500; color: var(--text-secondary);
+            font-size: 10px; font-weight: 500; color: #888;
             text-decoration: none; padding: 4px 8px;
+            border-radius: 4px;
             transition: 0.2s; position: relative;
         }
         .bottom-nav a.active { color: #ffffff; }
@@ -720,14 +772,13 @@
             position: absolute; top: 0; right: -2px;
             background: #ef4444; color: white; font-size: 9px; font-weight: 600;
             min-width: 16px; height: 16px;
+            border-radius: 4px;
             display: flex; align-items: center; justify-content: center;
             padding: 0 4px; border: 2px solid var(--bg-dark);
         }
         .bottom-nav .nav-badge.hidden { display: none; }
 
-        /* ============================================================
-           TOAST
-        ============================================================ */
+        /* TOAST */
         .toast {
             position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
             padding: 14px 26px; color: white;
@@ -736,6 +787,7 @@
             z-index: 999; max-width: 90%;
             animation: slideUp 0.25s ease;
             border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
         }
         .toast-success { background: #16a34a; }
         .toast-error { background: #dc2626; }
@@ -746,9 +798,7 @@
             to { opacity: 1; transform: translateX(-50%) translateY(0); }
         }
 
-        /* ============================================================
-           🆕 MODALE DE PUBLICATION
-        ============================================================ */
+        /* MODALE DE PUBLICATION */
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -764,6 +814,7 @@
         .modal-content {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             width: 100%;
             max-width: 480px;
             padding: 1.5rem;
@@ -789,6 +840,7 @@
             flex-shrink: 0;
             background: rgba(16, 185, 129, 0.15);
             border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 4px;
         }
         .modal-title {
             font-size: 1.1rem;
@@ -818,6 +870,7 @@
             color: var(--text-primary);
             font-size: 0.8125rem;
             font-weight: 600;
+            border-radius: 4px;
             cursor: pointer;
             font-family: inherit;
             transition: all 0.2s;
@@ -831,6 +884,7 @@
             background: #ffffff;
             color: #0a0a0a;
             border: none;
+            border-radius: 4px;
             font-size: 0.8125rem;
             font-weight: 700;
             cursor: pointer;
@@ -859,14 +913,14 @@
          class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
          style="display: none;"></div>
 
-    <!-- SIDEBAR -->
+    <!-- SIDEBAR — IDENTIQUE AU DASHBOARD -->
     <aside id="sidebar"
         class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
 
         <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
-                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
-                <span class="font-bold text-white text-xl">My Jobs</span>
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
+                <span class="font-bold text-white text-xl">{{ _("My Jobs") }}</span>
             </div>
             <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -878,8 +932,16 @@
                 <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
-                    <div class="name" id="sidebar-name">User</div>
-                    <div class="email" id="sidebar-email">Loading...</div>
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else _('User') }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else _('Loading...') }}</div>
+                </div>
+
+                <!-- SÉLECTEUR DE LANGUE -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
                 </div>
             </div>
         </div>
@@ -888,82 +950,82 @@
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
-                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron open"></i>
                 </div>
                 <div class="hub-body open">
-                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-                    <a href="/my-jobs" class="hub-link active-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                    <a href="/my-jobs" class="hub-link active-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                     <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
                 </div>
                 <div class="hub-body">
-                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
                 </div>
             </div>
         </div>
@@ -971,7 +1033,7 @@
         <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
             <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out"></i>
-                <span>Logout</span>
+                <span>{{ _("Logout") }}</span>
             </a>
         </div>
     </aside>
@@ -979,14 +1041,14 @@
     <!-- MAIN CONTENT -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- TOP NAVBAR -->
+        <!-- TOP NAVBAR — IDENTIQUE AU DASHBOARD -->
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
-                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
                 </div>
 
                 <div class="flex items-center space-x-2">
@@ -994,16 +1056,16 @@
                         <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
                             <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-                            <span class="credits-nav-label"> credits</span>
+                            <span class="credits-nav-label"> {{ _("credits") }}</span>
                         </div>
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Browse jobs">
+                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Browse jobs') }}">
                         <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
                     </button>
 
-                    <a href="/messages" class="messages-btn" title="Messages">
+                    <a href="/messages" class="messages-btn" title="{{ _('Messages') }}">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
@@ -1016,18 +1078,22 @@
             </div>
         </header>
 
+        <!-- NOTIFICATIONS PANEL -->
+        <div id="notifications-container"></div>
+        {% include 'notifications_panel.html' %}
+
         <!-- CREDIT POPUP -->
         <div id="credit-popup" class="credit-popup">
             <div class="credit-popup-header">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-medium">Your Credits</span>
+                    <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
                     <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
                 <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
                 <div>
-                    <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+                    <span class="credit-plan-badge" id="popup-plan-badge">{{ _("Free Plan") }}</span>
                 </div>
             </div>
             <div class="p-3">
@@ -1035,28 +1101,28 @@
                     <div class="flex items-start gap-2">
                         <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
                         <div>
-                            <strong>Upgrade for more features</strong><br>
-                            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                            <strong>{{ _("Upgrade for more features") }}</strong><br>
+                            <span class="text-xs">{{ _("Get more credits, advanced AI, and priority support.") }}</span>
                         </div>
                     </div>
                 </div>
 
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
                     <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
-                    <span>Credits Management</span>
+                    <span>{{ _("Credits Management") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
                     <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
-                    <span>View Pricing Plans</span>
+                    <span>{{ _("View Pricing Plans") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
                     <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-                    <span>VIP Access</span>
+                    <span>{{ _("VIP Access") }}</span>
                 </button>
                 <div class="popup-divider"></div>
                 <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
                     <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                    <span>Close</span>
+                    <span>{{ _("Close") }}</span>
                 </button>
             </div>
         </div>
@@ -1068,30 +1134,30 @@
                 <!-- En-tête -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
-                        <h1 class="text-2xl font-bold text-white">My Job Offers</h1>
-                        <p class="text-sm text-gray-400 mt-1">Manage all your job listings in one place</p>
+                        <h1 class="text-2xl font-bold text-white">{{ _("My Job Offers") }}</h1>
+                        <p class="text-sm text-gray-400 mt-1">{{ _("Manage all your job listings in one place") }}</p>
                     </div>
-                    <a href="/jobs/create" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-none transition inline-flex items-center gap-1.5">
-                        <i data-lucide="plus" class="w-4 h-4"></i> Post a Job
+                    <a href="/jobs/create" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-[4px] transition inline-flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i> {{ _("Post a Job") }}
                     </a>
                 </div>
 
-                <!-- 🆕 DRAFT ALERT BANNER (caché si pas de brouillons) -->
+                <!-- DRAFT ALERT BANNER -->
                 <div id="draftAlert" class="draft-alert" style="display: none;">
                     <div class="draft-alert-icon">
                         <i data-lucide="file-edit" class="w-5 h-5 text-amber-400"></i>
                     </div>
                     <div class="draft-alert-content">
-                        <div class="draft-alert-title" id="draftAlertTitle">You have drafts to finish</div>
-                        <div class="draft-alert-subtitle" id="draftAlertSubtitle">Some jobs are saved as drafts and not visible to candidates yet.</div>
+                        <div class="draft-alert-title" id="draftAlertTitle">{{ _("You have drafts to finish") }}</div>
+                        <div class="draft-alert-subtitle" id="draftAlertSubtitle">{{ _("Some jobs are saved as drafts and not visible to candidates yet.") }}</div>
                     </div>
                     <div class="draft-alert-actions">
                         <button class="btn-view-drafts" onclick="filterDraftsOnly()">
                             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                            <span>View drafts</span>
+                            <span>{{ _("View drafts") }}</span>
                         </button>
                         <button class="btn-dismiss-draft" onclick="dismissDraftAlert()">
-                            Dismiss
+                            {{ _("Dismiss") }}
                         </button>
                     </div>
                 </div>
@@ -1100,31 +1166,31 @@
                 <div class="ai-quota-widget" id="aiQuotaWidget">
                     <div class="quota-header">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-white/5 border border-white/10 flex items-center justify-center">
+                            <div class="w-10 h-10 bg-white/5 border border-white/10 rounded-[4px] flex items-center justify-center">
                                 <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
                             </div>
                             <div>
-                                <h2 class="text-lg font-bold text-white">My AI Quotas</h2>
-                                <p class="text-xs text-gray-500">Track your usage and buy more credits anytime</p>
+                                <h2 class="text-lg font-bold text-white">{{ _("My AI Quotas") }}</h2>
+                                <p class="text-xs text-gray-500">{{ _("Track your usage and buy more credits anytime") }}</p>
                             </div>
                         </div>
                         <a href="/pricing#credit-packs" class="btn-buy-credits" id="buyCreditsBtn">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            <span>Buy Credits</span>
+                            <span>{{ _("Buy Credits") }}</span>
                         </a>
                     </div>
 
                     <div class="quota-grid" id="quotaGrid">
                         <div class="quota-item">
-                            <div class="quota-label"><i data-lucide="loader"></i> Loading...</div>
+                            <div class="quota-label"><i data-lucide="loader"></i> {{ _("Loading...") }}</div>
                             <div class="quota-value">--</div>
                         </div>
                         <div class="quota-item">
-                            <div class="quota-label"><i data-lucide="loader"></i> Loading...</div>
+                            <div class="quota-label"><i data-lucide="loader"></i> {{ _("Loading...") }}</div>
                             <div class="quota-value">--</div>
                         </div>
                         <div class="quota-item">
-                            <div class="quota-label"><i data-lucide="loader"></i> Loading...</div>
+                            <div class="quota-label"><i data-lucide="loader"></i> {{ _("Loading...") }}</div>
                             <div class="quota-value">--</div>
                         </div>
                     </div>
@@ -1135,66 +1201,66 @@
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="briefcase" class="w-5 h-5 text-blue-400"></i></div>
                         <div class="stat-number" id="statTotal">0</div>
-                        <div class="stat-label">Total Jobs</div>
+                        <div class="stat-label">{{ _("Total Jobs") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="check-circle" class="w-5 h-5 text-green-400"></i></div>
                         <div class="stat-number text-green-400" id="statActive">0</div>
-                        <div class="stat-label">Published</div>
+                        <div class="stat-label">{{ _("Published") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="file-edit" class="w-5 h-5 text-amber-400"></i></div>
                         <div class="stat-number text-amber-400" id="statDrafts">0</div>
-                        <div class="stat-label">Drafts</div>
+                        <div class="stat-label">{{ _("Drafts") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="users" class="w-5 h-5 text-blue-400"></i></div>
                         <div class="stat-number" id="statApplications">0</div>
-                        <div class="stat-label">Applications</div>
+                        <div class="stat-label">{{ _("Applications") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="crown" class="w-5 h-5 text-amber-400"></i></div>
                         <div class="stat-number text-amber-400" id="statPremium">0</div>
-                        <div class="stat-label">Premium</div>
+                        <div class="stat-label">{{ _("Premium") }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="sparkles" class="w-5 h-5 text-purple-400"></i></div>
                         <div class="stat-number text-purple-400" id="statMinisite">0</div>
-                        <div class="stat-label">Mini-sites</div>
+                        <div class="stat-label">{{ _("Mini-sites") }}</div>
                     </div>
                 </div>
 
                 <!-- Filtres -->
-                <div class="bg-[#111111] border border-white/5 p-4 mb-6">
+                <div class="bg-[#111111] border border-white/5 rounded-[4px] p-4 mb-6">
                     <div class="flex flex-wrap items-center gap-3">
                         <div class="flex-1 min-w-[180px]">
                             <div class="relative">
                                 <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 z-10"></i>
-                                <input type="text" id="filterSearch" placeholder="Search jobs..."
+                                <input type="text" id="filterSearch" placeholder="{{ _('Search jobs...') }}"
                                        class="dark-input" />
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <select id="filterStatus" class="dark-select">
-                                <option value="">All Status</option>
-                                <option value="true">Published</option>
-                                <option value="false">Drafts</option>
+                                <option value="">{{ _("All Status") }}</option>
+                                <option value="true">{{ _("Published") }}</option>
+                                <option value="false">{{ _("Drafts") }}</option>
                             </select>
                             <select id="filterPremium" class="dark-select">
-                                <option value="">All Types</option>
-                                <option value="true">Premium</option>
-                                <option value="false">Standard</option>
+                                <option value="">{{ _("All Types") }}</option>
+                                <option value="true">{{ _("Premium") }}</option>
+                                <option value="false">{{ _("Standard") }}</option>
                             </select>
                             <select id="filterMinisite" class="dark-select">
-                                <option value="">All Mini-sites</option>
-                                <option value="true">With Mini-site</option>
-                                <option value="false">No Mini-site</option>
+                                <option value="">{{ _("All Mini-sites") }}</option>
+                                <option value="true">{{ _("With Mini-site") }}</option>
+                                <option value="false">{{ _("No Mini-site") }}</option>
                             </select>
-                            <button onclick="applyFilters()" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-none transition inline-flex items-center gap-1.5">
-                                <i data-lucide="filter" class="w-4 h-4"></i> Filter
+                            <button onclick="applyFilters()" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-[4px] transition inline-flex items-center gap-1.5">
+                                <i data-lucide="filter" class="w-4 h-4"></i> {{ _("Filter") }}
                             </button>
-                            <button onclick="resetFilters()" class="text-gray-400 hover:text-white text-sm font-medium px-3 py-2 rounded-none transition border border-white/10 hover:border-white/20">
-                                Reset
+                            <button onclick="resetFilters()" class="text-gray-400 hover:text-white text-sm font-medium px-3 py-2 rounded-[4px] transition border border-white/10 hover:border-white/20">
+                                {{ _("Reset") }}
                             </button>
                         </div>
                     </div>
@@ -1202,16 +1268,16 @@
 
                 <!-- Résultats + Sort -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <span id="resultsCount" class="text-sm text-gray-400">Loading...</span>
+                    <span id="resultsCount" class="text-sm text-gray-400">{{ _("Loading...") }}</span>
                     <div class="flex items-center gap-2">
-                        <span class="text-xs text-gray-500">Sort by:</span>
+                        <span class="text-xs text-gray-500">{{ _("Sort by:") }}</span>
                         <select id="sortBy" class="dark-select" onchange="applyFilters()" style="font-size:0.8125rem; padding:0.5rem 2rem 0.5rem 0.75rem;">
-                            <option value="drafts_first">Drafts first (recommended)</option>
-                            <option value="newest">Newest first</option>
-                            <option value="oldest">Oldest first</option>
-                            <option value="applications">Most applications</option>
-                            <option value="views">Most views</option>
-                            <option value="minisite">Most complete mini-site</option>
+                            <option value="drafts_first">{{ _("Drafts first (recommended)") }}</option>
+                            <option value="newest">{{ _("Newest first") }}</option>
+                            <option value="oldest">{{ _("Oldest first") }}</option>
+                            <option value="applications">{{ _("Most applications") }}</option>
+                            <option value="views">{{ _("Most views") }}</option>
+                            <option value="minisite">{{ _("Most complete mini-site") }}</option>
                         </select>
                     </div>
                 </div>
@@ -1220,7 +1286,7 @@
                 <div id="jobList" class="space-y-3">
                     <div class="text-center py-12">
                         <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
-                        <p class="text-gray-400 mt-3">Loading your jobs...</p>
+                        <p class="text-gray-400 mt-3">{{ _("Loading your jobs...") }}</p>
                     </div>
                 </div>
 
@@ -1232,14 +1298,14 @@
 
         <!-- BOTTOM NAVIGATION -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
-            <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span></a>
-            <a href="/my-jobs" class="active"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-            <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+            <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
+            <a href="/search_profile"><i data-lucide="users"></i><span>{{ _("Network") }}</span></a>
+            <a href="/my-jobs" class="active"><i data-lucide="briefcase"></i><span>{{ _("Jobs") }}</span></a>
+            <a href="/mindus_forge"><i data-lucide="plus"></i><span>{{ _("Plus") }}</span></a>
         </nav>
     </main>
 
-    <!-- 🆕 MODALE DE PUBLICATION RAPIDE -->
+    <!-- MODALE DE PUBLICATION RAPIDE -->
     <div id="publishModal" class="modal-overlay" onclick="if(event.target===this) closePublishModal()">
         <div class="modal-content">
             <div class="modal-header">
@@ -1247,20 +1313,20 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-400"></i>
                 </div>
                 <div>
-                    <div class="modal-title">Publish this job?</div>
+                    <div class="modal-title">{{ _("Publish this job?") }}</div>
                     <div class="modal-subtitle" id="publishModalJobTitle">—</div>
                 </div>
             </div>
             <div class="modal-body">
                 <p class="modal-body-text">
-                    Once published, this job offer will be visible to all candidates on Mindus Forge. You can still edit or unpublish it later.
+                    {{ _("Once published, this job offer will be visible to all candidates on Mindus Forge. You can still edit or unpublish it later.") }}
                 </p>
             </div>
             <div class="modal-actions">
-                <button class="modal-btn-cancel" onclick="closePublishModal()">Cancel</button>
+                <button class="modal-btn-cancel" onclick="closePublishModal()">{{ _("Cancel") }}</button>
                 <button id="btnConfirmPublish" class="modal-btn-confirm" onclick="confirmPublish()">
                     <i data-lucide="check" class="w-4 h-4"></i>
-                    <span>Yes, publish</span>
+                    <span>{{ _("Yes, publish") }}</span>
                 </button>
             </div>
         </div>
@@ -1269,10 +1335,11 @@
     <!-- Toast container -->
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] pointer-events-none"></div>
 
+    <!-- ============================================================
+         JAVASCRIPT PRINCIPAL
+    ============================================================ -->
     <script>
-        // ============================================================
         // STATE
-        // ============================================================
         let currentUserId = null;
         let currentPage = 1;
         let totalPages = 1;
@@ -1281,19 +1348,17 @@
             is_active: null,
             is_premium: null,
             has_minisite: null,
-            sort_by: 'drafts_first'   // 🆕 Drafts en premier par défaut
+            sort_by: 'drafts_first'
         };
         let quotas = {
             forge: 0,
             ai_site: { remaining: 0, is_unlimited: false },
             cv_analysis: { remaining: 0, is_unlimited: false }
         };
-        let currentDraftsCount = 0;       // 🆕 Compteur de brouillons
-        let pendingPublishJobId = null;   // 🆕 ID du job à publier
+        let currentDraftsCount = 0;
+        let pendingPublishJobId = null;
 
-        // ============================================================
         // SIDEBAR
-        // ============================================================
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
@@ -1325,15 +1390,11 @@
             if (chevron) chevron.classList.toggle('open');
         }
 
-        // ============================================================
         // LUCIDE
-        // ============================================================
         function reinitLucide() { setTimeout(() => { if (window.lucide) { try { lucide.createIcons(); } catch(e){} } }, 50); }
         function initLucide() { if (window.lucide) { try { lucide.createIcons(); } catch(e){} } }
 
-        // ============================================================
         // TOAST
-        // ============================================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             if (!container) return;
@@ -1349,9 +1410,7 @@
             }, 4000);
         }
 
-        // ============================================================
         // UTILS
-        // ============================================================
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
@@ -1359,9 +1418,17 @@
             return div.innerHTML;
         }
 
-        // ============================================================
+        function truncateEmail(email) {
+            if (!email) return '';
+            if (window.innerWidth >= 1024) return email;
+            const parts = email.split('@');
+            if (parts.length !== 2) return email;
+            const [localPart, domain] = parts;
+            if (localPart.length <= 2) return email;
+            return localPart[0] + '...' + localPart[localPart.length - 1] + '@' + domain;
+        }
+
         // SIDEBAR USER
-        // ============================================================
         async function loadSidebarUser() {
             try {
                 const response = await fetch('/api/profile/me');
@@ -1387,16 +1454,14 @@
                     const nameEl = document.getElementById('sidebar-name');
                     const emailEl = document.getElementById('sidebar-email');
                     if (nameEl) nameEl.textContent = profile.name || 'User';
-                    if (emailEl) emailEl.textContent = profile.email || 'No email configured';
+                    if (emailEl) emailEl.textContent = truncateEmail(profile.email) || window._('No email configured');
                 }
             } catch (error) {
                 console.error('Error loading sidebar user:', error);
             }
         }
 
-        // ============================================================
         // AI QUOTAS
-        // ============================================================
         async function loadQuotas() {
             try {
                 const response = await fetch('/payments/quota-status');
@@ -1421,9 +1486,9 @@
             const forgeClass = forgeCredits <= 5 ? (forgeCredits === 0 ? 'critical' : 'warning') : '';
             const forgeHtml = `
                 <div class="quota-item ${forgeClass}">
-                    <div class="quota-label"><i data-lucide="hammer"></i> Forge Credits</div>
+                    <div class="quota-label"><i data-lucide="hammer"></i> ${window._('Forge Credits')}</div>
                     <div class="quota-value">${forgeCredits}</div>
-                    <div class="quota-subtext">${forgeCredits === 0 ? 'No credits left' : 'Available for code generation'}</div>
+                    <div class="quota-subtext">${forgeCredits === 0 ? window._('No credits left') : window._('Available for code generation')}</div>
                 </div>
             `;
 
@@ -1431,13 +1496,13 @@
             let aiSiteValue, aiSiteSubtext, aiSiteClass = '', aiSiteProgress = '';
             if (aiSite.is_unlimited) {
                 aiSiteValue = '∞';
-                aiSiteSubtext = 'Unlimited generations';
+                aiSiteSubtext = window._('Unlimited generations');
             } else {
                 const remaining = aiSite.remaining || 0;
                 const total = (aiSite.total || 0) + (aiSite.bonus || 0);
                 const used = aiSite.used || 0;
                 aiSiteValue = remaining;
-                aiSiteSubtext = `${used} used / ${total} total`;
+                aiSiteSubtext = `${used} ${window._('used')} / ${total} ${window._('total')}`;
                 aiSiteClass = remaining === 0 ? 'critical' : (remaining <= 2 ? 'warning' : '');
                 const percent = total > 0 ? Math.min(100, (used / total) * 100) : 0;
                 aiSiteProgress = `
@@ -1448,7 +1513,7 @@
             }
             const aiSiteHtml = `
                 <div class="quota-item ${aiSiteClass}">
-                    <div class="quota-label"><i data-lucide="palette"></i> AI Site Generations</div>
+                    <div class="quota-label"><i data-lucide="palette"></i> ${window._('AI Site Generations')}</div>
                     <div class="quota-value">${aiSiteValue}</div>
                     <div class="quota-subtext">${aiSiteSubtext}</div>
                     ${aiSiteProgress}
@@ -1459,13 +1524,13 @@
             let cvValue, cvSubtext, cvClass = '', cvProgress = '';
             if (cvAnalysis.is_unlimited) {
                 cvValue = '∞';
-                cvSubtext = 'Unlimited analyses';
+                cvSubtext = window._('Unlimited analyses');
             } else {
                 const remaining = cvAnalysis.remaining || 0;
                 const total = (cvAnalysis.total || 0) + (cvAnalysis.bonus || 0);
                 const used = cvAnalysis.used || 0;
                 cvValue = remaining;
-                cvSubtext = `${used} used / ${total} total`;
+                cvSubtext = `${used} ${window._('used')} / ${total} ${window._('total')}`;
                 cvClass = remaining === 0 ? 'critical' : (remaining <= 2 ? 'warning' : '');
                 const percent = total > 0 ? Math.min(100, (used / total) * 100) : 0;
                 cvProgress = `
@@ -1476,7 +1541,7 @@
             }
             const cvHtml = `
                 <div class="quota-item ${cvClass}">
-                    <div class="quota-label"><i data-lucide="file-search"></i> CV Analyses</div>
+                    <div class="quota-label"><i data-lucide="file-search"></i> ${window._('CV Analyses')}</div>
                     <div class="quota-value">${cvValue}</div>
                     <div class="quota-subtext">${cvSubtext}</div>
                     ${cvProgress}
@@ -1495,16 +1560,14 @@
             const forgeCritical = quotas.forge === 0;
             if (aiCritical || cvCritical || forgeCritical) {
                 btn.classList.add('urgent');
-                btn.querySelector('span').textContent = 'Buy Now';
+                btn.querySelector('span').textContent = window._('Buy Now');
             } else {
                 btn.classList.remove('urgent');
-                btn.querySelector('span').textContent = 'Buy Credits';
+                btn.querySelector('span').textContent = window._('Buy Credits');
             }
         }
 
-        // ============================================================
         // LOAD MY JOBS
-        // ============================================================
         async function loadMyJobs(page = 1) {
             const jobList = document.getElementById('jobList');
             const resultsCount = document.getElementById('resultsCount');
@@ -1513,7 +1576,7 @@
             jobList.innerHTML = `
                 <div class="text-center py-12">
                     <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
-                    <p class="text-gray-400 mt-3">Loading your jobs...</p>
+                    <p class="text-gray-400 mt-3">${window._('Loading your jobs...')}</p>
                 </div>
             `;
 
@@ -1528,10 +1591,10 @@
 
                 if (!data.success) {
                     jobList.innerHTML = `
-                        <div class="text-center py-16 bg-[#111111] border border-white/5">
+                        <div class="text-center py-16 bg-[#111111] border border-white/5 rounded-[4px]">
                             <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                            <h3 class="text-lg font-medium text-white">Error loading jobs</h3>
-                            <p class="text-gray-500 text-sm mt-1">${data.error || 'Please try again later'}</p>
+                            <h3 class="text-lg font-medium text-white">${window._('Error loading jobs')}</h3>
+                            <p class="text-gray-500 text-sm mt-1">${data.error || window._('Please try again later')}</p>
                         </div>
                     `;
                     initLucide();
@@ -1542,8 +1605,7 @@
                 totalPages = data.pagination?.total_pages || 1;
                 currentPage = page;
 
-                // Fetch full data for each job (parallel)
-                const fullJobPromises = jobs.map(job => 
+                const fullJobPromises = jobs.map(job =>
                     fetch(`/api/jobs/${job.id}/full`)
                         .then(r => r.json())
                         .then(d => d.success ? d.job : null)
@@ -1565,7 +1627,7 @@
                         job._hasBranding = !!(full.brand_color || full.company_tagline);
                         job._hasAiSite = full.ai_site_enabled || false;
                         job._aiSiteTemplateId = full.ai_site_template_id || null;
-                        job._minisiteScore = 
+                        job._minisiteScore =
                             (job._hasLogo ? 1 : 0) +
                             (job._hasCover ? 1 : 0) +
                             Math.min(job._galleryCount, 6) +
@@ -1589,20 +1651,18 @@
                     return job;
                 });
 
-                // 🆕 Compter les brouillons pour le bandeau
                 currentDraftsCount = enrichedJobs.filter(j => !j.is_active).length;
                 updateDraftAlertBanner();
 
                 if (filters.has_minisite !== null && filters.has_minisite !== '') {
                     const wantMinisite = filters.has_minisite === true || filters.has_minisite === 'true';
                     jobs = enrichedJobs.filter(j => wantMinisite ? j._minisiteScore > 0 : j._minisiteScore === 0);
-                    if (resultsCount) resultsCount.textContent = `${jobs.length} job(s) shown (filtered client-side)`;
+                    if (resultsCount) resultsCount.textContent = `${jobs.length} ${window._('job(s) shown (filtered client-side)')}`;
                 } else {
                     jobs = enrichedJobs;
-                    if (resultsCount) resultsCount.textContent = `${data.pagination?.total || 0} job(s) found`;
+                    if (resultsCount) resultsCount.textContent = `${data.pagination?.total || 0} ${window._('job(s) found')}`;
                 }
 
-                // 🆕 Tri : drafts_first par défaut
                 if (filters.sort_by === 'drafts_first') {
                     jobs.sort((a, b) => {
                         const aIsDraft = !a.is_active ? 1 : 0;
@@ -1624,11 +1684,11 @@
 
                 if (jobs.length === 0) {
                     jobList.innerHTML = `
-                        <div class="text-center py-16 bg-[#111111] border border-white/5">
+                        <div class="text-center py-16 bg-[#111111] border border-white/5 rounded-[4px]">
                             <i data-lucide="briefcase" class="w-12 h-12 text-gray-600 mx-auto mb-3"></i>
-                            <h3 class="text-lg font-medium text-white">No job offers found</h3>
-                            <p class="text-gray-500 text-sm mt-1">${filters.q || filters.is_active !== null || filters.has_minisite !== null ? 'Try adjusting your filters' : "You haven't posted any jobs yet."}</p>
-                            <a href="/jobs/create" class="mt-4 inline-block bg-white hover:bg-gray-200 text-black font-semibold px-6 py-2 rounded-none transition">Post Your First Job</a>
+                            <h3 class="text-lg font-medium text-white">${window._('No job offers found')}</h3>
+                            <p class="text-gray-500 text-sm mt-1">${filters.q || filters.is_active !== null || filters.has_minisite !== null ? window._('Try adjusting your filters') : window._("You haven't posted any jobs yet.")}</p>
+                            <a href="/jobs/create" class="mt-4 inline-block bg-white hover:bg-gray-200 text-black font-semibold px-6 py-2 rounded-[4px] transition">${window._('Post Your First Job')}</a>
                         </div>
                     `;
                 } else {
@@ -1641,26 +1701,23 @@
             } catch (error) {
                 console.error('Error loading my jobs:', error);
                 jobList.innerHTML = `
-                    <div class="text-center py-16 bg-[#111111] border border-white/5">
+                    <div class="text-center py-16 bg-[#111111] border border-white/5 rounded-[4px]">
                         <i data-lucide="wifi-off" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                        <h3 class="text-lg font-medium text-white">Network error</h3>
-                        <p class="text-gray-500 text-sm mt-1">Please check your connection and try again</p>
-                        <button onclick="loadMyJobs(${currentPage})" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">Retry</button>
+                        <h3 class="text-lg font-medium text-white">${window._('Network error')}</h3>
+                        <p class="text-gray-500 text-sm mt-1">${window._('Please check your connection and try again')}</p>
+                        <button onclick="loadMyJobs(${currentPage})" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">${window._('Retry')}</button>
                     </div>
                 `;
                 initLucide();
             }
         }
 
-        // ============================================================
-        // 🆕 DRAFT ALERT BANNER
-        // ============================================================
+        // DRAFT ALERT
         function updateDraftAlertBanner() {
             const banner = document.getElementById('draftAlert');
             const title = document.getElementById('draftAlertTitle');
             const subtitle = document.getElementById('draftAlertSubtitle');
 
-            // Ne pas afficher si déjà dismissed dans cette session
             if (sessionStorage.getItem('draftAlertDismissed') === 'true') {
                 if (banner) banner.style.display = 'none';
                 return;
@@ -1673,10 +1730,7 @@
 
             banner.style.display = 'flex';
             if (title) {
-                title.textContent = `You have ${currentDraftsCount} draft${currentDraftsCount > 1 ? 's' : ''} to finish`;
-            }
-            if (subtitle) {
-                subtitle.textContent = `Some jobs are saved as drafts and not visible to candidates yet. Publish them when ready.`;
+                title.textContent = `${window._('You have')} ${currentDraftsCount} ${window._('draft')}${currentDraftsCount > 1 ? 's' : ''} ${window._('to finish')}`;
             }
             initLucide();
         }
@@ -1697,15 +1751,13 @@
             loadMyJobs(1);
         }
 
-        // ============================================================
         // RENDER JOB CARD
-        // ============================================================
         function renderJobCard(job) {
             const isDraft = !job.is_active;
             const isExpired = job.is_expired || false;
             const isActive = job.is_active && !isExpired;
             const statusClass = isActive ? 'active' : (isExpired ? 'expired' : 'inactive');
-            const statusText = isActive ? 'Active' : (isExpired ? 'Expired' : 'Inactive');
+            const statusText = isActive ? window._('Active') : (isExpired ? window._('Expired') : window._('Inactive'));
             const statusDotClass = isActive ? 'active' : (isExpired ? 'expired' : 'inactive');
 
             const adminStatus = job.admin_status || 'pending';
@@ -1729,10 +1781,9 @@
             if (job._teamCount > 0) chips.push(`<span class="media-chip team"><i data-lucide="users"></i> ${job._teamCount} team</span>`);
             if (job._cultureCount > 0) chips.push(`<span class="media-chip culture"><i data-lucide="sparkles"></i> ${job._cultureCount} values</span>`);
             if (job._faqCount > 0) chips.push(`<span class="media-chip faq"><i data-lucide="help-circle"></i> ${job._faqCount} FAQ</span>`);
-            if (job._hasVideo) chips.push(`<span class="media-chip video"><i data-lucide="video"></i> Video</span>`);
+            if (job._hasVideo) chips.push(`<span class="media-chip video"><i data-lucide="video"></i> ${window._('Video')}</span>`);
 
             const hasBranding = job._hasBranding;
-            // 🆕 Classe : draft ou branding
             let cardClass = 'job-card';
             let brandStyle = '';
             if (isDraft) {
@@ -1742,29 +1793,26 @@
                 brandStyle = `style="--job-brand:${brandColor};"`;
             }
 
-            // 🆕 Tag DRAFT ou Published
-            const draftTag = isDraft 
-                ? `<span class="job-tag draft"><i data-lucide="file-edit" class="w-3 h-3"></i> Draft</span>`
-                : `<span class="job-tag published"><i data-lucide="check-circle" class="w-3 h-3"></i> Published</span>`;
+            const draftTag = isDraft
+                ? `<span class="job-tag draft"><i data-lucide="file-edit" class="w-3 h-3"></i> ${window._('Draft')}</span>`
+                : `<span class="job-tag published"><i data-lucide="check-circle" class="w-3 h-3"></i> ${window._('Published')}</span>`;
 
-            // 🆕 Actions principales selon l'état
             const actionsHtml = isDraft ? `
-                <a href="/jobs/${job.id}/ai-builder" class="btn-continue-design" title="Continue designing">
-                    <i data-lucide="arrow-right"></i> Continue design
+                <a href="/jobs/${job.id}/ai-builder" class="btn-continue-design" title="${window._('Continue designing')}">
+                    <i data-lucide="arrow-right"></i> ${window._('Continue design')}
                 </a>
-                <button onclick="openPublishModal(${job.id}, '${escapeHtml(job.title).replace(/'/g, "\\'")}')" class="btn-publish-quick" title="Publish now">
-                    <i data-lucide="send"></i> Publish
+                <button onclick="openPublishModal(${job.id}, '${escapeHtml(job.title).replace(/'/g, "\\'")}')" class="btn-publish-quick" title="${window._('Publish now')}">
+                    <i data-lucide="send"></i> ${window._('Publish')}
                 </button>
             ` : `
-                <a href="/jobs/${job.id}/ai-builder" class="btn-ai-builder" title="AI Site Builder">
+                <a href="/jobs/${job.id}/ai-builder" class="btn-ai-builder" title="${window._('AI Site Builder')}">
                     <i data-lucide="sparkles"></i> AI Builder
                 </a>
             `;
 
-            // 🆕 "View" visible uniquement si publié
             const viewLiveHtml = !isDraft ? `
-                <a href="/jobs/${job.id}" target="_blank" class="btn-view-live" title="View live">
-                    <i data-lucide="external-link"></i> View
+                <a href="/jobs/${job.id}" target="_blank" class="btn-view-live" title="${window._('View live')}">
+                    <i data-lucide="external-link"></i> ${window._('View')}
                 </a>
             ` : '';
 
@@ -1775,15 +1823,15 @@
                             <div class="flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h3 class="font-semibold text-white">${escapeHtml(job.title)}</h3>
-                                    ${job.is_premium ? '<span class="job-tag premium">⭐ Premium</span>' : ''}
+                                    ${job.is_premium ? `<span class="job-tag premium">⭐ ${window._('Premium')}</span>` : ''}
                                     ${draftTag}
                                     ${hasAiSite ? `
-                                        <span class="job-tag minisite" title="AI Site is active">
+                                        <span class="job-tag minisite" title="${window._('AI Site is active')}">
                                             <i data-lucide="sparkles"></i> AI Site
                                         </span>
                                     ` : (hasMinisite ? `
-                                        <span class="job-tag minisite" title="Manual mini-site ${job._minisiteScore} points">
-                                            <i data-lucide="palette"></i> Mini-site
+                                        <span class="job-tag minisite" title="${window._('Mini-site')} ${job._minisiteScore}">
+                                            <i data-lucide="palette"></i> ${window._('Mini-site')}
                                         </span>
                                     ` : '')}
                                     ${!isDraft ? `
@@ -1799,11 +1847,11 @@
                                 <div class="flex flex-wrap items-center gap-2 mt-2">
                                     <span class="job-tag ${workModelClass}">${job.work_model}</span>
                                     <span class="job-tag">📍 ${escapeHtml(job.location)}</span>
-                                    <span class="job-tag">📅 ${job.created_at ? new Date(job.created_at).toLocaleDateString() : 'Recently'}</span>
+                                    <span class="job-tag">📅 ${job.created_at ? new Date(job.created_at).toLocaleDateString() : window._('Recently')}</span>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-3 mt-3 text-xs text-gray-500">
-                                    <span><i data-lucide="users" class="w-3.5 h-3.5 inline mr-1"></i>${applicationsCount} application${applicationsCount > 1 ? 's' : ''}</span>
-                                    <span><i data-lucide="eye" class="w-3.5 h-3.5 inline mr-1"></i>${job.views_count || 0} views</span>
+                                    <span><i data-lucide="users" class="w-3.5 h-3.5 inline mr-1"></i>${applicationsCount} ${window._('application')}${applicationsCount > 1 ? 's' : ''}</span>
+                                    <span><i data-lucide="eye" class="w-3.5 h-3.5 inline mr-1"></i>${job.views_count || 0} ${window._('views')}</span>
                                 </div>
                                 ${chips.length > 0 ? `
                                     <div class="media-chips">
@@ -1813,12 +1861,12 @@
                                 ${isDraft ? `
                                     <div class="minisite-empty-help" style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.3); color: #fbbf24;">
                                         <i data-lucide="alert-circle"></i>
-                                        <span>This job is a <strong>draft</strong> — not visible to candidates. Finish your design and click <strong>Publish</strong> to make it live.</span>
+                                        <span>${window._('This job is a')} <strong>${window._('draft')}</strong> — ${window._('not visible to candidates. Finish your design and click')} <strong>${window._('Publish')}</strong> ${window._('to make it live.')}</span>
                                     </div>
                                 ` : (!hasAiSite && !hasMinisite ? `
                                     <div class="minisite-empty-help">
                                         <i data-lucide="lightbulb"></i>
-                                        <span>Boost engagement with a mini-site! Generate one with AI in 30 seconds — <a href="/jobs/${job.id}/ai-builder" style="text-decoration:underline; font-weight:600; color:#93c5fd;">Try AI Builder</a></span>
+                                        <span>${window._('Boost engagement with a mini-site! Generate one with AI in 30 seconds —')} <a href="/jobs/${job.id}/ai-builder" style="text-decoration:underline; font-weight:600; color:#93c5fd;">${window._('Try AI Builder')}</a></span>
                                     </div>
                                 ` : '')}
                             </div>
@@ -1827,13 +1875,13 @@
                                     ${viewLiveHtml}
                                     <a href="/job-applicants/${job.id}" class="applications-badge">
                                         <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                        ${applicationsCount} candidat${applicationsCount > 1 ? 's' : ''}
+                                        ${applicationsCount} ${window._('candidate')}${applicationsCount > 1 ? 's' : ''}
                                     </a>
                                 </div>
                                 <div class="flex items-center gap-1 flex-wrap justify-end">
                                     ${actionsHtml}
-                                    <a href="/jobs/${job.id}/edit" class="btn-preview" title="Edit job">
-                                        <i data-lucide="palette"></i> Edit
+                                    <a href="/jobs/${job.id}/edit" class="btn-preview" title="${window._('Edit job')}">
+                                        <i data-lucide="palette"></i> ${window._('Edit')}
                                     </a>
                                 </div>
                             </div>
@@ -1843,9 +1891,7 @@
             `;
         }
 
-        // ============================================================
-        // 🆕 PUBLISH MODAL
-        // ============================================================
+        // PUBLISH MODAL
         function openPublishModal(jobId, jobTitle) {
             pendingPublishJobId = jobId;
             const modal = document.getElementById('publishModal');
@@ -1868,7 +1914,7 @@
             if (!btn) return;
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div><span>Publishing...</span>';
+            btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div><span>' + window._('Publishing...') + '</span>';
 
             try {
                 const res = await fetch(`/api/jobs/${pendingPublishJobId}`, {
@@ -1880,25 +1926,22 @@
                 const data = await res.json();
 
                 if (data.success) {
-                    showToast('🎉 Job published! It\'s now visible to candidates.', 'success');
+                    showToast('🎉 ' + window._('Job published! It is now visible to candidates.'), 'success');
                     closePublishModal();
-                    // Recharger la liste
                     setTimeout(() => loadMyJobs(currentPage), 500);
                 } else {
-                    showToast(data.error || 'Failed to publish job', 'error');
+                    showToast(data.error || window._('Failed to publish job'), 'error');
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;
                 }
             } catch (e) {
-                showToast('Network error: ' + e.message, 'error');
+                showToast(window._('Network error') + ': ' + e.message, 'error');
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
             }
         }
 
-        // ============================================================
         // PAGINATION
-        // ============================================================
         function renderPagination() {
             const pagination = document.getElementById('pagination');
             if (!pagination) return;
@@ -1909,37 +1952,35 @@
 
             let html = '';
             if (currentPage > 1) {
-                html += `<button onclick="loadMyJobs(${currentPage - 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">← Prev</button>`;
+                html += `<button onclick="loadMyJobs(${currentPage - 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300 rounded-[4px]">← ${window._('Prev')}</button>`;
             }
 
             let startPage = Math.max(1, currentPage - 2);
             let endPage = Math.min(totalPages, currentPage + 2);
 
             if (startPage > 1) {
-                html += `<button onclick="loadMyJobs(1)" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">1</button>`;
+                html += `<button onclick="loadMyJobs(1)" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300 rounded-[4px]">1</button>`;
                 if (startPage > 2) html += `<span class="px-2 text-gray-600">...</span>`;
             }
 
             for (let i = startPage; i <= endPage; i++) {
                 const active = i === currentPage ? 'bg-white text-black border-white font-semibold' : 'border-white/10 hover:bg-white/5 text-gray-300';
-                html += `<button onclick="loadMyJobs(${i})" class="px-3 py-1.5 border ${active} text-sm">${i}</button>`;
+                html += `<button onclick="loadMyJobs(${i})" class="px-3 py-1.5 border ${active} text-sm rounded-[4px]">${i}</button>`;
             }
 
             if (endPage < totalPages) {
                 if (endPage < totalPages - 1) html += `<span class="px-2 text-gray-600">...</span>`;
-                html += `<button onclick="loadMyJobs(${totalPages})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">${totalPages}</button>`;
+                html += `<button onclick="loadMyJobs(${totalPages})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300 rounded-[4px]">${totalPages}</button>`;
             }
 
             if (currentPage < totalPages) {
-                html += `<button onclick="loadMyJobs(${currentPage + 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">Next →</button>`;
+                html += `<button onclick="loadMyJobs(${currentPage + 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300 rounded-[4px]">${window._('Next')} →</button>`;
             }
 
             pagination.innerHTML = html;
         }
 
-        // ============================================================
         // LOAD STATS
-        // ============================================================
         async function loadStats(enrichedJobs) {
             try {
                 const response = await fetch('/api/jobs/my-offers/stats');
@@ -1956,13 +1997,11 @@
                     if (premiumEl) premiumEl.textContent = data.stats.premium_offers || 0;
                 }
 
-                // 🆕 Compteur drafts
                 const draftsEl = document.getElementById('statDrafts');
                 if (draftsEl && Array.isArray(enrichedJobs)) {
                     draftsEl.textContent = enrichedJobs.filter(j => !j.is_active).length;
                 }
 
-                // 🆕 Compteur mini-sites
                 const minisiteEl = document.getElementById('statMinisite');
                 if (minisiteEl && Array.isArray(enrichedJobs)) {
                     minisiteEl.textContent = enrichedJobs.filter(j => j._minisiteScore > 0 || j._hasAiSite).length;
@@ -1972,9 +2011,7 @@
             }
         }
 
-        // ============================================================
         // FILTERS
-        // ============================================================
         function applyFilters() {
             const search = document.getElementById('filterSearch')?.value.trim() || '';
             const status = document.getElementById('filterStatus')?.value || '';
@@ -2014,9 +2051,7 @@
             loadMyJobs(1);
         }
 
-        // ============================================================
         // BADGES + CREDITS
-        // ============================================================
         async function updateMessageBadge() {
             try {
                 const response = await fetch('/api/messages/unread-count');
@@ -2090,9 +2125,7 @@
             if (popup) popup.classList.remove('show');
         }
 
-        // ============================================================
         // INIT
-        // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
             loadSidebarUser();
             loadQuotas();
@@ -2131,6 +2164,10 @@
             setTimeout(initLucide, 200);
         });
 
+        window.addEventListener('resize', () => {
+            loadSidebarUser();
+        });
+
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeSidebar();
@@ -2146,6 +2183,113 @@
 
         setTimeout(initLucide, 100);
         setTimeout(initLucide, 300);
+    </script>
+
+    <!-- ============================================================
+         SÉLECTEUR DE LANGUE — IDENTIQUE AU DASHBOARD
+         (placé AVANT window._ pour éviter tout crash)
+    ============================================================ -->
+    <script>
+    (function () {
+      'use strict';
+
+      var LANGS = [
+        ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+        ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+        ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+        ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+        ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+      ];
+      var ENDPOINT = '/api/translate/set-language';
+      var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+      var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+      var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+      function esc(s) {
+        return s.replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+
+      function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+      function openCard(sw) {
+        switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+        sw.classList.add('open');
+        sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+        var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+        if (selected) {
+          selected.scrollIntoView({ block: 'nearest' });
+          selected.focus({ preventScroll: true });
+        }
+      }
+
+      function closeCard(sw, returnFocus) {
+        if (!sw.classList.contains('open')) return;
+        sw.classList.remove('open');
+        var btn = sw.querySelector('.lang-btn-mini');
+        btn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) btn.focus();
+      }
+
+      function choose(code, sw) {
+        if (!code) return;
+        if (code === current) { closeCard(sw, true); return; }
+        sw.classList.add('is-busy');
+        fetch(ENDPOINT, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language: code })
+        }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          window.location.reload();
+        }).catch(function () {
+          sw.classList.remove('is-busy');
+          alert('Could not change the language. Try again.');
+        });
+      }
+
+      switches.forEach(function (sw) {
+        var btn = sw.querySelector('.lang-btn-mini');
+        var card = sw.querySelector('.lang-card-mini');
+
+        card.innerHTML =
+          '<div role="listbox" aria-label="Language">' +
+          LANGS.map(function (l) {
+            return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                   '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                   '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+          }).join('') +
+          '</div>';
+
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+        });
+
+        card.addEventListener('click', function (e) {
+          var opt = e.target.closest('.lang-option-mini');
+          if (opt) choose(opt.getAttribute('data-lang'), sw);
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+      });
+    })();
+    </script>
+
+    <!-- Injection du dictionnaire de traduction pour le JS -->
+    <script>
+        window._ = function(text) {
+            var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+            if (translations && translations[text]) {
+                return translations[text];
+            }
+            return text;
+        };
     </script>
 
 </body>
