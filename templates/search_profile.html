@@ -120,25 +120,17 @@
         }
 
         /* ============================================================
-           BOUTON LANGUE — CORRECTION DU CLIC
-           Les SVG générés par lucide héritent de pointer-events: none
-           pour que le clic atteigne toujours le <button>
+           BOUTON LANGUE — IDENTIQUE AU DASHBOARD (PAS de pointer-events)
         ============================================================ */
-        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 60; }
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
         .lang-btn-mini {
             display: flex; align-items: center; justify-content: center;
             width: 28px; height: 28px; padding: 0;
             color: #a1a1a1; background: transparent;
             border: 1px solid transparent; border-radius: 3px;
             cursor: pointer; transition: all 0.2s;
-            position: relative; z-index: 2;
         }
         .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
-        /* Empêche le SVG lucide de capter le clic */
-        .lang-btn-mini svg,
-        .lang-btn-mini i,
-        .lang-btn-mini * { pointer-events: none !important; }
-
         .lang-card-mini {
             position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
             width: 180px; max-height: 240px; overflow-y: auto;
@@ -149,12 +141,8 @@
             box-shadow: 0 10px 25px rgba(0,0,0,0.5);
             opacity: 0; visibility: hidden; transform: translateY(-4px);
             transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
-            pointer-events: none;
         }
-        .lang-switch-mini.open .lang-card-mini {
-            opacity: 1; visibility: visible; transform: none;
-            pointer-events: auto;
-        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
         .lang-option-mini {
             display: flex; width: 100%; align-items: center; justify-content: space-between;
             padding: 6px 8px; font-size: 12px; text-align: left;
@@ -269,7 +257,7 @@
             margin: 0.5rem 1rem;
         }
 
-        /* GOOGLE-STYLE SEARCH HERO */
+        /* SEARCH HERO */
         .search-hero-wrapper {
             display: flex;
             flex-direction: column;
@@ -376,6 +364,33 @@
             cursor: not-allowed; box-shadow: none;
         }
 
+        /* Indicateur de recherche live */
+        .search-live-indicator {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: calc(100% + 6px);
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+            background: rgba(10, 10, 10, 0.9);
+            padding: 4px 12px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            z-index: 8;
+            pointer-events: none;
+        }
+        .search-live-indicator.visible { display: inline-flex; }
+        .search-live-indicator .mini-spinner {
+            width: 12px; height: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
         /* Suggestions dropdown */
         .suggestions-dropdown {
             position: absolute; top: 100%; left: 0; right: 0;
@@ -453,35 +468,6 @@
         .search-action-btn:hover {
             background: #ffffff; border-color: #ffffff; color: #0a0a0a;
             transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-        }
-
-        /* ============================================================
-           INDICATEUR DE CHARGEMENT INSTANTANÉ (sous la barre)
-        ============================================================ */
-        .search-live-indicator {
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%);
-            top: calc(100% + 6px);
-            display: none;
-            align-items: center;
-            gap: 8px;
-            font-size: 12px;
-            color: var(--text-muted);
-            background: rgba(10, 10, 10, 0.9);
-            padding: 4px 12px;
-            border-radius: 4px;
-            border: 1px solid var(--border-color);
-            z-index: 8;
-            pointer-events: none;
-        }
-        .search-live-indicator.visible { display: inline-flex; }
-        .search-live-indicator .mini-spinner {
-            width: 12px; height: 12px;
-            border: 2px solid rgba(255, 255, 255, 0.15);
-            border-top-color: #ffffff;
-            border-radius: 50%;
-            animation: spin 0.6s linear infinite;
         }
 
         /* RESULTS */
@@ -689,9 +675,7 @@
          style="display: none;">
     </div>
 
-    <!-- ============================================================
-         SIDEBAR — IDENTIQUE AU DASHBOARD
-    ============================================================ -->
+    <!-- SIDEBAR -->
     <aside
         id="sidebar"
         class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
@@ -711,8 +695,8 @@
                 <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
-                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else _('User') }}</div>
-                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else _('Loading...') }}</div>
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'Loading...' }}</div>
                 </div>
 
                 <!-- SÉLECTEUR DE LANGUE -->
@@ -821,7 +805,7 @@
     <!-- MAIN CONTENT -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- TOP NAVBAR — IDENTIQUE AU DASHBOARD -->
+        <!-- TOP NAVBAR -->
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
                 <div class="flex items-center gap-2 flex-shrink-0">
@@ -940,7 +924,6 @@
                                 </button>
                             </div>
 
-                            <!-- Indicateur de chargement instantané -->
                             <div class="search-live-indicator" id="searchLiveIndicator">
                                 <div class="mini-spinner"></div>
                                 <span>{{ _("Recherche...") }}</span>
@@ -1018,13 +1001,12 @@
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
     <!-- ============================================================
-         JAVASCRIPT
+         JAVASCRIPT PRINCIPAL (recherche, sidebar, badges, credits)
     ============================================================ -->
     <script>
-        // CONFIG
         const RESULTS_PER_PAGE = 20;
-        const MIN_CHARS_FOR_LIVE_SEARCH = 2;   // déclenchement automatique
-        const LIVE_SEARCH_DEBOUNCE_MS = 300;    // debounce pour ne pas spammer l'API
+        const MIN_CHARS_FOR_LIVE_SEARCH = 2;
+        const LIVE_SEARCH_DEBOUNCE_MS = 300;
 
         let currentPage = 1;
         let totalResults = 0;
@@ -1034,76 +1016,53 @@
         let activeSuggestionIndex = -1;
         let currentSuggestions = [];
         let hasSearchBeenSubmitted = false;
-
-        // Debounce timer pour la recherche live
         let liveSearchTimer = null;
-        // Permet d'annuler les requêtes obsolètes (race condition)
         let currentSearchAbortController = null;
 
         // SUGGESTIONS DB (autocomplétion locale)
         const SUGGESTIONS_DB = [
-            { label: window._('Full Stack Developer'), category: window._('Role'), icon: 'code-2', keywords: ['fullstack', 'full', 'stack', 'developer', 'dev'] },
-            { label: window._('Frontend Developer'), category: window._('Role'), icon: 'layout', keywords: ['frontend', 'front', 'react', 'vue', 'angular'] },
-            { label: window._('Backend Developer'), category: window._('Role'), icon: 'server', keywords: ['backend', 'back', 'api', 'node', 'django'] },
-            { label: window._('Mobile Developer'), category: window._('Role'), icon: 'smartphone', keywords: ['mobile', 'ios', 'android', 'flutter'] },
-            { label: window._('DevOps Engineer'), category: window._('Role'), icon: 'git-branch', keywords: ['devops', 'docker', 'kubernetes', 'ci'] },
-            { label: window._('Data Scientist'), category: window._('Role'), icon: 'bar-chart-3', keywords: ['data', 'scientist', 'ml', 'ai'] },
-            { label: window._('Machine Learning Engineer'), category: window._('Role'), icon: 'brain', keywords: ['machine', 'learning', 'ml', 'ai', 'tensorflow'] },
-            { label: window._('Blockchain Developer'), category: window._('Role'), icon: 'link', keywords: ['blockchain', 'web3', 'solidity', 'crypto'] },
-            { label: window._('Game Developer'), category: window._('Role'), icon: 'gamepad-2', keywords: ['game', 'unity', 'unreal', 'gamedev'] },
-            { label: window._('QA Engineer'), category: window._('Role'), icon: 'shield-check', keywords: ['qa', 'quality', 'tester', 'testing'] },
-            { label: window._('UI Designer'), category: window._('Design'), icon: 'palette', keywords: ['ui', 'designer', 'interface'] },
-            { label: window._('UX Designer'), category: window._('Design'), icon: 'users', keywords: ['ux', 'designer', 'experience'] },
-            { label: window._('Product Designer'), category: window._('Design'), icon: 'package', keywords: ['product', 'designer'] },
-            { label: window._('Graphic Designer'), category: window._('Design'), icon: 'image', keywords: ['graphic', 'designer', 'visual'] },
-            { label: window._('Python Developer'), category: window._('Skill'), icon: 'terminal', keywords: ['python', 'django', 'flask', 'py'] },
-            { label: window._('JavaScript Developer'), category: window._('Skill'), icon: 'code', keywords: ['javascript', 'js', 'node', 'es6'] },
-            { label: window._('TypeScript Developer'), category: window._('Skill'), icon: 'file-code', keywords: ['typescript', 'ts'] },
-            { label: window._('React Developer'), category: window._('Skill'), icon: 'atom', keywords: ['react', 'reactjs', 'jsx'] },
-            { label: window._('Vue.js Developer'), category: window._('Skill'), icon: 'layers', keywords: ['vue', 'vuejs', 'nuxt'] },
-            { label: window._('Angular Developer'), category: window._('Skill'), icon: 'hexagon', keywords: ['angular', 'ng'] },
-            { label: window._('Node.js Developer'), category: window._('Skill'), icon: 'server', keywords: ['node', 'nodejs', 'express'] },
-            { label: window._('Java Developer'), category: window._('Skill'), icon: 'coffee', keywords: ['java', 'spring', 'jvm'] },
-            { label: window._('Go Developer'), category: window._('Skill'), icon: 'zap', keywords: ['go', 'golang'] },
-            { label: window._('Rust Developer'), category: window._('Skill'), icon: 'shield', keywords: ['rust', 'cargo'] },
-            { label: window._('PHP Developer'), category: window._('Skill'), icon: 'code-2', keywords: ['php', 'laravel', 'symfony'] },
-            { label: window._('Ruby Developer'), category: window._('Skill'), icon: 'gem', keywords: ['ruby', 'rails'] },
-            { label: window._('C++ Developer'), category: window._('Skill'), icon: 'cpu', keywords: ['c++', 'cpp', 'cplusplus'] },
-            { label: window._('C# Developer'), category: window._('Skill'), icon: 'hash', keywords: ['c#', 'csharp', 'dotnet', '.net'] },
-            { label: window._('Swift Developer'), category: window._('Skill'), icon: 'smartphone', keywords: ['swift', 'ios'] },
-            { label: window._('Kotlin Developer'), category: window._('Skill'), icon: 'smartphone', keywords: ['kotlin', 'android'] },
-            { label: window._('Django Developer'), category: window._('Framework'), icon: 'server', keywords: ['django', 'python'] },
-            { label: window._('Flask Developer'), category: window._('Framework'), icon: 'flask-conical', keywords: ['flask', 'python'] },
-            { label: window._('Next.js Developer'), category: window._('Framework'), icon: 'arrow-right', keywords: ['next', 'nextjs'] },
-            { label: window._('Spring Boot Developer'), category: window._('Framework'), icon: 'coffee', keywords: ['spring', 'springboot', 'java'] },
-            { label: window._('Laravel Developer'), category: window._('Framework'), icon: 'code-2', keywords: ['laravel', 'php'] },
-            { label: window._('AWS Engineer'), category: window._('Cloud'), icon: 'cloud', keywords: ['aws', 'amazon', 'cloud'] },
-            { label: window._('Azure Engineer'), category: window._('Cloud'), icon: 'cloud', keywords: ['azure', 'microsoft', 'cloud'] },
-            { label: window._('Google Cloud Engineer'), category: window._('Cloud'), icon: 'cloud', keywords: ['gcp', 'google', 'cloud'] },
-            { label: window._('Docker Engineer'), category: window._('DevOps'), icon: 'box', keywords: ['docker', 'container'] },
-            { label: window._('Kubernetes Engineer'), category: window._('DevOps'), icon: 'box', keywords: ['kubernetes', 'k8s'] },
-            { label: window._('Data Analyst'), category: window._('Data'), icon: 'bar-chart', keywords: ['data', 'analyst', 'analytics'] },
-            { label: window._('Data Engineer'), category: window._('Data'), icon: 'database', keywords: ['data', 'engineer', 'etl'] },
-            { label: window._('AI Engineer'), category: window._('AI'), icon: 'brain', keywords: ['ai', 'artificial', 'intelligence'] },
-            { label: window._('NLP Engineer'), category: window._('AI'), icon: 'message-square', keywords: ['nlp', 'language', 'natural'] },
-            { label: window._('Computer Vision Engineer'), category: window._('AI'), icon: 'eye', keywords: ['vision', 'cv', 'image'] },
-            { label: window._('Product Manager'), category: window._('Role'), icon: 'briefcase', keywords: ['product', 'manager', 'pm'] },
-            { label: window._('Project Manager'), category: window._('Role'), icon: 'clipboard-list', keywords: ['project', 'manager', 'pm'] },
-            { label: window._('Tech Lead'), category: window._('Role'), icon: 'crown', keywords: ['lead', 'tech', 'leader'] },
-            { label: window._('CTO'), category: window._('Role'), icon: 'crown', keywords: ['cto', 'chief', 'technology'] },
-            { label: window._('Scrum Master'), category: window._('Role'), icon: 'users', keywords: ['scrum', 'agile', 'master'] },
-            { label: window._('Remote Worker'), category: window._('Location'), icon: 'globe', keywords: ['remote', 'anywhere', 'worldwide'] },
-            { label: window._('Freelancer'), category: window._('Status'), icon: 'briefcase', keywords: ['freelance', 'freelancer', 'independent'] },
-            { label: window._('Paris, France'), category: window._('Location'), icon: 'map-pin', keywords: ['paris', 'france', 'fr'] },
-            { label: window._('Lyon, France'), category: window._('Location'), icon: 'map-pin', keywords: ['lyon', 'france', 'fr'] },
-            { label: window._('Port-au-Prince, Haiti'), category: window._('Location'), icon: 'map-pin', keywords: ['haiti', 'port', 'prince', 'ht'] },
-            { label: window._('San Francisco, USA'), category: window._('Location'), icon: 'map-pin', keywords: ['san', 'francisco', 'usa', 'sf'] },
-            { label: window._('New York, USA'), category: window._('Location'), icon: 'map-pin', keywords: ['new', 'york', 'usa', 'ny'] },
-            { label: window._('London, UK'), category: window._('Location'), icon: 'map-pin', keywords: ['london', 'uk', 'england'] },
-            { label: window._('Berlin, Germany'), category: window._('Location'), icon: 'map-pin', keywords: ['berlin', 'germany', 'de'] },
-            { label: window._('Tokyo, Japan'), category: window._('Location'), icon: 'map-pin', keywords: ['tokyo', 'japan', 'jp'] },
-            { label: window._('Toronto, Canada'), category: window._('Location'), icon: 'map-pin', keywords: ['toronto', 'canada', 'ca'] },
-            { label: window._('Dubai, UAE'), category: window._('Location'), icon: 'map-pin', keywords: ['dubai', 'uae', 'emirates'] },
+            { label: 'Full Stack Developer', category: 'Role', icon: 'code-2', keywords: ['fullstack', 'full', 'stack', 'developer', 'dev'] },
+            { label: 'Frontend Developer', category: 'Role', icon: 'layout', keywords: ['frontend', 'front', 'react', 'vue', 'angular'] },
+            { label: 'Backend Developer', category: 'Role', icon: 'server', keywords: ['backend', 'back', 'api', 'node', 'django'] },
+            { label: 'Mobile Developer', category: 'Role', icon: 'smartphone', keywords: ['mobile', 'ios', 'android', 'flutter'] },
+            { label: 'DevOps Engineer', category: 'Role', icon: 'git-branch', keywords: ['devops', 'docker', 'kubernetes', 'ci'] },
+            { label: 'Data Scientist', category: 'Role', icon: 'bar-chart-3', keywords: ['data', 'scientist', 'ml', 'ai'] },
+            { label: 'Machine Learning Engineer', category: 'Role', icon: 'brain', keywords: ['machine', 'learning', 'ml', 'ai', 'tensorflow'] },
+            { label: 'UI Designer', category: 'Design', icon: 'palette', keywords: ['ui', 'designer', 'interface'] },
+            { label: 'UX Designer', category: 'Design', icon: 'users', keywords: ['ux', 'designer', 'experience'] },
+            { label: 'Graphic Designer', category: 'Design', icon: 'image', keywords: ['graphic', 'designer', 'visual'] },
+            { label: 'Python Developer', category: 'Skill', icon: 'terminal', keywords: ['python', 'django', 'flask', 'py'] },
+            { label: 'JavaScript Developer', category: 'Skill', icon: 'code', keywords: ['javascript', 'js', 'node', 'es6'] },
+            { label: 'React Developer', category: 'Skill', icon: 'atom', keywords: ['react', 'reactjs', 'jsx'] },
+            { label: 'Vue.js Developer', category: 'Skill', icon: 'layers', keywords: ['vue', 'vuejs', 'nuxt'] },
+            { label: 'Node.js Developer', category: 'Skill', icon: 'server', keywords: ['node', 'nodejs', 'express'] },
+            { label: 'Java Developer', category: 'Skill', icon: 'coffee', keywords: ['java', 'spring', 'jvm'] },
+            { label: 'Go Developer', category: 'Skill', icon: 'zap', keywords: ['go', 'golang'] },
+            { label: 'Rust Developer', category: 'Skill', icon: 'shield', keywords: ['rust', 'cargo'] },
+            { label: 'PHP Developer', category: 'Skill', icon: 'code-2', keywords: ['php', 'laravel', 'symfony'] },
+            { label: 'Ruby Developer', category: 'Skill', icon: 'gem', keywords: ['ruby', 'rails'] },
+            { label: 'Django Developer', category: 'Framework', icon: 'server', keywords: ['django', 'python'] },
+            { label: 'Flask Developer', category: 'Framework', icon: 'flask-conical', keywords: ['flask', 'python'] },
+            { label: 'Next.js Developer', category: 'Framework', icon: 'arrow-right', keywords: ['next', 'nextjs'] },
+            { label: 'Laravel Developer', category: 'Framework', icon: 'code-2', keywords: ['laravel', 'php'] },
+            { label: 'AWS Engineer', category: 'Cloud', icon: 'cloud', keywords: ['aws', 'amazon', 'cloud'] },
+            { label: 'Azure Engineer', category: 'Cloud', icon: 'cloud', keywords: ['azure', 'microsoft', 'cloud'] },
+            { label: 'Docker Engineer', category: 'DevOps', icon: 'box', keywords: ['docker', 'container'] },
+            { label: 'Kubernetes Engineer', category: 'DevOps', icon: 'box', keywords: ['kubernetes', 'k8s'] },
+            { label: 'Data Analyst', category: 'Data', icon: 'bar-chart', keywords: ['data', 'analyst', 'analytics'] },
+            { label: 'AI Engineer', category: 'AI', icon: 'brain', keywords: ['ai', 'artificial', 'intelligence'] },
+            { label: 'Product Manager', category: 'Role', icon: 'briefcase', keywords: ['product', 'manager', 'pm'] },
+            { label: 'Tech Lead', category: 'Role', icon: 'crown', keywords: ['lead', 'tech', 'leader'] },
+            { label: 'Remote Worker', category: 'Location', icon: 'globe', keywords: ['remote', 'anywhere', 'worldwide'] },
+            { label: 'Freelancer', category: 'Status', icon: 'briefcase', keywords: ['freelance', 'freelancer', 'independent'] },
+            { label: 'Paris, France', category: 'Location', icon: 'map-pin', keywords: ['paris', 'france', 'fr'] },
+            { label: 'Port-au-Prince, Haiti', category: 'Location', icon: 'map-pin', keywords: ['haiti', 'port', 'prince', 'ht'] },
+            { label: 'San Francisco, USA', category: 'Location', icon: 'map-pin', keywords: ['san', 'francisco', 'usa', 'sf'] },
+            { label: 'New York, USA', category: 'Location', icon: 'map-pin', keywords: ['new', 'york', 'usa', 'ny'] },
+            { label: 'London, UK', category: 'Location', icon: 'map-pin', keywords: ['london', 'uk', 'england'] },
+            { label: 'Berlin, Germany', category: 'Location', icon: 'map-pin', keywords: ['berlin', 'germany', 'de'] },
+            { label: 'Tokyo, Japan', category: 'Location', icon: 'map-pin', keywords: ['tokyo', 'japan', 'jp'] },
+            { label: 'Toronto, Canada', category: 'Location', icon: 'map-pin', keywords: ['toronto', 'canada', 'ca'] },
         ];
 
         // SIDEBAR
@@ -1247,7 +1206,7 @@
                 return;
             }
 
-            header.textContent = window._('Suggestions') + ' "' + query + '"';
+            header.textContent = 'Suggestions "' + query + '"';
 
             let html = '';
             currentSuggestions.forEach((sug, idx) => {
@@ -1309,21 +1268,17 @@
             items[activeSuggestionIndex].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }
 
-        // ============================================================
         // RECHERCHE LIVE (déclenchée dès 2 caractères)
-        // ============================================================
         function scheduleLiveSearch() {
             const input = document.getElementById('searchInput');
             const query = input.value.trim();
             const liveIndicator = document.getElementById('searchLiveIndicator');
 
-            // Annule le timer précédent
             if (liveSearchTimer) {
                 clearTimeout(liveSearchTimer);
                 liveSearchTimer = null;
             }
 
-            // Moins de 2 caractères → on annule la recherche en cours et on reset
             if (query.length < MIN_CHARS_FOR_LIVE_SEARCH) {
                 if (currentSearchAbortController) {
                     currentSearchAbortController.abort();
@@ -1336,22 +1291,19 @@
                 return;
             }
 
-            // Affiche l'indicateur "Recherche..."
             liveIndicator.classList.add('visible');
 
-            // Debounce : attend 300ms avant d'appeler l'API
             liveSearchTimer = setTimeout(() => {
                 currentPage = 1;
                 executeSearch({ live: true });
             }, LIVE_SEARCH_DEBOUNCE_MS);
         }
 
-        // SEARCH ACTIONS
         function submitSearch() {
             const input = document.getElementById('searchInput');
             const query = input.value.trim();
             if (!query) {
-                showToast(window._('Please type something to search'), 'error');
+                showToast('Please type something to search', 'error');
                 input.focus();
                 return;
             }
@@ -1379,7 +1331,6 @@
             currentPage = 1;
             hasSearchBeenSubmitted = false;
 
-            // Annule toute requête en cours
             if (currentSearchAbortController) {
                 currentSearchAbortController.abort();
                 currentSearchAbortController = null;
@@ -1427,7 +1378,6 @@
             const resultsHeader = document.getElementById('resultsHeader');
             const liveIndicator = document.getElementById('searchLiveIndicator');
 
-            // En mode live, on garde les résultats précédents visibles (pas de gros spinner)
             if (!live) {
                 document.getElementById('searchHeroTitle').classList.add('compact');
                 document.getElementById('searchHeroSubtitle').classList.add('hidden');
@@ -1441,7 +1391,6 @@
             resultsHeader.style.display = 'flex';
             if (status) status.textContent = '';
 
-            // Annule la requête précédente
             if (currentSearchAbortController) {
                 currentSearchAbortController.abort();
             }
@@ -1475,10 +1424,10 @@
                         grid.style.display = 'none';
                         empty.style.display = 'block';
                         pagination.style.display = 'none';
-                        document.querySelector('#empty-state h3').textContent = window._('No profiles found');
+                        document.querySelector('#empty-state h3').textContent = 'No profiles found';
                         document.getElementById('empty-message').textContent = query
-                            ? window._('No profiles match') + ' "' + query + '". ' + window._('Try different keywords.')
-                            : window._('Type something to search.');
+                            ? 'No profiles match "' + query + '". Try different keywords.'
+                            : 'Type something to search.';
                     } else {
                         grid.style.display = 'flex';
                         empty.style.display = 'none';
@@ -1486,7 +1435,6 @@
                         renderResults(currentResults);
                         updatePagination();
 
-                        // En mode live, on compacte le hero et cache les boutons
                         document.getElementById('searchHeroTitle').classList.add('compact');
                         document.getElementById('searchHeroSubtitle').classList.add('hidden');
                         document.getElementById('searchActions').style.display = 'none';
@@ -1495,25 +1443,24 @@
                     updateResultsTitle(query);
                 } else {
                     if (!live) {
-                        showToast(window._('Search failed') + ': ' + (data.error || window._('Unknown error')), 'error');
+                        showToast('Search failed: ' + (data.error || 'Unknown error'), 'error');
                         grid.style.display = 'none';
                         empty.style.display = 'block';
-                        document.querySelector('#empty-state h3').textContent = window._('Error loading profiles');
-                        document.getElementById('empty-message').textContent = window._('Please try again later.');
+                        document.querySelector('#empty-state h3').textContent = 'Error loading profiles';
+                        document.getElementById('empty-message').textContent = 'Please try again later.';
                     }
                 }
             } catch (error) {
-                // AbortError = requête annulée volontairement (frappe rapide), on ignore
                 if (error.name === 'AbortError') return;
                 console.error('Search error:', error);
                 loading.style.display = 'none';
                 liveIndicator.classList.remove('visible');
                 if (!live) {
-                    showToast(window._('Network error performing search.'), 'error');
+                    showToast('Network error performing search.', 'error');
                     grid.style.display = 'none';
                     empty.style.display = 'block';
-                    document.querySelector('#empty-state h3').textContent = window._('Network error');
-                    document.getElementById('empty-message').textContent = window._('Please check your connection.');
+                    document.querySelector('#empty-state h3').textContent = 'Network error';
+                    document.getElementById('empty-message').textContent = 'Please check your connection.';
                 }
             } finally {
                 currentSearchAbortController = null;
@@ -1550,23 +1497,23 @@
                                 ${isVip ? '<span class="vip-badge-small">VIP</span>' : ''}
                                 ${user.is_online ? '<span class="presence-dot online" title="Online"></span>' : ''}
                             </div>
-                            <div class="result-headline">${user.headline || user.bio || window._('No headline')}</div>
-                            <div class="result-location"><i data-lucide="map-pin" class="w-3 h-3"></i> ${user.location || window._('Location not set')}</div>
+                            <div class="result-headline">${user.headline || user.bio || 'No headline'}</div>
+                            <div class="result-location"><i data-lucide="map-pin" class="w-3 h-3"></i> ${user.location || 'Location not set'}</div>
                             ${skillsHtml}
                             <div class="text-xs text-gray-500 mt-2 flex items-center gap-3">
-                                <span><i data-lucide="users" class="w-3 h-3 inline"></i> ${user.connections_count || 0} ${window._('connections')}</span>
-                                <span class="flex items-center gap-1"><span class="presence-dot ${presenceDot}"></span> ${user.presence_status || window._('Offline')}</span>
+                                <span><i data-lucide="users" class="w-3 h-3 inline"></i> ${user.connections_count || 0} connections</span>
+                                <span class="flex items-center gap-1"><span class="presence-dot ${presenceDot}"></span> ${user.presence_status || 'Offline'}</span>
                             </div>
                         </div>
                         <div class="result-actions" onclick="event.stopPropagation();">
                             <button class="btn-message" onclick="window.location.href='/messages?user=${user.id}'">
-                                <i data-lucide="message-circle" class="w-4 h-4"></i> ${window._('Message')}
+                                <i data-lucide="message-circle" class="w-4 h-4"></i> Message
                             </button>
                             <button class="btn-connect ${isConnected ? 'connected' : ''}"
                                     onclick="handleConnect(${user.id}, this)"
                                     ${isConnected ? 'disabled' : ''}>
                                 <i data-lucide="${isConnected ? 'check' : 'user-plus'}" class="w-4 h-4"></i>
-                                ${isConnected ? window._('Connected') : window._('Connect')}
+                                ${isConnected ? 'Connected' : 'Connect'}
                             </button>
                         </div>
                     </div>
@@ -1625,7 +1572,7 @@
         async function handleConnect(userId, button) {
             if (button.disabled) return;
             button.disabled = true;
-            button.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> ' + window._('Sending...');
+            button.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Sending...';
 
             try {
                 const response = await fetch('/api/profile/connections/request', {
@@ -1636,20 +1583,20 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    button.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> ' + window._('Sent');
+                    button.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Sent';
                     button.className = 'btn-connect connected';
                     button.disabled = true;
-                    showToast(window._('Connection request sent!'), 'success');
+                    showToast('Connection request sent!', 'success');
                 } else {
-                    button.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> ' + window._('Connect');
+                    button.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> Connect';
                     button.disabled = false;
-                    showToast(window._('Error') + ': ' + (data.error || window._('Could not send request')), 'error');
+                    showToast('Error: ' + (data.error || 'Could not send request'), 'error');
                 }
             } catch (error) {
                 console.error('Connection error:', error);
-                button.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> ' + window._('Connect');
+                button.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> Connect';
                 button.disabled = false;
-                showToast(window._('Network error sending request.'), 'error');
+                showToast('Network error sending request.', 'error');
             }
             setTimeout(initLucide, 50);
         }
@@ -1674,7 +1621,7 @@
                         avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
                     }
                     document.getElementById('sidebar-name').textContent = profile.name || 'User';
-                    document.getElementById('sidebar-email').textContent = truncateEmail(profile.email) || window._('No email configured');
+                    document.getElementById('sidebar-email').textContent = truncateEmail(profile.email) || 'No email configured';
                 }
             } catch (error) {
                 console.error('Error loading sidebar user info:', error);
@@ -1780,21 +1727,18 @@
             const searchInput = document.getElementById('searchInput');
             const searchBoxContainer = document.getElementById('searchBoxContainer');
 
-            // ✅ CORRECTION : déclenche la recherche live dès 2 caractères
             searchInput.addEventListener('input', function() {
                 const query = this.value.trim();
                 const clearBtn = document.getElementById('searchClearBtn');
                 if (query) clearBtn.classList.remove('hidden');
                 else clearBtn.classList.add('hidden');
 
-                // Affiche les suggestions locales
                 if (query) {
                     renderSuggestions(query);
                 } else {
                     closeSuggestions();
                 }
 
-                // ✅ Déclenche la recherche live si >= 2 caractères
                 scheduleLiveSearch();
             });
 
@@ -1824,12 +1768,10 @@
             }, 300);
         });
 
-        // Re-tronquer l'email au redimensionnement
         window.addEventListener('resize', () => {
             loadSidebarUserInfo();
         });
 
-        // Escape global
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeSidebar();
@@ -1837,99 +1779,111 @@
                 closeCreditPopup();
             }
         });
-
-        // ============================================================
-        // SÉLECTEUR DE LANGUE (Sidebar) — CORRECTION DU CLIC
-        // ============================================================
-        (function () {
-          'use strict';
-          var LANGS = [
-            ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
-            ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
-            ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
-            ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
-            ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
-          ];
-          var ENDPOINT = '/api/translate/set-language';
-          var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
-          var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-          var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
-
-          function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-          function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
-
-          function openCard(sw) {
-            switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
-            sw.classList.add('open');
-            sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
-            var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
-            if (selected) { selected.scrollIntoView({ block: 'nearest' }); selected.focus({ preventScroll: true }); }
-          }
-          function closeCard(sw, returnFocus) {
-            if (!sw.classList.contains('open')) return;
-            sw.classList.remove('open');
-            var btn = sw.querySelector('.lang-btn-mini');
-            btn.setAttribute('aria-expanded', 'false');
-            if (returnFocus) btn.focus();
-          }
-          function choose(code, sw) {
-            if (!code) return;
-            if (code === current) { closeCard(sw, true); return; }
-            sw.classList.add('is-busy');
-            fetch(ENDPOINT, {
-              method: 'POST', credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ language: code })
-            }).then(function (res) {
-              if (!res.ok) throw new Error('HTTP ' + res.status);
-              window.location.reload();
-            }).catch(function () {
-              sw.classList.remove('is-busy');
-              alert('Could not change the language. Try again.');
-            });
-          }
-
-          switches.forEach(function (sw) {
-            var btn = sw.querySelector('.lang-btn-mini');
-            var card = sw.querySelector('.lang-card-mini');
-            card.innerHTML =
-              '<div role="listbox" aria-label="Language">' +
-              LANGS.map(function (l) {
-                return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
-                       '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
-                       '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
-              }).join('') +
-              '</div>';
-
-            // ✅ CORRECTION : le listener est sur le <button>, et les SVG enfants
-            // ont pointer-events: none (via CSS) → le clic atteint TOUJOURS le bouton
-            btn.addEventListener('click', function (e) {
-              e.preventDefault();
-              e.stopPropagation();
-              if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
-            });
-
-            card.addEventListener('click', function (e) {
-              var opt = e.target.closest('.lang-option-mini');
-              if (opt) choose(opt.getAttribute('data-lang'), sw);
-            });
-          });
-
-          document.addEventListener('click', function (e) {
-            switches.forEach(function (sw) {
-              if (!sw.contains(e.target)) closeCard(sw, false);
-            });
-          });
-        })();
     </script>
 
     <!-- ============================================================
-         INJECTION DU DICTIONNAIRE DE TRADUCTION JS
+         SÉLECTEUR DE LANGUE — IDENTIQUE AU DASHBOARD
+         (placé AVANT window._ pour éviter tout crash)
     ============================================================ -->
+    <script>
+    (function () {
+      'use strict';
+
+      var LANGS = [
+        ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+        ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+        ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+        ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+        ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+      ];
+      var ENDPOINT = '/api/translate/set-language';
+      var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+      var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+      var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+      function esc(s) {
+        return s.replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+
+      function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+      function openCard(sw) {
+        switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+        sw.classList.add('open');
+        sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+        var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+        if (selected) {
+          selected.scrollIntoView({ block: 'nearest' });
+          selected.focus({ preventScroll: true });
+        }
+      }
+
+      function closeCard(sw, returnFocus) {
+        if (!sw.classList.contains('open')) return;
+        sw.classList.remove('open');
+        var btn = sw.querySelector('.lang-btn-mini');
+        btn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) btn.focus();
+      }
+
+      function choose(code, sw) {
+        if (!code) return;
+        if (code === current) { closeCard(sw, true); return; }
+        sw.classList.add('is-busy');
+        fetch(ENDPOINT, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language: code })
+        }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          window.location.reload();
+        }).catch(function () {
+          sw.classList.remove('is-busy');
+          alert('Could not change the language. Try again.');
+        });
+      }
+
+      switches.forEach(function (sw) {
+        var btn = sw.querySelector('.lang-btn-mini');
+        var card = sw.querySelector('.lang-card-mini');
+
+        card.innerHTML =
+          '<div role="listbox" aria-label="Language">' +
+          LANGS.map(function (l) {
+            return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                   '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                   '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+          }).join('') +
+          '</div>';
+
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+        });
+
+        card.addEventListener('click', function (e) {
+          var opt = e.target.closest('.lang-option-mini');
+          if (opt) choose(opt.getAttribute('data-lang'), sw);
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+      });
+    })();
+    </script>
+
+    <!-- Injection du dictionnaire de traduction pour le JS -->
     <script>
         window._ = function(text) {
             var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
-            if (translations && translations[text]) return translations[text];
+            if (translations && translations[text]) {
+                return translations[text];
+            }
             return text;
         };
     </script>
