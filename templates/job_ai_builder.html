@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default('en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-    <title>AI Site Builder · Mindus Forge</title>
-    <meta name="description" content="Generate your job offer mini-site with AI">
+    <title>{{ _("AI Site Builder · Mindus Forge") }}</title>
+    <meta name="description" content="{{ _('Generate your job offer mini-site with AI') }}">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,10 +23,15 @@
             --text-primary: #ededed;
             --text-secondary: #a1a1a1;
             --text-muted: #666666;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(255, 255, 255, 0.15);
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-hover: rgba(255, 255, 255, 0.18);
             --accent: #2979FF;
             --accent-hover: #1e5fd0;
+            
+            --mf-surface-raised: #101512;
+            --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --mf-mint: #a9cbb9;
+            --mf-radius: 3px;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -53,7 +58,7 @@
         }
 
         /* ============================================================
-           HUBS SIDEBAR — THÈME SOMBRE
+           HUBS SIDEBAR
         ============================================================ */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
@@ -101,8 +106,9 @@
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
-            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
             border: 1px solid var(--border-color);
+            position: relative;
         }
         .sidebar-user img {
             width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
@@ -113,7 +119,7 @@
             justify-content: center; font-weight: 700;
             font-size: 16px; color: #aaa;
         }
-        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
         .sidebar-user .user-info .name {
             font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -123,13 +129,44 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
+        /* BOUTON LANGUE */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
         /* ============================================================
-           BUILD CARD — THÈME SOMBRE
+           BUILD CARD — BORDURES IDENTIQUES AU DASHBOARD (4px)
         ============================================================ */
         .build-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
             transition: all 0.2s ease;
         }
@@ -138,7 +175,7 @@
         }
 
         /* ============================================================
-           TABS — THÈME SOMBRE
+           TABS
         ============================================================ */
         .tab-btn {
             padding: 0.85rem 1.35rem;
@@ -166,7 +203,7 @@
         .tab-btn.active i { color: #ffffff; }
 
         /* ============================================================
-           LEVEL CHIPS — THÈME SOMBRE
+           LEVEL CHIPS
         ============================================================ */
         .level-chip {
             display: inline-flex;
@@ -174,7 +211,7 @@
             gap: 0.5rem;
             padding: 0.6rem 1.1rem;
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.8125rem;
             font-weight: 600;
             color: var(--text-secondary);
@@ -207,20 +244,20 @@
             width: 100%;
             height: 700px;
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             background: #ffffff;
             overflow: hidden;
         }
 
         /* ============================================================
-           QUOTA BADGE — THÈME SOMBRE
+           QUOTA BADGE
         ============================================================ */
         .quota-badge {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
             padding: 0.55rem 1.1rem;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.8125rem;
             font-weight: 600;
             background: rgba(41, 121, 255, 0.12);
@@ -239,7 +276,7 @@
         }
 
         /* ============================================================
-           BUTTONS — THÈME SOMBRE
+           BUTTONS
         ============================================================ */
         .btn-primary {
             display: inline-flex;
@@ -250,7 +287,7 @@
             background: #ffffff;
             color: #0a0a0a;
             border: none;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.875rem;
             font-weight: 700;
             cursor: pointer;
@@ -278,7 +315,7 @@
             background: transparent;
             color: var(--text-primary);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.875rem;
             font-weight: 600;
             cursor: pointer;
@@ -291,14 +328,14 @@
         }
 
         /* ============================================================
-           TOAST — THÈME SOMBRE
+           TOAST
         ============================================================ */
         .toast {
             position: fixed;
             bottom: 24px;
             right: 24px;
             padding: 14px 22px;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 14px;
             font-weight: 500;
             z-index: 1000;
@@ -333,7 +370,7 @@
         @keyframes spin { to { transform: rotate(360deg); } }
 
         /* ============================================================
-           PRESET GRID — THÈME SOMBRE
+           PRESET GRID
         ============================================================ */
         .preset-grid {
             display: grid;
@@ -343,7 +380,7 @@
         .preset-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             overflow: hidden;
             cursor: pointer;
             transition: all 0.2s;
@@ -373,7 +410,7 @@
             top: 10px;
             right: 10px;
             padding: 3px 10px;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 10px;
             font-weight: 700;
             text-transform: uppercase;
@@ -395,14 +432,14 @@
         }
 
         /* ============================================================
-           TEXTAREA / INPUTS — THÈME SOMBRE
+           TEXTAREA / INPUTS
         ============================================================ */
         .dark-input {
             width: 100%;
             padding: 0.85rem 1rem;
             background: var(--bg-input);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.875rem;
             font-family: inherit;
             color: var(--text-primary);
@@ -423,7 +460,7 @@
         }
 
         /* ============================================================
-           CHECKBOX PILLS — THÈME SOMBRE
+           CHECKBOX PILLS
         ============================================================ */
         .optional-section-pill {
             display: inline-flex;
@@ -432,7 +469,7 @@
             padding: 0.5rem 0.9rem;
             background: var(--bg-input);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.8125rem;
             font-weight: 500;
             cursor: pointer;
@@ -451,7 +488,7 @@
         }
 
         /* ============================================================
-           🆕 STATUS BANNER — DRAFT / PUBLISHED
+           STATUS BANNER — DRAFT / PUBLISHED
         ============================================================ */
         .status-banner {
             display: flex;
@@ -459,7 +496,7 @@
             justify-content: space-between;
             gap: 1rem;
             padding: 1rem 1.25rem;
-            border-radius: 0;
+            border-radius: 4px;
             margin-bottom: 1.25rem;
             border: 1px solid;
             flex-wrap: wrap;
@@ -487,7 +524,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 0;
+            border-radius: 4px;
             flex-shrink: 0;
         }
         .status-banner-draft .status-banner-icon {
@@ -522,7 +559,7 @@
             background: #ffffff;
             color: #0a0a0a;
             border: none;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.8125rem;
             font-weight: 700;
             cursor: pointer;
@@ -548,7 +585,7 @@
             background: transparent;
             color: #fbbf24;
             border: 1px solid rgba(245, 158, 11, 0.4);
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.8125rem;
             font-weight: 600;
             cursor: pointer;
@@ -575,12 +612,12 @@
         }
 
         /* ============================================================
-           🆕 LIVE GENERATION PANEL
+           LIVE GENERATION PANEL
         ============================================================ */
         .live-panel {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             overflow: hidden;
         }
 
@@ -613,7 +650,7 @@
             align-items: center;
             gap: 0.4rem;
             padding: 0.35rem 0.75rem;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.6875rem;
             font-weight: 700;
             text-transform: uppercase;
@@ -655,7 +692,7 @@
             background: #0d0d0d;
             color: #a1a1a1;
             padding: 1rem;
-            border-radius: 0;
+            border-radius: 4px;
             border: 1px solid var(--border-color);
             max-height: 400px;
             overflow-y: auto;
@@ -675,7 +712,7 @@
             font-weight: 700;
             letter-spacing: 0.1em;
             padding: 0.2rem 0.6rem;
-            border-radius: 0;
+            border-radius: 4px;
             margin-bottom: 0.75rem;
             border: 1px solid rgba(139, 92, 246, 0.3);
         }
@@ -694,7 +731,7 @@
             width: 100%;
             height: 400px;
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             background: #ffffff;
             overflow: hidden;
         }
@@ -708,7 +745,7 @@
         .live-stat-card {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             padding: 0.75rem;
         }
         .live-stat-label {
@@ -739,7 +776,7 @@
             font-family: 'Roboto Mono', monospace;
             background: rgba(0, 0, 0, 0.6);
             padding: 0.2rem 0.5rem;
-            border-radius: 0;
+            border-radius: 4px;
             border: 1px solid rgba(16, 185, 129, 0.3);
         }
         .live-heartbeat-dot {
@@ -751,7 +788,7 @@
         }
 
         /* ============================================================
-           🆕 MODALE DE PUBLICATION
+           MODALE DE PUBLICATION
         ============================================================ */
         .modal-overlay {
             position: fixed;
@@ -768,7 +805,7 @@
         .modal-content {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             width: 100%;
             max-width: 480px;
             padding: 1.5rem;
@@ -791,7 +828,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 0;
+            border-radius: 4px;
             flex-shrink: 0;
         }
         .modal-icon-success {
@@ -831,7 +868,7 @@
             background: transparent;
             border: 1px solid var(--border-color);
             color: var(--text-primary);
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.8125rem;
             font-weight: 600;
             cursor: pointer;
@@ -847,7 +884,7 @@
             background: #ffffff;
             color: #0a0a0a;
             border: none;
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.8125rem;
             font-weight: 700;
             cursor: pointer;
@@ -881,19 +918,18 @@
 </head>
 <body class="h-dvh flex overflow-hidden">
 
-    <!-- Overlay mobile -->
     <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
          class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
          style="display: none;"></div>
 
-    <!-- SIDEBAR — THÈME SOMBRE -->
+    <!-- SIDEBAR -->
     <aside id="sidebar"
         class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
         
         <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
-                <span class="font-bold text-white text-xl">AI Site Builder</span>
+                <span class="font-bold text-white text-xl">{{ _("AI Site Builder") }}</span>
             </div>
             <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -908,6 +944,14 @@
                     <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
                     <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'No email' }}</div>
                 </div>
+
+                <!-- BOUTON LANGUE -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
+                </div>
             </div>
         </div>
 
@@ -915,36 +959,36 @@
             
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="sparkles"></i> AI Site</span>
+                    <span class="hub-icon"><i data-lucide="sparkles"></i> {{ _("AI Site") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron open"></i>
                 </div>
                 <div class="hub-body open">
-                    <a href="#" class="hub-link active-link"><i data-lucide="wand-2"></i> AI Builder</a>
-                    <a href="/job-site-presets" class="hub-link"><i data-lucide="palette"></i> Presets Gallery</a>
-                    <a href="/pricing" class="hub-link"><i data-lucide="package"></i> Buy Credits</a>
+                    <a href="#" class="hub-link active-link"><i data-lucide="wand-2"></i> {{ _("AI Builder") }}</a>
+                    <a href="/job-site-presets" class="hub-link"><i data-lucide="palette"></i> {{ _("Presets Gallery") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="package"></i> {{ _("Buy Credits") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
                 </div>
             </div>
         </div>
@@ -952,7 +996,7 @@
         <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
             <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out"></i>
-                <span>Logout</span>
+                <span>{{ _("Logout") }}</span>
             </a>
         </div>
     </aside>
@@ -960,57 +1004,54 @@
     <!-- MAIN -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- HEADER — THÈME SOMBRE -->
+        <!-- HEADER -->
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2">
                     <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
-                    <a href="/my-jobs" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Back to my jobs">
+                    <a href="/my-jobs" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Back to my jobs') }}">
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </a>
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <!-- Quota Badge -->
                     <div id="quotaBadge" class="quota-badge">
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
-                        <span id="quotaText">Loading...</span>
+                        <span id="quotaText">{{ _("Loading...") }}</span>
                     </div>
                 </div>
             </div>
         </header>
 
-        <!-- SCROLLABLE CONTENT -->
+        <!-- CONTENT -->
         <div class="flex-1 overflow-y-auto custom-scrollbar">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
 
-                <!-- ============================================================
-                     🆕 STATUS BANNER — DRAFT / PUBLISHED
-                     ============================================================ -->
+                <!-- STATUS BANNER -->
                 <div id="statusBanner" class="status-banner status-banner-draft" style="display:none;">
                     <div class="status-banner-content">
                         <div id="statusBannerIcon" class="status-banner-icon">
                             <i id="statusBannerIconInner" data-lucide="circle-alert" class="w-5 h-5 text-amber-400"></i>
                         </div>
                         <div>
-                            <div id="statusBannerTitle" class="status-banner-title">Draft — not visible to candidates</div>
-                            <div id="statusBannerSubtitle" class="status-banner-subtitle">Finish your design, then click "Publish Job" when ready.</div>
+                            <div id="statusBannerTitle" class="status-banner-title">{{ _("Draft — not visible to candidates") }}</div>
+                            <div id="statusBannerSubtitle" class="status-banner-subtitle">{{ _("Finish your design, then click Publish Job when ready.") }}</div>
                         </div>
                     </div>
                     <div class="status-banner-actions">
                         <button id="btnSkipPublish" class="btn-skip" onclick="skipAndPublish()">
-                            Skip design & publish now →
+                            {{ _("Skip design & publish now →") }}
                         </button>
                         <button id="btnUnpublish" class="btn-unpublish" style="display:none;" onclick="unpublishJob()">
                             <i data-lucide="eye-off" class="w-4 h-4"></i>
-                            Unpublish
+                            {{ _("Unpublish") }}
                         </button>
                         <button id="btnPublish" class="btn-publish" onclick="openPublishModal()">
                             <i data-lucide="send" class="w-4 h-4"></i>
-                            Publish Job
+                            {{ _("Publish Job") }}
                         </button>
                     </div>
                 </div>
@@ -1024,7 +1065,7 @@
                                     <i data-lucide="briefcase" class="w-5 h-5 text-white"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <h1 class="text-xl font-bold text-white truncate" id="jobTitle">Loading...</h1>
+                                    <h1 class="text-xl font-bold text-white truncate" id="jobTitle">{{ _("Loading...") }}</h1>
                                     <p class="text-sm text-gray-400 truncate" id="jobCompany">—</p>
                                 </div>
                             </div>
@@ -1039,28 +1080,25 @@
                                 </span>
                                 <span id="jobStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400">
                                     <i data-lucide="loader" class="w-3 h-3"></i>
-                                    <span>Loading...</span>
+                                    <span>{{ _("Loading...") }}</span>
                                 </span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <a href="/jobs/{{ job_id }}/edit" class="btn-secondary text-xs" style="padding: 0.6rem 1rem;">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
-                                Edit Job
+                                {{ _("Edit Job") }}
                             </a>
                             <a id="viewJobBtn" href="/jobs/{{ job_id }}" target="_blank" class="btn-secondary text-xs" style="padding: 0.6rem 1rem; display:none;">
                                 <i data-lucide="external-link" class="w-4 h-4"></i>
-                                View Job
+                                {{ _("View Job") }}
                             </a>
                         </div>
                     </div>
                 </div>
 
-                <!-- ============================================================
-                     LIVE GENERATION PANEL (caché par défaut)
-                     ============================================================ -->
+                <!-- LIVE PANEL -->
                 <div id="livePanel" class="live-panel mb-6 hidden">
-                    <!-- Header -->
                     <div class="p-5 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
                         <div class="flex items-center gap-3">
                             <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-none flex items-center justify-center flex-shrink-0">
@@ -1068,27 +1106,26 @@
                             </div>
                             <div>
                                 <h3 class="text-base font-bold text-white flex items-center gap-2">
-                                    Live Generation
+                                    {{ _("Live Generation") }}
                                     <span id="liveStatusBadge" class="live-status-badge live-status-generating">
                                         <span class="live-pulse"></span>
-                                        <span id="liveStatusText">Generating</span>
+                                        <span id="liveStatusText">{{ _("Generating") }}</span>
                                     </span>
                                 </h3>
-                                <p class="text-xs text-gray-400 mt-0.5">Watch your mini-site being built in real-time</p>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ _("Watch your mini-site being built in real-time") }}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <button id="liveCancelBtn" onclick="cancelLiveGeneration()" class="btn-secondary text-xs" style="padding: 0.55rem 1rem;">
                                 <i data-lucide="x" class="w-4 h-4"></i>
-                                Cancel
+                                {{ _("Cancel") }}
                             </button>
                         </div>
                     </div>
 
-                    <!-- Progress bar -->
                     <div class="px-5 pt-4">
                         <div class="flex items-center justify-between mb-2 text-xs">
-                            <span class="text-gray-400">Progress</span>
+                            <span class="text-gray-400">{{ _("Progress") }}</span>
                             <span id="liveProgressText" class="font-mono font-bold text-white">0%</span>
                         </div>
                         <div class="live-progress-bar">
@@ -1096,32 +1133,30 @@
                         </div>
                     </div>
 
-                    <!-- Stats grid -->
                     <div class="p-5">
                         <div class="live-stats-grid mb-5">
                             <div class="live-stat-card">
-                                <div class="live-stat-label">Chunks</div>
+                                <div class="live-stat-label">{{ _("Chunks") }}</div>
                                 <div id="liveChunkCount" class="live-stat-value">0</div>
                             </div>
                             <div class="live-stat-card">
-                                <div class="live-stat-label">Chars</div>
+                                <div class="live-stat-label">{{ _("Chars") }}</div>
                                 <div id="liveCharCount" class="live-stat-value">0</div>
                             </div>
                             <div class="live-stat-card">
-                                <div class="live-stat-label">Elapsed</div>
+                                <div class="live-stat-label">{{ _("Elapsed") }}</div>
                                 <div id="liveElapsed" class="live-stat-value accent">0.0s</div>
                             </div>
                             <div class="live-stat-card">
-                                <div class="live-stat-label">Version</div>
+                                <div class="live-stat-label">{{ _("Version") }}</div>
                                 <div id="liveVersion" class="live-stat-value">v—</div>
                             </div>
                         </div>
 
-                        <!-- Preview + Code (2 colonnes) -->
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                             <div>
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Live Preview</span>
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ _("Live Preview") }}</span>
                                     <span class="live-heartbeat">
                                         <span class="live-heartbeat-dot"></span>
                                         streaming
@@ -1134,7 +1169,7 @@
 
                             <div>
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Code Stream</span>
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ _("Code Stream") }}</span>
                                     <span class="text-xs text-gray-600 font-mono">read-only</span>
                                 </div>
                                 <div class="relative">
@@ -1151,19 +1186,19 @@
                     <div class="flex border-b border-white/5 overflow-x-auto">
                         <button class="tab-btn active" data-tab="ai" onclick="switchTab('ai')">
                             <i data-lucide="wand-2" class="w-4 h-4"></i>
-                            AI Generation
+                            {{ _("AI Generation") }}
                         </button>
                         <button class="tab-btn" data-tab="presets" onclick="switchTab('presets')">
                             <i data-lucide="palette" class="w-4 h-4"></i>
-                            Presets
+                            {{ _("Presets") }}
                         </button>
                         <button class="tab-btn" data-tab="preview" onclick="switchTab('preview')">
                             <i data-lucide="eye" class="w-4 h-4"></i>
-                            Preview
+                            {{ _("Preview") }}
                         </button>
                     </div>
 
-                    <!-- TAB: AI GENERATION -->
+                    <!-- TAB: AI -->
                     <div id="tab-ai" class="tab-content p-5 sm:p-6">
                         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             
@@ -1171,16 +1206,16 @@
                                 
                                 <div>
                                     <label class="block text-sm font-semibold text-white mb-2">
-                                        Describe your dream design
+                                        {{ _("Describe your dream design") }}
                                         <span class="text-red-400">*</span>
                                     </label>
                                     <textarea id="userPrompt" rows="5" class="dark-input"
-                                        placeholder="Example: I want a modern, dark-themed site with a vibrant hero section. The company is a fast-growing AI startup. Use bold typography and smooth animations."></textarea>
-                                    <p class="mt-2 text-xs text-gray-500">Be as descriptive as possible. Mention colors, style, mood, and any specific elements you want.</p>
+                                        placeholder="{{ _('Example: I want a modern, dark-themed site with a vibrant hero section. The company is a fast-growing AI startup. Use bold typography and smooth animations.') }}"></textarea>
+                                    <p class="mt-2 text-xs text-gray-500">{{ _("Be as descriptive as possible. Mention colors, style, mood, and any specific elements you want.") }}</p>
                                 </div>
 
                                 <div>
-                                    <label class="block text-sm font-semibold text-white mb-3">Generation Level</label>
+                                    <label class="block text-sm font-semibold text-white mb-3">{{ _("Generation Level") }}</label>
                                     <div class="flex flex-wrap gap-2">
                                         <button class="level-chip active" data-level="fast" onclick="selectLevel('fast')">
                                             <span class="dot dot-fast"></span>
@@ -1195,31 +1230,31 @@
                                             Advanced
                                         </button>
                                     </div>
-                                    <p class="mt-2 text-xs text-gray-500" id="levelDescription">Basic generation, fast and efficient.</p>
+                                    <p class="mt-2 text-xs text-gray-500" id="levelDescription">{{ _("Basic generation, fast and efficient.") }}</p>
                                 </div>
 
                                 <div>
-                                    <label class="block text-sm font-semibold text-white mb-3">Optional Sections</label>
+                                    <label class="block text-sm font-semibold text-white mb-3">{{ _("Optional Sections") }}</label>
                                     <div class="flex flex-wrap gap-2">
                                         <label class="optional-section-pill">
                                             <input type="checkbox" value="about" class="optional-section accent-blue-500" checked>
-                                            About Company
+                                            {{ _("About Company") }}
                                         </label>
                                         <label class="optional-section-pill">
                                             <input type="checkbox" value="team" class="optional-section accent-blue-500">
-                                            Team
+                                            {{ _("Team") }}
                                         </label>
                                         <label class="optional-section-pill">
                                             <input type="checkbox" value="culture" class="optional-section accent-blue-500">
-                                            Culture
+                                            {{ _("Culture") }}
                                         </label>
                                         <label class="optional-section-pill">
                                             <input type="checkbox" value="faq" class="optional-section accent-blue-500">
-                                            FAQ
+                                            {{ _("FAQ") }}
                                         </label>
                                         <label class="optional-section-pill">
                                             <input type="checkbox" value="video" class="optional-section accent-blue-500">
-                                            Video
+                                            {{ _("Video") }}
                                         </label>
                                     </div>
                                 </div>
@@ -1227,11 +1262,11 @@
                                 <div class="flex flex-wrap gap-3 pt-2">
                                     <button id="btnGenerate" class="btn-primary" onclick="generateSite()">
                                         <i data-lucide="sparkles" class="w-4 h-4"></i>
-                                        <span>Generate with AI</span>
+                                        <span>{{ _("Generate with AI") }}</span>
                                     </button>
                                     <button id="btnRegenerate" class="btn-secondary hidden" onclick="regenerateSite()">
                                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                                        <span>Regenerate</span>
+                                        <span>{{ _("Regenerate") }}</span>
                                     </button>
                                 </div>
 
@@ -1239,8 +1274,8 @@
                                     <div class="flex gap-2">
                                         <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-400"></i>
                                         <div>
-                                            <strong class="text-blue-100">How it works:</strong> Each AI generation consumes 1 credit. Regenerate creates a new version (your previous version stays safe in the history). Presets below are 100% free. <br>
-                                            <strong class="text-blue-100">🆕 Live mode:</strong> You'll see your site being built in real-time. No need to wait!
+                                            <strong class="text-blue-100">{{ _("How it works:") }}</strong> {{ _("Each AI generation consumes 1 credit. Regenerate creates a new version (your previous version stays safe in the history). Presets below are 100% free.") }} <br>
+                                            <strong class="text-blue-100">{{ _("🆕 Live mode:") }}</strong> {{ _("You'll see your site being built in real-time. No need to wait!") }}
                                         </div>
                                     </div>
                                 </div>
@@ -1249,21 +1284,21 @@
                             <div class="space-y-4">
                                 
                                 <div class="bg-white/[0.03] border border-white/5 rounded-none p-4">
-                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Current Template</h3>
-                                    <div id="templateStatus" class="text-sm text-gray-400">No template generated yet</div>
+                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">{{ _("Current Template") }}</h3>
+                                    <div id="templateStatus" class="text-sm text-gray-400">{{ _("No template generated yet") }}</div>
                                 </div>
 
                                 <div class="border border-white/5 rounded-none p-4">
-                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">AI Site Status</h3>
+                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">{{ _("AI Site Status") }}</h3>
                                     <div class="flex items-center justify-between">
-                                        <span class="text-sm text-gray-300">Enabled on site</span>
+                                        <span class="text-sm text-gray-300">{{ _("Enabled on site") }}</span>
                                         <button id="toggleEnabled" onclick="toggleAiSite()" 
                                             class="relative inline-flex h-6 w-11 items-center rounded-none transition-colors bg-gray-700 disabled:opacity-50 border border-white/10"
                                             disabled>
                                             <span class="inline-block h-4 w-4 transform rounded-none bg-white transition-transform translate-x-1"></span>
                                         </button>
                                     </div>
-                                    <p class="mt-2.5 text-xs text-gray-500">When enabled, your job page will use the AI-generated site instead of the default design.</p>
+                                    <p class="mt-2.5 text-xs text-gray-500">{{ _("When enabled, your job page will use the AI-generated site instead of the default design.") }}</p>
                                 </div>
 
                                 <a href="/job-site-presets" class="block border border-white/5 rounded-none p-4 hover:bg-white/[0.03] transition-colors">
@@ -1272,8 +1307,8 @@
                                             <i data-lucide="palette" class="w-5 h-5 text-purple-300"></i>
                                         </div>
                                         <div class="flex-1">
-                                            <div class="text-sm font-semibold text-white">Browse Presets</div>
-                                            <div class="text-xs text-gray-500">Free, ready-to-use designs</div>
+                                            <div class="text-sm font-semibold text-white">{{ _("Browse Presets") }}</div>
+                                            <div class="text-xs text-gray-500">{{ _("Free, ready-to-use designs") }}</div>
                                         </div>
                                         <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500"></i>
                                     </div>
@@ -1285,8 +1320,8 @@
                                             <i data-lucide="package" class="w-5 h-5 text-amber-300"></i>
                                         </div>
                                         <div class="flex-1">
-                                            <div class="text-sm font-semibold text-white">Buy Credits</div>
-                                            <div class="text-xs text-gray-500">Get more AI generations</div>
+                                            <div class="text-sm font-semibold text-white">{{ _("Buy Credits") }}</div>
+                                            <div class="text-xs text-gray-500">{{ _("Get more AI generations") }}</div>
                                         </div>
                                         <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500"></i>
                                     </div>
@@ -1299,19 +1334,19 @@
                     <div id="tab-presets" class="tab-content p-5 sm:p-6 hidden">
                         <div class="mb-5 flex items-center justify-between flex-wrap gap-3">
                             <div>
-                                <h3 class="text-lg font-bold text-white">Available Presets</h3>
-                                <p class="text-sm text-gray-400">Apply a preset for free — no credit consumed.</p>
+                                <h3 class="text-lg font-bold text-white">{{ _("Available Presets") }}</h3>
+                                <p class="text-sm text-gray-400">{{ _("Apply a preset for free — no credit consumed.") }}</p>
                             </div>
                             <div class="flex gap-2">
-                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white text-black" data-filter="all" onclick="filterPresets('all')">All</button>
-                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10" data-filter="free" onclick="filterPresets('free')">Free</button>
-                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10" data-filter="premium" onclick="filterPresets('premium')">Premium</button>
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white text-black" data-filter="all" onclick="filterPresets('all')">{{ _("All") }}</button>
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10" data-filter="free" onclick="filterPresets('free')">{{ _("Free") }}</button>
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10" data-filter="premium" onclick="filterPresets('premium')">{{ _("Premium") }}</button>
                             </div>
                         </div>
                         <div id="presetsGrid" class="preset-grid">
                             <div class="col-span-full text-center py-12">
                                 <div class="spinner" style="border-color: #333; border-top-color: #ffffff; margin: 0 auto 12px;"></div>
-                                <p class="text-sm text-gray-500">Loading presets...</p>
+                                <p class="text-sm text-gray-500">{{ _("Loading presets...") }}</p>
                             </div>
                         </div>
                     </div>
@@ -1322,28 +1357,28 @@
                             <div class="w-16 h-16 bg-white/5 border border-white/10 rounded-none flex items-center justify-center mx-auto mb-4">
                                 <i data-lucide="eye-off" class="w-8 h-8 text-gray-500"></i>
                             </div>
-                            <h3 class="text-lg font-semibold text-white mb-1">No preview available</h3>
-                            <p class="text-sm text-gray-500 mb-5">Generate an AI site or apply a preset first.</p>
+                            <h3 class="text-lg font-semibold text-white mb-1">{{ _("No preview available") }}</h3>
+                            <p class="text-sm text-gray-500 mb-5">{{ _("Generate an AI site or apply a preset first.") }}</p>
                             <button class="btn-primary" onclick="switchTab('ai')">
                                 <i data-lucide="wand-2" class="w-4 h-4"></i>
-                                Go to AI Generation
+                                {{ _("Go to AI Generation") }}
                             </button>
                         </div>
                         
                         <div id="previewContent" class="hidden">
                             <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
                                 <div>
-                                    <h3 class="text-lg font-bold text-white">Preview</h3>
+                                    <h3 class="text-lg font-bold text-white">{{ _("Preview") }}</h3>
                                     <p class="text-sm text-gray-400" id="previewMeta">—</p>
                                 </div>
                                 <div class="flex gap-2">
                                     <button class="btn-secondary text-xs" style="padding: 0.6rem 1rem;" onclick="refreshPreview()">
                                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                                        Refresh
+                                        {{ _("Refresh") }}
                                     </button>
                                     <button class="btn-primary text-xs" style="padding: 0.6rem 1rem;" onclick="toggleAiSite(true)">
                                         <i data-lucide="check" class="w-4 h-4"></i>
-                                        Use this design
+                                        {{ _("Use this design") }}
                                     </button>
                                 </div>
                             </div>
@@ -1356,9 +1391,7 @@
         </div>
     </main>
 
-    <!-- ============================================================
-         🆕 MODALE DE PUBLICATION
-         ============================================================ -->
+    <!-- MODALE DE PUBLICATION -->
     <div id="publishModal" class="modal-overlay" onclick="if(event.target===this) closePublishModal()">
         <div class="modal-content">
             <div class="modal-header">
@@ -1366,26 +1399,25 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-400"></i>
                 </div>
                 <div>
-                    <div class="modal-title" id="publishModalTitle">Ready to publish?</div>
-                    <div class="modal-subtitle" id="publishModalSubtitle">Your job will be visible to candidates</div>
+                    <div class="modal-title" id="publishModalTitle">{{ _("Ready to publish?") }}</div>
+                    <div class="modal-subtitle" id="publishModalSubtitle">{{ _("Your job will be visible to candidates") }}</div>
                 </div>
             </div>
             <div class="modal-body">
                 <p class="modal-body-text" id="publishModalText">
-                    Once published, your job offer becomes visible to all candidates on Mindus Forge. You can still edit or unpublish it later.
+                    {{ _("Once published, your job offer becomes visible to all candidates on Mindus Forge. You can still edit or unpublish it later.") }}
                 </p>
             </div>
             <div class="modal-actions">
-                <button class="modal-btn-cancel" onclick="closePublishModal()">Cancel</button>
+                <button class="modal-btn-cancel" onclick="closePublishModal()">{{ _("Cancel") }}</button>
                 <button id="btnConfirmPublish" class="modal-btn-confirm" onclick="confirmPublish()">
                     <i data-lucide="check" class="w-4 h-4"></i>
-                    <span id="btnConfirmPublishText">Yes, publish</span>
+                    <span id="btnConfirmPublishText">{{ _("Yes, publish") }}</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- TOAST CONTAINER -->
     <div id="toastContainer"></div>
 
     <script>
@@ -1398,9 +1430,8 @@
         let hasTemplate = false;
         let aiSiteEnabled = false;
         let currentQuota = null;
-        let currentJobIsActive = false;   // 🆕 État de publication du job
+        let currentJobIsActive = false;
 
-        // État de la génération en streaming
         let liveEventSource = null;
         let livePollTimer = null;
         let liveTemplateId = null;
@@ -1500,9 +1531,9 @@
                 chip.classList.toggle('active', chip.dataset.level === level);
             });
             const descriptions = {
-                'fast': 'Basic generation, fast and efficient.',
-                'pro': 'Optimized with tests & docs. Recommended.',
-                'advanced': 'Production-grade with security & best practices.'
+                'fast': window._('Basic generation, fast and efficient.'),
+                'pro': window._('Optimized with tests & docs. Recommended.'),
+                'advanced': window._('Production-grade with security & best practices.')
             };
             const descEl = document.getElementById('levelDescription');
             if (descEl) descEl.textContent = descriptions[level] || '';
@@ -1554,11 +1585,11 @@
             
             if (currentQuota.is_unlimited) {
                 badge.className = 'quota-badge';
-                text.textContent = 'Unlimited AI Sites';
+                text.textContent = window._('Unlimited AI Sites');
                 setIcon('infinity');
             } else {
                 const remaining = currentQuota.remaining;
-                text.textContent = `${remaining} AI Site${remaining !== 1 ? 's' : ''} left`;
+                text.textContent = `${remaining} ${window._('AI Site')}${remaining !== 1 ? 's' : ''} ${window._('left')}`;
                 
                 if (remaining === 0) {
                     badge.className = 'quota-badge danger';
@@ -1598,18 +1629,18 @@
                     if (badge) {
                         if (job.ai_site_enabled) {
                             badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
-                            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
+                            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>' + window._('AI Site Active') + '</span>';
                         } else {
                             badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
-                            badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
+                            badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>' + window._('Default design') + '</span>';
                         }
                     }
                     
                     aiSiteEnabled = job.ai_site_enabled || false;
-                    currentJobIsActive = job.is_active || false;   // 🆕
+                    currentJobIsActive = job.is_active || false;
                     
                     updateToggleButton();
-                    updateStatusBanner();   // 🆕 Mise à jour du bandeau Draft/Published
+                    updateStatusBanner();
                     try { lucide.createIcons(); } catch (e) {}
                 }
             } catch (e) {
@@ -1618,7 +1649,7 @@
         }
 
         // ============================================================
-        // 🆕 STATUS BANNER — DRAFT / PUBLISHED
+        // STATUS BANNER
         // ============================================================
         function updateStatusBanner() {
             const banner = document.getElementById('statusBanner');
@@ -1636,27 +1667,25 @@
             banner.style.display = 'flex';
             
             if (currentJobIsActive) {
-                // État : Publié
                 banner.className = 'status-banner status-banner-published';
                 if (iconInner) {
                     iconInner.setAttribute('data-lucide', 'check-circle');
                     iconInner.className = 'w-5 h-5 text-emerald-400';
                 }
-                if (title) title.textContent = 'Published — visible to candidates';
-                if (subtitle) subtitle.textContent = 'Your job is live. You can still edit or unpublish it anytime.';
+                if (title) title.textContent = window._('Published — visible to candidates');
+                if (subtitle) subtitle.textContent = window._('Your job is live. You can still edit or unpublish it anytime.');
                 if (btnPublish) btnPublish.style.display = 'none';
                 if (btnSkip) btnSkip.style.display = 'none';
                 if (btnUnpublish) btnUnpublish.style.display = 'inline-flex';
                 if (viewJobBtn) viewJobBtn.style.display = 'inline-flex';
             } else {
-                // État : Brouillon
                 banner.className = 'status-banner status-banner-draft';
                 if (iconInner) {
                     iconInner.setAttribute('data-lucide', 'circle-alert');
                     iconInner.className = 'w-5 h-5 text-amber-400';
                 }
-                if (title) title.textContent = 'Draft — not visible to candidates';
-                if (subtitle) subtitle.textContent = 'Finish your design, then click "Publish Job" when ready.';
+                if (title) title.textContent = window._('Draft — not visible to candidates');
+                if (subtitle) subtitle.textContent = window._('Finish your design, then click Publish Job when ready.');
                 if (btnPublish) btnPublish.style.display = 'inline-flex';
                 if (btnSkip) btnSkip.style.display = 'inline-block';
                 if (btnUnpublish) btnUnpublish.style.display = 'none';
@@ -1667,7 +1696,7 @@
         }
 
         // ============================================================
-        // 🆕 PUBLISH / UNPUBLISH
+        // PUBLISH / UNPUBLISH
         // ============================================================
         function openPublishModal() {
             const modal = document.getElementById('publishModal');
@@ -1686,7 +1715,7 @@
             
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div><span>Publishing...</span>';
+            btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div><span>' + window._('Publishing...') + '</span>';
             
             try {
                 const res = await fetch(`/api/jobs/${JOB_ID}`, {
@@ -1701,26 +1730,25 @@
                     currentJobIsActive = true;
                     updateStatusBanner();
                     closePublishModal();
-                    showToast('🎉 Job published! It\'s now visible to candidates.', 'success');
+                    showToast(window._('🎉 Job published! It\'s now visible to candidates.'), 'success');
                     
-                    // Rediriger vers la page publique après 1.5s
                     setTimeout(() => {
                         window.location.href = `/jobs/${JOB_ID}`;
                     }, 1500);
                 } else {
-                    showToast(data.error || 'Failed to publish job', 'error');
+                    showToast(data.error || window._('Failed to publish job'), 'error');
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;
                 }
             } catch (e) {
-                showToast('Network error: ' + e.message, 'error');
+                showToast(window._('Network error: ') + e.message, 'error');
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
             }
         }
 
         async function unpublishJob() {
-            if (!confirm('Unpublish this job? It will no longer be visible to candidates.')) {
+            if (!confirm(window._('Unpublish this job? It will no longer be visible to candidates.'))) {
                 return;
             }
             
@@ -1736,17 +1764,17 @@
                 if (data.success) {
                     currentJobIsActive = false;
                     updateStatusBanner();
-                    showToast('⏸️ Job unpublished (now a draft)', 'info');
+                    showToast(window._('⏸️ Job unpublished (now a draft)'), 'info');
                 } else {
-                    showToast(data.error || 'Failed to unpublish', 'error');
+                    showToast(data.error || window._('Failed to unpublish'), 'error');
                 }
             } catch (e) {
-                showToast('Network error: ' + e.message, 'error');
+                showToast(window._('Network error: ') + e.message, 'error');
             }
         }
 
         async function skipAndPublish() {
-            if (!confirm('Skip the design step and publish now?\n\nYour job will be published with the default design. You can still design an AI site later.')) {
+            if (!confirm(window._('Skip the design step and publish now?\n\nYour job will be published with the default design. You can still design an AI site later.'))) {
                 return;
             }
             
@@ -1760,15 +1788,15 @@
                 const data = await res.json();
                 
                 if (data.success) {
-                    showToast('🎉 Job published!', 'success');
+                    showToast(window._('🎉 Job published!'), 'success');
                     setTimeout(() => {
                         window.location.href = `/jobs/${JOB_ID}`;
                     }, 1200);
                 } else {
-                    showToast(data.error || 'Failed to publish', 'error');
+                    showToast(data.error || window._('Failed to publish'), 'error');
                 }
             } catch (e) {
-                showToast('Network error: ' + e.message, 'error');
+                showToast(window._('Network error: ') + e.message, 'error');
             }
         }
 
@@ -1791,13 +1819,13 @@
                             statusDiv.innerHTML = `
                                 <div class="flex items-center gap-2 mb-2">
                                     <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
-                                    <span class="font-semibold text-white">Version ${data.version}</span>
+                                    <span class="font-semibold text-white">${window._('Version')} ${data.version}</span>
                                 </div>
-                                <p class="text-xs text-gray-500 mb-1">Level: <span class="font-medium text-gray-300">${data.generation_level || 'fast'}</span></p>
-                                <p class="text-xs text-gray-500">Created: ${data.created_at ? new Date(data.created_at).toLocaleDateString() : '—'}</p>
+                                <p class="text-xs text-gray-500 mb-1">${window._('Level:')} <span class="font-medium text-gray-300">${data.generation_level || 'fast'}</span></p>
+                                <p class="text-xs text-gray-500">${window._('Created:')} ${data.created_at ? new Date(data.created_at).toLocaleDateString() : '—'}</p>
                             `;
                         } else {
-                            statusDiv.innerHTML = '<p class="text-sm text-gray-500">No template generated yet</p>';
+                            statusDiv.innerHTML = '<p class="text-sm text-gray-500">' + window._('No template generated yet') + '</p>';
                         }
                     }
                     
@@ -1849,7 +1877,7 @@
         }
 
         // ============================================================
-        // LIVE GENERATION — AFFICHAGE & MISE À JOUR
+        // LIVE GENERATION
         // ============================================================
         function showLivePanel() {
             const panel = document.getElementById('livePanel');
@@ -1891,7 +1919,7 @@
             if (previewFrame) previewFrame.srcdoc = '';
             if (statusBadge) {
                 statusBadge.className = 'live-status-badge live-status-generating';
-                statusBadge.innerHTML = '<span class="live-pulse"></span><span id="liveStatusText">Generating</span>';
+                statusBadge.innerHTML = '<span class="live-pulse"></span><span id="liveStatusText">' + window._('Generating') + '</span>';
             }
             if (cancelBtn) cancelBtn.classList.remove('hidden');
         }
@@ -1984,9 +2012,6 @@
             }
         }
 
-        // ============================================================
-        // LIVE GENERATION — SSE
-        // ============================================================
         function openLiveStream(templateId) {
             closeLiveStream();
             
@@ -2110,9 +2135,6 @@
             }
         }
 
-        // ============================================================
-        // LIVE GENERATION — GESTION DES ÉVÉNEMENTS
-        // ============================================================
         function handleLiveComplete(data) {
             console.log('[Live] Complete:', data);
             
@@ -2124,7 +2146,7 @@
             const badge = document.getElementById('liveStatusBadge');
             if (badge) {
                 badge.className = 'live-status-badge live-status-completed';
-                badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>Completed</span>';
+                badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>' + window._('Completed') + '</span>';
             }
             
             const fill = document.getElementById('liveProgressFill');
@@ -2140,7 +2162,7 @@
             
             try { lucide.createIcons(); } catch (e) {}
             
-            showToast('🎉 Site generated successfully!', 'success');
+            showToast(window._('🎉 Site generated successfully!'), 'success');
             
             if (data.quota_remaining !== undefined && currentQuota) {
                 currentQuota.remaining = data.quota_remaining;
@@ -2169,7 +2191,7 @@
             const badge = document.getElementById('liveStatusBadge');
             if (badge) {
                 badge.className = 'live-status-badge live-status-failed';
-                badge.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3"></i><span>Failed</span>';
+                badge.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3"></i><span>' + window._('Failed') + '</span>';
             }
             
             const fill = document.getElementById('liveProgressFill');
@@ -2179,7 +2201,7 @@
             
             try { lucide.createIcons(); } catch (e) {}
             
-            showToast(errorMessage || 'Generation failed', 'error');
+            showToast(errorMessage || window._('Generation failed'), 'error');
             
             setTimeout(() => loadQuota(), 500);
             
@@ -2189,7 +2211,7 @@
         }
 
         function cancelLiveGeneration() {
-            if (!confirm('Cancel the generation? Your credit will not be refunded.')) {
+            if (!confirm(window._('Cancel the generation? Your credit will not be refunded.'))) {
                 return;
             }
             
@@ -2198,32 +2220,32 @@
             stopLivePolling();
             stopElapsedTimer();
             
-            showToast('Generation cancelled', 'info');
+            showToast(window._('Generation cancelled'), 'info');
             hideLivePanel();
             
             setTimeout(() => loadQuota(), 500);
         }
 
         // ============================================================
-        // GENERATE AI SITE (STREAMING)
+        // GENERATE AI SITE
         // ============================================================
         async function generateSite() {
             const promptEl = document.getElementById('userPrompt');
             const prompt = promptEl ? promptEl.value.trim() : '';
             
             if (!prompt || prompt.length < 10) {
-                showToast('Please write a more detailed prompt (min 10 characters)', 'error');
+                showToast(window._('Please write a more detailed prompt (min 10 characters)'), 'error');
                 return;
             }
             
             if (currentQuota && !currentQuota.is_unlimited && currentQuota.remaining <= 0) {
-                showToast('No AI Site credits remaining. Buy a pack or upgrade your plan.', 'error');
+                showToast(window._('No AI Site credits remaining. Buy a pack or upgrade your plan.'), 'error');
                 setTimeout(() => window.location.href = '/pricing', 1500);
                 return;
             }
             
             if (liveIsActive) {
-                showToast('A generation is already in progress', 'warning');
+                showToast(window._('A generation is already in progress'), 'warning');
                 return;
             }
             
@@ -2238,7 +2260,7 @@
             
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<div class="spinner"></div><span>Starting...</span>';
+            btn.innerHTML = '<div class="spinner"></div><span>' + window._('Starting...') + '</span>';
             
             try {
                 const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate-stream`, {
@@ -2266,7 +2288,7 @@
                     
                     openLiveStream(data.template_id);
                     
-                    showToast('🚀 Generation started — watch it live!', 'info');
+                    showToast(window._('🚀 Generation started — watch it live!'), 'info');
                     
                     setTimeout(() => {
                         btn.disabled = false;
@@ -2276,12 +2298,12 @@
                     
                 } else {
                     if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
-                        showToast('No credits remaining. Buy a pack or upgrade.', 'error');
+                        showToast(window._('No credits remaining. Buy a pack or upgrade.'), 'error');
                         hideLivePanel();
                         stopElapsedTimer();
                         setTimeout(() => window.location.href = '/pricing', 1500);
                     } else {
-                        showToast(data.error || 'Failed to start generation', 'error');
+                        showToast(data.error || window._('Failed to start generation'), 'error');
                         hideLivePanel();
                         stopElapsedTimer();
                     }
@@ -2292,7 +2314,7 @@
                 }
             } catch (e) {
                 console.error('[Generate] Network error:', e);
-                showToast('Network error: ' + e.message, 'error');
+                showToast(window._('Network error: ') + e.message, 'error');
                 hideLivePanel();
                 stopElapsedTimer();
                 btn.disabled = false;
@@ -2309,12 +2331,12 @@
             const prompt = promptEl ? promptEl.value.trim() : '';
             
             if (currentQuota && !currentQuota.is_unlimited && currentQuota.remaining <= 0) {
-                showToast('No AI Site credits remaining.', 'error');
+                showToast(window._('No AI Site credits remaining.'), 'error');
                 return;
             }
             
             if (liveIsActive) {
-                showToast('A generation is already in progress', 'warning');
+                showToast(window._('A generation is already in progress'), 'warning');
                 return;
             }
             
@@ -2329,7 +2351,7 @@
             
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<div class="spinner"></div><span>Starting...</span>';
+            btn.innerHTML = '<div class="spinner"></div><span>' + window._('Starting...') + '</span>';
             
             try {
                 const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate-stream`, {
@@ -2356,7 +2378,7 @@
                     }
                     
                     openLiveStream(data.template_id);
-                    showToast('🚀 Regeneration started — watch it live!', 'info');
+                    showToast(window._('🚀 Regeneration started — watch it live!'), 'info');
                     
                     setTimeout(() => {
                         btn.disabled = false;
@@ -2366,12 +2388,12 @@
                     
                 } else {
                     if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
-                        showToast('No credits remaining.', 'error');
+                        showToast(window._('No credits remaining.'), 'error');
                         hideLivePanel();
                         stopElapsedTimer();
                         setTimeout(() => window.location.href = '/pricing', 1500);
                     } else {
-                        showToast(data.error || 'Failed to start regeneration', 'error');
+                        showToast(data.error || window._('Failed to start regeneration'), 'error');
                         hideLivePanel();
                         stopElapsedTimer();
                     }
@@ -2380,7 +2402,7 @@
                     try { lucide.createIcons(); } catch (e) {}
                 }
             } catch (e) {
-                showToast('Network error: ' + e.message, 'error');
+                showToast(window._('Network error: ') + e.message, 'error');
                 hideLivePanel();
                 stopElapsedTimer();
                 btn.disabled = false;
@@ -2394,7 +2416,7 @@
         // ============================================================
         async function toggleAiSite(forceEnable = null) {
             if (!hasTemplate) {
-                showToast('Generate a template first', 'error');
+                showToast(window._('Generate a template first'), 'error');
                 return;
             }
             
@@ -2412,24 +2434,24 @@
                 if (data.success) {
                     aiSiteEnabled = data.ai_site_enabled;
                     updateToggleButton();
-                    showToast(aiSiteEnabled ? '✅ AI Site enabled' : '⏸️ AI Site disabled', 'success');
+                    showToast(aiSiteEnabled ? window._('✅ AI Site enabled') : window._('⏸️ AI Site disabled'), 'success');
                     
                     const badge = document.getElementById('jobStatusBadge');
                     if (badge) {
                         if (aiSiteEnabled) {
                             badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
-                            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
+                            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>' + window._('AI Site Active') + '</span>';
                         } else {
                             badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
-                            badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
+                            badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>' + window._('Default design') + '</span>';
                         }
                     }
                     try { lucide.createIcons(); } catch (e) {}
                 } else {
-                    showToast(data.error || 'Failed to toggle', 'error');
+                    showToast(data.error || window._('Failed to toggle'), 'error');
                 }
             } catch (e) {
-                showToast('Network error: ' + e.message, 'error');
+                showToast(window._('Network error: ') + e.message, 'error');
             }
         }
 
@@ -2445,7 +2467,7 @@
                 const data = await res.json();
                 
                 if (!data.success || !data.presets || data.presets.length === 0) {
-                    grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500">No presets available</div>';
+                    grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500">' + window._('No presets available') + '</div>';
                     return;
                 }
                 
@@ -2456,7 +2478,7 @@
                                 <i data-lucide="layout-template" class="w-12 h-12 text-blue-400 opacity-60"></i>
                             </div>
                             <span class="badge ${preset.is_free ? 'badge-free' : 'badge-premium'}">
-                                ${preset.is_free ? 'Free' : 'Premium'}
+                                ${preset.is_free ? window._('Free') : window._('Premium')}
                             </span>
                             ${!preset.is_accessible ? `
                                 <div class="absolute inset-0 bg-black/60 flex items-center justify-center">
@@ -2469,11 +2491,11 @@
                             <div class="text-xs text-gray-500 mt-1 line-clamp-2">${preset.description || ''}</div>
                             ${preset.is_accessible ? `
                                 <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-none bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 text-gray-300 transition-colors">
-                                    Apply this preset
+                                    ${window._('Apply this preset')}
                                 </button>
                             ` : `
                                 <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-none bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 transition-colors">
-                                    Upgrade required
+                                    ${window._('Upgrade required')}
                                 </button>
                             `}
                         </div>
@@ -2482,7 +2504,7 @@
                 
                 try { lucide.createIcons(); } catch (e) {}
             } catch (e) {
-                grid.innerHTML = '<div class="col-span-full text-center py-12 text-red-400">Failed to load presets</div>';
+                grid.innerHTML = '<div class="col-span-full text-center py-12 text-red-400">' + window._('Failed to load presets') + '</div>';
             }
         }
 
@@ -2507,15 +2529,15 @@
 
         async function selectPreset(slug, isFree, isAccessible) {
             if (!isAccessible) {
-                showToast('This preset requires a premium plan. Please upgrade.', 'error');
+                showToast(window._('This preset requires a premium plan. Please upgrade.'), 'error');
                 setTimeout(() => window.location.href = '/pricing', 1500);
                 return;
             }
             
-            const confirmed = confirm(`Apply the preset "${slug}" to this job?\n\nYour current design (if any) will be saved as a previous version. This does NOT consume a credit.`);
+            const confirmed = confirm(`${window._('Apply the preset')} "${slug}" ${window._('to this job?')}\n\n${window._('Your current design (if any) will be saved as a previous version. This does NOT consume a credit.')}`);
             if (!confirmed) return;
             
-            showToast('Applying preset...', 'info');
+            showToast(window._('Applying preset...'), 'info');
             
             try {
                 const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/apply-preset`, {
@@ -2527,15 +2549,15 @@
                 const data = await res.json();
                 
                 if (data.success) {
-                    showToast(`✨ Preset "${data.preset_name}" applied!`, 'success');
+                    showToast(`✨ ${window._('Preset')} "${data.preset_name}" ${window._('applied!')}`, 'success');
                     hasTemplate = true;
                     await loadAiSiteStatus();
                     setTimeout(() => switchTab('preview'), 800);
                 } else {
-                    showToast(data.error || 'Failed to apply preset', 'error');
+                    showToast(data.error || window._('Failed to apply preset'), 'error');
                 }
             } catch (e) {
-                showToast('Network error: ' + e.message, 'error');
+                showToast(window._('Network error: ') + e.message, 'error');
             }
         }
 
@@ -2566,30 +2588,116 @@
                         </html>
                     `;
                     iframe.srcdoc = combinedHtml;
-                    if (meta) meta.textContent = `Version ${data.version} • ${data.generation_level || 'fast'} • ${data.created_at ? new Date(data.created_at).toLocaleString() : ''}`;
+                    if (meta) meta.textContent = `${window._('Version')} ${data.version} • ${data.generation_level || 'fast'} • ${data.created_at ? new Date(data.created_at).toLocaleString() : ''}`;
                 } else {
-                    iframe.srcdoc = '<p style="padding:20px;color:#666;">No preview available</p>';
+                    iframe.srcdoc = '<p style="padding:20px;color:#666;">' + window._('No preview available') + '</p>';
                     if (meta) meta.textContent = '—';
                 }
             } catch (e) {
                 console.error('Preview error', e);
-                iframe.srcdoc = '<p style="padding:20px;color:#dc2626;">Failed to load preview</p>';
+                iframe.srcdoc = '<p style="padding:20px;color:#dc2626;">' + window._('Failed to load preview') + '</p>';
             }
         }
 
         function refreshPreview() {
             loadPreview();
-            showToast('Preview refreshed', 'info');
+            showToast(window._('Preview refreshed'), 'info');
         }
 
         // ============================================================
-        // CLEANUP À LA FERMETURE
+        // CLEANUP
         // ============================================================
         window.addEventListener('beforeunload', () => {
             closeLiveStream();
             stopLivePolling();
             stopElapsedTimer();
         });
+
+        // ============================================================
+        // LANGUAGE SELECTOR (Sidebar)
+        // ============================================================
+        (function () {
+          'use strict';
+          var LANGS = [
+            ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+            ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+            ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+            ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+            ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+          ];
+          var ENDPOINT = '/api/translate/set-language';
+          var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+          var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+          function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+          function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+          function openCard(sw) {
+            switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+            sw.classList.add('open');
+            sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+            var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+            if (selected) { selected.scrollIntoView({ block: 'nearest' }); selected.focus({ preventScroll: true }); }
+          }
+          function closeCard(sw, returnFocus) {
+            if (!sw.classList.contains('open')) return;
+            sw.classList.remove('open');
+            var btn = sw.querySelector('.lang-btn-mini');
+            btn.setAttribute('aria-expanded', 'false');
+            if (returnFocus) btn.focus();
+          }
+          function choose(code, sw) {
+            if (!code) return;
+            if (code === current) { closeCard(sw, true); return; }
+            sw.classList.add('is-busy');
+            fetch(ENDPOINT, {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ language: code })
+            }).then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              window.location.reload();
+            }).catch(function () {
+              sw.classList.remove('is-busy');
+              alert(window._('Could not change the language. Try again.'));
+            });
+          }
+
+          switches.forEach(function (sw) {
+            var btn = sw.querySelector('.lang-btn-mini');
+            var card = sw.querySelector('.lang-card-mini');
+            card.innerHTML =
+              '<div role="listbox" aria-label="Language">' +
+              LANGS.map(function (l) {
+                return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                       '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                       '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+              }).join('') +
+              '</div>';
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+            });
+            card.addEventListener('click', function (e) {
+              var opt = e.target.closest('.lang-option-mini');
+              if (opt) choose(opt.getAttribute('data-lang'), sw);
+            });
+          });
+
+          document.addEventListener('click', function (e) {
+            switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+          });
+        })();
+
+        // ============================================================
+        // INJECTION DU DICTIONNAIRE JS
+        // ============================================================
+        window._ = function(text) {
+            var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+            if (translations && translations[text]) return translations[text];
+            return text;
+        };
 
         // ============================================================
         // INIT
@@ -2601,7 +2709,6 @@
             loadAiSiteStatus();
         });
 
-        // ESC ferme la modale
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closePublishModal();
