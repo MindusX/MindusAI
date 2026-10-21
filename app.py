@@ -347,27 +347,48 @@ else:
 db.init_app(app)
 
 # ============================================================
-# 🆕 CONTEXT PROCESSOR POUR LA TRADUCTION JINJA
+# 🆕 CONTEXT PROCESSOR OPTIMISÉ POUR LA TRADUCTION
 # ============================================================
-# Injecte la fonction _() dans TOUS les templates Jinja.
-# Usage dans le HTML : {{ _("Mon texte en anglais") }}
+# Charge TOUTES les traductions d'une langue en UNE SEULE requête SQL.
+# Évite de faire 80 requêtes pour une page de 80 textes.
 # ============================================================
-from flask import session
-from translation_service import translate_text
+from flask import session, g
+from translation_service import translate_text, get_full_translation_dict, get_text_hash
 
 @app.context_processor
 def inject_translation():
     """
     Injecte la fonction _() (traduction) dans TOUS les templates Jinja.
+    OPTIMISATION : Charge le dictionnaire complet en 1 requête SQL par page.
     """
     current_lang = session.get('language', 'en')
     
+    # Si on est en anglais, on ne fait AUCUNE requête DB
+    if current_lang == 'en':
+        return dict(_=lambda text: text, current_lang=current_lang)
+    
+    # 🚀 CHARGEMENT EN MASSE (1 seule requête SQL)
+    # On stocke le dictionnaire dans 'g' pour qu'il soit accessible pendant toute la requête.
+    if not hasattr(g, 'translation_dict'):
+        g.translation_dict = get_full_translation_dict(current_lang)
+
     def _(text):
         if not text:
             return text
-        if current_lang == 'en':
-            return text
-        return translate_text(text, current_lang)
+        
+        # 1. Calcul du hash (rapide, en mémoire)
+        text_hash = get_text_hash(text)
+        
+        # 2. Recherche dans le dictionnaire en RAM (instantané)
+        if text_hash in g.translation_dict:
+            return g.translation_dict[text_hash]
+        
+        # 3. Si non trouvé, appel à DeepL (uniquement la première fois)
+        translated = translate_text(text, current_lang)
+        
+        # 4. On stocke en RAM pour les autres occurrences sur la même page
+        g.translation_dict[text_hash] = translated
+        return translated
     
     return dict(_=_, current_lang=current_lang)
 
