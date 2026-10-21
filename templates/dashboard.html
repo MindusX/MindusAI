@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default('en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-    <title>Mindus Forge · Dashboard</title>
-    <meta name="description" content="Your personal Mindus Forge workspace">
+    <title>{{ _("Mindus Forge · Dashboard") }}</title>
+    <meta name="description" content="{{ _('Your personal Mindus Forge workspace') }}">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -13,7 +13,7 @@
 
     <style>
         /* ============================================================
-           BASE — THÈME SOMBRE (identique à index.html)
+           BASE — THÈME SOMBRE
         ============================================================ */
         :root {
             --bg-dark: #0a0a0a;
@@ -25,13 +25,13 @@
             --text-muted: #666666;
             --border-color: rgba(255, 255, 255, 0.12);
             --border-hover: rgba(255, 255, 255, 0.18);
+            --mf-surface-raised: #101512;
+            --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --mf-mint: #a9cbb9;
+            --mf-radius: 3px;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: 'Inter', sans-serif;
@@ -42,11 +42,7 @@
             color: var(--text-primary);
         }
 
-        .sidebar, main, .credit-popup, .modal-overlay {
-            position: relative;
-            z-index: 1;
-        }
-
+        .sidebar, main, .credit-popup, .modal-overlay { position: relative; z-index: 1; }
         header, nav { z-index: 10; }
 
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
@@ -54,9 +50,7 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
         .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
-        .sidebar-transition {
-            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
-        }
+        .sidebar-transition { transition: width 0.3s ease-in-out, transform 0.3s ease-in-out; }
 
         /* SIDEBAR HUBS */
         .hub-group { margin-bottom: 0.25rem; }
@@ -98,19 +92,21 @@
         .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
         .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
+        /* SIDEBAR USER CARD (avec bouton langue) */
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
             border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
             border: 1px solid var(--border-color);
+            position: relative;
         }
         .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
             background: #333; display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 16px; color: #aaa;
+            font-weight: 700; font-size: 16px; color: #aaa; flex-shrink: 0;
         }
-        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; /* Place pour l'icône */ }
         .sidebar-user .user-info .name {
             font-weight: 600; font-size: 0.875rem; color: #ededed;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -118,7 +114,39 @@
         .sidebar-user .user-info .email {
             font-size: 0.75rem; color: #888;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 100%; /* Permet le tronquage */
         }
+
+        /* BOUTON LANGUE (dans la sidebar) */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
 
         /* DASHBOARD CARDS */
         .dashboard-card {
@@ -484,20 +512,30 @@
         <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
-                <span class="font-bold text-white text-xl">Dashboard</span>
+                <span class="font-bold text-white text-xl">{{ _("Dashboard") }}</span>
             </div>
             <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
 
+        <!-- SIDEBAR USER CARD (avec bouton langue intégré) -->
         <div class="px-4 mb-4 min-w-[320px]">
             <div class="sidebar-user">
                 <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
-                    <div class="name" id="sidebar-name">User</div>
-                    <div class="email" id="sidebar-email">Loading...</div>
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                    <!-- L'email sera tronqué sur mobile via JS -->
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'Loading...' }}</div>
+                </div>
+
+                <!-- SÉLECTEUR DE LANGUE (en haut à droite de la carte) -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
                 </div>
             </div>
         </div>
@@ -506,82 +544,82 @@
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron open"></i>
                 </div>
                 <div class="hub-body open">
-                    <a href="/dashboard" class="hub-link active-link"><i data-lucide="home"></i> Home</a>
-                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                    <a href="/dashboard" class="hub-link active-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
-                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                     <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
                 </div>
                 <div class="hub-body">
-                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
                 </div>
             </div>
 
@@ -590,7 +628,7 @@
         <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
             <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out"></i>
-                <span>Logout</span>
+                <span>{{ _("Logout") }}</span>
             </a>
         </div>
     </aside>
@@ -602,7 +640,7 @@
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
@@ -613,16 +651,16 @@
                         <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
                             <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-                            <span class="credits-nav-label"> credits</span>
+                            <span class="credits-nav-label"> {{ _("credits") }}</span>
                         </div>
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <button onclick="window.location.href='/explore'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Search projects">
+                    <button onclick="window.location.href='/explore'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Search projects') }}">
                         <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
                     </button>
 
-                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
@@ -635,7 +673,7 @@
             </div>
         </header>
 
-        <!-- ✅ AJOUT : NOTIFICATIONS PANEL (corrige le clic sur la cloche) -->
+        <!-- ✅ AJOUT : NOTIFICATIONS PANEL -->
         <div id="notifications-container"></div>
         {% include 'notifications_panel.html' %}
 
@@ -643,14 +681,14 @@
         <div id="credit-popup" class="credit-popup">
             <div class="credit-popup-header">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-medium">Your Credits</span>
+                    <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
                     <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
                 <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
                 <div>
-                    <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+                    <span class="credit-plan-badge" id="popup-plan-badge">{{ _("Free Plan") }}</span>
                 </div>
             </div>
             <div class="p-3">
@@ -658,32 +696,32 @@
                     <div class="flex items-start gap-2">
                         <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
                         <div>
-                            <strong>Upgrade for more features</strong><br>
-                            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                            <strong>{{ _("Upgrade for more features") }}</strong><br>
+                            <span class="text-xs">{{ _("Get more credits, advanced AI, and priority support.") }}</span>
                         </div>
                     </div>
                 </div>
 
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
                     <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
-                    <span>Credits Management</span>
+                    <span>{{ _("Credits Management") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
                     <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
-                    <span>View Pricing Plans</span>
+                    <span>{{ _("View Pricing Plans") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing#credit-packs'" class="popup-action-btn">
                     <i data-lucide="package" class="w-5 h-5 text-purple-400"></i>
-                    <span>Buy Credit Packs</span>
+                    <span>{{ _("Buy Credit Packs") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
                     <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-                    <span>VIP Access</span>
+                    <span>{{ _("VIP Access") }}</span>
                 </button>
                 <div class="popup-divider"></div>
                 <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
                     <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                    <span>Close</span>
+                    <span>{{ _("Close") }}</span>
                 </button>
             </div>
         </div>
@@ -693,8 +731,8 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
 
                 <div class="mb-6">
-                    <h1 class="text-2xl font-bold text-white">Dashboard</h1>
-                    <p class="text-gray-400 text-sm mt-1">Welcome to your Mindus Forge workspace</p>
+                    <h1 class="text-2xl font-bold text-white">{{ _("Dashboard") }}</h1>
+                    <p class="text-gray-400 text-sm mt-1">{{ _("Welcome to your Mindus Forge workspace") }}</p>
                 </div>
 
                 <!-- Email Banner -->
@@ -704,18 +742,18 @@
                             <i data-lucide="mail" class="w-4 h-4 text-white"></i>
                         </div>
                         <div class="email-banner-text">
-                            <strong>Email required</strong><br>
-                            <span>Please add your email address to receive important notifications and updates.</span>
+                            <strong>{{ _("Email required") }}</strong><br>
+                            <span>{{ _("Please add your email address to receive important notifications and updates.") }}</span>
                         </div>
                     </div>
                     <button onclick="openEmailModal()" class="email-banner-btn">
                         <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
-                        Add Email
+                        {{ _("Add Email") }}
                     </button>
                 </div>
 
                 <!-- ============================================================
-                     ✅ USER PROFILE CARD — maintenant EN PREMIER
+                     ✅ USER PROFILE CARD
                 ============================================================ -->
                 <div class="dashboard-card p-5 mb-6">
                     <div class="flex items-start space-x-5">
@@ -736,19 +774,19 @@
                                 {% if user and user.email and user.email != '' and user.email != 'None' %}
                                     {{ user.email }}
                                 {% else %}
-                                    <span class="text-amber-400">No email configured - <a href="#" onclick="openEmailModal(); return false;" class="text-blue-400 hover:underline">Add one</a></span>
+                                    <span class="text-amber-400">{{ _("No email configured") }} - <a href="#" onclick="openEmailModal(); return false;" class="text-blue-400 hover:underline">{{ _("Add one") }}</a></span>
                                 {% endif %}
                             </p>
                             <p class="text-xs text-gray-500">
                                 <i data-lucide="check-circle" class="w-3.5 h-3.5 inline mr-1.5 text-green-400"></i>
-                                Connected successfully
+                                {{ _("Connected successfully") }}
                             </p>
                         </div>
                     </div>
                 </div>
 
                 <!-- ============================================================
-                     ✅ AI QUOTA WIDGET — maintenant DÉPLACÉ ICI (sous la carte profil)
+                     ✅ AI QUOTA WIDGET
                 ============================================================ -->
                 <div class="ai-quota-widget" id="aiQuotaWidget">
                     <div class="quota-header">
@@ -757,27 +795,27 @@
                                 <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
                             </div>
                             <div>
-                                <h2 class="text-lg font-bold text-white">My AI Quotas</h2>
-                                <p class="text-xs text-gray-500">Track your usage and buy more credits anytime</p>
+                                <h2 class="text-lg font-bold text-white">{{ _("My AI Quotas") }}</h2>
+                                <p class="text-xs text-gray-500">{{ _("Track your usage and buy more credits anytime") }}</p>
                             </div>
                         </div>
                         <a href="/pricing#credit-packs" class="btn-buy-credits" id="buyCreditsBtn">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            <span>Buy Credits</span>
+                            <span>{{ _("Buy Credits") }}</span>
                         </a>
                     </div>
 
                     <div class="quota-grid" id="quotaGrid">
                         <div class="quota-item">
-                            <div class="quota-label"><i data-lucide="loader"></i> Loading...</div>
+                            <div class="quota-label"><i data-lucide="loader"></i> {{ _("Loading...") }}</div>
                             <div class="quota-value">--</div>
                         </div>
                         <div class="quota-item">
-                            <div class="quota-label"><i data-lucide="loader"></i> Loading...</div>
+                            <div class="quota-label"><i data-lucide="loader"></i> {{ _("Loading...") }}</div>
                             <div class="quota-value">--</div>
                         </div>
                         <div class="quota-item">
-                            <div class="quota-label"><i data-lucide="loader"></i> Loading...</div>
+                            <div class="quota-label"><i data-lucide="loader"></i> {{ _("Loading...") }}</div>
                             <div class="quota-value">--</div>
                         </div>
                     </div>
@@ -786,9 +824,9 @@
                 <!-- Recent Projects -->
                 <div class="mb-8">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold text-white">Recent Projects</h3>
+                        <h3 class="text-lg font-semibold text-white">{{ _("Recent Projects") }}</h3>
                         <a href="/all_project" class="text-sm text-gray-400 hover:text-white transition-colors flex items-center">
-                            View all projects
+                            {{ _("View all projects") }}
                             <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
                         </a>
                     </div>
@@ -803,11 +841,11 @@
                                             {% if repo.description %}
                                                 <p class="project-description text-gray-400 text-xs mt-1">{{ repo.description }}</p>
                                             {% else %}
-                                                <p class="text-gray-600 text-xs mt-1 italic">No description</p>
+                                                <p class="text-gray-600 text-xs mt-1 italic">{{ _("No description") }}</p>
                                             {% endif %}
                                         </div>
                                         <span class="ml-2 flex-shrink-0 text-2xs px-2 py-0.5 rounded-none {% if repo.private %}bg-red-900/50 text-red-300{% else %}bg-green-900/50 text-green-300{% endif %}">
-                                            {% if repo.private %}Private{% else %}Public{% endif %}
+                                            {% if repo.private %}{{ _("Private") }}{% else %}{{ _("Public") }}{% endif %}
                                         </span>
                                     </div>
 
@@ -833,7 +871,7 @@
                                         {% if repo.updated_at %}
                                             <span class="flex items-center">
                                                 <i data-lucide="calendar" class="w-3 h-3 mr-0.5"></i>
-                                                Recently updated
+                                                {{ _("Recently updated") }}
                                             </span>
                                         {% endif %}
                                     </div>
@@ -841,7 +879,7 @@
                                     <div class="mt-3 pt-3 border-t border-white/5">
                                         <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer"
                                            class="text-gray-300 text-xs font-medium inline-flex items-center hover:text-white">
-                                            View on {{ user.platform|capitalize if user else 'platform' }}
+                                            {{ _("View on") }} {{ user.platform|capitalize if user else 'platform' }}
                                             <i data-lucide="external-link" class="w-3 h-3 ml-1"></i>
                                         </a>
                                     </div>
@@ -853,27 +891,27 @@
                             <div class="w-16 h-16 mx-auto mb-4 bg-white/5 rounded-none flex items-center justify-center border border-white/5">
                                 <i data-lucide="folder-open" class="w-8 h-8 text-gray-600"></i>
                             </div>
-                            <h4 class="text-base font-medium text-white mb-1">No projects found</h4>
+                            <h4 class="text-base font-medium text-white mb-1">{{ _("No projects found") }}</h4>
                             <p class="text-gray-500 text-sm mb-4">
-                                You don't have any repositories on {{ user.platform|capitalize if user else 'your platform' }}.
+                                {{ _("You don't have any repositories on") }} {{ user.platform|capitalize if user else 'your platform' }}.
                             </p>
                             {% if user and user.platform == 'github' %}
                                 <a href="https://github.com/new" target="_blank"
                                    class="inline-flex items-center px-4 py-2 bg-white text-black text-sm rounded-sm hover:bg-gray-200 transition-colors">
                                     <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-                                    Create GitHub repository
+                                    {{ _("Create GitHub repository") }}
                                 </a>
                             {% elif user and user.platform == 'gitlab' %}
                                 <a href="https://gitlab.com/projects/new" target="_blank"
                                    class="inline-flex items-center px-4 py-2 bg-white text-black text-sm rounded-sm hover:bg-gray-200 transition-colors">
                                     <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-                                    Create GitLab project
+                                    {{ _("Create GitLab project") }}
                                 </a>
                             {% elif user and user.platform == 'bitbucket' %}
                                 <a href="https://bitbucket.org/repo/create" target="_blank"
                                    class="inline-flex items-center px-4 py-2 bg-white text-black text-sm rounded-sm hover:bg-gray-200 transition-colors">
                                     <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-                                    Create Bitbucket repository
+                                    {{ _("Create Bitbucket repository") }}
                                 </a>
                             {% endif %}
                         </div>
@@ -886,121 +924,121 @@
                         <div class="w-10 h-10 bg-white/10 border border-white/10 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="hammer" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">Mindus Forge</h3>
-                        <p class="text-gray-500 text-xs mb-3">Access the AI that understands and improves your code.</p>
-                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">Access <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("Mindus Forge") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Access the AI that understands and improves your code.") }}</p>
+                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">{{ _("Access") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/explore" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-white/10 border border-white/10 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="compass" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">Explore Hub</h3>
-                        <p class="text-gray-500 text-xs mb-3">Discover public repositories shared by the community.</p>
-                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">Explore <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("Explore Hub") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Discover public repositories shared by the community.") }}</p>
+                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">{{ _("Explore") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/all_project" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-white/10 border border-white/10 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="folder" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">My Projects</h3>
-                        <p class="text-gray-500 text-xs mb-3">Manage your projects and connected repositories.</p>
-                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">View projects <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("My Projects") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Manage your projects and connected repositories.") }}</p>
+                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">{{ _("View projects") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/credits" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-white/10 border border-white/10 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="coins" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">Credits</h3>
-                        <p class="text-gray-500 text-xs mb-3">Manage your credits and subscription.</p>
-                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">View credits <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("Credits") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Manage your credits and subscription.") }}</p>
+                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">{{ _("View credits") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/pricing#credit-packs" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="package" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">Credit Packs</h3>
-                        <p class="text-gray-500 text-xs mb-3">Top up AI Site & CV Analysis credits anytime.</p>
-                        <span class="text-purple-400 text-xs font-medium inline-flex items-center">Buy packs <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("Credit Packs") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Top up AI Site & CV Analysis credits anytime.") }}</p>
+                        <span class="text-purple-400 text-xs font-medium inline-flex items-center">{{ _("Buy packs") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/vip" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-amber-500 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="crown" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">VIP Access</h3>
-                        <p class="text-gray-500 text-xs mb-3">Enter your VIP code to unlock exclusive plans.</p>
-                        <span class="text-amber-400 text-xs font-medium inline-flex items-center">Activate VIP <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("VIP Access") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Enter your VIP code to unlock exclusive plans.") }}</p>
+                        <span class="text-amber-400 text-xs font-medium inline-flex items-center">{{ _("Activate VIP") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/parametre" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-white/10 border border-white/10 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="settings" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">Settings</h3>
-                        <p class="text-gray-500 text-xs mb-3">Manage your account, security, and preferences.</p>
-                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">Configure <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("Settings") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Manage your account, security, and preferences.") }}</p>
+                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">{{ _("Configure") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/api-keys" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-white/10 border border-white/10 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="key" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">API Keys</h3>
-                        <p class="text-gray-500 text-xs mb-3">Manage your API keys for programmatic access.</p>
-                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">Manage keys <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("API Keys") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Manage your API keys for programmatic access.") }}</p>
+                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">{{ _("Manage keys") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/documentation" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-white/10 border border-white/10 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="book-open" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">Documentation</h3>
-                        <p class="text-gray-500 text-xs mb-3">Browse our technical documentation.</p>
-                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">Read docs <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("Documentation") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Browse our technical documentation.") }}</p>
+                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">{{ _("Read docs") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/about" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-white/10 border border-white/10 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="info" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">About</h3>
-                        <p class="text-gray-500 text-xs mb-3">Discover Mindus Forge and our team.</p>
-                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">Learn more <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("About") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Discover Mindus Forge and our team.") }}</p>
+                        <span class="text-gray-300 text-xs font-medium inline-flex items-center">{{ _("Learn more") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
 
                     <a href="/contact" class="dashboard-card p-5 block no-underline">
                         <div class="w-10 h-10 bg-emerald-500 rounded-none flex items-center justify-center mb-3">
                             <i data-lucide="mail" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-white mb-1">Contact Support</h3>
-                        <p class="text-gray-500 text-xs mb-3">Get help, report issues, or send us feedback.</p>
-                        <span class="text-emerald-400 text-xs font-medium inline-flex items-center">Contact us <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+                        <h3 class="text-base font-semibold text-white mb-1">{{ _("Contact Support") }}</h3>
+                        <p class="text-gray-500 text-xs mb-3">{{ _("Get help, report issues, or send us feedback.") }}</p>
+                        <span class="text-emerald-400 text-xs font-medium inline-flex items-center">{{ _("Contact us") }} <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
                     </a>
                 </div>
 
                 <!-- Recent Activity -->
                 <div class="mt-6">
-                    <h3 class="text-base font-semibold text-white mb-3">Recent Activity</h3>
+                    <h3 class="text-base font-semibold text-white mb-3">{{ _("Recent Activity") }}</h3>
                     <div class="dashboard-card p-4">
                         <div class="space-y-3">
                             <div class="flex items-center space-x-2 text-xs">
                                 <div class="w-1.5 h-1.5 bg-green-400 rounded-none"></div>
-                                <span class="text-gray-400">Successfully connected via {{ user.platform|capitalize if user and user.platform else 'GitHub' }}</span>
-                                <span class="text-gray-600 text-2xs">Just now</span>
+                                <span class="text-gray-400">{{ _("Successfully connected via") }} {{ user.platform|capitalize if user and user.platform else 'GitHub' }}</span>
+                                <span class="text-gray-600 text-2xs">{{ _("Just now") }}</span>
                             </div>
                             <div class="flex items-center space-x-2 text-xs">
                                 <div class="w-1.5 h-1.5 bg-white rounded-none"></div>
-                                <span class="text-gray-400">Account created on Mindus Forge</span>
-                                <span class="text-gray-600 text-2xs">Today</span>
+                                <span class="text-gray-400">{{ _("Account created on Mindus Forge") }}</span>
+                                <span class="text-gray-600 text-2xs">{{ _("Today") }}</span>
                             </div>
                             <div class="flex items-center space-x-2 text-xs">
                                 <div class="w-1.5 h-1.5 bg-gray-500 rounded-none"></div>
-                                <span class="text-gray-400">{{ repos|length }} project(s) synchronized</span>
-                                <span class="text-gray-600 text-2xs">Today</span>
+                                <span class="text-gray-400">{{ repos|length }} {{ _("project(s) synchronized") }}</span>
+                                <span class="text-gray-600 text-2xs">{{ _("Today") }}</span>
                             </div>
                         </div>
                     </div>
@@ -1011,10 +1049,10 @@
 
         <!-- BOTTOM NAV -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
-            <a href="/dashboard" class="active"><i data-lucide="home"></i><span>Home</span></a>
-            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
-            <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-            <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+            <a href="/dashboard" class="active"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
+            <a href="/search_profile"><i data-lucide="users"></i><span>{{ _("Network") }}</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+            <a href="/jobs"><i data-lucide="briefcase"></i><span>{{ _("Jobs") }}</span></a>
+            <a href="/mindus_forge"><i data-lucide="plus"></i><span>{{ _("Plus") }}</span></a>
         </nav>
     </main>
 
@@ -1022,16 +1060,16 @@
     <div id="emailModal" class="modal-overlay">
         <div class="modal-container">
             <div class="modal-header">
-                <h3>Add your email address</h3>
+                <h3>{{ _("Add your email address") }}</h3>
                 <button onclick="closeEmailModal()" class="modal-close">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <p class="text-sm text-gray-400 mb-4">Your email will be used for account notifications and recovery.</p>
+            <p class="text-sm text-gray-400 mb-4">{{ _("Your email will be used for account notifications and recovery.") }}</p>
             <input type="email" id="modalEmail" class="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-sm mb-4 text-white placeholder-gray-500 focus:ring-1 focus:ring-white focus:border-transparent" placeholder="your@email.com">
             <div class="flex justify-end gap-3">
-                <button onclick="closeEmailModal()" class="px-4 py-2 border border-white/10 rounded-sm hover:bg-white/5 transition-colors text-gray-300">Cancel</button>
-                <button onclick="saveEmailFromModal()" class="px-4 py-2 bg-white text-black rounded-sm hover:bg-gray-200 transition-colors font-medium">Save</button>
+                <button onclick="closeEmailModal()" class="px-4 py-2 border border-white/10 rounded-sm hover:bg-white/5 transition-colors text-gray-300">{{ _("Cancel") }}</button>
+                <button onclick="saveEmailFromModal()" class="px-4 py-2 bg-white text-black rounded-sm hover:bg-gray-200 transition-colors font-medium">{{ _("Save") }}</button>
             </div>
         </div>
     </div>
@@ -1161,9 +1199,9 @@
             const forgeClass = forgeCredits <= 5 ? (forgeCredits === 0 ? 'critical' : 'warning') : '';
             const forgeHtml = `
                 <div class="quota-item ${forgeClass}">
-                    <div class="quota-label"><i data-lucide="hammer"></i> Forge Credits</div>
+                    <div class="quota-label"><i data-lucide="hammer"></i> ${window._("Forge Credits")}</div>
                     <div class="quota-value">${forgeCredits}</div>
-                    <div class="quota-subtext">${forgeCredits === 0 ? 'No credits left' : 'Available for code generation'}</div>
+                    <div class="quota-subtext">${forgeCredits === 0 ? window._("No credits left") : window._("Available for code generation")}</div>
                 </div>
             `;
 
@@ -1171,13 +1209,13 @@
             let aiSiteValue, aiSiteSubtext, aiSiteClass = '', aiSiteProgress = '';
             if (aiSite.is_unlimited) {
                 aiSiteValue = '∞';
-                aiSiteSubtext = 'Unlimited generations';
+                aiSiteSubtext = window._("Unlimited generations");
             } else {
                 const remaining = aiSite.remaining || 0;
                 const total = (aiSite.total || 0) + (aiSite.bonus || 0);
                 const used = aiSite.used || 0;
                 aiSiteValue = remaining;
-                aiSiteSubtext = `${used} used / ${total} total`;
+                aiSiteSubtext = `${used} ${window._("used")} / ${total} ${window._("total")}`;
                 aiSiteClass = remaining === 0 ? 'critical' : (remaining <= 2 ? 'warning' : '');
                 const percent = total > 0 ? Math.min(100, (used / total) * 100) : 0;
                 aiSiteProgress = `
@@ -1188,7 +1226,7 @@
             }
             const aiSiteHtml = `
                 <div class="quota-item ${aiSiteClass}">
-                    <div class="quota-label"><i data-lucide="palette"></i> AI Site Generations</div>
+                    <div class="quota-label"><i data-lucide="palette"></i> ${window._("AI Site Generations")}</div>
                     <div class="quota-value">${aiSiteValue}</div>
                     <div class="quota-subtext">${aiSiteSubtext}</div>
                     ${aiSiteProgress}
@@ -1199,13 +1237,13 @@
             let cvValue, cvSubtext, cvClass = '', cvProgress = '';
             if (cvAnalysis.is_unlimited) {
                 cvValue = '∞';
-                cvSubtext = 'Unlimited analyses';
+                cvSubtext = window._("Unlimited analyses");
             } else {
                 const remaining = cvAnalysis.remaining || 0;
                 const total = (cvAnalysis.total || 0) + (cvAnalysis.bonus || 0);
                 const used = cvAnalysis.used || 0;
                 cvValue = remaining;
-                cvSubtext = `${used} used / ${total} total`;
+                cvSubtext = `${used} ${window._("used")} / ${total} ${window._("total")}`;
                 cvClass = remaining === 0 ? 'critical' : (remaining <= 2 ? 'warning' : '');
                 const percent = total > 0 ? Math.min(100, (used / total) * 100) : 0;
                 cvProgress = `
@@ -1216,7 +1254,7 @@
             }
             const cvHtml = `
                 <div class="quota-item ${cvClass}">
-                    <div class="quota-label"><i data-lucide="file-search"></i> CV Analyses</div>
+                    <div class="quota-label"><i data-lucide="file-search"></i> ${window._("CV Analyses")}</div>
                     <div class="quota-value">${cvValue}</div>
                     <div class="quota-subtext">${cvSubtext}</div>
                     ${cvProgress}
@@ -1235,10 +1273,10 @@
             const forgeCritical = quotas.forge === 0;
             if (aiCritical || cvCritical || forgeCritical) {
                 btn.classList.add('urgent');
-                btn.querySelector('span').textContent = 'Buy Now';
+                btn.querySelector('span').textContent = window._("Buy Now");
             } else {
                 btn.classList.remove('urgent');
-                btn.querySelector('span').textContent = 'Buy Credits';
+                btn.querySelector('span').textContent = window._("Buy Credits");
             }
         }
 
@@ -1259,7 +1297,7 @@
         async function saveEmailFromModal() {
             const email = document.getElementById('modalEmail').value.trim();
             if (!email || !email.includes('@')) {
-                alert('Please enter a valid email address');
+                alert(window._('Please enter a valid email address'));
                 return;
             }
             try {
@@ -1270,13 +1308,13 @@
                 });
                 const data = await response.json();
                 if (data.success) {
-                    alert('Email saved successfully!');
+                    alert(window._('Email saved successfully!'));
                     closeEmailModal();
                     location.reload();
                 } else {
-                    alert('Error: ' + (data.error || 'Could not save email'));
+                    alert(window._('Error') + ': ' + (data.error || window._('Could not save email')));
                 }
-            } catch (error) { alert('Error saving email'); }
+            } catch (error) { alert(window._('Error saving email')); }
         }
 
         async function checkEmailStatus() {
@@ -1330,6 +1368,22 @@
             } catch (error) { console.error('Error loading user profile:', error); }
         }
 
+        function truncateEmail(email) {
+            if (!email) return '';
+            if (window.innerWidth >= 1024) {
+                return email; // Grand écran : tout afficher
+            }
+            // Petit écran : tronquer intelligemment
+            const parts = email.split('@');
+            if (parts.length !== 2) return email;
+            const [localPart, domain] = parts;
+            if (localPart.length <= 2) {
+                return email;
+            }
+            // Ex: "marc.dupont@gmail.com" -> "m...t@gmail.com"
+            return localPart[0] + '...' + localPart[localPart.length - 1] + '@' + domain;
+        }
+
         function updateSidebarUserInfo(profile) {
             const avatarImg = document.getElementById('sidebar-avatar');
             const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
@@ -1345,7 +1399,7 @@
             }
             document.getElementById('sidebar-name').textContent = profile.name || 'User';
             const sidebarEmail = document.getElementById('sidebar-email');
-            if (sidebarEmail) sidebarEmail.textContent = profile.email || 'No email configured';
+            if (sidebarEmail) sidebarEmail.textContent = truncateEmail(profile.email) || window._('No email configured');
         }
 
         async function updateMessageBadge() {
@@ -1395,6 +1449,11 @@
         const popupElement = document.getElementById('credit-popup');
         if (popupElement) observer.observe(popupElement, { attributes: true });
 
+        // 🆕 Réinitialiser l'email affiché lors du redimensionnement
+        window.addEventListener('resize', () => {
+            loadUserProfile(); // Recharge et réapplique le tronquage
+        });
+
         window.addEventListener('load', () => {
             initLucide();
             checkEmailStatus();
@@ -1411,6 +1470,112 @@
 
         setTimeout(initLucide, 100);
         setTimeout(initLucide, 300);
+    </script>
+
+    <!-- SÉLECTEUR DE LANGUE (Script pour la sidebar) -->
+    <script>
+    (function () {
+      'use strict';
+
+      var LANGS = [
+        ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+        ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+        ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+        ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+        ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+      ];
+      var ENDPOINT = '/api/translate/set-language';
+      var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+      var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      
+      var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+      function esc(s) {
+        return s.replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+
+      function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+      function openCard(sw) {
+        switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+        sw.classList.add('open');
+        sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+        var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+        if (selected) {
+          selected.scrollIntoView({ block: 'nearest' });
+          selected.focus({ preventScroll: true });
+        }
+      }
+
+      function closeCard(sw, returnFocus) {
+        if (!sw.classList.contains('open')) return;
+        sw.classList.remove('open');
+        var btn = sw.querySelector('.lang-btn-mini');
+        btn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) btn.focus();
+      }
+
+      function choose(code, sw) {
+        if (!code) return;
+        if (code === current) { closeCard(sw, true); return; }
+        sw.classList.add('is-busy');
+        fetch(ENDPOINT, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language: code })
+        }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          window.location.reload();
+        }).catch(function () {
+          sw.classList.remove('is-busy');
+          alert('Could not change the language. Try again.');
+        });
+      }
+
+      switches.forEach(function (sw) {
+        var btn = sw.querySelector('.lang-btn-mini');
+        var card = sw.querySelector('.lang-card-mini');
+
+        card.innerHTML =
+          '<div role="listbox" aria-label="Language">' +
+          LANGS.map(function (l) {
+            return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                   '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                   '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+          }).join('') +
+          '</div>';
+
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+        });
+
+        card.addEventListener('click', function (e) {
+          var opt = e.target.closest('.lang-option-mini');
+          if (opt) choose(opt.getAttribute('data-lang'), sw);
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+      });
+    })();
+    </script>
+
+    <!-- Injection du dictionnaire de traduction pour le JS -->
+    <script>
+        window._ = function(text) {
+            // Récupère la traduction depuis le contexte Jinja global
+            // (injecté dans le template par le context processor)
+            var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+            if (translations && translations[text]) {
+                return translations[text];
+            }
+            return text;
+        };
     </script>
 
 </body>
