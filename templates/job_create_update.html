@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default('en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-    <title>Mindus Forge · Post a Job</title>
-    <meta name="description" content="Post or edit a job on Mindus Forge">
+    <title>{{ _("Mindus Forge · Post a Job") }}</title>
+    <meta name="description" content="{{ _('Post or edit a job on Mindus Forge') }}">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -13,7 +13,7 @@
 
     <style>
         /* ============================================================
-           BASE — THÈME SOMBRE (identique à index.html / dashboard.html)
+           BASE — THÈME SOMBRE
         ============================================================ */
         :root {
             --bg-dark: #0a0a0a;
@@ -23,10 +23,15 @@
             --text-primary: #ededed;
             --text-secondary: #a1a1a1;
             --text-muted: #666666;
-            --border-color: rgba(255, 255, 255, 0.06);
-            --border-hover: rgba(255, 255, 255, 0.12);
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-hover: rgba(255, 255, 255, 0.18);
             --accent: #2979FF;
             --accent-hover: #1e5fd0;
+            
+            --mf-surface-raised: #101512;
+            --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --mf-mint: #a9cbb9;
+            --mf-radius: 3px;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -56,7 +61,7 @@
         }
 
         /* ============================================================
-           HUBS SIDEBAR — THÈME SOMBRE
+           SIDEBAR HUBS
         ============================================================ */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
@@ -106,6 +111,7 @@
             padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
             border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
             border: 1px solid var(--border-color);
+            position: relative;
         }
         .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
@@ -114,7 +120,7 @@
             justify-content: center; font-weight: 700;
             font-size: 16px; color: #aaa;
         }
-        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
         .sidebar-user .user-info .name {
             font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -124,13 +130,43 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
+        /* BOUTON LANGUE */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
         /* ============================================================
-           CREDIT POPUP — THÈME SOMBRE
+           CREDIT POPUP
         ============================================================ */
         .credit-popup {
-            position: absolute;
-            top: 60px; right: 80px;
-            background: var(--bg-card); border-radius: 0;
+            position: absolute; top: 60px; right: 80px;
+            background: var(--bg-card); border-radius: 4px;
             border: 1px solid var(--border-color);
             box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
             width: 280px; z-index: 200;
@@ -139,15 +175,14 @@
         }
         .credit-popup.show { opacity: 1; visibility: visible; }
         .credit-popup-header {
-            padding: 1rem;
-            background: #0d0d0d;
+            padding: 1rem; background: #0d0d0d;
             border-bottom: 1px solid var(--border-color);
-            border-radius: 0; color: white;
+            border-radius: 4px 4px 0 0; color: white;
         }
         .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
             display: inline-block; background: rgba(255, 255, 255, 0.1);
-            border-radius: 0; padding: 0.2rem 0.7rem;
+            border-radius: 4px; padding: 0.2rem 0.7rem;
             font-size: 0.7rem; margin-top: 0.5rem;
             border: 1px solid var(--border-color);
         }
@@ -155,12 +190,12 @@
             background: rgba(245, 158, 11, 0.12);
             border: 1px solid rgba(245, 158, 11, 0.3);
             padding: 0.75rem; margin: 0.75rem;
-            border-radius: 0; font-size: 0.75rem; color: #fbbf24;
+            border-radius: 4px; font-size: 0.75rem; color: #fbbf24;
         }
         .popup-action-btn {
             display: flex; align-items: center; gap: 0.75rem;
             width: 100%; padding: 0.75rem 1rem;
-            background: transparent; border: none; border-radius: 0;
+            background: transparent; border: none; border-radius: 4px;
             font-size: 0.875rem; font-weight: 500; cursor: pointer;
             transition: background 0.2s; color: var(--text-primary); text-align: left;
         }
@@ -170,7 +205,7 @@
         .credits-nav-item {
             display: flex; align-items: center; gap: 0.5rem;
             background: rgba(255, 255, 255, 0.05);
-            padding: 0.5rem 1rem; border-radius: 0;
+            padding: 0.5rem 1rem; border-radius: 4px;
             border: 1px solid var(--border-color);
             cursor: pointer; transition: all 0.2s;
             margin-right: 0.5rem;
@@ -183,7 +218,7 @@
         .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
         .vip-dot {
             width: 8px; height: 8px; background: #f59e0b;
-            border-radius: 0; display: inline-block; margin-left: 4px;
+            border-radius: 4px; display: inline-block; margin-left: 4px;
         }
 
         /* ============================================================
@@ -193,7 +228,7 @@
             position: absolute; top: -5px; right: -5px;
             background: #ef4444; color: white;
             font-size: 0.6rem; font-weight: 600;
-            padding: 0.1rem 0.3rem; border-radius: 0;
+            padding: 0.1rem 0.3rem; border-radius: 4px;
             border: 2px solid var(--bg-dark);
             min-width: 18px; height: 18px;
             display: flex; align-items: center; justify-content: center;
@@ -203,7 +238,7 @@
 
         .notif-bell-btn, .messages-btn {
             position: relative; padding: 0.5rem;
-            border-radius: 0; transition: all 0.2s;
+            border-radius: 4px; transition: all 0.2s;
             background: transparent; border: none;
             cursor: pointer; color: var(--text-secondary);
         }
@@ -212,12 +247,12 @@
         }
 
         /* ============================================================
-           FORM CARDS — THÈME SOMBRE, BORDURES CARRÉES
+           FORM CARDS — BORDURES IDENTIQUES AU DASHBOARD (4px)
         ============================================================ */
         .form-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
             transition: all 0.2s ease;
             padding: 1.5rem;
@@ -227,15 +262,14 @@
             background: var(--bg-card-hover);
         }
 
-        /* Shared dashboard border system: same tones, square corners, quiet hover. */
         .form-card, .ai-site-card, .sticky-actions, .sidebar-user,
         .credit-popup, .preview-modal-content, .draft-hint {
-            border-radius: 0;
+            border-radius: 4px;
         }
         .form-card, .ai-site-card { border-color: var(--border-color); }
         .form-card:hover, .ai-site-card:hover { border-color: var(--border-hover); }
         .form-input, select.form-input, textarea.form-input {
-            border-color: var(--border-color); border-radius: 0;
+            border-color: var(--border-color); border-radius: 4px;
         }
         .form-input:focus, select.form-input:focus, textarea.form-input:focus {
             border-color: var(--border-hover); outline: 1px solid rgba(255,255,255,0.04); outline-offset: 0;
@@ -251,7 +285,7 @@
             width: 100%; padding: 0.65rem 0.9rem;
             background: var(--bg-input);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             font-size: 0.875rem; font-family: inherit;
             transition: all 0.2s; color: var(--text-primary);
         }
@@ -280,7 +314,7 @@
         .form-error.visible { display: block; }
 
         /* ============================================================
-           SECTION NAV PILLS — THÈME SOMBRE
+           SECTION NAV PILLS
         ============================================================ */
         .section-nav {
             display: flex; gap: 0.5rem; overflow-x: auto;
@@ -291,7 +325,7 @@
         .section-nav::-webkit-scrollbar { display: none; }
         .section-nav-item {
             display: inline-flex; align-items: center; gap: 0.4rem;
-            padding: 0.55rem 1.1rem; border-radius: 0;
+            padding: 0.55rem 1.1rem; border-radius: 4px;
             background: var(--bg-card); border: 1px solid var(--border-color);
             font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary);
             cursor: pointer; white-space: nowrap;
@@ -310,7 +344,7 @@
         .section-nav-item i { width: 14px; height: 14px; }
         .section-nav-item .badge-count {
             background: rgba(255, 255, 255, 0.1); padding: 0 6px;
-            border-radius: 0; font-size: 10px; font-weight: 600;
+            border-radius: 4px; font-size: 10px; font-weight: 600;
             min-width: 18px; text-align: center; color: var(--text-secondary);
         }
         .section-nav-item.active .badge-count {
@@ -322,7 +356,7 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
         /* ============================================================
-           COMPANY AUTOCOMPLETE — THÈME SOMBRE
+           COMPANY AUTOCOMPLETE
         ============================================================ */
         .company-autocomplete-container { position: relative; }
         .company-autocomplete-container .clear-btn {
@@ -335,7 +369,7 @@
         .company-suggestions {
             position: absolute; top: 100%; left: 0; right: 0;
             background: var(--bg-card); border: 1px solid var(--border-color);
-            border-top: none; border-radius: 0;
+            border-top: none; border-radius: 0 0 4px 4px;
             max-height: 240px; overflow-y: auto; z-index: 50;
             display: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         }
@@ -352,7 +386,7 @@
         .company-suggestions .suggestion-item.hover { background: rgba(255, 255, 255, 0.06); }
         .company-suggestions .suggestion-item strong { color: #ffffff; }
         .company-suggestions .suggestion-item .company-icon {
-            width: 28px; height: 28px; border-radius: 0;
+            width: 28px; height: 28px; border-radius: 4px;
             background: rgba(255, 255, 255, 0.08);
             display: flex; align-items: center; justify-content: center;
             font-size: 12px; font-weight: 700;
@@ -365,12 +399,12 @@
         }
 
         /* ============================================================
-           TAG INPUT — THÈME SOMBRE
+           TAG INPUT
         ============================================================ */
         .tag-input-container {
             display: flex; flex-wrap: wrap; gap: 0.5rem;
             padding: 0.6rem 0.7rem;
-            border: 1px solid var(--border-color); border-radius: 0;
+            border: 1px solid var(--border-color); border-radius: 4px;
             min-height: 52px; background: var(--bg-input);
             transition: all 0.2s;
         }
@@ -384,7 +418,7 @@
             background: rgba(41, 121, 255, 0.15);
             border: 1px solid rgba(41, 121, 255, 0.3);
             padding: 0.3rem 0.65rem 0.3rem 0.8rem;
-            border-radius: 0; font-size: 0.8125rem; color: #93c5fd;
+            border-radius: 4px; font-size: 0.8125rem; color: #93c5fd;
         }
         .tag-item .tag-remove {
             cursor: pointer; color: #60a5fa;
@@ -410,22 +444,22 @@
         .toggle-switch input { opacity: 0; width: 0; height: 0; }
         .toggle-slider {
             position: absolute; inset: 0; background: #333;
-            border-radius: 0; transition: all 0.25s;
+            border-radius: 4px; transition: all 0.25s;
             border: 1px solid var(--border-color);
         }
         .toggle-slider::before {
             content: ""; position: absolute; width: 18px; height: 18px;
             left: 2px; bottom: 2px; background: #888;
-            border-radius: 0; transition: all 0.25s;
+            border-radius: 4px; transition: all 0.25s;
         }
         .toggle-switch input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
         .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); background: #ffffff; }
 
         /* ============================================================
-           IMAGE UPLOADER — THÈME SOMBRE
+           IMAGE UPLOADER
         ============================================================ */
         .image-uploader {
-            border: 2px dashed var(--border-color); border-radius: 0;
+            border: 2px dashed var(--border-color); border-radius: 4px;
             padding: 1.5rem; text-align: center; cursor: pointer;
             transition: all 0.2s; background: var(--bg-input);
             position: relative; overflow: hidden; display: block;
@@ -439,7 +473,7 @@
             transform: scale(1.01);
         }
         .image-uploader .upload-icon {
-            width: 44px; height: 44px; border-radius: 0;
+            width: 44px; height: 44px; border-radius: 4px;
             background: rgba(41, 121, 255, 0.15); color: #60a5fa;
             display: inline-flex; align-items: center; justify-content: center;
             margin-bottom: 0.6rem;
@@ -455,7 +489,7 @@
         }
 
         /* ============================================================
-           MEDIA GRID — THÈME SOMBRE
+           MEDIA GRID
         ============================================================ */
         .media-grid {
             display: grid; gap: 0.75rem;
@@ -464,7 +498,7 @@
         }
         .media-item {
             position: relative; aspect-ratio: 1;
-            border-radius: 0; overflow: hidden;
+            border-radius: 4px; overflow: hidden;
             background: var(--bg-input);
             border: 1px solid var(--border-color);
             cursor: grab; transition: all 0.2s;
@@ -484,7 +518,7 @@
         }
         .media-item:hover .media-actions { opacity: 1; }
         .media-item .media-btn {
-            width: 28px; height: 28px; border-radius: 0;
+            width: 28px; height: 28px; border-radius: 4px;
             background: rgba(0, 0, 0, 0.8); color: white;
             border: 1px solid rgba(255, 255, 255, 0.15);
             cursor: pointer;
@@ -497,7 +531,7 @@
 
         /* Cover / Logo previews */
         .cover-preview {
-            width: 100%; aspect-ratio: 16/6; border-radius: 0;
+            width: 100%; aspect-ratio: 16/6; border-radius: 4px;
             background: var(--bg-input); border: 1px solid var(--border-color);
             display: flex; align-items: center; justify-content: center;
             overflow: hidden; position: relative;
@@ -508,7 +542,7 @@
         }
 
         .logo-preview {
-            width: 96px; height: 96px; border-radius: 0;
+            width: 96px; height: 96px; border-radius: 4px;
             background: var(--bg-input); border: 1px solid var(--border-color);
             display: flex; align-items: center; justify-content: center;
             overflow: hidden; position: relative;
@@ -522,7 +556,7 @@
         /* Color picker */
         .color-picker-row { display: flex; align-items: center; gap: 0.75rem; }
         .color-swatch {
-            width: 52px; height: 52px; border-radius: 0;
+            width: 52px; height: 52px; border-radius: 4px;
             border: 1px solid var(--border-color); cursor: pointer;
             transition: all 0.15s; position: relative;
             overflow: hidden; flex-shrink: 0;
@@ -536,7 +570,7 @@
         /* Team member card */
         .team-member-card {
             display: flex; gap: 0.75rem; padding: 0.85rem;
-            background: var(--bg-input); border-radius: 0;
+            background: var(--bg-input); border-radius: 4px;
             border: 1px solid var(--border-color); margin-bottom: 0.6rem;
             align-items: center;
         }
@@ -557,14 +591,14 @@
 
         /* FAQ / Custom question items */
         .faq-editor-item {
-            background: var(--bg-input); border-radius: 0;
+            background: var(--bg-input); border-radius: 4px;
             padding: 0.9rem; margin-bottom: 0.6rem;
             border: 1px solid var(--border-color); position: relative;
         }
         .faq-editor-item .faq-input {
             width: 100%; padding: 0.6rem 0.75rem;
             background: var(--bg-card);
-            border: 1px solid var(--border-color); border-radius: 0;
+            border: 1px solid var(--border-color); border-radius: 4px;
             font-size: 0.8125rem; font-family: inherit;
             margin-bottom: 0.5rem; color: var(--text-primary);
         }
@@ -577,7 +611,7 @@
             position: absolute; top: 8px; right: 8px;
             background: rgba(239, 68, 68, 0.15); color: #f87171;
             border: 1px solid rgba(239, 68, 68, 0.3);
-            border-radius: 0; width: 24px; height: 24px;
+            border-radius: 4px; width: 24px; height: 24px;
             cursor: pointer; font-size: 14px; line-height: 1;
             display: flex; align-items: center; justify-content: center;
         }
@@ -585,7 +619,7 @@
 
         /* Culture value card */
         .culture-value-card {
-            background: var(--bg-input); border-radius: 0;
+            background: var(--bg-input); border-radius: 4px;
             padding: 0.9rem; margin-bottom: 0.6rem;
             border: 1px solid var(--border-color); position: relative;
         }
@@ -593,7 +627,7 @@
             display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.6rem;
         }
         .culture-value-card .icon-option {
-            width: 34px; height: 34px; border-radius: 0;
+            width: 34px; height: 34px; border-radius: 4px;
             display: flex; align-items: center; justify-content: center;
             background: var(--bg-card); border: 1px solid var(--border-color);
             cursor: pointer; transition: all 0.15s;
@@ -610,7 +644,7 @@
             position: absolute; top: 8px; right: 8px;
             background: rgba(239, 68, 68, 0.15); color: #f87171;
             border: 1px solid rgba(239, 68, 68, 0.3);
-            border-radius: 0; width: 24px; height: 24px;
+            border-radius: 4px; width: 24px; height: 24px;
             cursor: pointer; font-size: 14px; line-height: 1;
             display: flex; align-items: center; justify-content: center;
         }
@@ -633,7 +667,7 @@
 
         /* Video preview */
         .video-preview {
-            aspect-ratio: 16/9; border-radius: 0;
+            aspect-ratio: 16/9; border-radius: 4px;
             background: var(--bg-input); border: 1px solid var(--border-color);
             display: flex; align-items: center; justify-content: center;
             color: var(--text-muted); font-size: 0.875rem;
@@ -642,7 +676,7 @@
         .video-preview iframe { width: 100%; height: 100%; border: none; }
 
         /* ============================================================
-           PREVIEW MODAL — THÈME SOMBRE
+           PREVIEW MODAL
         ============================================================ */
         .preview-modal {
             position: fixed; inset: 0; z-index: 100;
@@ -652,7 +686,7 @@
         }
         .preview-modal.show { display: flex; }
         .preview-modal-content {
-            background: var(--bg-card); border-radius: 0;
+            background: var(--bg-card); border-radius: 4px;
             border: 1px solid var(--border-color);
             width: 100%; max-width: 1200px; height: 90vh;
             display: flex; flex-direction: column;
@@ -671,7 +705,7 @@
         }
 
         /* ============================================================
-           BOTTOM NAV (mobile) — THÈME SOMBRE
+           BOTTOM NAV
         ============================================================ */
         .bottom-nav {
             position: fixed; bottom: 0; left: 0; right: 0;
@@ -685,7 +719,7 @@
         .bottom-nav a {
             display: flex; flex-direction: column; align-items: center; gap: 2px;
             font-size: 10px; font-weight: 500; color: var(--text-secondary);
-            text-decoration: none; padding: 4px 8px; border-radius: 0;
+            text-decoration: none; padding: 4px 8px; border-radius: 4px;
             transition: 0.2s; position: relative;
         }
         .bottom-nav a.active { color: #ffffff; }
@@ -693,7 +727,7 @@
         .bottom-nav .nav-badge {
             position: absolute; top: 0; right: -2px;
             background: #ef4444; color: white; font-size: 9px; font-weight: 600;
-            min-width: 16px; height: 16px; border-radius: 0;
+            min-width: 16px; height: 16px; border-radius: 4px;
             display: flex; align-items: center; justify-content: center;
             padding: 0 4px; border: 2px solid var(--bg-dark);
         }
@@ -704,7 +738,7 @@
         ============================================================ */
         .toast {
             position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
-            padding: 14px 26px; border-radius: 0; color: white;
+            padding: 14px 26px; border-radius: 4px; color: white;
             font-weight: 500; font-size: 14px;
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
             z-index: 999; max-width: 90%;
@@ -721,12 +755,12 @@
         }
 
         /* ============================================================
-           AI SITE GENERATOR CARD — THÈME SOMBRE
+           AI SITE GENERATOR CARD
         ============================================================ */
         .ai-site-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             padding: 1.5rem;
             position: relative;
             overflow: hidden;
@@ -745,7 +779,7 @@
 
         .ai-badge-active {
             display: inline-flex; align-items: center; gap: 0.35rem;
-            padding: 0.3rem 0.8rem; border-radius: 0;
+            padding: 0.3rem 0.8rem; border-radius: 4px;
             font-size: 0.7rem; font-weight: 700;
             text-transform: uppercase; letter-spacing: 0.05em;
             background: rgba(16, 185, 129, 0.15); color: #34d399;
@@ -753,7 +787,7 @@
         }
         .ai-badge-inactive {
             display: inline-flex; align-items: center; gap: 0.35rem;
-            padding: 0.3rem 0.8rem; border-radius: 0;
+            padding: 0.3rem 0.8rem; border-radius: 4px;
             font-size: 0.7rem; font-weight: 700;
             text-transform: uppercase; letter-spacing: 0.05em;
             background: rgba(255, 255, 255, 0.05); color: var(--text-secondary);
@@ -761,22 +795,22 @@
         }
 
         /* ============================================================
-           STICKY ACTION BAR — THÈME SOMBRE
+           STICKY ACTION BAR
         ============================================================ */
         .sticky-actions {
             background: rgba(10, 10, 10, 0.95);
             backdrop-filter: blur(10px);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
         }
 
         /* ============================================================
-           🆕 DRAFT BADGE (mode création)
+           DRAFT BADGE
         ============================================================ */
         .draft-hint {
             background: rgba(245, 158, 11, 0.08);
             border: 1px solid rgba(245, 158, 11, 0.25);
-            border-radius: 0;
+            border-radius: 4px;
             padding: 0.75rem 1rem;
             font-size: 0.8125rem;
             color: #fbbf24;
@@ -812,7 +846,7 @@
          style="display: none;"></div>
 
     <!-- ============================================================
-         SIDEBAR — THÈME SOMBRE
+         SIDEBAR
     ============================================================ -->
     <aside id="sidebar"
         class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
@@ -820,7 +854,7 @@
         <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
-                <span class="font-bold text-white text-xl">Post a Job</span>
+                <span class="font-bold text-white text-xl">{{ _("Post a Job") }}</span>
             </div>
             <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -832,8 +866,16 @@
                 <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
-                    <div class="name" id="sidebar-name">User</div>
-                    <div class="email" id="sidebar-email">Loading...</div>
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'Loading...' }}</div>
+                </div>
+
+                <!-- SÉLECTEUR DE LANGUE -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
                 </div>
             </div>
         </div>
@@ -843,87 +885,87 @@
             <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
-                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
                 </div>
             </div>
 
-            <!-- HUB: Jobs (actif) -->
+            <!-- HUB: Jobs -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron open"></i>
                 </div>
                 <div class="hub-body open">
-                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-                    <a href="/jobs/create" class="hub-link active-link"><i data-lucide="plus"></i> Post a Job</a>
-                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                    <a href="/jobs/create" class="hub-link active-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                     <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
                 </div>
                 <div class="hub-body">
-                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
                 </div>
             </div>
 
             <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
                 </div>
             </div>
         </div>
@@ -931,7 +973,7 @@
         <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
             <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out"></i>
-                <span>Logout</span>
+                <span>{{ _("Logout") }}</span>
             </a>
         </div>
     </aside>
@@ -941,11 +983,11 @@
     ============================================================ -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- TOP NAVBAR — THÈME SOMBRE -->
+        <!-- TOP NAVBAR -->
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
@@ -956,16 +998,16 @@
                         <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
                             <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-                            <span class="credits-nav-label"> credits</span>
+                            <span class="credits-nav-label"> {{ _("credits") }}</span>
                         </div>
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Browse jobs">
+                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Browse jobs') }}">
                         <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
                     </button>
 
-                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
@@ -982,14 +1024,14 @@
         <div id="credit-popup" class="credit-popup">
             <div class="credit-popup-header">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-medium">Your Credits</span>
+                    <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
                     <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
                 <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
                 <div>
-                    <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+                    <span class="credit-plan-badge" id="popup-plan-badge">{{ _("Free Plan") }}</span>
                 </div>
             </div>
             <div class="p-3">
@@ -997,28 +1039,28 @@
                     <div class="flex items-start gap-2">
                         <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
                         <div>
-                            <strong>Upgrade for more features</strong><br>
-                            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                            <strong>{{ _("Upgrade for more features") }}</strong><br>
+                            <span class="text-xs">{{ _("Get more credits, advanced AI, and priority support.") }}</span>
                         </div>
                     </div>
                 </div>
 
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
                     <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
-                    <span>Credits Management</span>
+                    <span>{{ _("Credits Management") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
                     <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
-                    <span>View Pricing Plans</span>
+                    <span>{{ _("View Pricing Plans") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
                     <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-                    <span>VIP Access</span>
+                    <span>{{ _("VIP Access") }}</span>
                 </button>
                 <div class="popup-divider"></div>
                 <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
                     <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                    <span>Close</span>
+                    <span>{{ _("Close") }}</span>
                 </button>
             </div>
         </div>
@@ -1032,23 +1074,23 @@
                 <!-- Header -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
-                        <h1 id="pageTitle" class="text-2xl font-bold text-white">Post a Job</h1>
-                        <p id="pageSubtitle" class="text-sm text-gray-400 mt-1">Fill in the details, then design your mini-site</p>
+                        <h1 id="pageTitle" class="text-2xl font-bold text-white">{{ _("Post a Job") }}</h1>
+                        <p id="pageSubtitle" class="text-sm text-gray-400 mt-1">{{ _("Fill in the details, then design your mini-site") }}</p>
                     </div>
                     <div id="statusIndicator" class="hidden">
                         <span class="inline-flex items-center gap-2 px-3 py-1.5 bg-green-500/10 border border-green-500/30 text-green-400 text-sm font-medium rounded-none">
                             <span class="w-2 h-2 bg-green-400 rounded-none animate-pulse"></span>
-                            <span id="statusText">Published</span>
+                            <span id="statusText">{{ _("Published") }}</span>
                         </span>
                     </div>
                 </div>
 
-                <!-- 🆕 DRAFT HINT (mode création uniquement) -->
+                <!-- DRAFT HINT -->
                 <div id="draftHint" class="draft-hint">
                     <i data-lucide="info" class="w-4 h-4"></i>
                     <div>
-                        <strong>Your job will be saved as a draft.</strong>
-                        After saving, you'll be redirected to the <strong>AI Site Builder</strong> where you can design your mini-site. Nothing is public until you click <em>"Publish"</em>.
+                        <strong>{{ _("Your job will be saved as a draft.") }}</strong>
+                        {{ _("After saving, you'll be redirected to the AI Site Builder where you can design your mini-site. Nothing is public until you click Publish.") }}
                     </div>
                 </div>
 
@@ -1057,10 +1099,10 @@
                     <div class="flex items-start gap-3">
                         <i data-lucide="alert-triangle" class="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5"></i>
                         <div class="flex-1">
-                            <h3 class="font-semibold text-red-300 mb-1">Error</h3>
+                            <h3 class="font-semibold text-red-300 mb-1">{{ _("Error") }}</h3>
                             <p id="debugMessage" class="text-sm text-red-200"></p>
                             <details class="mt-2">
-                                <summary class="text-xs text-red-400 cursor-pointer hover:text-red-300">Technical details</summary>
+                                <summary class="text-xs text-red-400 cursor-pointer hover:text-red-300">{{ _("Technical details") }}</summary>
                                 <pre id="debugDetails" class="mt-2 text-xs bg-red-500/10 border border-red-500/20 p-2 rounded-none overflow-x-auto text-red-200"></pre>
                             </details>
                         </div>
@@ -1070,7 +1112,7 @@
                     </div>
                 </div>
 
-                <!-- AI SITE GENERATOR CARD (visible en mode édition uniquement) -->
+                <!-- AI SITE GENERATOR CARD -->
                 <div id="aiSiteCard" class="ai-site-card mb-6 hidden">
                     <div class="flex items-start justify-between gap-4 flex-wrap">
                         <div class="flex-1 min-w-0">
@@ -1079,24 +1121,24 @@
                                     <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
                                 </div>
                                 <div>
-                                    <h3 class="text-base font-bold text-white">AI Site Generator</h3>
-                                    <p class="text-xs text-gray-400">Generate a unique mini-site for this job with AI</p>
+                                    <h3 class="text-base font-bold text-white">{{ _("AI Site Generator") }}</h3>
+                                    <p class="text-xs text-gray-400">{{ _("Generate a unique mini-site for this job with AI") }}</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 mt-2 flex-wrap">
                                 <span id="aiSiteBadge" class="ai-badge-inactive">
                                     <i data-lucide="circle" class="w-3 h-3"></i>
-                                    <span>Not generated yet</span>
+                                    <span>{{ _("Not generated yet") }}</span>
                                 </span>
                                 <span id="aiSiteQuota" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 text-blue-300 text-xs font-medium rounded-none border border-white/10">
                                     <i data-lucide="zap" class="w-3 h-3"></i>
-                                    <span>Loading quota...</span>
+                                    <span>{{ _("Loading quota...") }}</span>
                                 </span>
                             </div>
                         </div>
                         <a id="aiSiteBtn" href="#" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-black text-sm font-semibold rounded-none transition-colors hover:bg-gray-200">
                             <i data-lucide="wand-2" class="w-4 h-4"></i>
-                            <span id="aiSiteBtnText">Generate with AI</span>
+                            <span id="aiSiteBtnText">{{ _("Generate with AI") }}</span>
                         </a>
                     </div>
                 </div>
@@ -1104,185 +1146,177 @@
                 <!-- SECTION NAVIGATION PILLS -->
                 <div class="section-nav" id="sectionNav">
                     <button class="section-nav-item active" data-section="basics" onclick="switchSection('basics')">
-                        <i data-lucide="info"></i> Basics
+                        <i data-lucide="info"></i> {{ _("Basics") }}
                     </button>
                     <button class="section-nav-item" data-section="description" onclick="switchSection('description')">
-                        <i data-lucide="align-left"></i> Description
+                        <i data-lucide="align-left"></i> {{ _("Description") }}
                     </button>
                     <button class="section-nav-item" data-section="requirements" onclick="switchSection('requirements')">
-                        <i data-lucide="list-checks"></i> Requirements
+                        <i data-lucide="list-checks"></i> {{ _("Requirements") }}
                     </button>
                     <button class="section-nav-item" data-section="compensation" onclick="switchSection('compensation')">
-                        <i data-lucide="coins"></i> Compensation
+                        <i data-lucide="coins"></i> {{ _("Compensation") }}
                     </button>
                     <button class="section-nav-item" data-section="application" onclick="switchSection('application')">
-                        <i data-lucide="clipboard-list"></i> Application Form
+                        <i data-lucide="clipboard-list"></i> {{ _("Application Form") }}
                     </button>
                     <button class="section-nav-item" data-section="branding" onclick="switchSection('branding')">
-                        <i data-lucide="palette"></i> Branding
+                        <i data-lucide="palette"></i> {{ _("Branding") }}
                     </button>
                     <button class="section-nav-item" data-section="gallery" onclick="switchSection('gallery')">
-                        <i data-lucide="image"></i> Gallery <span class="badge-count" id="galleryCount">0</span>
+                        <i data-lucide="image"></i> {{ _("Gallery") }} <span class="badge-count" id="galleryCount">0</span>
                     </button>
                     <button class="section-nav-item" data-section="team" onclick="switchSection('team')">
-                        <i data-lucide="users"></i> Team <span class="badge-count" id="teamCount">0</span>
+                        <i data-lucide="users"></i> {{ _("Team") }} <span class="badge-count" id="teamCount">0</span>
                     </button>
                     <button class="section-nav-item" data-section="culture" onclick="switchSection('culture')">
-                        <i data-lucide="sparkles"></i> Culture
+                        <i data-lucide="sparkles"></i> {{ _("Culture") }}
                     </button>
                     <button class="section-nav-item" data-section="video" onclick="switchSection('video')">
-                        <i data-lucide="video"></i> Video
+                        <i data-lucide="video"></i> {{ _("Video") }}
                     </button>
                     <button class="section-nav-item" data-section="faq" onclick="switchSection('faq')">
-                        <i data-lucide="help-circle"></i> FAQ
+                        <i data-lucide="help-circle"></i> {{ _("FAQ") }}
                     </button>
                     <button class="section-nav-item" data-section="settings" onclick="switchSection('settings')">
-                        <i data-lucide="settings"></i> Settings
+                        <i data-lucide="settings"></i> {{ _("Settings") }}
                     </button>
                 </div>
 
                 <!-- FORM -->
                 <form id="jobForm" class="space-y-5" onsubmit="event.preventDefault(); submitJob();">
 
-                    <!-- ============================================================
-                         SECTION: BASICS
-                    ============================================================ -->
+                    <!-- SECTION: BASICS -->
                     <div class="builder-section active" id="section-basics">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="info" class="w-5 h-5 text-blue-400"></i> Basic Information
+                                <i data-lucide="info" class="w-5 h-5 text-blue-400"></i> {{ _("Basic Information") }}
                             </h2>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="form-label" for="jobTitle">Job Title <span class="required">*</span></label>
-                                    <input type="text" id="jobTitle" class="form-input" placeholder="e.g. Senior Python Developer" required>
-                                    <div class="form-error" id="jobTitleError">Job title is required</div>
+                                    <label class="form-label" for="jobTitle">{{ _("Job Title") }} <span class="required">*</span></label>
+                                    <input type="text" id="jobTitle" class="form-input" placeholder="{{ _('e.g. Senior Python Developer') }}" required>
+                                    <div class="form-error" id="jobTitleError">{{ _("Job title is required") }}</div>
                                 </div>
                                 <div>
-                                    <label class="form-label" for="companyName">Company Name <span class="required">*</span></label>
+                                    <label class="form-label" for="companyName">{{ _("Company Name") }} <span class="required">*</span></label>
                                     <div class="company-autocomplete-container">
-                                        <input type="text" id="companyName" class="form-input" placeholder="Start typing company name..." required autocomplete="off">
-                                        <button type="button" id="clearCompanyBtn" class="clear-btn" title="Clear">✕</button>
+                                        <input type="text" id="companyName" class="form-input" placeholder="{{ _('Start typing company name...') }}" required autocomplete="off">
+                                        <button type="button" id="clearCompanyBtn" class="clear-btn" title="{{ _('Clear') }}">✕</button>
                                         <div id="companySuggestions" class="company-suggestions"></div>
                                     </div>
-                                    <div class="form-error" id="companyNameError">Company name is required</div>
+                                    <div class="form-error" id="companyNameError">{{ _("Company name is required") }}</div>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                 <div>
-                                    <label class="form-label" for="location">Location <span class="required">*</span></label>
-                                    <input type="text" id="location" class="form-input" placeholder="e.g. Paris, France or Remote" required>
-                                    <div class="form-error" id="locationError">Location is required</div>
+                                    <label class="form-label" for="location">{{ _("Location") }} <span class="required">*</span></label>
+                                    <input type="text" id="location" class="form-input" placeholder="{{ _('e.g. Paris, France or Remote') }}" required>
+                                    <div class="form-error" id="locationError">{{ _("Location is required") }}</div>
                                 </div>
                                 <div>
-                                    <label class="form-label" for="companyWebsite">Company Website</label>
+                                    <label class="form-label" for="companyWebsite">{{ _("Company Website") }}</label>
                                     <input type="url" id="companyWebsite" class="form-input" placeholder="https://example.com">
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                 <div>
-                                    <label class="form-label" for="workModel">Work Model <span class="required">*</span></label>
+                                    <label class="form-label" for="workModel">{{ _("Work Model") }} <span class="required">*</span></label>
                                     <select id="workModel" class="form-input form-select" required>
-                                        <option value="On-site">On-site</option>
-                                        <option value="Remote">Remote</option>
-                                        <option value="Hybrid">Hybrid</option>
+                                        <option value="On-site">{{ _("On-site") }}</option>
+                                        <option value="Remote">{{ _("Remote") }}</option>
+                                        <option value="Hybrid">{{ _("Hybrid") }}</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="form-label" for="jobType">Job Type <span class="required">*</span></label>
+                                    <label class="form-label" for="jobType">{{ _("Job Type") }} <span class="required">*</span></label>
                                     <select id="jobType" class="form-input form-select" required>
-                                        <option value="Full-time">Full-time</option>
-                                        <option value="Part-time">Part-time</option>
-                                        <option value="Contract">Contract</option>
-                                        <option value="Internship">Internship</option>
-                                        <option value="Freelance">Freelance</option>
+                                        <option value="Full-time">{{ _("Full-time") }}</option>
+                                        <option value="Part-time">{{ _("Part-time") }}</option>
+                                        <option value="Contract">{{ _("Contract") }}</option>
+                                        <option value="Internship">{{ _("Internship") }}</option>
+                                        <option value="Freelance">{{ _("Freelance") }}</option>
                                     </select>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: DESCRIPTION
-                    ============================================================ -->
+                    <!-- SECTION: DESCRIPTION -->
                     <div class="builder-section" id="section-description">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="align-left" class="w-5 h-5 text-blue-400"></i> Description <span class="required">*</span>
+                                <i data-lucide="align-left" class="w-5 h-5 text-blue-400"></i> {{ _("Description") }} <span class="required">*</span>
                             </h2>
-                            <textarea id="description" class="form-input form-textarea" rows="8" placeholder="Describe the role, the company culture, and what makes this opportunity unique..." required></textarea>
-                            <div class="form-error" id="descriptionError">Description is required</div>
-                            <p class="form-help">Minimum 20 characters. This is the main text on the job page.</p>
+                            <textarea id="description" class="form-input form-textarea" rows="8" placeholder="{{ _('Describe the role, the company culture, and what makes this opportunity unique...') }}" required></textarea>
+                            <div class="form-error" id="descriptionError">{{ _("Description is required") }}</div>
+                            <p class="form-help">{{ _("Minimum 20 characters. This is the main text on the job page.") }}</p>
 
-                            <div class="section-divider"><span>About the company</span></div>
+                            <div class="section-divider"><span>{{ _("About the company") }}</span></div>
 
-                            <label class="form-label" for="aboutCompany">Our Story</label>
-                            <textarea id="aboutCompany" class="form-input form-textarea" rows="5" placeholder="Tell candidates about your company's mission, history, and values..."></textarea>
-                            <p class="form-help">This appears in the "About" section of your mini-site.</p>
+                            <label class="form-label" for="aboutCompany">{{ _("Our Story") }}</label>
+                            <textarea id="aboutCompany" class="form-input form-textarea" rows="5" placeholder="{{ _('Tell candidates about your company\'s mission, history, and values...') }}"></textarea>
+                            <p class="form-help">{{ _("This appears in the About section of your mini-site.") }}</p>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: REQUIREMENTS
-                    ============================================================ -->
+                    <!-- SECTION: REQUIREMENTS -->
                     <div class="builder-section" id="section-requirements">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                                <i data-lucide="check-circle" class="w-5 h-5 text-blue-400"></i> Responsibilities
+                                <i data-lucide="check-circle" class="w-5 h-5 text-blue-400"></i> {{ _("Responsibilities") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-3">Key responsibilities. Press Enter after each.</p>
+                            <p class="text-sm text-gray-400 mb-3">{{ _("Key responsibilities. Press Enter after each.") }}</p>
                             <div class="tag-input-container" id="responsibilitiesContainer">
                                 <div id="responsibilitiesTags" class="flex flex-wrap gap-1.5"></div>
-                                <input type="text" id="responsibilitiesInput" class="tag-input-field" placeholder="Type a responsibility and press Enter...">
+                                <input type="text" id="responsibilitiesInput" class="tag-input-field" placeholder="{{ _('Type a responsibility and press Enter...') }}">
                             </div>
                         </div>
 
                         <div class="form-card mt-5">
                             <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                                <i data-lucide="shield" class="w-5 h-5 text-blue-400"></i> Requirements
+                                <i data-lucide="shield" class="w-5 h-5 text-blue-400"></i> {{ _("Requirements") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-3">Required qualifications. Press Enter after each.</p>
+                            <p class="text-sm text-gray-400 mb-3">{{ _("Required qualifications. Press Enter after each.") }}</p>
                             <div class="tag-input-container" id="requirementsContainer">
                                 <div id="requirementsTags" class="flex flex-wrap gap-1.5"></div>
-                                <input type="text" id="requirementsInput" class="tag-input-field" placeholder="Type a requirement and press Enter...">
+                                <input type="text" id="requirementsInput" class="tag-input-field" placeholder="{{ _('Type a requirement and press Enter...') }}">
                             </div>
                         </div>
 
                         <div class="form-card mt-5">
                             <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                                <i data-lucide="gift" class="w-5 h-5 text-blue-400"></i> Benefits & Perks
+                                <i data-lucide="gift" class="w-5 h-5 text-blue-400"></i> {{ _("Benefits & Perks") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-3">What you offer. Press Enter after each.</p>
+                            <p class="text-sm text-gray-400 mb-3">{{ _("What you offer. Press Enter after each.") }}</p>
                             <div class="tag-input-container" id="benefitsContainer">
                                 <div id="benefitsTags" class="flex flex-wrap gap-1.5"></div>
-                                <input type="text" id="benefitsInput" class="tag-input-field" placeholder="Type a benefit and press Enter...">
+                                <input type="text" id="benefitsInput" class="tag-input-field" placeholder="{{ _('Type a benefit and press Enter...') }}">
                             </div>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: COMPENSATION
-                    ============================================================ -->
+                    <!-- SECTION: COMPENSATION -->
                     <div class="builder-section" id="section-compensation">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="coins" class="w-5 h-5 text-blue-400"></i> Compensation
+                                <i data-lucide="coins" class="w-5 h-5 text-blue-400"></i> {{ _("Compensation") }}
                             </h2>
 
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label class="form-label" for="salaryMin">Salary Min</label>
-                                    <input type="number" id="salaryMin" class="form-input" placeholder="e.g. 50000" step="0.01" min="0">
+                                    <label class="form-label" for="salaryMin">{{ _("Salary Min") }}</label>
+                                    <input type="number" id="salaryMin" class="form-input" placeholder="{{ _('e.g. 50000') }}" step="0.01" min="0">
                                 </div>
                                 <div>
-                                    <label class="form-label" for="salaryMax">Salary Max</label>
-                                    <input type="number" id="salaryMax" class="form-input" placeholder="e.g. 80000" step="0.01" min="0">
+                                    <label class="form-label" for="salaryMax">{{ _("Salary Max") }}</label>
+                                    <input type="number" id="salaryMax" class="form-input" placeholder="{{ _('e.g. 80000') }}" step="0.01" min="0">
                                 </div>
                                 <div>
-                                    <label class="form-label" for="salaryCurrency">Currency</label>
+                                    <label class="form-label" for="salaryCurrency">{{ _("Currency") }}</label>
                                     <select id="salaryCurrency" class="form-input form-select">
                                         <option value="USD">$ USD</option>
                                         <option value="EUR">€ EUR</option>
@@ -1299,27 +1333,25 @@
                             <div class="mt-4 flex items-center gap-3">
                                 <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                                     <input type="checkbox" id="salaryVisible" checked class="accent-blue-500 w-4 h-4">
-                                    Display salary publicly
+                                    {{ _("Display salary publicly") }}
                                 </label>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: APPLICATION FORM
-                    ============================================================ -->
+                    <!-- SECTION: APPLICATION FORM -->
                     <div class="builder-section" id="section-application">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="clipboard-list" class="w-5 h-5 text-blue-400"></i> Application Form
+                                <i data-lucide="clipboard-list" class="w-5 h-5 text-blue-400"></i> {{ _("Application Form") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-4">Configure what candidates must provide when they apply.</p>
+                            <p class="text-sm text-gray-400 mb-4">{{ _("Configure what candidates must provide when they apply.") }}</p>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
                                     <span class="text-sm font-medium text-gray-300 flex items-center gap-2">
                                         <i data-lucide="file-text" class="w-4 h-4 text-gray-500"></i>
-                                        Require CV
+                                        {{ _("Require CV") }}
                                     </span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="requireCv">
@@ -1329,7 +1361,7 @@
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
                                     <span class="text-sm font-medium text-gray-300 flex items-center gap-2">
                                         <i data-lucide="mail" class="w-4 h-4 text-gray-500"></i>
-                                        Require Cover Letter
+                                        {{ _("Require Cover Letter") }}
                                     </span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="requireCoverLetter">
@@ -1339,7 +1371,7 @@
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
                                     <span class="text-sm font-medium text-gray-300 flex items-center gap-2">
                                         <i data-lucide="briefcase" class="w-4 h-4 text-gray-500"></i>
-                                        Require Portfolio
+                                        {{ _("Require Portfolio") }}
                                     </span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="requirePortfolio">
@@ -1349,7 +1381,7 @@
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
                                     <span class="text-sm font-medium text-gray-300 flex items-center gap-2">
                                         <i data-lucide="linkedin" class="w-4 h-4 text-gray-500"></i>
-                                        Require LinkedIn
+                                        {{ _("Require LinkedIn") }}
                                     </span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="requireLinkedin">
@@ -1359,7 +1391,7 @@
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
                                     <span class="text-sm font-medium text-gray-300 flex items-center gap-2">
                                         <i data-lucide="github" class="w-4 h-4 text-gray-500"></i>
-                                        Require GitHub
+                                        {{ _("Require GitHub") }}
                                     </span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="requireGithub">
@@ -1368,163 +1400,157 @@
                                 </div>
                             </div>
 
-                            <div class="section-divider"><span>Custom Questions</span></div>
+                            <div class="section-divider"><span>{{ _("Custom Questions") }}</span></div>
 
-                            <p class="text-sm text-gray-400 mb-3">Add your own questions for candidates (max 5 questions).</p>
+                            <p class="text-sm text-gray-400 mb-3">{{ _("Add your own questions for candidates (max 5 questions).") }}</p>
                             <div id="customQuestionsList"></div>
 
                             <button type="button" onclick="addCustomQuestion()" class="mt-3 px-4 py-2.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 text-sm font-medium rounded-none transition flex items-center gap-2 border border-blue-500/20">
-                                <i data-lucide="plus" class="w-4 h-4"></i> Add Question
+                                <i data-lucide="plus" class="w-4 h-4"></i> {{ _("Add Question") }}
                             </button>
 
-                            <div class="section-divider"><span>File Settings</span></div>
+                            <div class="section-divider"><span>{{ _("File Settings") }}</span></div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="form-label" for="acceptedFileTypes">Accepted File Types</label>
+                                    <label class="form-label" for="acceptedFileTypes">{{ _("Accepted File Types") }}</label>
                                     <input type="text" id="acceptedFileTypes" class="form-input" placeholder="pdf, docx, txt" value="pdf, docx">
-                                    <p class="form-help">Comma-separated extensions (e.g. pdf, docx, png)</p>
+                                    <p class="form-help">{{ _("Comma-separated extensions (e.g. pdf, docx, png)") }}</p>
                                 </div>
                                 <div>
-                                    <label class="form-label" for="maxFileSizeMb">Max File Size (MB)</label>
+                                    <label class="form-label" for="maxFileSizeMb">{{ _("Max File Size (MB)") }}</label>
                                     <input type="number" id="maxFileSizeMb" class="form-input" min="1" max="20" value="5">
-                                    <p class="form-help">Between 1 and 20 MB</p>
+                                    <p class="form-help">{{ _("Between 1 and 20 MB") }}</p>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: BRANDING
-                    ============================================================ -->
+                    <!-- SECTION: BRANDING -->
                     <div class="builder-section" id="section-branding">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="palette" class="w-5 h-5 text-blue-400"></i> Branding & Identity
+                                <i data-lucide="palette" class="w-5 h-5 text-blue-400"></i> {{ _("Branding & Identity") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-5">Customize the look and feel of your job mini-site.</p>
+                            <p class="text-sm text-gray-400 mb-5">{{ _("Customize the look and feel of your job mini-site.") }}</p>
 
-                            <!-- Logo + Cover -->
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5">
                                 <div>
-                                    <label class="form-label">Company Logo</label>
+                                    <label class="form-label">{{ _("Company Logo") }}</label>
                                     <div class="logo-preview" id="logoPreview">
-                                        <span class="placeholder" id="logoPlaceholder">LOGO</span>
+                                        <span class="placeholder" id="logoPlaceholder">{{ _("LOGO") }}</span>
                                         <img id="logoImg" src="" alt="Logo" style="display:none;">
                                     </div>
                                     <label class="image-uploader mt-3" style="padding:0.75rem;">
                                         <input type="file" id="logoInput" accept="image/*" onchange="handleLogoUpload(this)">
                                         <div class="upload-title" style="font-size:0.8125rem;">
-                                            <i data-lucide="upload" class="w-3.5 h-3.5 inline mr-1"></i> Upload Logo
+                                            <i data-lucide="upload" class="w-3.5 h-3.5 inline mr-1"></i> {{ _("Upload Logo") }}
                                         </div>
                                     </label>
-                                    <p class="form-help">Square, min 200×200px. Max 5MB.</p>
+                                    <p class="form-help">{{ _("Square, min 200×200px. Max 5MB.") }}</p>
                                 </div>
                                 <div class="md:col-span-2">
-                                    <label class="form-label">Cover Image (Hero Banner)</label>
+                                    <label class="form-label">{{ _("Cover Image (Hero Banner)") }}</label>
                                     <div class="cover-preview" id="coverPreview">
                                         <div class="empty-state">
                                             <i data-lucide="image" class="w-7 h-7 mx-auto mb-2 opacity-40"></i>
-                                            <div style="font-size:0.8125rem;">No cover image</div>
+                                            <div style="font-size:0.8125rem;">{{ _("No cover image") }}</div>
                                         </div>
                                     </div>
                                     <label class="image-uploader mt-3" style="padding:0.75rem;">
                                         <input type="file" id="coverInput" accept="image/*" onchange="handleCoverUpload(this)">
                                         <div class="upload-title" style="font-size:0.8125rem;">
-                                            <i data-lucide="upload" class="w-3.5 h-3.5 inline mr-1"></i> Upload Cover
+                                            <i data-lucide="upload" class="w-3.5 h-3.5 inline mr-1"></i> {{ _("Upload Cover") }}
                                         </div>
                                     </label>
-                                    <p class="form-help">Recommended: 1920×600px. Max 5MB.</p>
+                                    <p class="form-help">{{ _("Recommended: 1920×600px. Max 5MB.") }}</p>
                                 </div>
                             </div>
 
-                            <!-- Colors -->
-                            <div class="section-divider"><span>Brand Colors</span></div>
+                            <div class="section-divider"><span>{{ _("Brand Colors") }}</span></div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div>
-                                    <label class="form-label">Primary Color</label>
+                                    <label class="form-label">{{ _("Primary Color") }}</label>
                                     <div class="color-picker-row">
                                         <div class="color-swatch" id="primaryColorSwatch" style="background:#2979FF;">
                                             <input type="color" id="brandColor" value="#2979FF" onchange="updateColorPreview('primary')">
                                         </div>
                                         <input type="text" id="brandColorHex" class="form-input" value="#2979FF" maxlength="7" onchange="updateColorFromHex('primary')" style="flex:1;">
                                     </div>
-                                    <p class="form-help">Used for buttons and accents.</p>
+                                    <p class="form-help">{{ _("Used for buttons and accents.") }}</p>
                                 </div>
                                 <div>
-                                    <label class="form-label">Secondary Color</label>
+                                    <label class="form-label">{{ _("Secondary Color") }}</label>
                                     <div class="color-picker-row">
                                         <div class="color-swatch" id="secondaryColorSwatch" style="background:#161616;">
                                             <input type="color" id="brandSecondaryColor" value="#161616" onchange="updateColorPreview('secondary')">
                                         </div>
                                         <input type="text" id="brandSecondaryColorHex" class="form-input" value="#161616" maxlength="7" onchange="updateColorFromHex('secondary')" style="flex:1;">
                                     </div>
-                                    <p class="form-help">Used for backgrounds.</p>
+                                    <p class="form-help">{{ _("Used for backgrounds.") }}</p>
                                 </div>
                             </div>
 
-                            <!-- Company details -->
-                            <div class="section-divider"><span>Company Details</span></div>
+                            <div class="section-divider"><span>{{ _("Company Details") }}</span></div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="form-label" for="companyTagline">Tagline / Slogan</label>
-                                    <input type="text" id="companyTagline" class="form-input" placeholder="e.g. Building the future of work" maxlength="100">
+                                    <label class="form-label" for="companyTagline">{{ _("Tagline / Slogan") }}</label>
+                                    <input type="text" id="companyTagline" class="form-input" placeholder="{{ _('e.g. Building the future of work') }}" maxlength="100">
                                 </div>
                                 <div>
-                                    <label class="form-label" for="companyIndustry">Industry</label>
-                                    <input type="text" id="companyIndustry" class="form-input" placeholder="e.g. SaaS, Fintech, Healthcare">
+                                    <label class="form-label" for="companyIndustry">{{ _("Industry") }}</label>
+                                    <input type="text" id="companyIndustry" class="form-input" placeholder="{{ _('e.g. SaaS, Fintech, Healthcare') }}">
                                 </div>
                                 <div>
-                                    <label class="form-label" for="companySize">Company Size</label>
+                                    <label class="form-label" for="companySize">{{ _("Company Size") }}</label>
                                     <select id="companySize" class="form-input form-select">
-                                        <option value="">Select size</option>
-                                        <option value="1-10">1-10 employees</option>
-                                        <option value="11-50">11-50 employees</option>
-                                        <option value="51-200">51-200 employees</option>
-                                        <option value="201-500">201-500 employees</option>
-                                        <option value="501-1000">501-1000 employees</option>
-                                        <option value="1000+">1000+ employees</option>
+                                        <option value="">{{ _("Select size") }}</option>
+                                        <option value="1-10">1-10 {{ _("employees") }}</option>
+                                        <option value="11-50">11-50 {{ _("employees") }}</option>
+                                        <option value="51-200">51-200 {{ _("employees") }}</option>
+                                        <option value="201-500">201-500 {{ _("employees") }}</option>
+                                        <option value="501-1000">501-1000 {{ _("employees") }}</option>
+                                        <option value="1000+">1000+ {{ _("employees") }}</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="form-label" for="companyFounded">Founded Year</label>
-                                    <input type="number" id="companyFounded" class="form-input" placeholder="e.g. 2015" min="1800" max="2030">
+                                    <label class="form-label" for="companyFounded">{{ _("Founded Year") }}</label>
+                                    <input type="number" id="companyFounded" class="form-input" placeholder="{{ _('e.g. 2015') }}" min="1800" max="2030">
                                 </div>
                             </div>
 
-                            <!-- Display toggles -->
-                            <div class="section-divider"><span>Display Options</span></div>
+                            <div class="section-divider"><span>{{ _("Display Options") }}</span></div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
-                                    <span class="text-sm font-medium text-gray-300">Show company info</span>
+                                    <span class="text-sm font-medium text-gray-300">{{ _("Show company info") }}</span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="showCompanyInfo" checked>
                                         <span class="toggle-slider"></span>
                                     </label>
                                 </div>
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
-                                    <span class="text-sm font-medium text-gray-300">Show team section</span>
+                                    <span class="text-sm font-medium text-gray-300">{{ _("Show team section") }}</span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="showTeam">
                                         <span class="toggle-slider"></span>
                                     </label>
                                 </div>
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
-                                    <span class="text-sm font-medium text-gray-300">Show gallery</span>
+                                    <span class="text-sm font-medium text-gray-300">{{ _("Show gallery") }}</span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="showGallery">
                                         <span class="toggle-slider"></span>
                                     </label>
                                 </div>
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
-                                    <span class="text-sm font-medium text-gray-300">Show video</span>
+                                    <span class="text-sm font-medium text-gray-300">{{ _("Show video") }}</span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="showVideo">
                                         <span class="toggle-slider"></span>
                                     </label>
                                 </div>
                                 <div class="flex items-center justify-between p-3.5 bg-white/[0.03] border border-white/5 rounded-none">
-                                    <span class="text-sm font-medium text-gray-300">Show FAQ</span>
+                                    <span class="text-sm font-medium text-gray-300">{{ _("Show FAQ") }}</span>
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="showFaq">
                                         <span class="toggle-slider"></span>
@@ -1534,163 +1560,150 @@
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: GALLERY
-                    ============================================================ -->
+                    <!-- SECTION: GALLERY -->
                     <div class="builder-section" id="section-gallery">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="image" class="w-5 h-5 text-blue-400"></i> Gallery
+                                <i data-lucide="image" class="w-5 h-5 text-blue-400"></i> {{ _("Gallery") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-4">Add up to 12 images. Drag to reorder.</p>
+                            <p class="text-sm text-gray-400 mb-4">{{ _("Add up to 12 images. Drag to reorder.") }}</p>
 
                             <label class="image-uploader">
                                 <input type="file" id="galleryInput" accept="image/*" multiple onchange="handleGalleryUpload(this)">
                                 <div class="upload-icon"><i data-lucide="upload-cloud" class="w-5 h-5"></i></div>
-                                <div class="upload-title">Click to upload or drag & drop</div>
-                                <div class="upload-hint">PNG, JPG, WEBP · Max 5MB each · Up to 12 images</div>
+                                <div class="upload-title">{{ _("Click to upload or drag & drop") }}</div>
+                                <div class="upload-hint">{{ _("PNG, JPG, WEBP · Max 5MB each · Up to 12 images") }}</div>
                             </label>
 
                             <div class="media-grid" id="galleryGrid"></div>
-                            <p class="form-help mt-3" id="galleryHelp">0 / 12 images</p>
+                            <p class="form-help mt-3" id="galleryHelp">0 / 12 {{ _("images") }}</p>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: TEAM
-                    ============================================================ -->
+                    <!-- SECTION: TEAM -->
                     <div class="builder-section" id="section-team">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="users" class="w-5 h-5 text-blue-400"></i> Meet the Team
+                                <i data-lucide="users" class="w-5 h-5 text-blue-400"></i> {{ _("Meet the Team") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-4">Add team members with photos, names, and roles.</p>
+                            <p class="text-sm text-gray-400 mb-4">{{ _("Add team members with photos, names, and roles.") }}</p>
 
                             <div id="teamList"></div>
 
                             <button type="button" onclick="addTeamMember()" class="mt-3 px-4 py-2.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 text-sm font-medium rounded-none transition flex items-center gap-2 border border-blue-500/20">
-                                <i data-lucide="plus" class="w-4 h-4"></i> Add Team Member
+                                <i data-lucide="plus" class="w-4 h-4"></i> {{ _("Add Team Member") }}
                             </button>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: CULTURE
-                    ============================================================ -->
+                    <!-- SECTION: CULTURE -->
                     <div class="builder-section" id="section-culture">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="sparkles" class="w-5 h-5 text-blue-400"></i> Culture & Values
+                                <i data-lucide="sparkles" class="w-5 h-5 text-blue-400"></i> {{ _("Culture & Values") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-4">Show what makes your company special with value cards.</p>
+                            <p class="text-sm text-gray-400 mb-4">{{ _("Show what makes your company special with value cards.") }}</p>
 
                             <div id="cultureList"></div>
 
                             <button type="button" onclick="addCultureValue()" class="mt-3 px-4 py-2.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 text-sm font-medium rounded-none transition flex items-center gap-2 border border-blue-500/20">
-                                <i data-lucide="plus" class="w-4 h-4"></i> Add Value
+                                <i data-lucide="plus" class="w-4 h-4"></i> {{ _("Add Value") }}
                             </button>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: VIDEO
-                    ============================================================ -->
+                    <!-- SECTION: VIDEO -->
                     <div class="builder-section" id="section-video">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="video" class="w-5 h-5 text-blue-400"></i> Company Video
+                                <i data-lucide="video" class="w-5 h-5 text-blue-400"></i> {{ _("Company Video") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-4">Add a YouTube or Vimeo video URL to showcase your culture.</p>
+                            <p class="text-sm text-gray-400 mb-4">{{ _("Add a YouTube or Vimeo video URL to showcase your culture.") }}</p>
 
-                            <label class="form-label" for="videoUrl">Video URL</label>
+                            <label class="form-label" for="videoUrl">{{ _("Video URL") }}</label>
                             <input type="url" id="videoUrl" class="form-input" placeholder="https://www.youtube.com/watch?v=..." onchange="updateVideoPreview()">
 
                             <div class="video-preview mt-4" id="videoPreview">
                                 <div class="text-center">
                                     <i data-lucide="video" class="w-9 h-9 mx-auto mb-2 opacity-40"></i>
-                                    <div style="font-size:0.8125rem;">No video yet</div>
+                                    <div style="font-size:0.8125rem;">{{ _("No video yet") }}</div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: FAQ
-                    ============================================================ -->
+                    <!-- SECTION: FAQ -->
                     <div class="builder-section" id="section-faq">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="help-circle" class="w-5 h-5 text-blue-400"></i> FAQ
+                                <i data-lucide="help-circle" class="w-5 h-5 text-blue-400"></i> {{ _("FAQ") }}
                             </h2>
-                            <p class="text-sm text-gray-400 mb-4">Answer common questions candidates might have.</p>
+                            <p class="text-sm text-gray-400 mb-4">{{ _("Answer common questions candidates might have.") }}</p>
 
                             <div id="faqList"></div>
 
                             <button type="button" onclick="addFaqItem()" class="mt-3 px-4 py-2.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 text-sm font-medium rounded-none transition flex items-center gap-2 border border-blue-500/20">
-                                <i data-lucide="plus" class="w-4 h-4"></i> Add Question
+                                <i data-lucide="plus" class="w-4 h-4"></i> {{ _("Add Question") }}
                             </button>
                         </div>
                     </div>
 
-                    <!-- ============================================================
-                         SECTION: SETTINGS
-                    ============================================================ -->
+                    <!-- SECTION: SETTINGS -->
                     <div class="builder-section" id="section-settings">
                         <div class="form-card">
                             <h2 class="text-base font-semibold text-white mb-5 flex items-center gap-2">
-                                <i data-lucide="settings" class="w-5 h-5 text-blue-400"></i> Job Settings
+                                <i data-lucide="settings" class="w-5 h-5 text-blue-400"></i> {{ _("Job Settings") }}
                             </h2>
 
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label class="form-label" for="expiryDate">Expiry Date</label>
+                                    <label class="form-label" for="expiryDate">{{ _("Expiry Date") }}</label>
                                     <input type="date" id="expiryDate" class="form-input">
-                                    <p class="form-help">Leave empty for no expiry.</p>
+                                    <p class="form-help">{{ _("Leave empty for no expiry.") }}</p>
                                 </div>
                                 <div>
-                                    <label class="form-label" for="jobStatus">Status</label>
+                                    <label class="form-label" for="jobStatus">{{ _("Status") }}</label>
                                     <select id="jobStatus" class="form-input form-select">
-                                        <option value="true">Active</option>
-                                        <option value="false">Inactive</option>
+                                        <option value="true">{{ _("Active") }}</option>
+                                        <option value="false">{{ _("Inactive") }}</option>
                                     </select>
                                 </div>
                                 <div id="premiumToggleContainer" class="hidden">
-                                    <label class="form-label">Premium Listing</label>
+                                    <label class="form-label">{{ _("Premium Listing") }}</label>
                                     <div class="flex items-center gap-3 mt-1.5">
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="isPremium">
                                             <span class="toggle-slider"></span>
                                         </label>
-                                        <span class="text-sm text-gray-400" id="premiumLabel">Inactive</span>
+                                        <span class="text-sm text-gray-400" id="premiumLabel">{{ _("Inactive") }}</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="section-divider"><span>Advanced</span></div>
-                            <label class="form-label" for="customCss">Custom CSS (Advanced)</label>
+                            <div class="section-divider"><span>{{ _("Advanced") }}</span></div>
+                            <label class="form-label" for="customCss">{{ _("Custom CSS (Advanced)") }}</label>
                             <textarea id="customCss" class="form-input form-textarea" rows="5" placeholder="/* Custom CSS for your job mini-site */"></textarea>
-                            <p class="form-help">⚠️ Only CSS is allowed. Use with caution.</p>
+                            <p class="form-help">⚠️ {{ _("Only CSS is allowed. Use with caution.") }}</p>
                         </div>
                     </div>
 
                     <!-- ACTIONS -->
                     <div class="flex flex-wrap gap-3 pt-2 sticky bottom-4 sticky-actions p-3 shadow-lg z-10">
-                        <!-- 🆕 Bouton principal : "Save & Continue →" en mode création, "Update Job" en mode édition -->
                         <button type="button" id="submitBtn" class="bg-white hover:bg-gray-200 text-black font-semibold px-6 py-3 rounded-none transition flex items-center gap-2 flex-1 sm:flex-none justify-center">
                             <i data-lucide="save" class="w-4 h-4"></i>
-                            <span id="submitBtnText">Save & Continue →</span>
+                            <span id="submitBtnText">{{ _("Save & Continue →") }}</span>
                         </button>
                         <button type="button" onclick="openPreview()" class="border border-white/10 hover:border-white/20 hover:bg-white/5 text-gray-300 font-medium px-6 py-3 rounded-none transition flex items-center gap-2 justify-center">
                             <i data-lucide="eye" class="w-4 h-4"></i>
-                            <span class="hidden sm:inline">Preview</span>
+                            <span class="hidden sm:inline">{{ _("Preview") }}</span>
                         </button>
                         <button type="button" onclick="window.location.href='/my-jobs'" class="border border-white/10 hover:border-white/20 hover:bg-white/5 text-gray-300 font-medium px-6 py-3 rounded-none transition justify-center">
-                            Cancel
+                            {{ _("Cancel") }}
                         </button>
                         <div id="deleteContainer" class="hidden sm:ml-auto">
                             <button type="button" onclick="deleteJob()" class="border border-red-500/30 hover:border-red-500/60 hover:bg-red-500/10 text-red-400 font-medium px-5 py-3 rounded-none transition flex items-center gap-2">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                <span class="hidden sm:inline">Delete</span>
+                                <span class="hidden sm:inline">{{ _("Delete") }}</span>
                             </button>
                         </div>
                     </div>
@@ -1702,10 +1715,10 @@
 
         <!-- BOTTOM NAVIGATION (mobile) -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
-            <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
-            <a href="/jobs" class="active"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-            <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+            <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
+            <a href="/search_profile"><i data-lucide="users"></i><span>{{ _("Network") }}</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+            <a href="/jobs" class="active"><i data-lucide="briefcase"></i><span>{{ _("Jobs") }}</span></a>
+            <a href="/mindus_forge"><i data-lucide="plus"></i><span>{{ _("Plus") }}</span></a>
         </nav>
     </main>
 
@@ -1715,12 +1728,12 @@
             <div class="preview-modal-header">
                 <div class="flex items-center gap-2">
                     <i data-lucide="eye" class="w-5 h-5 text-blue-400"></i>
-                    <h3>Mini-Site Preview</h3>
-                    <span class="text-xs text-gray-500 ml-2">(live preview from your form)</span>
+                    <h3>{{ _("Mini-Site Preview") }}</h3>
+                    <span class="text-xs text-gray-500 ml-2">({{ _("live preview from your form") }})</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="refreshPreview()" class="px-3 py-1.5 text-xs bg-white/5 hover:bg-white/10 border border-white/10 rounded-none transition flex items-center gap-1 text-gray-300">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> {{ _("Refresh") }}
                     </button>
                     <button onclick="closePreview()" class="p-1.5 hover:bg-white/10 rounded-none transition">
                         <i data-lucide="x" class="w-5 h-5 text-gray-400"></i>
@@ -1741,36 +1754,137 @@
     ============================================================ -->
     <script>
         // ============================================================
-        // LISTE DES ENTREPRISES (autocomplete)
+        // LISTE DES ENTREPRISES (+1000 entreprises)
         // ============================================================
         const COMPANIES = [
+            // Indépendants / Freelances (en tête)
+            'Indépendant', 'Freelance', 'Auto-entrepreneur', 'Consultant Indépendant',
+            'Travailleur Indépendant', 'Micro-entrepreneur', 'Solo Entrepreneur',
+            'Freelance Developer', 'Freelance Designer', 'Freelance Consultant',
+            
+            // Tech
             'Google', 'Alphabet', 'Microsoft', 'Apple', 'Amazon', 'Meta', 'Netflix',
             'Tesla', 'SpaceX', 'OpenAI', 'Anthropic', 'DeepMind', 'Nvidia', 'AMD', 'Intel',
             'IBM', 'Oracle', 'Salesforce', 'SAP', 'Adobe', 'Cisco', 'Dell', 'HP',
             'Accenture', 'Infosys', 'TCS', 'Wipro', 'Capgemini', 'Cognizant',
-            'Twitter', 'Snap', 'Pinterest', 'Reddit', 'Discord', 'Slack', 'Zoom',
+            'Twitter', 'X', 'Snap', 'Pinterest', 'Reddit', 'Discord', 'Slack', 'Zoom',
             'Spotify', 'Airbnb', 'Uber', 'Lyft', 'DoorDash', 'Stripe', 'Square',
             'PayPal', 'Coinbase', 'Binance', 'GitHub', 'GitLab', 'Atlassian',
             'MongoDB', 'Elastic', 'Snowflake', 'Datadog', 'Palantir', 'Databricks',
-            'Docker', 'Kubernetes', 'Hashicorp', 'Cloudflare', 'Netlify', 'Vercel',
-            'Heroku', 'DigitalOcean', 'TotalEnergies', 'Shell', 'BP', 'ExxonMobil',
-            'Chevron', 'Siemens', 'General Electric', 'Schneider Electric', 'ABB',
-            'Toyota', 'Honda', 'Nissan', 'Ford', 'GM', 'BMW', 'Mercedes', 'Audi',
+            'Docker', 'Kubernetes', 'HashiCorp', 'Cloudflare', 'Netlify', 'Vercel',
+            'Heroku', 'DigitalOcean', 'Linode', 'OVH', 'Scaleway', 'IONOS',
+            
+            // Industrie & Énergie
+            'TotalEnergies', 'Shell', 'BP', 'ExxonMobil', 'Chevron', 'Siemens',
+            'General Electric', 'Schneider Electric', 'ABB', 'Toyota', 'Honda',
+            'Nissan', 'Ford', 'GM', 'BMW', 'Mercedes', 'Audi', 'Volkswagen',
+            'Renault', 'Peugeot', 'Citroën', 'Stellantis', 'Ferrari', 'Porsche',
+            'Boeing', 'Airbus', 'Lockheed Martin', 'Honeywell', 'Thales', 'Safran',
+            'Dassault', 'Michelin', '3M', 'Bosch', 'Continental', 'Valeo',
+            'Engie', 'EDF', 'Veolia', 'Suez', 'Enel', 'E.ON', 'RWE', 'Iberdrola',
+            
+            // Finance & Banque
             'JPMorgan Chase', 'Bank of America', 'Goldman Sachs', 'Morgan Stanley',
             'HSBC', 'Barclays', 'BNP Paribas', 'Societe Generale', 'Credit Agricole',
             'BlackRock', 'Vanguard', 'Mastercard', 'Visa', 'American Express',
+            'Citigroup', 'Wells Fargo', 'UBS', 'Credit Suisse', 'Deutsche Bank',
+            'Nomura', 'Mizuho', 'RBC', 'TD Bank', 'Scotiabank', 'AXA', 'Allianz',
+            'Zurich Insurance', 'Generali', 'Swiss Re', 'Macif', 'MAIF', 'Groupama',
+            
+            // Télécoms & Média
             'AT&T', 'Verizon', 'T-Mobile', 'Orange', 'Vodafone', 'Telefonica',
+            'BT', 'Comcast', 'Charter', 'Disney', 'Warner Bros', 'Sony',
+            'BBC', 'CNN', 'HBO', 'NBCUniversal', 'Paramount', 'Fox', 'Viacom',
+            'Spotify', 'Deezer', 'SoundCloud', 'Tidal', 'Pandora', 'Sky', 'Canal+',
+            
+            // Santé & Pharma
             'Pfizer', 'Moderna', 'Johnson & Johnson', 'Merck', 'Novartis', 'Roche',
+            'AstraZeneca', 'GSK', 'Sanofi', 'Bayer', 'AbbVie', 'Eli Lilly',
+            'Bristol Myers Squibb', 'Takeda', 'Novo Nordisk', 'Amgen', 'Gilead',
+            
+            // Retail & Luxe
             'Walmart', 'Target', 'Costco', 'Home Depot', 'Alibaba', 'JD.com',
             'Carrefour', 'Tesco', 'IKEA', 'LVMH', 'Kering', 'Nike', 'Adidas',
-            'Disney', 'Warner Bros', 'Sony', 'BBC', 'CNN', 'HBO',
+            'Puma', 'Zara', 'H&M', 'Uniqlo', 'Decathlon', 'Fnac', 'Darty',
+            'Hermès', 'Chanel', 'Dior', 'Cartier', 'Rolex', 'Prada', 'Gucci',
+            
+            // Agroalimentaire
             'Nestlé', 'PepsiCo', 'Coca-Cola', 'Unilever', 'Procter & Gamble', 'Danone',
-            'Starbucks', 'McDonald\'s', 'KFC', 'Pizza Hut', 'Subway',
-            'Boeing', 'Airbus', 'Lockheed Martin', 'Honeywell',
+            'Starbucks', 'McDonald\'s', 'KFC', 'Pizza Hut', 'Subway', 'Burger King',
+            'Domino\'s', 'Chipotle', 'Mondelez', 'Kraft Heinz', 'General Mills',
+            'Ferrero', 'Lindt', 'Mars', 'Lactalis', 'Savencia', 'Bel',
+            
+            // Transport & Logistique
             'Delta', 'American Airlines', 'Lufthansa', 'Air France', 'Emirates',
-            'FedEx', 'UPS', 'DHL', 'La Poste',
+            'Qatar Airways', 'Singapore Airlines', 'FedEx', 'UPS', 'DHL', 'La Poste',
+            'Chronopost', 'Colissimo', 'Amazon Logistics', 'Maersk', 'CMA CGM',
+            'MSC', 'Hapag-Lloyd', 'SNCF', 'RATP', 'Deutsche Bahn', 'Eurostar',
+            
+            // Conseil & Audit
             'McKinsey', 'BCG', 'Bain & Company', 'Deloitte', 'PwC', 'EY', 'KPMG',
-            '3M', 'Michelin', 'Samsung', 'LG', 'Panasonic', 'Xiaomi', 'Huawei'
+            'Mazars', 'Grant Thornton', 'BDO', 'RSM', 'CACIB', 'Natixis',
+            
+            // Électronique & Hardware
+            'Samsung', 'LG', 'Panasonic', 'Xiaomi', 'Huawei', 'Oppo', 'Vivo',
+            'OnePlus', 'Motorola', 'Nokia', 'Ericsson', 'Qualcomm', 'Broadcom',
+            'Texas Instruments', 'STMicroelectronics', 'NXP', 'Infineon', 'Renesas',
+            
+            // Startups & Scale-ups
+            'Mistral AI', 'Hugging Face', 'Cohere', 'Stability AI', 'Midjourney',
+            'Replit', 'Cursor', 'Vercel', 'Supabase', 'PlanetScale', 'Neon',
+            'Railway', 'Render', 'Fly.io', 'Deno', 'Bun', 'Astro', 'Svelte',
+            'Qonto', 'Alan', 'Doctolib', 'Back Market', 'ManoMano', 'Sorare',
+            'Contentsquare', 'PayFit', 'Spendesk', 'Ledger', 'Swile', 'Lydia',
+            'SumUp', 'Adyen', 'Klarna', 'Revolut', 'N26', 'Monzo', 'Starling',
+            
+            // Éducation & Recherche
+            'Harvard University', 'MIT', 'Stanford University', 'Oxford University',
+            'Cambridge University', 'Sorbonne Université', 'Polytechnique',
+            'CentraleSupélec', 'HEC Paris', 'INSEAD', 'ESSEC', 'ESCP', 'Sciences Po',
+            'CNRS', 'INRIA', 'INSERM', 'CEA', 'Pasteur Institute', 'Max Planck',
+            
+            // Énergie Renouvelable
+            'Ørsted', 'Vestas', 'Siemens Gamesa', 'First Solar', 'SunPower',
+            'NextEra Energy', 'Enphase', 'SolarEdge', 'Tesla Energy', 'Plug Power',
+            
+            // Automobile & Mobilité
+            'Rivian', 'Lucid Motors', 'Nio', 'XPeng', 'Li Auto', 'BYD', 'Polestar',
+            'Volvo', 'Jaguar Land Rover', 'Aston Martin', 'McLaren', 'Bugatti',
+            'Lamborghini', 'Maserati', 'Alfa Romeo', 'Fiat', 'Opel', 'Skoda', 'Seat',
+            
+            // Jeux Vidéo & Divertissement
+            'Activision Blizzard', 'Electronic Arts', 'Ubisoft', 'Take-Two',
+            'Rockstar Games', 'Epic Games', 'Valve', 'Riot Games', 'Mojang',
+            'Nintendo', 'Square Enix', 'Capcom', 'Bandai Namco', 'Sega', 'Konami',
+            
+            // Immobilier & Construction
+            'Vinci', 'Bouygues', 'Eiffage', 'Saint-Gobain', 'Lafarge', 'Holcim',
+            'Heidelberg Materials', 'Skanska', 'Balfour Beatty', 'Turner Construction',
+            'CBRE', 'JLL', 'Cushman & Wakefield', 'Colliers', 'Knight Frank',
+            
+            // Aéronautique & Défense
+            'Raytheon', 'Northrop Grumman', 'BAE Systems', 'Leonardo', 'Rheinmetall',
+            'Naval Group', 'Dassault Aviation', 'Embraer', 'Bombardier', 'Textron',
+            
+            // Chimie & Matériaux
+            'BASF', 'Dow', 'DuPont', 'LyondellBasell', 'Ineos', 'Solvay', 'Arkema',
+            'Air Liquide', 'Linde', 'Praxair', 'Air Products', 'Evonik', 'Clariant',
+            
+            // Mode & Textile
+            'Levi Strauss', 'Ralph Lauren', 'Tommy Hilfiger', 'Calvin Klein',
+            'Hugo Boss', 'Armani', 'Versace', 'Dolce & Gabbana', 'Burberry',
+            'Coach', 'Michael Kors', 'Guess', 'Lacoste', 'Lululemon',
+            
+            // Voyage & Hôtellerie
+            'Marriott', 'Hilton', 'Hyatt', 'IHG', 'Accor', 'Wyndham', 'Best Western',
+            'Booking.com', 'Expedia', 'Airbnb', 'Tripadvisor', 'Trivago', 'Kayak',
+            
+            // Autres grands groupes
+            'Berkshire Hathaway', '3G Capital', 'SoftBank', 'Tencent', 'Alibaba Group',
+            'ByteDance', 'Samsung Group', 'Hyundai', 'SK Group', 'LG Group',
+            'Lotte', 'Doosan', 'Hanwha', 'Kia', 'SsangYong', 'Tata Group',
+            'Reliance Industries', 'Adani Group', 'Mahindra', 'Infosys', 'Wipro',
+            'HCL', 'Tech Mahindra', 'Mindtree', 'Mphasis', 'Zoho', 'Freshworks'
         ];
 
         // ============================================================
@@ -1910,6 +2024,15 @@
                 reader.readAsDataURL(file);
             });
         }
+        function truncateEmail(email) {
+            if (!email) return '';
+            if (window.innerWidth >= 1024) return email;
+            const parts = email.split('@');
+            if (parts.length !== 2) return email;
+            const [localPart, domain] = parts;
+            if (localPart.length <= 2) return email;
+            return localPart[0] + '...' + localPart[localPart.length - 1] + '@' + domain;
+        }
 
         // ============================================================
         // SIDEBAR USER
@@ -1936,7 +2059,7 @@
                     const nameEl = document.getElementById('sidebar-name');
                     const emailEl = document.getElementById('sidebar-email');
                     if (nameEl) nameEl.textContent = profile.name || 'User';
-                    if (emailEl) emailEl.textContent = profile.email || 'No email configured';
+                    if (emailEl) emailEl.textContent = truncateEmail(profile.email) || window._('No email configured');
                 }
             } catch (error) {
                 console.error('Error loading sidebar user:', error);
@@ -1962,7 +2085,7 @@
                 suggestionsContainer.innerHTML = '';
                 suggestionsContainer.classList.add('show');
                 if (suggestions.length === 0) {
-                    suggestionsContainer.innerHTML = `<div class="no-results">No company found. Press Enter to use "${escapeHtml(query)}"</div>`;
+                    suggestionsContainer.innerHTML = `<div class="no-results">${window._('No company found. Press Enter to use')} "${escapeHtml(query)}"</div>`;
                     return;
                 }
                 suggestions.forEach(company => {
@@ -2103,7 +2226,7 @@
         // ============================================================
         function addCustomQuestion() {
             if (customQuestions.length >= 5) {
-                showToast('Maximum 5 custom questions allowed', 'warning');
+                showToast(window._('Maximum 5 custom questions allowed'), 'warning');
                 return;
             }
             customQuestions.push({ id: null, question: '', type: 'text', required: false });
@@ -2114,23 +2237,23 @@
             const container = document.getElementById('customQuestionsList');
             if (!container) return;
             if (customQuestions.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-500 italic py-3 text-center">No custom questions added yet.</p>`;
+                container.innerHTML = `<p class="text-sm text-gray-500 italic py-3 text-center">${window._('No custom questions added yet.')}</p>`;
                 return;
             }
             container.innerHTML = customQuestions.map((q, i) => `
                 <div class="faq-editor-item">
                     <button type="button" class="delete-faq" onclick="removeCustomQuestion(${i})">×</button>
-                    <input type="text" class="faq-input" placeholder="Your question..." value="${escapeHtml(q.question)}"
+                    <input type="text" class="faq-input" placeholder="${window._('Your question...')}" value="${escapeHtml(q.question)}"
                            onchange="updateCustomQuestion(${i}, 'question', this.value)">
                     <div class="flex items-center gap-3 mt-1">
                         <select class="faq-input" style="flex:1; margin-bottom:0;" onchange="updateCustomQuestion(${i}, 'type', this.value)">
-                            <option value="text" ${q.type === 'text' ? 'selected' : ''}>Short text</option>
-                            <option value="textarea" ${q.type === 'textarea' ? 'selected' : ''}>Long text</option>
-                            <option value="yes_no" ${q.type === 'yes_no' ? 'selected' : ''}>Yes / No</option>
+                            <option value="text" ${q.type === 'text' ? 'selected' : ''}>${window._('Short text')}</option>
+                            <option value="textarea" ${q.type === 'textarea' ? 'selected' : ''}>${window._('Long text')}</option>
+                            <option value="yes_no" ${q.type === 'yes_no' ? 'selected' : ''}>${window._('Yes / No')}</option>
                         </select>
                         <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer whitespace-nowrap">
                             <input type="checkbox" ${q.required ? 'checked' : ''} onchange="updateCustomQuestion(${i}, 'required', this.checked)" class="accent-blue-500 w-4 h-4">
-                            Required
+                            ${window._('Required')}
                         </label>
                     </div>
                 </div>
@@ -2152,13 +2275,13 @@
         async function handleLogoUpload(input) {
             const file = input.files?.[0];
             if (!file) return;
-            if (file.size > MAX_IMAGE_SIZE) { showToast('Image too large (max 5MB)', 'error'); input.value = ''; return; }
+            if (file.size > MAX_IMAGE_SIZE) { showToast(window._('Image too large (max 5MB)'), 'error'); input.value = ''; return; }
             try {
                 const previewUrl = await fileToDataURL(file);
                 logoMedia = { id: null, previewUrl, file, existing: false };
                 renderLogoPreview();
-                showToast('Logo ready. Save to upload.', 'success');
-            } catch (e) { showToast('Error reading file', 'error'); }
+                showToast(window._('Logo ready. Save to upload.'), 'success');
+            } catch (e) { showToast(window._('Error reading file'), 'error'); }
             input.value = '';
         }
 
@@ -2182,13 +2305,13 @@
         async function handleCoverUpload(input) {
             const file = input.files?.[0];
             if (!file) return;
-            if (file.size > MAX_IMAGE_SIZE) { showToast('Image too large (max 5MB)', 'error'); input.value = ''; return; }
+            if (file.size > MAX_IMAGE_SIZE) { showToast(window._('Image too large (max 5MB)'), 'error'); input.value = ''; return; }
             try {
                 const previewUrl = await fileToDataURL(file);
                 coverMedia = { id: null, previewUrl, file, existing: false };
                 renderCoverPreview();
-                showToast('Cover ready. Save to upload.', 'success');
-            } catch (e) { showToast('Error reading file', 'error'); }
+                showToast(window._('Cover ready. Save to upload.'), 'success');
+            } catch (e) { showToast(window._('Error reading file'), 'error'); }
             input.value = '';
         }
 
@@ -2201,7 +2324,7 @@
                 container.innerHTML = `
                     <div class="empty-state">
                         <i data-lucide="image" class="w-7 h-7 mx-auto mb-2 opacity-40"></i>
-                        <div style="font-size:0.8125rem;">No cover image</div>
+                        <div style="font-size:0.8125rem;">${window._('No cover image')}</div>
                     </div>
                 `;
                 setTimeout(initLucide, 50);
@@ -2215,10 +2338,10 @@
             const files = Array.from(input.files || []);
             if (!files.length) return;
             const remaining = MAX_GALLERY - galleryMedia.length;
-            if (remaining <= 0) { showToast(`Max ${MAX_GALLERY} images allowed`, 'warning'); input.value = ''; return; }
+            if (remaining <= 0) { showToast(`${window._('Max')} ${MAX_GALLERY} ${window._('images allowed')}`, 'warning'); input.value = ''; return; }
             const toAdd = files.slice(0, remaining);
             for (const file of toAdd) {
-                if (file.size > MAX_IMAGE_SIZE) { showToast(`${file.name} too large (max 5MB)`, 'error'); continue; }
+                if (file.size > MAX_IMAGE_SIZE) { showToast(`${file.name} ${window._('too large (max 5MB)')}`, 'error'); continue; }
                 try {
                     const previewUrl = await fileToDataURL(file);
                     galleryMedia.push({ id: null, previewUrl, file, existing: false });
@@ -2226,7 +2349,7 @@
             }
             renderGallery();
             input.value = '';
-            if (files.length > remaining) showToast(`Only ${remaining} more images allowed`, 'warning');
+            if (files.length > remaining) showToast(`${window._('Only')} ${remaining} ${window._('more images allowed')}`, 'warning');
         }
 
         function renderGallery() {
@@ -2239,21 +2362,21 @@
                 <div class="media-item" draggable="true" data-index="${i}">
                     <img src="${m.previewUrl}" alt="Gallery image">
                     <div class="media-actions">
-                        <button type="button" class="media-btn delete" onclick="removeGalleryImage(${i})" title="Remove">
+                        <button type="button" class="media-btn delete" onclick="removeGalleryImage(${i})" title="${window._('Remove')}">
                             <i data-lucide="x"></i>
                         </button>
                     </div>
                 </div>
             `).join('');
 
-            if (help) help.textContent = `${galleryMedia.length} / ${MAX_GALLERY} images`;
+            if (help) help.textContent = `${galleryMedia.length} / ${MAX_GALLERY} ${window._('images')}`;
             if (countEl) countEl.textContent = galleryMedia.length;
             initLucide();
             setupGalleryDragDrop();
         }
 
         function removeGalleryImage(index) {
-            if (!confirm('Remove this image?')) return;
+            if (!confirm(window._('Remove this image?'))) return;
             galleryMedia.splice(index, 1);
             renderGallery();
         }
@@ -2304,7 +2427,7 @@
             if (!container) return;
 
             if (teamMembers.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">No team members added yet.</p>`;
+                container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">${window._('No team members added yet.')}</p>`;
             } else {
                 container.innerHTML = teamMembers.map((m, i) => `
                     <div class="team-member-card">
@@ -2313,12 +2436,12 @@
                             <input type="file" accept="image/*" onchange="handleTeamPhoto(${i}, this)">
                         </label>
                         <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
-                            <input type="text" class="form-input" placeholder="Name" value="${escapeHtml(m.name)}"
+                            <input type="text" class="form-input" placeholder="${window._('Name')}" value="${escapeHtml(m.name)}"
                                    onchange="updateTeamMember(${i}, 'name', this.value)" style="font-size:0.8125rem;">
-                            <input type="text" class="form-input" placeholder="Role" value="${escapeHtml(m.role)}"
+                            <input type="text" class="form-input" placeholder="${window._('Role')}" value="${escapeHtml(m.role)}"
                                    onchange="updateTeamMember(${i}, 'role', this.value)" style="font-size:0.8125rem;">
                         </div>
-                        <button type="button" onclick="removeTeamMember(${i})" class="p-2 hover:bg-red-500/10 border border-transparent hover:border-red-500/30 rounded-none transition" title="Remove">
+                        <button type="button" onclick="removeTeamMember(${i})" class="p-2 hover:bg-red-500/10 border border-transparent hover:border-red-500/30 rounded-none transition" title="${window._('Remove')}">
                             <i data-lucide="trash-2" class="w-4 h-4 text-red-400"></i>
                         </button>
                     </div>
@@ -2331,13 +2454,13 @@
         async function handleTeamPhoto(index, input) {
             const file = input.files?.[0];
             if (!file) return;
-            if (file.size > MAX_IMAGE_SIZE) { showToast('Image too large (max 5MB)', 'error'); input.value = ''; return; }
+            if (file.size > MAX_IMAGE_SIZE) { showToast(window._('Image too large (max 5MB)'), 'error'); input.value = ''; return; }
             try {
                 const previewUrl = await fileToDataURL(file);
                 teamMembers[index].photoUrl = previewUrl;
                 teamMembers[index].photoFile = file;
                 renderTeam();
-            } catch (e) { showToast('Error reading file', 'error'); }
+            } catch (e) { showToast(window._('Error reading file'), 'error'); }
             input.value = '';
         }
 
@@ -2347,7 +2470,7 @@
         }
 
         function removeTeamMember(index) {
-            if (!confirm('Remove this team member?')) return;
+            if (!confirm(window._('Remove this team member?'))) return;
             teamMembers.splice(index, 1);
             renderTeam();
         }
@@ -2364,7 +2487,7 @@
             const container = document.getElementById('cultureList');
             if (!container) return;
             if (cultureValues.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">No values added yet.</p>`;
+                container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">${window._('No values added yet.')}</p>`;
                 return;
             }
             container.innerHTML = cultureValues.map((v, i) => `
@@ -2377,10 +2500,10 @@
                             </div>
                         `).join('')}
                     </div>
-                    <input type="text" class="form-input" placeholder="Value title (e.g. Innovation)"
+                    <input type="text" class="form-input" placeholder="${window._('Value title (e.g. Innovation)')}"
                            value="${escapeHtml(v.title)}" onchange="updateCultureValue(${i}, 'title', this.value)"
                            style="font-size:0.8125rem; margin-bottom:0.5rem;">
-                    <textarea class="form-input" placeholder="Brief description" rows="2"
+                    <textarea class="form-input" placeholder="${window._('Brief description')}" rows="2"
                               onchange="updateCultureValue(${i}, 'description', this.value)"
                               style="font-size:0.8125rem;">${escapeHtml(v.description)}</textarea>
                 </div>
@@ -2394,7 +2517,7 @@
         }
         function updateCultureValue(index, field, value) { cultureValues[index][field] = value; }
         function removeCultureValue(index) {
-            if (!confirm('Remove this value?')) return;
+            if (!confirm(window._('Remove this value?'))) return;
             cultureValues.splice(index, 1);
             renderCulture();
         }
@@ -2411,15 +2534,15 @@
             const container = document.getElementById('faqList');
             if (!container) return;
             if (faqItems.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">No FAQ items yet.</p>`;
+                container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">${window._('No FAQ items yet.')}</p>`;
                 return;
             }
             container.innerHTML = faqItems.map((f, i) => `
                 <div class="faq-editor-item">
                     <button type="button" class="delete-faq" onclick="removeFaqItem(${i})">×</button>
-                    <input type="text" class="faq-input" placeholder="Question" value="${escapeHtml(f.question)}"
+                    <input type="text" class="faq-input" placeholder="${window._('Question')}" value="${escapeHtml(f.question)}"
                            onchange="updateFaqItem(${i}, 'question', this.value)">
-                    <textarea class="faq-input" placeholder="Answer" rows="2"
+                    <textarea class="faq-input" placeholder="${window._('Answer')}" rows="2"
                               onchange="updateFaqItem(${i}, 'answer', this.value)">${escapeHtml(f.answer)}</textarea>
                 </div>
             `).join('');
@@ -2427,7 +2550,7 @@
 
         function updateFaqItem(index, field, value) { faqItems[index][field] = value; }
         function removeFaqItem(index) {
-            if (!confirm('Remove this FAQ?')) return;
+            if (!confirm(window._('Remove this FAQ?'))) return;
             faqItems.splice(index, 1);
             renderFaq();
         }
@@ -2449,7 +2572,7 @@
                 preview.innerHTML = `
                     <div class="text-center">
                         <i data-lucide="video" class="w-9 h-9 mx-auto mb-2 opacity-40"></i>
-                        <div style="font-size:0.8125rem;">No video yet</div>
+                        <div style="font-size:0.8125rem;">${window._('No video yet')}</div>
                     </div>
                 `;
                 setTimeout(initLucide, 50);
@@ -2595,7 +2718,7 @@
             <div class="hero-logo">${logoUrl ? `<img src="${logoUrl}">` : logoInitial}</div>
             <h1>${escapeHtml(company)}</h1>
             ${tagline ? `<div class="tagline">${escapeHtml(tagline)}</div>` : ''}
-            <a href="#apply" class="cta">Apply Now</a>
+            <a href="#apply" class="cta">${window._('Apply Now')}</a>
         </div>
     </div>
 
@@ -2606,26 +2729,26 @@
                 <span class="tag">📍 ${escapeHtml(location)}</span>
                 ${industry ? `<span class="tag">🏢 ${escapeHtml(industry)}</span>` : ''}
                 ${size ? `<span class="tag">👥 ${escapeHtml(size)}</span>` : ''}
-                ${website ? `<span class="tag">🔗 Website</span>` : ''}
+                ${website ? `<span class="tag">🔗 ${window._('Website')}</span>` : ''}
             </div>
         </div>
 
-        ${aboutCompany ? `<div class="card"><h2>About Us</h2><div class="desc">${escapeHtml(aboutCompany)}</div></div>` : ''}
+        ${aboutCompany ? `<div class="card"><h2>${window._('About Us')}</h2><div class="desc">${escapeHtml(aboutCompany)}</div></div>` : ''}
 
         <div class="card">
-            <h2>Job Description</h2>
+            <h2>${window._('Job Description')}</h2>
             <div class="desc">${escapeHtml(description)}</div>
         </div>
 
-        ${galleryHtml ? `<div class="card"><h2>Gallery</h2><div class="gallery">${galleryHtml}</div></div>` : ''}
-        ${teamHtml ? `<div class="card"><h2>Meet the Team</h2><div class="team">${teamHtml}</div></div>` : ''}
-        ${cultureHtml ? `<div class="card"><h2>Our Values</h2><div class="culture">${cultureHtml}</div></div>` : ''}
-        ${embedVideo ? `<div class="card"><h2>Company Video</h2><div class="video-wrapper"><iframe src="${embedVideo}" allowfullscreen></iframe></div></div>` : ''}
-        ${faqHtml ? `<div class="card"><h2>FAQ</h2>${faqHtml}</div>` : ''}
+        ${galleryHtml ? `<div class="card"><h2>${window._('Gallery')}</h2><div class="gallery">${galleryHtml}</div></div>` : ''}
+        ${teamHtml ? `<div class="card"><h2>${window._('Meet the Team')}</h2><div class="team">${teamHtml}</div></div>` : ''}
+        ${cultureHtml ? `<div class="card"><h2>${window._('Our Values')}</h2><div class="culture">${cultureHtml}</div></div>` : ''}
+        ${embedVideo ? `<div class="card"><h2>${window._('Company Video')}</h2><div class="video-wrapper"><iframe src="${embedVideo}" allowfullscreen></iframe></div></div>` : ''}
+        ${faqHtml ? `<div class="card"><h2>${window._('FAQ')}</h2>${faqHtml}</div>` : ''}
 
         <div class="card" id="apply">
-            <h2>Apply Now</h2>
-            <p style="font-size:14px;color:#888;">Click "Apply" on the job page to submit your application.</p>
+            <h2>${window._('Apply Now')}</h2>
+            <p style="font-size:14px;color:#888;">${window._('Click Apply on the job page to submit your application.')}</p>
         </div>
     </div>
 </body>
@@ -2661,26 +2784,26 @@
                 if (statusData.success && statusData.has_template) {
                     if (badge) {
                         badge.className = 'ai-badge-active';
-                        badge.innerHTML = `<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active (v${statusData.version})</span>`;
+                        badge.innerHTML = `<i data-lucide="check-circle" class="w-3 h-3"></i><span>${window._('AI Site Active')} (v${statusData.version})</span>`;
                         if (statusData.ai_site_enabled) {
                             badge.classList.add('ring-2', 'ring-emerald-500/30');
                         }
                     }
-                    if (btnText) btnText.textContent = 'Edit AI Site';
+                    if (btnText) btnText.textContent = window._('Edit AI Site');
                 } else {
                     if (badge) {
                         badge.className = 'ai-badge-inactive';
-                        badge.innerHTML = `<i data-lucide="circle" class="w-3 h-3"></i><span>Not generated yet</span>`;
+                        badge.innerHTML = `<i data-lucide="circle" class="w-3 h-3"></i><span>${window._('Not generated yet')}</span>`;
                     }
-                    if (btnText) btnText.textContent = 'Generate with AI';
+                    if (btnText) btnText.textContent = window._('Generate with AI');
                 }
 
                 if (quotaData.success && quotaData.quotas?.ai_site && quotaEl) {
                     const q = quotaData.quotas.ai_site;
                     if (q.is_unlimited) {
-                        quotaEl.innerHTML = `<i data-lucide="infinity" class="w-3 h-3"></i><span>Unlimited generations</span>`;
+                        quotaEl.innerHTML = `<i data-lucide="infinity" class="w-3 h-3"></i><span>${window._('Unlimited generations')}</span>`;
                     } else {
-                        quotaEl.innerHTML = `<i data-lucide="zap" class="w-3 h-3"></i><span>${q.remaining} generation${q.remaining !== 1 ? 's' : ''} left</span>`;
+                        quotaEl.innerHTML = `<i data-lucide="zap" class="w-3 h-3"></i><span>${q.remaining} ${window._('generation')}${q.remaining !== 1 ? 's' : ''} ${window._('left')}</span>`;
                     }
                 }
 
@@ -2700,12 +2823,10 @@
                 jobId = parseInt(pathParts[editIndex - 1]);
                 if (jobId && !isNaN(jobId)) {
                     isEditMode = true;
-                    // Cacher le hint brouillon en mode édition
                     const draftHint = document.getElementById('draftHint');
                     if (draftHint) draftHint.style.display = 'none';
-                    // Changer le libellé du bouton
                     const btnText = document.getElementById('submitBtnText');
-                    if (btnText) btnText.textContent = 'Update Job';
+                    if (btnText) btnText.textContent = window._('Update Job');
                     const btnIcon = document.querySelector('#submitBtn i');
                     if (btnIcon) btnIcon.setAttribute('data-lucide', 'save');
 
@@ -2724,7 +2845,7 @@
                 if (data.success && data.job) {
                     const job = data.job;
                     if (!job.is_owner) {
-                        showToast('You are not authorized to edit this job.', 'error');
+                        showToast(window._('You are not authorized to edit this job.'), 'error');
                         window.location.href = '/jobs';
                         return;
                     }
@@ -2820,21 +2941,21 @@
 
                     updateVideoPreview();
 
-                    document.getElementById('pageTitle').textContent = 'Edit Job';
-                    document.getElementById('pageSubtitle').textContent = 'Update your mini-site';
-                    document.getElementById('submitBtnText').textContent = 'Update Job';
+                    document.getElementById('pageTitle').textContent = window._('Edit Job');
+                    document.getElementById('pageSubtitle').textContent = window._('Update your mini-site');
+                    document.getElementById('submitBtnText').textContent = window._('Update Job');
                     document.getElementById('statusIndicator').classList.remove('hidden');
-                    document.getElementById('statusText').textContent = job.is_active ? 'Published' : 'Draft';
+                    document.getElementById('statusText').textContent = job.is_active ? window._('Published') : window._('Draft');
                     document.getElementById('deleteContainer').classList.remove('hidden');
 
                     setTimeout(initLucide, 100);
                 } else {
-                    showToast('Job not found or unauthorized.', 'error');
+                    showToast(window._('Job not found or unauthorized.'), 'error');
                     window.location.href = '/jobs';
                 }
             } catch (error) {
                 console.error('Error loading job:', error);
-                showToast('Error loading job data.', 'error');
+                showToast(window._('Error loading job data.'), 'error');
             }
         }
 
@@ -2870,7 +2991,7 @@
             const el = document.getElementById('isPremium');
             const label = document.getElementById('premiumLabel');
             if (el && label) {
-                label.textContent = el.checked ? 'Active' : 'Inactive';
+                label.textContent = el.checked ? window._('Active') : window._('Inactive');
             }
         }
 
@@ -2885,7 +3006,7 @@
             if (!title) {
                 document.getElementById('jobTitle').classList.add('error');
                 document.getElementById('jobTitleError').classList.add('visible');
-                errors.push('Job title');
+                errors.push(window._('Job title'));
                 isValid = false;
             } else {
                 document.getElementById('jobTitle').classList.remove('error');
@@ -2896,7 +3017,7 @@
             if (!company) {
                 document.getElementById('companyName').classList.add('error');
                 document.getElementById('companyNameError').classList.add('visible');
-                errors.push('Company name');
+                errors.push(window._('Company name'));
                 isValid = false;
             } else {
                 document.getElementById('companyName').classList.remove('error');
@@ -2907,7 +3028,7 @@
             if (!location) {
                 document.getElementById('location').classList.add('error');
                 document.getElementById('locationError').classList.add('visible');
-                errors.push('Location');
+                errors.push(window._('Location'));
                 isValid = false;
             } else {
                 document.getElementById('location').classList.remove('error');
@@ -2918,8 +3039,8 @@
             if (!description || description.length < 20) {
                 document.getElementById('description').classList.add('error');
                 document.getElementById('descriptionError').classList.add('visible');
-                document.getElementById('descriptionError').textContent = !description ? 'Description is required' : 'Description must be at least 20 characters';
-                errors.push('Description (min 20 chars)');
+                document.getElementById('descriptionError').textContent = !description ? window._('Description is required') : window._('Description must be at least 20 characters');
+                errors.push(window._('Description (min 20 chars)'));
                 isValid = false;
             } else {
                 document.getElementById('description').classList.remove('error');
@@ -2968,15 +3089,15 @@
         }
 
         // ============================================================
-        // SUBMIT JOB — 🆕 Nouveau flux Save & Continue
+        // SUBMIT JOB
         // ============================================================
         async function submitJob() {
             hideDebugBanner();
 
             const validation = validateForm();
             if (!validation.isValid) {
-                showToast('❌ Please fix: ' + validation.errors.join(', '), 'error', 5000);
-                showDebugBanner('Validation failed', 'Missing: ' + validation.errors.join(', '));
+                showToast(window._('❌ Please fix: ') + validation.errors.join(', '), 'error', 5000);
+                showDebugBanner(window._('Validation failed'), window._('Missing: ') + validation.errors.join(', '));
                 const firstError = document.querySelector('.form-input.error');
                 if (firstError) {
                     firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2989,17 +3110,13 @@
             if (!submitBtn) return;
 
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Saving...';
+            submitBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> ' + window._('Saving...');
             initLucide();
 
-            // 🆕 Déterminer la valeur de is_active selon le mode
-            // Mode création : is_active = false (brouillon)
-            // Mode édition : on respecte le champ "Status" du formulaire
             let isActiveValue;
             if (isEditMode) {
                 isActiveValue = document.getElementById('jobStatus').value === 'true';
             } else {
-                // 🆕 Brouillon par défaut en création
                 isActiveValue = false;
             }
 
@@ -3067,50 +3184,46 @@
                 try {
                     data = JSON.parse(responseText);
                 } catch (parseError) {
-                    throw new Error(`Server returned non-JSON response (${response.status}). Preview: ${responseText.substring(0, 200)}`);
+                    throw new Error(`${window._('Server returned non-JSON response')} (${response.status}). Preview: ${responseText.substring(0, 200)}`);
                 }
 
                 if (response.ok && data.success) {
                     const job = data.job_offer || {};
                     const jobIdFromResponse = job.id || jobId;
 
-                    // Upload des médias
-                    showToast('📤 Uploading media files...', 'info', 2000);
+                    showToast(window._('📤 Uploading media files...'), 'info', 2000);
                     try {
                         const uploadResult = await uploadMediaForJob(jobIdFromResponse);
                         if (uploadResult.failed > 0) {
-                            showToast(`⚠️ ${uploadResult.failed} media file(s) failed to upload`, 'warning', 4000);
+                            showToast(`⚠️ ${uploadResult.failed} ${window._('media file(s) failed to upload')}`, 'warning', 4000);
                         }
                     } catch (err) {
                         console.error('Media upload error:', err);
                     }
 
-                    // 🆕 Message + redirection adaptés au mode
                     if (isEditMode) {
-                        // Mode édition : comportement classique (retour sur la page job)
-                        showToast('✅ Job updated successfully!', 'success');
+                        showToast(window._('✅ Job updated successfully!'), 'success');
                         setTimeout(() => {
                             window.location.href = `/jobs/${jobIdFromResponse}`;
                         }, 1500);
                     } else {
-                        // 🆕 Mode création : brouillon + redirection vers AI Builder
-                        showToast('✅ Job saved! Now let\'s design your mini-site 🎨', 'success', 4000);
-                        setTimeout(() => showToast('⏳ Opening AI Site Builder...', 'info', 2000), 800);
+                        showToast(window._('✅ Job saved! Now let\'s design your mini-site 🎨'), 'success', 4000);
+                        setTimeout(() => showToast(window._('⏳ Opening AI Site Builder...'), 'info', 2000), 800);
                         setTimeout(() => {
                             window.location.href = `/jobs/${jobIdFromResponse}/ai-builder`;
                         }, 1800);
                     }
                 } else {
-                    let errorMsg = data.error || data.message || `Server error (${response.status})`;
+                    let errorMsg = data.error || data.message || `${window._('Server error')} (${response.status})`;
                     if (response.status === 401) {
-                        errorMsg = '❌ Session expired. Please reconnect.';
+                        errorMsg = window._('❌ Session expired. Please reconnect.');
                         setTimeout(() => window.location.href = '/connect', 2000);
                     } else if (response.status === 403) {
-                        errorMsg = '❌ Unauthorized action.';
+                        errorMsg = window._('❌ Unauthorized action.');
                     } else if (response.status === 400 && data.missing_fields) {
-                        errorMsg = `❌ Missing fields: ${data.missing_fields.join(', ')}`;
+                        errorMsg = `${window._('❌ Missing fields:')} ${data.missing_fields.join(', ')}`;
                     } else if (response.status === 500) {
-                        errorMsg = '❌ Server error. Please retry.';
+                        errorMsg = window._('❌ Server error. Please retry.');
                     }
 
                     showToast(errorMsg, 'error', 6000);
@@ -3118,8 +3231,8 @@
 
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = isEditMode
-                        ? '<i data-lucide="save" class="w-4 h-4"></i> Update Job'
-                        : '<i data-lucide="save" class="w-4 h-4"></i> Save & Continue →';
+                        ? '<i data-lucide="save" class="w-4 h-4"></i> ' + window._('Update Job')
+                        : '<i data-lucide="save" class="w-4 h-4"></i> ' + window._('Save & Continue →');
                     initLucide();
                 }
             } catch (error) {
@@ -3128,8 +3241,8 @@
                 showDebugBanner(error.message, error.stack || '');
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = isEditMode
-                    ? '<i data-lucide="save" class="w-4 h-4"></i> Update Job'
-                    : '<i data-lucide="save" class="w-4 h-4"></i> Save & Continue →';
+                    ? '<i data-lucide="save" class="w-4 h-4"></i> ' + window._('Update Job')
+                    : '<i data-lucide="save" class="w-4 h-4"></i> ' + window._('Save & Continue →');
                 initLucide();
             }
         }
@@ -3138,19 +3251,19 @@
         // DELETE JOB
         // ============================================================
         async function deleteJob() {
-            if (!confirm('Are you sure you want to delete this job? This action cannot be undone.')) return;
+            if (!confirm(window._('Are you sure you want to delete this job? This action cannot be undone.'))) return;
             try {
                 const response = await fetch(`/api/jobs/${jobId}`, { method: 'DELETE' });
                 const data = await response.json();
                 if (data.success) {
-                    showToast('🗑️ Job deleted.', 'success');
+                    showToast(window._('🗑️ Job deleted.'), 'success');
                     setTimeout(() => { window.location.href = '/my-jobs'; }, 1000);
                 } else {
-                    showToast('Error: ' + (data.error || 'Failed to delete'), 'error');
+                    showToast(window._('Error: ') + (data.error || window._('Failed to delete')), 'error');
                 }
             } catch (error) {
                 console.error('Error deleting job:', error);
-                showToast('Network error.', 'error');
+                showToast(window._('Network error.'), 'error');
             }
         }
 
@@ -3235,6 +3348,92 @@
         }
 
         // ============================================================
+        // LANGUAGE SELECTOR (Sidebar)
+        // ============================================================
+        (function () {
+          'use strict';
+          var LANGS = [
+            ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+            ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+            ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+            ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+            ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+          ];
+          var ENDPOINT = '/api/translate/set-language';
+          var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+          var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+          function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+          function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+          function openCard(sw) {
+            switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+            sw.classList.add('open');
+            sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+            var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+            if (selected) { selected.scrollIntoView({ block: 'nearest' }); selected.focus({ preventScroll: true }); }
+          }
+          function closeCard(sw, returnFocus) {
+            if (!sw.classList.contains('open')) return;
+            sw.classList.remove('open');
+            var btn = sw.querySelector('.lang-btn-mini');
+            btn.setAttribute('aria-expanded', 'false');
+            if (returnFocus) btn.focus();
+          }
+          function choose(code, sw) {
+            if (!code) return;
+            if (code === current) { closeCard(sw, true); return; }
+            sw.classList.add('is-busy');
+            fetch(ENDPOINT, {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ language: code })
+            }).then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              window.location.reload();
+            }).catch(function () {
+              sw.classList.remove('is-busy');
+              alert(window._('Could not change the language. Try again.'));
+            });
+          }
+
+          switches.forEach(function (sw) {
+            var btn = sw.querySelector('.lang-btn-mini');
+            var card = sw.querySelector('.lang-card-mini');
+            card.innerHTML =
+              '<div role="listbox" aria-label="Language">' +
+              LANGS.map(function (l) {
+                return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                       '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                       '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+              }).join('') +
+              '</div>';
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+            });
+            card.addEventListener('click', function (e) {
+              var opt = e.target.closest('.lang-option-mini');
+              if (opt) choose(opt.getAttribute('data-lang'), sw);
+            });
+          });
+
+          document.addEventListener('click', function (e) {
+            switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+          });
+        })();
+
+        // ============================================================
+        // INJECTION DU DICTIONNAIRE JS
+        // ============================================================
+        window._ = function(text) {
+            var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+            if (translations && translations[text]) return translations[text];
+            return text;
+        };
+
+        // ============================================================
         // INIT
         // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
@@ -3279,6 +3478,10 @@
             setInterval(updateMessageBadge, 30000);
             setInterval(updateNotificationBadge, 30000);
             setInterval(loadCredits, 30000);
+
+            window.addEventListener('resize', () => {
+                loadSidebarUser();
+            });
 
             setTimeout(initLucide, 200);
         });
