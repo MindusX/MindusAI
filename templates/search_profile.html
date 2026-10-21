@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default('en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-    <title>Mindus Forge · Search Profiles</title>
-    <meta name="description" content="Search and discover talent on Mindus Forge">
+    <title>{{ _("Search Profiles · Mindus Forge") }}</title>
+    <meta name="description" content="{{ _('Search and discover talent on Mindus Forge') }}">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -20,11 +20,16 @@
             --bg-card: #111111;
             --bg-card-hover: #161616;
             --bg-input: #161616;
+            --bg-light-section: #f5f5f0;
             --text-primary: #ededed;
-            --text-secondary: #a1a1a1;
+            --text-secondary: #888888;
             --text-muted: #666666;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(255, 255, 255, 0.15);
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-hover: rgba(255, 255, 255, 0.18);
+            --mf-surface-raised: #101512;
+            --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --mf-mint: #a9cbb9;
+            --mf-radius: 3px;
             --accent: #2979FF;
         }
 
@@ -39,87 +44,178 @@
             color: var(--text-primary);
         }
 
-        .sidebar, main, header, .credit-popup {
-            position: relative;
-            z-index: 1;
-        }
+        .sidebar, main, header, nav, .credit-popup, .modal-overlay { position: relative; z-index: 1; }
+        header, nav { z-index: 10; }
 
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
         .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
-        .sidebar-transition {
-            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
-        }
+        .sidebar-transition { transition: width 0.3s ease-in-out, transform 0.3s ease-in-out; }
 
-        /* ============================================================
-           SIDEBAR HUBS
-        ============================================================ */
+        /* SIDEBAR HUBS */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 0.6rem 0.75rem; border-radius: 0;
+            padding: 0.6rem 0.75rem; border-radius: 4px;
             cursor: pointer; transition: all 0.2s;
             font-weight: 600; font-size: 0.8125rem;
-            color: var(--text-primary); user-select: none;
+            color: #ededed; user-select: none;
         }
         .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
         .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
-        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
-        .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #888; }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #666; }
         .hub-header .hub-chevron.open { transform: rotate(180deg); }
         .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
         .hub-body.open { max-height: 800px; }
         .hub-body .hub-link {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius: 0; transition: all 0.15s;
-            color: var(--text-secondary); text-decoration: none;
+            border-radius: 3px; transition: all 0.15s;
+            color: #a1a1a1; text-decoration: none;
             font-size: 0.8125rem; font-weight: 400;
         }
         .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
-        .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #666; }
         .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
 
-        .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.5rem; }
+        .sidebar-footer {
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.75rem; margin-top: 0.5rem;
+        }
         .sidebar-footer .sidebar-link {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.6rem 0.75rem; border-radius: 0;
-            transition: all 0.2s; color: #ef4444; text-decoration: none;
-            font-weight: 500; font-size: 0.875rem;
+            transition: all 0.2s; color: #ef4444;
+            text-decoration: none; font-weight: 500; font-size: 0.875rem;
         }
         .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
         .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
+        /* SIDEBAR USER CARD */
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
-            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
             border: 1px solid var(--border-color);
+            position: relative;
         }
+        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
             background: #333; display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 16px; color: #aaa;
+            font-weight: 700; font-size: 16px; color: #aaa; flex-shrink: 0;
         }
-        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
         .sidebar-user .user-info .name {
-            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
+            font-weight: 600; font-size: 0.875rem; color: #ededed;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size: 0.75rem; color: var(--text-secondary);
+            font-size: 0.75rem; color: #888;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 100%;
         }
 
-        /* ============================================================
-           CREDIT POPUP
-        ============================================================ */
+        /* BOUTON LANGUE */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
+        /* BADGES NAV */
+        .notification-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
+            padding: 0.1rem 0.3rem; border-radius: 4px;
+            border: 2px solid var(--bg-dark);
+            min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
+            line-height: 1;
+        }
+        .notification-badge.hidden { display: none; }
+
+        .notif-bell-btn {
+            position: relative; padding: 0.5rem;
+            border-radius: 4px; transition: all 0.2s;
+            background: transparent; border: none;
+            cursor: pointer; color: #a1a1a1;
+        }
+        .notif-bell-btn:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+
+        .messages-btn {
+            position: relative; padding: 0.5rem;
+            border-radius: 4px; transition: all 0.2s;
+            background: transparent; border: none;
+            cursor: pointer; color: #a1a1a1;
+        }
+        .messages-btn:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .messages-btn .message-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
+            padding: 0.1rem 0.3rem; border-radius: 4px;
+            border: 2px solid var(--bg-dark);
+            min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
+            line-height: 1;
+        }
+        .messages-btn .message-badge.hidden { display: none; }
+
+        /* CREDITS NAV ITEM */
+        .credits-nav-item {
+            display: flex; align-items: center; gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem; border-radius: 4px;
+            cursor: pointer; transition: all 0.2s;
+            margin-right: 0.5rem;
+            border: 1px solid var(--border-color);
+        }
+        .credits-nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: #ededed; }
+        .credits-nav-label { font-size: 0.7rem; color: #888; }
+        .vip-dot {
+            width: 8px; height: 8px; background: #f59e0b;
+            border-radius: 4px; display: inline-block; margin-left: 4px;
+        }
+
+        /* CREDIT POPUP */
         .credit-popup {
             position: absolute; top: 60px; right: 80px;
-            background: var(--bg-card); border-radius: 0;
+            background: var(--bg-card);
             border: 1px solid var(--border-color);
+            border-radius: 4px;
             box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
             width: 280px; z-index: 200;
             opacity: 0; visibility: hidden;
@@ -130,77 +226,36 @@
             padding: 1rem;
             background: #0d0d0d;
             border-bottom: 1px solid var(--border-color);
-            color: white;
+            border-radius: 4px 4px 0 0; color: white;
         }
         .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
             display: inline-block;
             background: rgba(255, 255, 255, 0.1);
-            padding: 0.2rem 0.7rem;
-            font-size: 0.7rem;
-            margin-top: 0.5rem;
+            border-radius: 4px; padding: 0.2rem 0.7rem;
+            font-size: 0.7rem; margin-top: 0.5rem;
             border: 1px solid var(--border-color);
+        }
+        .upgrade-message {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            padding: 0.75rem; margin: 0.75rem;
+            border-radius: 4px; font-size: 0.75rem; color: #fbbf24;
         }
         .popup-action-btn {
             display: flex; align-items: center; gap: 0.75rem;
             width: 100%; padding: 0.75rem 1rem;
-            background: transparent; border: none;
-            font-size: 0.875rem; font-weight: 500;
-            cursor: pointer;
-            transition: background 0.2s;
-            color: var(--text-primary); text-align: left;
-            font-family: 'Inter', sans-serif;
+            background: transparent; border: none; border-radius: 4px;
+            font-size: 0.875rem; font-weight: 500; cursor: pointer;
+            transition: background 0.2s; color: #ededed; text-align: left;
         }
         .popup-action-btn:hover { background: rgba(255, 255, 255, 0.05); }
-        .popup-divider { height: 1px; background: var(--border-color); margin: 0.5rem 1rem; }
-
-        .credits-nav-item {
-            display: flex; align-items: center; gap: 0.5rem;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 0.5rem 1rem;
-            border: 1px solid var(--border-color);
-            cursor: pointer; transition: all 0.2s;
-            margin-right: 0.5rem;
-        }
-        .credits-nav-item:hover {
-            background: rgba(255, 255, 255, 0.1);
-            transform: translateY(-1px);
-        }
-        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
-        .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
-        .vip-dot {
-            width: 8px; height: 8px; background: #f59e0b;
-            display: inline-block; margin-left: 4px;
+        .popup-divider {
+            height: 1px; background: var(--border-color);
+            margin: 0.5rem 1rem;
         }
 
-        /* ============================================================
-           BADGES NAV
-        ============================================================ */
-        .notification-badge, .message-badge {
-            position: absolute; top: -5px; right: -5px;
-            background: #ef4444; color: white;
-            font-size: 0.6rem; font-weight: 600;
-            padding: 0.1rem 0.3rem;
-            border: 2px solid var(--bg-dark);
-            min-width: 18px; height: 18px;
-            display: flex; align-items: center; justify-content: center;
-            line-height: 1;
-        }
-        .notification-badge.hidden, .message-badge.hidden { display: none; }
-
-        .notif-bell-btn, .messages-btn {
-            position: relative; padding: 0.5rem;
-            transition: all 0.2s;
-            background: transparent; border: none;
-            cursor: pointer; color: var(--text-secondary);
-        }
-        .notif-bell-btn:hover, .messages-btn:hover {
-            background: rgba(255, 255, 255, 0.05); color: #ffffff;
-        }
-
-        /* ============================================================
-           GOOGLE-STYLE SEARCH HERO — THÈME SOMBRE
-        ============================================================ */
+        /* GOOGLE-STYLE SEARCH HERO */
         .search-hero-wrapper {
             display: flex;
             flex-direction: column;
@@ -209,7 +264,6 @@
             padding: 20px 20px 40px;
             min-height: 200px;
         }
-
         .search-hero-title {
             font-size: 42px;
             font-weight: 800;
@@ -224,7 +278,6 @@
             letter-spacing: -0.5px;
             margin-bottom: 4px;
         }
-
         .search-hero-subtitle {
             font-size: 15px;
             color: var(--text-secondary);
@@ -238,7 +291,6 @@
             margin: 0;
             overflow: hidden;
         }
-
         .search-box-container {
             width: 100%;
             max-width: 720px;
@@ -246,13 +298,12 @@
             transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .search-box-container.focused { max-width: 800px; }
-
         .search-box-wrapper {
             display: flex;
             align-items: center;
             background: var(--bg-card);
             border: 2px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             padding: 4px 6px 4px 22px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -269,7 +320,6 @@
             border-bottom-color: transparent;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
-
         .search-box-input {
             flex: 1;
             border: none;
@@ -282,214 +332,124 @@
             padding: 0 12px;
             height: 100%;
         }
-        .search-box-input::placeholder {
-            color: #555;
-            font-weight: 400;
-        }
-
-        .search-box-icon {
-            color: #666;
-            flex-shrink: 0;
-            transition: color 0.2s ease;
-        }
+        .search-box-input::placeholder { color: #555; font-weight: 400; }
+        .search-box-icon { color: #666; flex-shrink: 0; transition: color 0.2s ease; }
         .search-box-container.focused .search-box-icon { color: #93c5fd; }
-
         .search-box-clear {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color);
-            border-radius: 0;
-            width: 28px;
-            height: 28px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            color: var(--text-secondary);
-            transition: all 0.2s;
-            flex-shrink: 0;
-            margin-right: 6px;
+            border-radius: 4px;
+            width: 28px; height: 28px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--text-secondary);
+            transition: all 0.2s; flex-shrink: 0; margin-right: 6px;
         }
-        .search-box-clear:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: #ffffff;
-        }
+        .search-box-clear:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
         .search-box-clear.hidden { display: none; }
-
         .search-box-submit {
-            background: #ffffff;
-            border: none;
-            color: #0a0a0a;
-            width: 48px;
-            height: 48px;
-            border-radius: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            flex-shrink: 0;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            background: #ffffff; border: none; color: #0a0a0a;
+            width: 48px; height: 48px; border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s ease;
+            flex-shrink: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         }
         .search-box-submit:hover:not(:disabled) {
-            background: #e5e5e5;
-            transform: scale(1.05);
+            background: #e5e5e5; transform: scale(1.05);
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
         }
         .search-box-submit:disabled {
-            background: #333;
-            color: #666;
-            cursor: not-allowed;
-            box-shadow: none;
+            background: #333; color: #666;
+            cursor: not-allowed; box-shadow: none;
         }
 
         /* Suggestions dropdown */
         .suggestions-dropdown {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
+            position: absolute; top: 100%; left: 0; right: 0;
             background: var(--bg-card);
             border: 2px solid var(--accent);
-            border-top: none;
-            border-radius: 0;
-            max-height: 480px;
-            overflow-y: auto;
-            display: none;
-            z-index: 9;
+            border-top: none; border-radius: 0 0 4px 4px;
+            max-height: 480px; overflow-y: auto;
+            display: none; z-index: 9;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
             padding: 8px;
         }
-        .suggestions-dropdown.open {
-            display: block;
-            animation: fadeInSuggestions 0.2s ease;
-        }
+        .suggestions-dropdown.open { display: block; animation: fadeInSuggestions 0.2s ease; }
         @keyframes fadeInSuggestions {
             from { opacity: 0; transform: translateY(-4px); }
             to { opacity: 1; transform: translateY(0); }
         }
-
         .suggestions-list { list-style: none; padding: 0; margin: 0; }
-
         .suggestion-item {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 12px 16px;
-            border-radius: 0;
-            cursor: pointer;
-            transition: background 0.15s ease;
-            color: var(--text-primary);
-            font-size: 15px;
-            font-weight: 500;
+            display: flex; align-items: center; gap: 14px;
+            padding: 12px 16px; border-radius: 4px;
+            cursor: pointer; transition: background 0.15s ease;
+            color: var(--text-primary); font-size: 15px; font-weight: 500;
         }
-        .suggestion-item:hover,
-        .suggestion-item.active {
-            background: rgba(255, 255, 255, 0.06);
-            color: #ffffff;
+        .suggestion-item:hover, .suggestion-item.active {
+            background: rgba(255, 255, 255, 0.06); color: #ffffff;
         }
-
         .suggestion-item .suggestion-icon {
-            width: 36px;
-            height: 36px;
-            border-radius: 0;
+            width: 36px; height: 36px; border-radius: 4px;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            color: var(--text-secondary);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; color: var(--text-secondary);
             transition: all 0.15s ease;
         }
         .suggestion-item:hover .suggestion-icon,
         .suggestion-item.active .suggestion-icon {
-            background: #ffffff;
-            color: #0a0a0a;
-            border-color: #ffffff;
+            background: #ffffff; color: #0a0a0a; border-color: #ffffff;
         }
-
         .suggestion-item .suggestion-text { flex: 1; min-width: 0; }
         .suggestion-item .suggestion-label { font-weight: 600; color: inherit; }
-        .suggestion-item .suggestion-label strong {
-            color: #93c5fd;
-            font-weight: 700;
-        }
+        .suggestion-item .suggestion-label strong { color: #93c5fd; font-weight: 700; }
         .suggestion-item .suggestion-category {
-            font-size: 11px;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            font-weight: 600;
-            margin-top: 2px;
+            font-size: 11px; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.5px;
+            font-weight: 600; margin-top: 2px;
         }
         .suggestion-item .suggestion-arrow {
-            color: #555;
-            flex-shrink: 0;
-            transition: all 0.15s ease;
+            color: #555; flex-shrink: 0; transition: all 0.15s ease;
         }
         .suggestion-item:hover .suggestion-arrow,
         .suggestion-item.active .suggestion-arrow {
-            color: #ffffff;
-            transform: translateX(2px);
+            color: #ffffff; transform: translateX(2px);
         }
-
         .suggestions-header {
-            padding: 12px 16px 8px;
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            border-bottom: 1px solid var(--border-color);
+            padding: 12px 16px 8px; font-size: 11px; font-weight: 700;
+            color: var(--text-muted); text-transform: uppercase;
+            letter-spacing: 1px; border-bottom: 1px solid var(--border-color);
             margin-bottom: 4px;
         }
 
         /* Search action buttons */
         .search-actions {
-            display: flex;
-            gap: 12px;
-            justify-content: center;
-            margin-top: 24px;
-            flex-wrap: wrap;
+            display: flex; gap: 12px; justify-content: center;
+            margin-top: 24px; flex-wrap: wrap;
         }
-
         .search-action-btn {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color);
-            color: var(--text-secondary);
-            font-size: 14px;
-            font-weight: 600;
-            padding: 10px 22px;
-            border-radius: 0;
-            cursor: pointer;
-            transition: all 0.2s ease;
+            color: var(--text-secondary); font-size: 14px; font-weight: 600;
+            padding: 10px 22px; border-radius: 4px;
+            cursor: pointer; transition: all 0.2s ease;
             font-family: 'Inter', sans-serif;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
+            display: inline-flex; align-items: center; gap: 8px;
         }
         .search-action-btn:hover {
-            background: #ffffff;
-            border-color: #ffffff;
-            color: #0a0a0a;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            background: #ffffff; border-color: #ffffff; color: #0a0a0a;
+            transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
 
-        /* ============================================================
-           RESULTS
-        ============================================================ */
+        /* RESULTS */
         .result-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 0;
+            border-radius: 4px;
             padding: 20px 24px;
-            display: flex;
-            align-items: center;
-            gap: 18px;
+            display: flex; align-items: center; gap: 18px;
             transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            cursor: pointer;
-            flex-wrap: wrap;
+            cursor: pointer; flex-wrap: wrap;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
         }
         .result-card:hover {
@@ -498,40 +458,24 @@
             transform: translateY(-3px);
             background: var(--bg-card-hover);
         }
-
         .result-avatar {
-            width: 64px; height: 64px;
-            border-radius: 50%;
-            flex-shrink: 0;
-            object-fit: cover;
-            background: #333;
+            width: 64px; height: 64px; border-radius: 50%;
+            flex-shrink: 0; object-fit: cover; background: #333;
             border: 2px solid var(--border-color);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
         .result-avatar-placeholder {
-            width: 64px; height: 64px;
-            border-radius: 50%;
+            width: 64px; height: 64px; border-radius: 50%;
             background: linear-gradient(135deg, #333, #555);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            font-weight: 700;
-            color: #aaa;
-            flex-shrink: 0;
-            border: 2px solid var(--border-color);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; font-weight: 700; color: #aaa;
+            flex-shrink: 0; border: 2px solid var(--border-color);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
-
         .result-info { flex: 1; min-width: 180px; }
         .result-name {
-            font-weight: 700;
-            font-size: 17px;
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
+            font-weight: 700; font-size: 17px; color: #ffffff;
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         }
         .result-headline { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
         .result-location { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; margin-top: 4px; }
@@ -540,40 +484,23 @@
             font-size: 11px;
             background: rgba(41, 121, 255, 0.12);
             border: 1px solid rgba(41, 121, 255, 0.3);
-            padding: 3px 10px;
-            border-radius: 0;
-            color: #93c5fd;
-            font-weight: 500;
+            padding: 3px 10px; border-radius: 4px;
+            color: #93c5fd; font-weight: 500;
         }
-
         .result-actions {
-            display: flex;
-            gap: 8px;
-            margin-left: auto;
-            flex-wrap: wrap;
+            display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap;
         }
 
-        /* ============================================================
-           BUTTONS
-        ============================================================ */
+        /* BUTTONS */
         .btn-connect {
-            background: #ffffff;
-            border: none;
-            color: #0a0a0a;
-            padding: 8px 20px;
-            border-radius: 0;
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-            transition: 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-family: 'Inter', sans-serif;
+            background: #ffffff; border: none; color: #0a0a0a;
+            padding: 8px 20px; border-radius: 4px;
+            font-weight: 700; font-size: 13px; cursor: pointer;
+            transition: 0.2s; display: inline-flex; align-items: center;
+            gap: 6px; font-family: 'Inter', sans-serif;
         }
         .btn-connect:hover:not(:disabled) {
-            background: #e5e5e5;
-            transform: translateY(-1px);
+            background: #e5e5e5; transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
         .btn-connect.connected {
@@ -588,96 +515,59 @@
             background: transparent;
             border: 1px solid var(--border-color);
             color: var(--text-secondary);
-            padding: 8px 20px;
-            border-radius: 0;
-            font-weight: 600;
-            font-size: 13px;
-            cursor: pointer;
-            transition: 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-family: 'Inter', sans-serif;
+            padding: 8px 20px; border-radius: 4px;
+            font-weight: 600; font-size: 13px; cursor: pointer;
+            transition: 0.2s; display: inline-flex; align-items: center;
+            gap: 6px; font-family: 'Inter', sans-serif;
         }
         .btn-message:hover {
-            background: rgba(255, 255, 255, 0.05);
-            color: #ffffff;
-            border-color: var(--border-hover);
-            transform: translateY(-1px);
+            background: rgba(255, 255, 255, 0.05); color: #ffffff;
+            border-color: var(--border-hover); transform: translateY(-1px);
         }
 
-        /* ============================================================
-           BADGES
-        ============================================================ */
+        /* BADGES */
         .vip-badge-small {
             background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: white;
-            padding: 2px 10px;
-            border-radius: 0;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
+            color: white; padding: 2px 10px; border-radius: 4px;
+            font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
         }
         .presence-dot {
-            width: 8px; height: 8px;
-            border-radius: 50%;
-            display: inline-block;
+            width: 8px; height: 8px; border-radius: 50%; display: inline-block;
         }
         .presence-dot.online { background: #22c55e; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2); }
         .presence-dot.away { background: #f59e0b; }
         .presence-dot.offline { background: #666; }
 
-        /* ============================================================
-           LOADING & EMPTY
-        ============================================================ */
+        /* LOADING & EMPTY */
         .spinner {
             width: 32px; height: 32px;
             border: 3px solid rgba(255, 255, 255, 0.1);
-            border-top-color: #ffffff;
-            border-radius: 50%;
+            border-top-color: #ffffff; border-radius: 50%;
             animation: spin 0.6s linear infinite;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
-
         .loading-container {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 60px 20px;
-            flex-direction: column;
-            gap: 16px;
-            color: var(--text-secondary);
+            display: flex; justify-content: center; align-items: center;
+            padding: 60px 20px; flex-direction: column;
+            gap: 16px; color: var(--text-secondary);
         }
-
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: var(--text-secondary);
-        }
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
         .empty-state .empty-icon {
-            width: 72px;
-            height: 72px;
+            width: 72px; height: 72px;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color);
-            border-radius: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 16px;
+            border-radius: 4px; display: flex; align-items: center;
+            justify-content: center; margin: 0 auto 16px;
             color: var(--text-muted);
         }
 
-        /* ============================================================
-           TOAST
-        ============================================================ */
+        /* TOAST */
         .toast {
             position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
-            padding: 14px 26px; color: white;
-            font-weight: 500; font-size: 14px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-            z-index: 999; max-width: 90%;
-            animation: slideUp 0.25s ease;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 14px 26px; color: white; font-weight: 500; font-size: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); z-index: 999;
+            max-width: 90%; animation: slideUp 0.25s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 4px;
         }
         .toast-success { background: #16a34a; }
         .toast-error { background: #dc2626; }
@@ -688,9 +578,7 @@
             to { opacity: 1; transform: translateX(-50%) translateY(0); }
         }
 
-        /* ============================================================
-           BOTTOM NAV (mobile)
-        ============================================================ */
+        /* BOTTOM NAV */
         .bottom-nav {
             position: fixed; bottom: 0; left: 0; right: 0;
             background: rgba(10, 10, 10, 0.95);
@@ -703,8 +591,8 @@
         .bottom-nav a {
             display: flex; flex-direction: column; align-items: center;
             gap: 2px; font-size: 10px; font-weight: 500;
-            color: var(--text-secondary); text-decoration: none;
-            padding: 4px 8px; border-radius: 0;
+            color: #888; text-decoration: none;
+            padding: 4px 8px; border-radius: 4px;
             transition: 0.2s; position: relative;
         }
         .bottom-nav a.active { color: #ffffff; }
@@ -714,15 +602,13 @@
             background: #ef4444; color: white;
             font-size: 9px; font-weight: 600;
             min-width: 16px; height: 16px;
-            border-radius: 0;
-            display: flex; align-items: center; justify-content: center;
-            padding: 0 4px; border: 2px solid var(--bg-dark);
+            border-radius: 4px; display: flex; align-items: center;
+            justify-content: center; padding: 0 4px;
+            border: 2px solid var(--bg-dark);
         }
         .bottom-nav .nav-badge.hidden { display: none; }
 
-        /* ============================================================
-           RESPONSIVE
-        ============================================================ */
+        /* RESPONSIVE */
         @media (max-width: 768px) {
             .search-hero-title { font-size: 32px; }
             .search-hero-title.compact { font-size: 20px; }
@@ -736,11 +622,9 @@
             .suggestion-item { padding: 10px 12px; font-size: 14px; }
             .suggestion-item .suggestion-icon { width: 32px; height: 32px; }
         }
-
         @media (max-width: 640px) {
             .credit-popup { right: 10px; width: 260px; }
         }
-
         @media (max-width: 480px) {
             .bottom-nav a { font-size: 9px; }
             .bottom-nav a i { width: 20px; height: 20px; }
@@ -749,7 +633,7 @@
             .search-box-wrapper { height: 50px; padding: 4px 5px 4px 16px; }
             .search-box-input { font-size: 15px; }
             .search-box-submit { width: 40px; height: 40px; }
-            .result-card { padding: 14px; border-radius: 0; }
+            .result-card { padding: 14px; }
             .suggestions-dropdown { max-height: 380px; }
         }
     </style>
@@ -774,7 +658,7 @@
         <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
-                <span class="font-bold text-white text-xl">Search</span>
+                <span class="font-bold text-white text-xl">{{ _("Search") }}</span>
             </div>
             <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -783,10 +667,19 @@
 
         <div class="px-4 mb-4 min-w-[320px]">
             <div class="sidebar-user">
+                <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
-                    <div class="name" id="sidebar-name">User</div>
-                    <div class="email" id="sidebar-email">Loading...</div>
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else _('User') }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else _('Loading...') }}</div>
+                </div>
+
+                <!-- SÉLECTEUR DE LANGUE -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
                 </div>
             </div>
         </div>
@@ -795,82 +688,82 @@
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron open"></i>
                 </div>
                 <div class="hub-body open">
-                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
-                    <a href="/search_profile" class="hub-link active-link"><i data-lucide="search"></i> Search Profiles</a>
-                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                    <a href="/search_profile" class="hub-link active-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                     <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
                 </div>
                 <div class="hub-body">
-                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
                 </div>
             </div>
 
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
                 <div class="hub-body">
-                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
                 </div>
             </div>
 
@@ -879,7 +772,7 @@
         <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
             <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out"></i>
-                <span>Logout</span>
+                <span>{{ _("Logout") }}</span>
             </a>
         </div>
     </aside>
@@ -895,13 +788,10 @@
         <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
-                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
-                    <button onclick="history.back()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all hidden sm:flex" title="Back">
-                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
-                    </button>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
                 </div>
 
                 <div class="flex items-center gap-2 flex-shrink-0">
@@ -909,21 +799,21 @@
                         <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
                             <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-                            <span class="credits-nav-label"> credits</span>
+                            <span class="credits-nav-label"> {{ _("credits") }}</span>
                         </div>
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <button onclick="window.location.href='/search_profile'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Search">
+                    <button onclick="window.location.href='/explore'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Search projects') }}">
                         <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
                     </button>
 
-                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
 
-                    <button id="notification-bell" class="notif-bell-btn">
+                    <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
                         <i data-lucide="bell" class="w-5 h-5"></i>
                         <span id="notification-count" class="notification-badge hidden">0</span>
                     </button>
@@ -931,37 +821,55 @@
             </div>
         </header>
 
+        <!-- NOTIFICATIONS PANEL -->
+        <div id="notifications-container"></div>
+        {% include 'notifications_panel.html' %}
+
         <!-- CREDIT POPUP -->
         <div id="credit-popup" class="credit-popup">
             <div class="credit-popup-header">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-medium">Your Credits</span>
+                    <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
                     <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
                 <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
                 <div>
-                    <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+                    <span class="credit-plan-badge" id="popup-plan-badge">{{ _("Free Plan") }}</span>
                 </div>
             </div>
             <div class="p-3">
+                <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
+                    <div class="flex items-start gap-2">
+                        <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
+                        <div>
+                            <strong>{{ _("Upgrade for more features") }}</strong><br>
+                            <span class="text-xs">{{ _("Get more credits, advanced AI, and priority support.") }}</span>
+                        </div>
+                    </div>
+                </div>
+
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
                     <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
-                    <span>Credits Management</span>
+                    <span>{{ _("Credits Management") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
                     <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
-                    <span>View Pricing Plans</span>
+                    <span>{{ _("View Pricing Plans") }}</span>
+                </button>
+                <button onclick="closeCreditPopup(); window.location.href='/pricing#credit-packs'" class="popup-action-btn">
+                    <i data-lucide="package" class="w-5 h-5 text-purple-400"></i>
+                    <span>{{ _("Buy Credit Packs") }}</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
                     <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-                    <span>VIP Access</span>
+                    <span>{{ _("VIP Access") }}</span>
                 </button>
                 <div class="popup-divider"></div>
                 <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
                     <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                    <span>Close</span>
+                    <span>{{ _("Close") }}</span>
                 </button>
             </div>
         </div>
@@ -975,8 +883,8 @@
 
                     <!-- SEARCH HERO -->
                     <div class="search-hero-wrapper" id="searchHeroWrapper">
-                        <h1 class="search-hero-title" id="searchHeroTitle">Search Profiles</h1>
-                        <p class="search-hero-subtitle" id="searchHeroSubtitle">Find developers, designers, and creators on Mindus Forge</p>
+                        <h1 class="search-hero-title" id="searchHeroTitle">{{ _("Search Profiles") }}</h1>
+                        <p class="search-hero-subtitle" id="searchHeroSubtitle">{{ _("Find developers, designers, and creators on Mindus Forge") }}</p>
 
                         <div class="search-box-container" id="searchBoxContainer">
                             <div class="search-box-wrapper">
@@ -985,30 +893,30 @@
                                     type="text"
                                     id="searchInput"
                                     class="search-box-input"
-                                    placeholder="Type to search..."
+                                    placeholder="{{ _('Type to search...') }}"
                                     autocomplete="off"
                                     spellcheck="false"
                                 />
-                                <button id="searchClearBtn" class="search-box-clear hidden" onclick="clearSearch()" title="Clear search">
+                                <button id="searchClearBtn" class="search-box-clear hidden" onclick="clearSearch()" title="{{ _('Clear search') }}">
                                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                                 </button>
-                                <button id="searchSubmitBtn" class="search-box-submit" onclick="submitSearch()" title="Search">
+                                <button id="searchSubmitBtn" class="search-box-submit" onclick="submitSearch()" title="{{ _('Search') }}">
                                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                                 </button>
                             </div>
 
                             <div class="suggestions-dropdown" id="suggestionsDropdown">
-                                <div class="suggestions-header" id="suggestionsHeader">Suggestions</div>
+                                <div class="suggestions-header" id="suggestionsHeader">{{ _("Suggestions") }}</div>
                                 <ul class="suggestions-list" id="suggestionsList"></ul>
                             </div>
                         </div>
 
                         <div class="search-actions" id="searchActions">
                             <button onclick="applyQuickFilter('developer')" class="search-action-btn">
-                                <i data-lucide="code-2" class="w-4 h-4"></i> Developer
+                                <i data-lucide="code-2" class="w-4 h-4"></i> {{ _("Developer") }}
                             </button>
                             <button onclick="applyQuickFilter('designer')" class="search-action-btn">
-                                <i data-lucide="palette" class="w-4 h-4"></i> Designer
+                                <i data-lucide="palette" class="w-4 h-4"></i> {{ _("Designer") }}
                             </button>
                             <button onclick="applyQuickFilter('python')" class="search-action-btn">
                                 <i data-lucide="terminal" class="w-4 h-4"></i> Python
@@ -1017,7 +925,7 @@
                                 <i data-lucide="atom" class="w-4 h-4"></i> React
                             </button>
                             <button onclick="applyQuickFilter('remote')" class="search-action-btn">
-                                <i data-lucide="globe" class="w-4 h-4"></i> Remote
+                                <i data-lucide="globe" class="w-4 h-4"></i> {{ _("Remote") }}
                             </button>
                         </div>
                     </div>
@@ -1025,7 +933,7 @@
                     <!-- RESULTS HEADER -->
                     <div class="flex justify-between items-center mb-4 flex-wrap gap-2" id="resultsHeader" style="display:none;">
                         <h2 class="text-lg font-bold text-white">
-                            <span id="results-count">0</span> results
+                            <span id="results-count">0</span> {{ _("results") }}
                             <span id="results-query" class="text-sm font-normal text-gray-400"></span>
                         </h2>
                         <div id="search-status" class="text-xs text-gray-500"></div>
@@ -1037,7 +945,7 @@
                     <!-- LOADING -->
                     <div id="loading-state" class="loading-container" style="display:none;">
                         <div class="spinner"></div>
-                        <span style="font-size:14px;color:var(--text-secondary);">Searching...</span>
+                        <span style="font-size:14px;color:var(--text-secondary);">{{ _("Searching...") }}</span>
                     </div>
 
                     <!-- EMPTY -->
@@ -1045,8 +953,8 @@
                         <div class="empty-icon">
                             <i data-lucide="user-search" class="w-8 h-8"></i>
                         </div>
-                        <h3 class="text-lg font-semibold text-white mb-1">No profiles found</h3>
-                        <p class="text-gray-500 text-sm" id="empty-message">Try adjusting your search terms.</p>
+                        <h3 class="text-lg font-semibold text-white mb-1">{{ _("No profiles found") }}</h3>
+                        <p class="text-gray-500 text-sm" id="empty-message">{{ _("Try adjusting your search terms.") }}</p>
                     </div>
 
                     <!-- PAGINATION -->
@@ -1060,10 +968,10 @@
              BOTTOM NAV (mobile)
         ============================================================ -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
-            <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-            <a href="/profile/connections" class="active"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
-            <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-            <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+            <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
+            <a href="/search_profile" class="active"><i data-lucide="users"></i><span>{{ _("Network") }}</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+            <a href="/jobs"><i data-lucide="briefcase"></i><span>{{ _("Jobs") }}</span></a>
+            <a href="/mindus_forge"><i data-lucide="plus"></i><span>{{ _("Plus") }}</span></a>
         </nav>
 
     </main>
@@ -1085,85 +993,85 @@
         let currentSuggestions = [];
         let hasSearchBeenSubmitted = false;
 
-        // SUGGESTIONS DB
+        // SUGGESTIONS DB (uniquement pour l'autocomplétion côté client)
         const SUGGESTIONS_DB = [
-            { label: 'Full Stack Developer', category: 'Role', icon: 'code-2', keywords: ['fullstack', 'full', 'stack', 'developer', 'dev'] },
-            { label: 'Frontend Developer', category: 'Role', icon: 'layout', keywords: ['frontend', 'front', 'react', 'vue', 'angular'] },
-            { label: 'Backend Developer', category: 'Role', icon: 'server', keywords: ['backend', 'back', 'api', 'node', 'django'] },
-            { label: 'Mobile Developer', category: 'Role', icon: 'smartphone', keywords: ['mobile', 'ios', 'android', 'flutter'] },
-            { label: 'DevOps Engineer', category: 'Role', icon: 'git-branch', keywords: ['devops', 'docker', 'kubernetes', 'ci'] },
-            { label: 'Data Scientist', category: 'Role', icon: 'bar-chart-3', keywords: ['data', 'scientist', 'ml', 'ai'] },
-            { label: 'Machine Learning Engineer', category: 'Role', icon: 'brain', keywords: ['machine', 'learning', 'ml', 'ai', 'tensorflow'] },
-            { label: 'Blockchain Developer', category: 'Role', icon: 'link', keywords: ['blockchain', 'web3', 'solidity', 'crypto'] },
-            { label: 'Game Developer', category: 'Role', icon: 'gamepad-2', keywords: ['game', 'unity', 'unreal', 'gamedev'] },
-            { label: 'QA Engineer', category: 'Role', icon: 'shield-check', keywords: ['qa', 'quality', 'tester', 'testing'] },
-            { label: 'UI Designer', category: 'Design', icon: 'palette', keywords: ['ui', 'designer', 'interface'] },
-            { label: 'UX Designer', category: 'Design', icon: 'users', keywords: ['ux', 'designer', 'experience'] },
-            { label: 'Product Designer', category: 'Design', icon: 'package', keywords: ['product', 'designer'] },
-            { label: 'Graphic Designer', category: 'Design', icon: 'image', keywords: ['graphic', 'designer', 'visual'] },
-            { label: 'Python Developer', category: 'Skill', icon: 'terminal', keywords: ['python', 'django', 'flask', 'py'] },
-            { label: 'JavaScript Developer', category: 'Skill', icon: 'code', keywords: ['javascript', 'js', 'node', 'es6'] },
-            { label: 'TypeScript Developer', category: 'Skill', icon: 'file-code', keywords: ['typescript', 'ts'] },
-            { label: 'React Developer', category: 'Skill', icon: 'atom', keywords: ['react', 'reactjs', 'jsx'] },
-            { label: 'Vue.js Developer', category: 'Skill', icon: 'layers', keywords: ['vue', 'vuejs', 'nuxt'] },
-            { label: 'Angular Developer', category: 'Skill', icon: 'hexagon', keywords: ['angular', 'ng'] },
-            { label: 'Node.js Developer', category: 'Skill', icon: 'server', keywords: ['node', 'nodejs', 'express'] },
-            { label: 'Java Developer', category: 'Skill', icon: 'coffee', keywords: ['java', 'spring', 'jvm'] },
-            { label: 'Go Developer', category: 'Skill', icon: 'zap', keywords: ['go', 'golang'] },
-            { label: 'Rust Developer', category: 'Skill', icon: 'shield', keywords: ['rust', 'cargo'] },
-            { label: 'PHP Developer', category: 'Skill', icon: 'code-2', keywords: ['php', 'laravel', 'symfony'] },
-            { label: 'Ruby Developer', category: 'Skill', icon: 'gem', keywords: ['ruby', 'rails'] },
-            { label: 'C++ Developer', category: 'Skill', icon: 'cpu', keywords: ['c++', 'cpp', 'cplusplus'] },
-            { label: 'C# Developer', category: 'Skill', icon: 'hash', keywords: ['c#', 'csharp', 'dotnet', '.net'] },
-            { label: 'Swift Developer', category: 'Skill', icon: 'smartphone', keywords: ['swift', 'ios'] },
-            { label: 'Kotlin Developer', category: 'Skill', icon: 'smartphone', keywords: ['kotlin', 'android'] },
-            { label: 'Django Developer', category: 'Framework', icon: 'server', keywords: ['django', 'python'] },
-            { label: 'Flask Developer', category: 'Framework', icon: 'flask-conical', keywords: ['flask', 'python'] },
-            { label: 'Next.js Developer', category: 'Framework', icon: 'arrow-right', keywords: ['next', 'nextjs'] },
-            { label: 'Spring Boot Developer', category: 'Framework', icon: 'coffee', keywords: ['spring', 'springboot', 'java'] },
-            { label: 'Laravel Developer', category: 'Framework', icon: 'code-2', keywords: ['laravel', 'php'] },
-            { label: 'AWS Engineer', category: 'Cloud', icon: 'cloud', keywords: ['aws', 'amazon', 'cloud'] },
-            { label: 'Azure Engineer', category: 'Cloud', icon: 'cloud', keywords: ['azure', 'microsoft', 'cloud'] },
-            { label: 'Google Cloud Engineer', category: 'Cloud', icon: 'cloud', keywords: ['gcp', 'google', 'cloud'] },
-            { label: 'Docker Engineer', category: 'DevOps', icon: 'box', keywords: ['docker', 'container'] },
-            { label: 'Kubernetes Engineer', category: 'DevOps', icon: 'box', keywords: ['kubernetes', 'k8s'] },
-            { label: 'Data Analyst', category: 'Data', icon: 'bar-chart', keywords: ['data', 'analyst', 'analytics'] },
-            { label: 'Data Engineer', category: 'Data', icon: 'database', keywords: ['data', 'engineer', 'etl'] },
-            { label: 'AI Engineer', category: 'AI', icon: 'brain', keywords: ['ai', 'artificial', 'intelligence'] },
-            { label: 'NLP Engineer', category: 'AI', icon: 'message-square', keywords: ['nlp', 'language', 'natural'] },
-            { label: 'Computer Vision Engineer', category: 'AI', icon: 'eye', keywords: ['vision', 'cv', 'image'] },
-            { label: 'Product Manager', category: 'Role', icon: 'briefcase', keywords: ['product', 'manager', 'pm'] },
-            { label: 'Project Manager', category: 'Role', icon: 'clipboard-list', keywords: ['project', 'manager', 'pm'] },
-            { label: 'Tech Lead', category: 'Role', icon: 'crown', keywords: ['lead', 'tech', 'leader'] },
-            { label: 'CTO', category: 'Role', icon: 'crown', keywords: ['cto', 'chief', 'technology'] },
-            { label: 'Scrum Master', category: 'Role', icon: 'users', keywords: ['scrum', 'agile', 'master'] },
-            { label: 'Remote Worker', category: 'Location', icon: 'globe', keywords: ['remote', 'anywhere', 'worldwide'] },
-            { label: 'Freelancer', category: 'Status', icon: 'briefcase', keywords: ['freelance', 'freelancer', 'independent'] },
-            { label: 'Paris, France', category: 'Location', icon: 'map-pin', keywords: ['paris', 'france', 'fr'] },
-            { label: 'Lyon, France', category: 'Location', icon: 'map-pin', keywords: ['lyon', 'france', 'fr'] },
-            { label: 'Port-au-Prince, Haiti', category: 'Location', icon: 'map-pin', keywords: ['haiti', 'port', 'prince', 'ht'] },
-            { label: 'San Francisco, USA', category: 'Location', icon: 'map-pin', keywords: ['san', 'francisco', 'usa', 'sf'] },
-            { label: 'New York, USA', category: 'Location', icon: 'map-pin', keywords: ['new', 'york', 'usa', 'ny'] },
-            { label: 'London, UK', category: 'Location', icon: 'map-pin', keywords: ['london', 'uk', 'england'] },
-            { label: 'Berlin, Germany', category: 'Location', icon: 'map-pin', keywords: ['berlin', 'germany', 'de'] },
-            { label: 'Tokyo, Japan', category: 'Location', icon: 'map-pin', keywords: ['tokyo', 'japan', 'jp'] },
-            { label: 'Toronto, Canada', category: 'Location', icon: 'map-pin', keywords: ['toronto', 'canada', 'ca'] },
-            { label: 'Dubai, UAE', category: 'Location', icon: 'map-pin', keywords: ['dubai', 'uae', 'emirates'] },
+            { label: window._('Full Stack Developer'), category: window._('Role'), icon: 'code-2', keywords: ['fullstack', 'full', 'stack', 'developer', 'dev'] },
+            { label: window._('Frontend Developer'), category: window._('Role'), icon: 'layout', keywords: ['frontend', 'front', 'react', 'vue', 'angular'] },
+            { label: window._('Backend Developer'), category: window._('Role'), icon: 'server', keywords: ['backend', 'back', 'api', 'node', 'django'] },
+            { label: window._('Mobile Developer'), category: window._('Role'), icon: 'smartphone', keywords: ['mobile', 'ios', 'android', 'flutter'] },
+            { label: window._('DevOps Engineer'), category: window._('Role'), icon: 'git-branch', keywords: ['devops', 'docker', 'kubernetes', 'ci'] },
+            { label: window._('Data Scientist'), category: window._('Role'), icon: 'bar-chart-3', keywords: ['data', 'scientist', 'ml', 'ai'] },
+            { label: window._('Machine Learning Engineer'), category: window._('Role'), icon: 'brain', keywords: ['machine', 'learning', 'ml', 'ai', 'tensorflow'] },
+            { label: window._('Blockchain Developer'), category: window._('Role'), icon: 'link', keywords: ['blockchain', 'web3', 'solidity', 'crypto'] },
+            { label: window._('Game Developer'), category: window._('Role'), icon: 'gamepad-2', keywords: ['game', 'unity', 'unreal', 'gamedev'] },
+            { label: window._('QA Engineer'), category: window._('Role'), icon: 'shield-check', keywords: ['qa', 'quality', 'tester', 'testing'] },
+            { label: window._('UI Designer'), category: window._('Design'), icon: 'palette', keywords: ['ui', 'designer', 'interface'] },
+            { label: window._('UX Designer'), category: window._('Design'), icon: 'users', keywords: ['ux', 'designer', 'experience'] },
+            { label: window._('Product Designer'), category: window._('Design'), icon: 'package', keywords: ['product', 'designer'] },
+            { label: window._('Graphic Designer'), category: window._('Design'), icon: 'image', keywords: ['graphic', 'designer', 'visual'] },
+            { label: window._('Python Developer'), category: window._('Skill'), icon: 'terminal', keywords: ['python', 'django', 'flask', 'py'] },
+            { label: window._('JavaScript Developer'), category: window._('Skill'), icon: 'code', keywords: ['javascript', 'js', 'node', 'es6'] },
+            { label: window._('TypeScript Developer'), category: window._('Skill'), icon: 'file-code', keywords: ['typescript', 'ts'] },
+            { label: window._('React Developer'), category: window._('Skill'), icon: 'atom', keywords: ['react', 'reactjs', 'jsx'] },
+            { label: window._('Vue.js Developer'), category: window._('Skill'), icon: 'layers', keywords: ['vue', 'vuejs', 'nuxt'] },
+            { label: window._('Angular Developer'), category: window._('Skill'), icon: 'hexagon', keywords: ['angular', 'ng'] },
+            { label: window._('Node.js Developer'), category: window._('Skill'), icon: 'server', keywords: ['node', 'nodejs', 'express'] },
+            { label: window._('Java Developer'), category: window._('Skill'), icon: 'coffee', keywords: ['java', 'spring', 'jvm'] },
+            { label: window._('Go Developer'), category: window._('Skill'), icon: 'zap', keywords: ['go', 'golang'] },
+            { label: window._('Rust Developer'), category: window._('Skill'), icon: 'shield', keywords: ['rust', 'cargo'] },
+            { label: window._('PHP Developer'), category: window._('Skill'), icon: 'code-2', keywords: ['php', 'laravel', 'symfony'] },
+            { label: window._('Ruby Developer'), category: window._('Skill'), icon: 'gem', keywords: ['ruby', 'rails'] },
+            { label: window._('C++ Developer'), category: window._('Skill'), icon: 'cpu', keywords: ['c++', 'cpp', 'cplusplus'] },
+            { label: window._('C# Developer'), category: window._('Skill'), icon: 'hash', keywords: ['c#', 'csharp', 'dotnet', '.net'] },
+            { label: window._('Swift Developer'), category: window._('Skill'), icon: 'smartphone', keywords: ['swift', 'ios'] },
+            { label: window._('Kotlin Developer'), category: window._('Skill'), icon: 'smartphone', keywords: ['kotlin', 'android'] },
+            { label: window._('Django Developer'), category: window._('Framework'), icon: 'server', keywords: ['django', 'python'] },
+            { label: window._('Flask Developer'), category: window._('Framework'), icon: 'flask-conical', keywords: ['flask', 'python'] },
+            { label: window._('Next.js Developer'), category: window._('Framework'), icon: 'arrow-right', keywords: ['next', 'nextjs'] },
+            { label: window._('Spring Boot Developer'), category: window._('Framework'), icon: 'coffee', keywords: ['spring', 'springboot', 'java'] },
+            { label: window._('Laravel Developer'), category: window._('Framework'), icon: 'code-2', keywords: ['laravel', 'php'] },
+            { label: window._('AWS Engineer'), category: window._('Cloud'), icon: 'cloud', keywords: ['aws', 'amazon', 'cloud'] },
+            { label: window._('Azure Engineer'), category: window._('Cloud'), icon: 'cloud', keywords: ['azure', 'microsoft', 'cloud'] },
+            { label: window._('Google Cloud Engineer'), category: window._('Cloud'), icon: 'cloud', keywords: ['gcp', 'google', 'cloud'] },
+            { label: window._('Docker Engineer'), category: window._('DevOps'), icon: 'box', keywords: ['docker', 'container'] },
+            { label: window._('Kubernetes Engineer'), category: window._('DevOps'), icon: 'box', keywords: ['kubernetes', 'k8s'] },
+            { label: window._('Data Analyst'), category: window._('Data'), icon: 'bar-chart', keywords: ['data', 'analyst', 'analytics'] },
+            { label: window._('Data Engineer'), category: window._('Data'), icon: 'database', keywords: ['data', 'engineer', 'etl'] },
+            { label: window._('AI Engineer'), category: window._('AI'), icon: 'brain', keywords: ['ai', 'artificial', 'intelligence'] },
+            { label: window._('NLP Engineer'), category: window._('AI'), icon: 'message-square', keywords: ['nlp', 'language', 'natural'] },
+            { label: window._('Computer Vision Engineer'), category: window._('AI'), icon: 'eye', keywords: ['vision', 'cv', 'image'] },
+            { label: window._('Product Manager'), category: window._('Role'), icon: 'briefcase', keywords: ['product', 'manager', 'pm'] },
+            { label: window._('Project Manager'), category: window._('Role'), icon: 'clipboard-list', keywords: ['project', 'manager', 'pm'] },
+            { label: window._('Tech Lead'), category: window._('Role'), icon: 'crown', keywords: ['lead', 'tech', 'leader'] },
+            { label: window._('CTO'), category: window._('Role'), icon: 'crown', keywords: ['cto', 'chief', 'technology'] },
+            { label: window._('Scrum Master'), category: window._('Role'), icon: 'users', keywords: ['scrum', 'agile', 'master'] },
+            { label: window._('Remote Worker'), category: window._('Location'), icon: 'globe', keywords: ['remote', 'anywhere', 'worldwide'] },
+            { label: window._('Freelancer'), category: window._('Status'), icon: 'briefcase', keywords: ['freelance', 'freelancer', 'independent'] },
+            { label: window._('Paris, France'), category: window._('Location'), icon: 'map-pin', keywords: ['paris', 'france', 'fr'] },
+            { label: window._('Lyon, France'), category: window._('Location'), icon: 'map-pin', keywords: ['lyon', 'france', 'fr'] },
+            { label: window._('Port-au-Prince, Haiti'), category: window._('Location'), icon: 'map-pin', keywords: ['haiti', 'port', 'prince', 'ht'] },
+            { label: window._('San Francisco, USA'), category: window._('Location'), icon: 'map-pin', keywords: ['san', 'francisco', 'usa', 'sf'] },
+            { label: window._('New York, USA'), category: window._('Location'), icon: 'map-pin', keywords: ['new', 'york', 'usa', 'ny'] },
+            { label: window._('London, UK'), category: window._('Location'), icon: 'map-pin', keywords: ['london', 'uk', 'england'] },
+            { label: window._('Berlin, Germany'), category: window._('Location'), icon: 'map-pin', keywords: ['berlin', 'germany', 'de'] },
+            { label: window._('Tokyo, Japan'), category: window._('Location'), icon: 'map-pin', keywords: ['tokyo', 'japan', 'jp'] },
+            { label: window._('Toronto, Canada'), category: window._('Location'), icon: 'map-pin', keywords: ['toronto', 'canada', 'ca'] },
+            { label: window._('Dubai, UAE'), category: window._('Location'), icon: 'map-pin', keywords: ['dubai', 'uae', 'emirates'] },
         ];
 
         // SIDEBAR
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
-            const isOpen = sidebar.classList.contains('w-80');
-            if (isOpen) {
-                sidebar.classList.remove('w-80', 'translate-x-0');
-                sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-                overlay.style.display = 'none';
-            } else {
+            sidebarOpen = !sidebarOpen;
+            if (sidebarOpen) {
                 sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
                 sidebar.classList.add('w-80', 'translate-x-0');
-                if (window.innerWidth < 1024) overlay.style.display = 'block';
+                if (window.innerWidth < 1024 && overlay) overlay.style.display = 'block';
+            } else {
+                sidebar.classList.remove('w-80', 'translate-x-0');
+                sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                if (overlay) overlay.style.display = 'none';
             }
             setTimeout(reinitLucide, 100);
         }
@@ -1171,9 +1079,10 @@
         function closeSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            sidebarOpen = false;
             sidebar.classList.remove('w-80', 'translate-x-0');
             sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-            overlay.style.display = 'none';
+            if (overlay) overlay.style.display = 'none';
         }
 
         function toggleHub(header) {
@@ -1182,6 +1091,8 @@
             if (body) body.classList.toggle('open');
             if (chevron) chevron.classList.toggle('open');
         }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
 
         function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
         function initLucide() { if (window.lucide) lucide.createIcons(); }
@@ -1202,8 +1113,13 @@
         }
 
         // CREDIT POPUP
-        function openCreditPopup() { document.getElementById('credit-popup').classList.add('show'); setTimeout(reinitLucide, 50); }
-        function closeCreditPopup() { document.getElementById('credit-popup').classList.remove('show'); }
+        function openCreditPopup() {
+            document.getElementById('credit-popup').classList.add('show');
+            setTimeout(reinitLucide, 50);
+        }
+        function closeCreditPopup() {
+            document.getElementById('credit-popup').classList.remove('show');
+        }
 
         document.addEventListener('click', function(event) {
             const popup = document.getElementById('credit-popup');
@@ -1230,6 +1146,7 @@
                     const popupAmount = document.getElementById('popup-credits-amount');
                     if (popupAmount) popupAmount.textContent = data.forge_credits;
                     const popupPlan = document.getElementById('popup-plan-badge');
+                    const upgradeMsg = document.getElementById('upgrade-message-container');
                     if (popupPlan) {
                         if (data.is_vip) {
                             popupPlan.textContent = (data.plan_name || 'VIP').toUpperCase();
@@ -1240,6 +1157,9 @@
                             popupPlan.style.background = 'rgba(255,255,255,0.1)';
                             if (navVip) navVip.style.display = 'none';
                         }
+                    }
+                    if (upgradeMsg) {
+                        upgradeMsg.style.display = (data.plan_type === 'free_tier' || (data.forge_credits <= 5 && !data.is_vip)) ? 'block' : 'none';
                     }
                 }
             } catch (error) { console.error('Error loading credits:', error); }
@@ -1280,7 +1200,7 @@
                 return;
             }
 
-            header.textContent = `Suggestions for "${query}"`;
+            header.textContent = window._('Suggestions') + ' "' + query + '"';
 
             let html = '';
             currentSuggestions.forEach((sug, idx) => {
@@ -1347,7 +1267,7 @@
             const input = document.getElementById('searchInput');
             const query = input.value.trim();
             if (!query) {
-                showToast('Please type something to search', 'error');
+                showToast(window._('Please type something to search'), 'error');
                 input.focus();
                 return;
             }
@@ -1447,8 +1367,10 @@
                         grid.style.display = 'none';
                         empty.style.display = 'block';
                         pagination.style.display = 'none';
-                        document.querySelector('#empty-state h3').textContent = 'No profiles found';
-                        document.getElementById('empty-message').textContent = query ? `No profiles match "${query}". Try different keywords.` : 'Type something to search.';
+                        document.querySelector('#empty-state h3').textContent = window._('No profiles found');
+                        document.getElementById('empty-message').textContent = query
+                            ? window._('No profiles match') + ' "' + query + '". ' + window._('Try different keywords.')
+                            : window._('Type something to search.');
                     } else {
                         grid.style.display = 'flex';
                         empty.style.display = 'none';
@@ -1459,20 +1381,20 @@
                     if (status) status.textContent = `${elapsed}ms`;
                     updateResultsTitle(query);
                 } else {
-                    showToast('Search failed: ' + (data.error || 'Unknown error'), 'error');
+                    showToast(window._('Search failed') + ': ' + (data.error || window._('Unknown error')), 'error');
                     grid.style.display = 'none';
                     empty.style.display = 'block';
-                    document.querySelector('#empty-state h3').textContent = 'Error loading profiles';
-                    document.getElementById('empty-message').textContent = 'Please try again later.';
+                    document.querySelector('#empty-state h3').textContent = window._('Error loading profiles');
+                    document.getElementById('empty-message').textContent = window._('Please try again later.');
                 }
             } catch (error) {
                 console.error('Search error:', error);
                 loading.style.display = 'none';
-                showToast('Network error performing search.', 'error');
+                showToast(window._('Network error performing search.'), 'error');
                 grid.style.display = 'none';
                 empty.style.display = 'block';
-                document.querySelector('#empty-state h3').textContent = 'Network error';
-                document.getElementById('empty-message').textContent = 'Please check your connection.';
+                document.querySelector('#empty-state h3').textContent = window._('Network error');
+                document.getElementById('empty-message').textContent = window._('Please check your connection.');
             }
 
             setTimeout(initLucide, 100);
@@ -1492,36 +1414,37 @@
                     ? `<div class="result-skills">${skills.map(s => `<span class="result-skill-tag">${s}</span>`).join('')}${user.skills.length > 3 ? `<span class="result-skill-tag">+${user.skills.length - 3}</span>` : ''}</div>`
                     : '';
                 const isVip = user.is_vip || false;
+                const name = user.name || 'User';
 
                 html += `
                     <div class="result-card" onclick="window.location.href='/profile/${user.id}'">
                         <div style="position:relative;">
-                            <img src="${avatarUrl}" alt="${user.name}" class="result-avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-                            <div class="result-avatar-placeholder" style="display:none;">${(user.name || 'U')[0].toUpperCase()}</div>
+                            <img src="${avatarUrl}" alt="${name}" class="result-avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                            <div class="result-avatar-placeholder" style="display:none;">${(name || 'U')[0].toUpperCase()}</div>
                         </div>
                         <div class="result-info">
                             <div class="result-name">
-                                ${user.name || 'User'}
+                                ${name}
                                 ${isVip ? '<span class="vip-badge-small">VIP</span>' : ''}
                                 ${user.is_online ? '<span class="presence-dot online" title="Online"></span>' : ''}
                             </div>
-                            <div class="result-headline">${user.headline || user.bio || 'No headline'}</div>
-                            <div class="result-location"><i data-lucide="map-pin" class="w-3 h-3"></i> ${user.location || 'Location not set'}</div>
+                            <div class="result-headline">${user.headline || user.bio || window._('No headline')}</div>
+                            <div class="result-location"><i data-lucide="map-pin" class="w-3 h-3"></i> ${user.location || window._('Location not set')}</div>
                             ${skillsHtml}
                             <div class="text-xs text-gray-500 mt-2 flex items-center gap-3">
-                                <span><i data-lucide="users" class="w-3 h-3 inline"></i> ${user.connections_count || 0} connections</span>
-                                <span class="flex items-center gap-1"><span class="presence-dot ${presenceDot}"></span> ${user.presence_status || 'Offline'}</span>
+                                <span><i data-lucide="users" class="w-3 h-3 inline"></i> ${user.connections_count || 0} ${window._('connections')}</span>
+                                <span class="flex items-center gap-1"><span class="presence-dot ${presenceDot}"></span> ${user.presence_status || window._('Offline')}</span>
                             </div>
                         </div>
                         <div class="result-actions" onclick="event.stopPropagation();">
                             <button class="btn-message" onclick="window.location.href='/messages?user=${user.id}'">
-                                <i data-lucide="message-circle" class="w-4 h-4"></i> Message
+                                <i data-lucide="message-circle" class="w-4 h-4"></i> ${window._('Message')}
                             </button>
                             <button class="btn-connect ${isConnected ? 'connected' : ''}"
                                     onclick="handleConnect(${user.id}, this)"
                                     ${isConnected ? 'disabled' : ''}>
                                 <i data-lucide="${isConnected ? 'check' : 'user-plus'}" class="w-4 h-4"></i>
-                                ${isConnected ? 'Connected' : 'Connect'}
+                                ${isConnected ? window._('Connected') : window._('Connect')}
                             </button>
                         </div>
                     </div>
@@ -1573,14 +1496,14 @@
 
         function updateResultsTitle(query) {
             document.getElementById('results-count').textContent = totalResults;
-            document.getElementById('results-query').textContent = query ? `for "${query}"` : '';
+            document.getElementById('results-query').textContent = query ? ' "' + query + '"' : '';
         }
 
         // CONNECT
         async function handleConnect(userId, button) {
             if (button.disabled) return;
             button.disabled = true;
-            button.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Sending...';
+            button.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> ' + window._('Sending...');
 
             try {
                 const response = await fetch('/api/profile/connections/request', {
@@ -1591,20 +1514,20 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    button.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Sent';
+                    button.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> ' + window._('Sent');
                     button.className = 'btn-connect connected';
                     button.disabled = true;
-                    showToast('Connection request sent!', 'success');
+                    showToast(window._('Connection request sent!'), 'success');
                 } else {
-                    button.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> Connect';
+                    button.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> ' + window._('Connect');
                     button.disabled = false;
-                    showToast('Error: ' + (data.error || 'Could not send request'), 'error');
+                    showToast(window._('Error') + ': ' + (data.error || window._('Could not send request')), 'error');
                 }
             } catch (error) {
                 console.error('Connection error:', error);
-                button.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> Connect';
+                button.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> ' + window._('Connect');
                 button.disabled = false;
-                showToast('Network error sending request.', 'error');
+                showToast(window._('Network error sending request.'), 'error');
             }
             setTimeout(initLucide, 50);
         }
@@ -1616,14 +1539,34 @@
                 const data = await response.json();
                 if (data.success && data.profile) {
                     const profile = data.profile;
+                    const avatarImg = document.getElementById('sidebar-avatar');
                     const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-                    avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+                    const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
+                    if (avatarUrl) {
+                        avatarImg.src = avatarUrl;
+                        avatarImg.style.display = 'block';
+                        avatarPlaceholder.style.display = 'none';
+                    } else {
+                        avatarImg.style.display = 'none';
+                        avatarPlaceholder.style.display = 'flex';
+                        avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+                    }
                     document.getElementById('sidebar-name').textContent = profile.name || 'User';
-                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+                    document.getElementById('sidebar-email').textContent = truncateEmail(profile.email) || window._('No email configured');
                 }
             } catch (error) {
                 console.error('Error loading sidebar user info:', error);
             }
+        }
+
+        function truncateEmail(email) {
+            if (!email) return '';
+            if (window.innerWidth >= 1024) return email;
+            const parts = email.split('@');
+            if (parts.length !== 2) return email;
+            const [localPart, domain] = parts;
+            if (localPart.length <= 2) return email;
+            return localPart[0] + '...' + localPart[localPart.length - 1] + '@' + domain;
         }
 
         // BADGES
@@ -1657,10 +1600,6 @@
                 }
             } catch (error) { console.error('Error updating notification badge:', error); }
         }
-
-        document.getElementById('notification-bell')?.addEventListener('click', () => {
-            showToast('Notifications panel coming soon', 'info');
-        });
 
         // KEYBOARD NAV
         function handleSearchKeydown(e) {
@@ -1758,9 +1697,12 @@
             }, 300);
         });
 
-        const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
-        observer.observe(document.body, { childList: true, subtree: true });
+        // Re-tronquer l'email au redimensionnement
+        window.addEventListener('resize', () => {
+            loadSidebarUserInfo();
+        });
 
+        // Escape global
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeSidebar();
@@ -1769,8 +1711,93 @@
             }
         });
 
-        setTimeout(initLucide, 100);
-        setTimeout(initLucide, 300);
+        // ============================================================
+        // SÉLECTEUR DE LANGUE (Sidebar)
+        // ============================================================
+        (function () {
+          'use strict';
+          var LANGS = [
+            ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+            ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+            ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+            ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+            ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+          ];
+          var ENDPOINT = '/api/translate/set-language';
+          var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+          var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+          function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+          function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+          function openCard(sw) {
+            switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+            sw.classList.add('open');
+            sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+            var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+            if (selected) { selected.scrollIntoView({ block: 'nearest' }); selected.focus({ preventScroll: true }); }
+          }
+          function closeCard(sw, returnFocus) {
+            if (!sw.classList.contains('open')) return;
+            sw.classList.remove('open');
+            var btn = sw.querySelector('.lang-btn-mini');
+            btn.setAttribute('aria-expanded', 'false');
+            if (returnFocus) btn.focus();
+          }
+          function choose(code, sw) {
+            if (!code) return;
+            if (code === current) { closeCard(sw, true); return; }
+            sw.classList.add('is-busy');
+            fetch(ENDPOINT, {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ language: code })
+            }).then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              window.location.reload();
+            }).catch(function () {
+              sw.classList.remove('is-busy');
+              alert('Could not change the language. Try again.');
+            });
+          }
+
+          switches.forEach(function (sw) {
+            var btn = sw.querySelector('.lang-btn-mini');
+            var card = sw.querySelector('.lang-card-mini');
+            card.innerHTML =
+              '<div role="listbox" aria-label="Language">' +
+              LANGS.map(function (l) {
+                return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                       '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                       '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+              }).join('') +
+              '</div>';
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+            });
+            card.addEventListener('click', function (e) {
+              var opt = e.target.closest('.lang-option-mini');
+              if (opt) choose(opt.getAttribute('data-lang'), sw);
+            });
+          });
+
+          document.addEventListener('click', function (e) {
+            switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+          });
+        })();
+    </script>
+
+    <!-- ============================================================
+         INJECTION DU DICTIONNAIRE DE TRADUCTION JS
+    ============================================================ -->
+    <script>
+        window._ = function(text) {
+            var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+            if (translations && translations[text]) return translations[text];
+            return text;
+        };
     </script>
 
 </body>
