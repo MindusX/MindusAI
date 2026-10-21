@@ -346,6 +346,32 @@ else:
 # ============================================================
 db.init_app(app)
 
+# ============================================================
+# 🆕 CONTEXT PROCESSOR POUR LA TRADUCTION JINJA
+# ============================================================
+# Injecte la fonction _() dans TOUS les templates Jinja.
+# Usage dans le HTML : {{ _("Mon texte en anglais") }}
+# ============================================================
+from flask import session
+from translation_service import translate_text
+
+@app.context_processor
+def inject_translation():
+    """
+    Injecte la fonction _() (traduction) dans TOUS les templates Jinja.
+    """
+    current_lang = session.get('language', 'en')
+    
+    def _(text):
+        if not text:
+            return text
+        if current_lang == 'en':
+            return text
+        return translate_text(text, current_lang)
+    
+    return dict(_=_, current_lang=current_lang)
+
+
 # Création des tables au démarrage avec migration automatique
 with app.app_context():
     try:
