@@ -258,6 +258,34 @@ app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindushub
 app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://mindushub.onrender.com')
 
 # ============================================================
+# 🆕 CONFIGURATION DES PROVIDERS IA (multi-provider)
+# ============================================================
+# Ces variables permettent à chat_engine.py de basculer automatiquement
+# entre OpenAI, Anthropic (Claude), OpenRouter et DeepSeek si un provider
+# échoue ou atteint son quota.
+
+app.config['OPENAI_API_KEY'] = os.environ.get('OPENAI_API_KEY')
+app.config['ANTHROPIC_API_KEY'] = os.environ.get('ANTHROPIC_API_KEY')
+app.config['DEEPSEEK_DIRECT_API_KEY'] = os.environ.get('DEEPSEEK_DIRECT_API_KEY')
+
+if app.config['OPENAI_API_KEY']:
+    masked = app.config['OPENAI_API_KEY'][:8] + "..." if len(app.config['OPENAI_API_KEY']) > 8 else "***"
+    force_log(f"🤖 OPENAI_API_KEY configurée: {masked}")
+else:
+    force_log("ℹ️ OPENAI_API_KEY non configurée")
+
+if app.config['ANTHROPIC_API_KEY']:
+    masked = app.config['ANTHROPIC_API_KEY'][:8] + "..." if len(app.config['ANTHROPIC_API_KEY']) > 8 else "***"
+    force_log(f"🤖 ANTHROPIC_API_KEY configurée: {masked}")
+else:
+    force_log("ℹ️ ANTHROPIC_API_KEY non configurée")
+
+if app.config['DEEPSEEK_API_KEY']:
+    force_log("🤖 DEEPSEEK_API_KEY configurée (OpenRouter)")
+else:
+    force_log("⚠️ DEEPSEEK_API_KEY non configurée")
+
+# ============================================================
 # CONFIGURATION DU STREAMING (AI SITE GENERATOR)
 # ============================================================
 app.config['AI_SITE_STREAM_ENABLED'] = os.environ.get('AI_SITE_STREAM_ENABLED', 'true').lower() == 'true'
@@ -290,11 +318,6 @@ else:
 
 if not app.config['SQLALCHEMY_DATABASE_URI']:
     force_log("❌ DATABASE_URL manquante - L'application ne peut pas fonctionner")
-
-if not os.environ.get('DEEPSEEK_API_KEY'):
-    force_log("⚠️ DEEPSEEK_API_KEY manquante - Utilisation de la configuration dynamique")
-else:
-    force_log("🤖 Clé API DeepSeek trouvée (legacy)")
 
 vip_code = app.config.get('VIP_ACCESS_CODE')
 if vip_code:
@@ -349,6 +372,81 @@ def inject_translation():
         return translated
 
     return dict(_=_, current_lang=current_lang)
+
+
+# ============================================================
+# 🆕🆕🆕 MONKEY-PATCH : INJECTION AUTOMATIQUE DES NOUVEAUX PARAMS
+# ============================================================
+# Ce bloc enveloppe ChatEngine.send_message pour injecter automatiquement
+# user_id, conversation_id et use_tools=True depuis la session Flask.
+#
+# AVANT : routes.py appelle chat_engine.send_message(prompt, history, level)
+# APRÈS : l'appel est transformé en chat_engine.send_message(prompt, history,
+#         level, user_id, conversation_id, use_tools=True)
+#
+# → Permet le tool calling + contexte déploiement SANS toucher routes.py
+# ============================================================
+
+def _install_chat_engine_patch():
+    """Installe le patch sur ChatEngine.send_message."""
+    try:
+        from chat_engine import ChatEngine
+        from flask import session as flask_session, has_request_context
+
+        # Garde une référence à la méthode originale
+        _original_send_message = ChatEngine.send_message
+
+        def patched_send_message(
+            self,
+            prompt,
+            conversation_history=None,
+            files=None,
+            generation_level='fast',
+            user_id=None,
+            conversation_id=None,
+            use_tools=True,
+        ):
+            """
+            Wrapper qui injecte user_id et conversation_id depuis la session
+            si non fournis explicitement. Force use_tools=True.
+            """
+            # Si user_id non fourni, le lire depuis la session Flask
+            if user_id is None and has_request_context():
+                try:
+                    session_user_id = flask_session.get('user_id')
+                    if session_user_id:
+                        user_id = int(session_user_id)
+                except (ValueError, TypeError, RuntimeError):
+                    user_id = None
+
+            # Si conversation_id non fourni, en générer un
+            if conversation_id is None:
+                import uuid
+                conversation_id = str(uuid.uuid4())
+
+            return _original_send_message(
+                self,
+                prompt=prompt,
+                conversation_history=conversation_history,
+                files=files,
+                generation_level=generation_level,
+                user_id=user_id,
+                conversation_id=conversation_id,
+                use_tools=use_tools,
+            )
+
+        ChatEngine.send_message = patched_send_message
+        force_log("✅ [PATCH] ChatEngine.send_message patché (injection user_id + tools)")
+
+    except Exception as e:
+        force_log(f"❌ [PATCH] Erreur installation patch: {e}")
+        import traceback
+        traceback.print_exc()
+
+
+# Installer le patch AVANT init_routes (qui instancie le chat_engine)
+force_log("🚀 [BOOT] Installation du monkey-patch ChatEngine")
+_install_chat_engine_patch()
 
 
 # Création des tables au démarrage avec migration automatique
@@ -963,6 +1061,7 @@ def register_blueprints():
         force_log("   - POST /api/plugins/<slug>/disconnect")
         force_log("   - GET  /api/plugins/<slug>/status")
         force_log("   - POST /api/plugins/deploy")
+        force_log("   - POST /api/plugins/deploy-from-chat")
         force_log("=" * 40)
     except Exception as e:
         force_log("=" * 40)
@@ -1319,7 +1418,16 @@ if app.config['INDPNS_CLIENT_ID']:
     force_log(f"   ├─ Authorize    : {app.config['INDPNS_AUTHORIZE_URL']}")
     force_log(f"   └─ Scope        : {app.config['INDPNS_SCOPE']}")
 
-force_log(f"🤖 DeepSeek: {'✅ (legacy)' if app.config['DEEPSEEK_API_KEY'] else '❌ (utilisation config dynamique)'}")
+# 🆕 Providers IA
+force_log("=" * 60)
+force_log("🤖 PROVIDERS IA (multi-provider fallback)")
+force_log("=" * 60)
+force_log(f"   OpenAI    : {'✅ configurée' if app.config.get('OPENAI_API_KEY') else '❌ non configurée'}")
+force_log(f"   Anthropic : {'✅ configurée' if app.config.get('ANTHROPIC_API_KEY') else '❌ non configurée'}")
+force_log(f"   OpenRouter: {'✅ configurée' if app.config.get('DEEPSEEK_API_KEY') else '❌ non configurée'}")
+force_log(f"   DeepSeek  : {'✅ configurée' if app.config.get('DEEPSEEK_DIRECT_API_KEY') else '❌ non configurée'}")
+force_log("=" * 60)
+
 force_log(f"📦 GitHub PAT: {'✅ (admin only)' if app.config['GITHUB_PAT_TOKEN'] else '❌ (non utilisé)'}")
 force_log(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
 force_log(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
@@ -1351,6 +1459,7 @@ force_log(f"🧩 Plugins Page: ✅ (route /plugins enregistrée)")
 force_log(f"🧩 Plugin Catalog: {'✅' if 'plugin_catalog' in db.metadata.tables else '❌'}")
 force_log(f"🧩 User Plugin Connections: {'✅' if 'user_plugin_connections' in db.metadata.tables else '❌'}")
 force_log(f"🧩 Force Seed Route: ✅ /api/plugins/force-seed")
+force_log(f"🧩 Monkey-Patch ChatEngine: ✅ (user_id + tools injectés)")
 
 # ============================================================
 # VÉRIFICATIONS SSO ÉCOSYSTÈME INDPNS
@@ -1522,6 +1631,8 @@ force_log("🆕🔐 OAUTH INDPNS (ÉCOSYSTÈME)")
 force_log("🆕🧩 PLUGINS SYSTEM (Vercel, Render, GitHub, etc.)")
 force_log("🆕🧩 PLUGINS PAGE (route /plugins)")
 force_log("🆕🧩 FORCE SEED ROUTE (/api/plugins/force-seed)")
+force_log("🆕🤖 MONKEY-PATCH ChatEngine (injection user_id + tools)")
+force_log("🆕🎯 MULTI-PROVIDER IA (OpenAI → Claude → OpenRouter → DeepSeek)")
 force_log("🌐 TRADUCTION AUTOMATIQUE (DeepL + Cache DB)")
 force_log("📡 STREAMING SSE (temps réel)")
 force_log("=" * 80)
