@@ -53,6 +53,9 @@ COPY license_handlers.py .
 COPY job_handlers.py .
 COPY jobs_routes.py .
 COPY sso_routes.py .
+COPY prompts_deploy.py .
+COPY chat_tools.py .
+COPY chat_tools_handlers.py .
 # ============================================================
 # SYSTÈME DE NOTIFICATIONS (NOUVEAU)
 # ============================================================
