@@ -334,17 +334,69 @@ def deploy_from_chat():
     Route fallback si l'IA ne peut pas faire de tool calling.
     Body: {"platform": "vercel", "project_name": "...", "files": [...]}
     """
-    user_id = session.get('user_id')
-    data = request.get_json()
-    
-    from chat_tools_handlers import handle_deploy_website
-    result = handle_deploy_website(
-        user_id=user_id,
-        platform=data.get('platform'),
-        project_name=data.get('project_name'),
-        files=data.get('files', []),
-        framework=data.get('framework', 'static'),
-    )
-    
-    status = 200 if result.get('success') else 400
-    return jsonify(result), status
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Non authentifié'}), 401
+
+        data = request.get_json() or {}
+        
+        platform = (data.get('platform') or '').strip()
+        project_name = (data.get('project_name') or '').strip()
+        files = data.get('files') or []
+        framework = data.get('framework', 'static')
+
+        if not platform:
+            return jsonify({'success': False, 'error': 'platform requis'}), 400
+        if not project_name:
+            return jsonify({'success': False, 'error': 'project_name requis'}), 400
+        if not files or not isinstance(files, list):
+            return jsonify({'success': False, 'error': 'files requis (liste non vide)'}), 400
+
+        # Import protégé : si chat_tools_handlers n'existe pas, on retombe sur l'appel direct
+        try:
+            from chat_tools_handlers import handle_deploy_website
+            result = handle_deploy_website(
+                user_id=user_id,
+                platform=platform,
+                project_name=project_name,
+                files=files,
+                framework=framework,
+            )
+        except ImportError:
+            # Fallback : appel direct à deploy_to_platform
+            logger.warning("chat_tools_handlers non disponible, fallback vers deploy_to_platform")
+            conn = get_user_connection(user_id, platform)
+            if not conn:
+                return jsonify({
+                    'success': False,
+                    'error': f'Vous devez d\'abord connecter {platform} dans /plugins',
+                    'platform': platform,
+                    'code': 'NOT_CONNECTED',
+                }), 400
+            
+            deploy_result = deploy_to_platform(
+                user_id=user_id,
+                slug=platform,
+                files=files,
+                project_name=project_name,
+                framework=framework,
+            )
+            result = {
+                'success': deploy_result.get('success', False),
+                'data': {
+                    'url': deploy_result.get('url'),
+                    'deployment_id': deploy_result.get('deployment_id'),
+                } if deploy_result.get('success') else None,
+                'error': deploy_result.get('error'),
+                'platform': platform,
+            }
+
+        status = 200 if result.get('success') else 400
+        return jsonify(result), status
+
+    except Exception as e:
+        logger.error(f"❌ Erreur deploy_from_chat: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
