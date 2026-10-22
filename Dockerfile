@@ -90,6 +90,10 @@ COPY settings_routes.py .
 # Email (si utilisé)
 COPY email_handlers.py .
 COPY email_routes.py .
+COPY plugins_models.py .
+COPY plugins_config.py .
+COPY plugins_handlers.py .
+COPY plugins_routes.py .
 
 # Système de nommage intelligent
 COPY file_namer.py .
