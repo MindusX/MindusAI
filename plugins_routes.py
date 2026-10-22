@@ -326,3 +326,25 @@ def list_deployments_route():
     except Exception as e:
         logger.error(f"❌ Erreur list_deployments_route: {e}")
         return _json_error(str(e), 500)
+
+@plugins_bp.route('/deploy-from-chat', methods=['POST'])
+@login_required
+def deploy_from_chat():
+    """
+    Route fallback si l'IA ne peut pas faire de tool calling.
+    Body: {"platform": "vercel", "project_name": "...", "files": [...]}
+    """
+    user_id = session.get('user_id')
+    data = request.get_json()
+    
+    from chat_tools_handlers import handle_deploy_website
+    result = handle_deploy_website(
+        user_id=user_id,
+        platform=data.get('platform'),
+        project_name=data.get('project_name'),
+        files=data.get('files', []),
+        framework=data.get('framework', 'static'),
+    )
+    
+    status = 200 if result.get('success') else 400
+    return jsonify(result), status
