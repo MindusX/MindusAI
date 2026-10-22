@@ -2517,6 +2517,14 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
         return []
 
 
+def get_user_connected_platforms(user_id: int) -> list:
+    """Retourne les slugs des plateformes connectées."""
+    try:
+        from plugins_handlers import list_user_connections
+        connections = list_user_connections(user_id)
+        return [c['plugin_slug'] for c in connections]
+    except Exception:
+        return []
 def fetch_repository_contents(platform: str, access_token: str, repo_full_name: str, 
                                branch: str = 'main', path: str = '') -> list:
     """Récupère récursivement tous les fichiers d'un dépôt."""
