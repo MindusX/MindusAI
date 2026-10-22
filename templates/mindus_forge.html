@@ -62,6 +62,7 @@
             --mf-mint: #a9cbb9;
             --mf-surface-raised: #101512;
             --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --radius-chat: 16px;
         }
 
         html.dark {
@@ -170,7 +171,7 @@
         }
 
         /* ============================================================
-           SIDEBAR HUBS — AJOUT
+           SIDEBAR HUBS
         ============================================================ */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
@@ -199,7 +200,7 @@
         .hub-body .hub-link.active-link { background: var(--bg-active); color: var(--text-primary); font-weight: 500; }
 
         /* ============================================================
-           BOUTON LANGUE (dans la carte profil)
+           BOUTON LANGUE
         ============================================================ */
         .lang-switch-mini { position: relative; }
         .lang-btn-mini {
@@ -232,7 +233,7 @@
         .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
 
         /* ============================================================
-           BOUTON ENVOI — CORRECTION CONTRASTE
+           BOUTON ENVOI
         ============================================================ */
         .send-btn {
             display: flex; align-items: center; justify-content: center;
@@ -254,23 +255,33 @@
             opacity: 0.7;
         }
         html.dark .send-btn { background: #ffffff; color: #0a0a0a; }
-        html.dark .send-btn:hover:not(:disabled) {
-            background: #dc2626; color: white;
-        }
-        html.dark .send-btn:disabled {
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text-faint);
-        }
+        html.dark .send-btn:hover:not(:disabled) { background: #dc2626; color: white; }
+        html.dark .send-btn:disabled { background: rgba(255, 255, 255, 0.05); color: var(--text-faint); }
 
+        /* ============================================================
+           MESSAGES UTILISATEUR — BORDURES ARRONDIES
+        ============================================================ */
         .user-message-card {
             background: var(--bg-user-msg);
             border: 1px solid var(--border-strong);
-            border-radius: 4px;
+            border-radius: var(--radius-chat);
             box-shadow: var(--shadow-soft);
             position: relative;
             max-width: 90%;
             margin-left: auto;
+            padding: 1rem 1.25rem;
             transition: background 0.3s ease, border 0.3s ease;
+        }
+
+        /* ============================================================
+           ZONE DE CHAT — BORDURES ARRONDIES
+        ============================================================ */
+        #chatContainer {
+            border-radius: var(--radius-chat);
+            margin: 8px 12px;
+        }
+        .assistant-message-container .markdown-content {
+            border-radius: var(--radius-chat);
         }
 
         .message-collapsed { max-height: 120px; overflow: hidden; position: relative; }
@@ -289,7 +300,7 @@
         }
         .markdown-content pre {
             background: var(--code-bg);
-            border-radius: 4px;
+            border-radius: 12px;
             margin: 1rem 0;
             position: relative;
             max-width: 100%;
@@ -304,13 +315,13 @@
         }
         .code-block-wrapper {
             position: relative; margin: 1rem 0;
-            border-radius: 4px; overflow: hidden;
+            border-radius: 12px; overflow: hidden;
         }
         .code-copy-btn {
             position: absolute; top: 8px; right: 8px;
             background: rgba(0, 0, 0, 0.6);
             backdrop-filter: blur(4px); border: none;
-            border-radius: 4px; padding: 6px 12px;
+            border-radius: 6px; padding: 6px 12px;
             cursor: pointer; z-index: 10;
             color: #e2e8f0; font-size: 12px;
             display: flex; align-items: center; gap: 6px;
@@ -320,9 +331,7 @@
         .code-copy-btn:hover { background: rgba(0, 0, 0, 0.8); color: white; }
         .code-copy-btn.copied { background: #10b981; color: white; }
 
-        .CodeMirror {
-            height: auto; font-size: 13px; border-radius: 4px;
-        }
+        .CodeMirror { height: auto; font-size: 13px; border-radius: 8px; }
 
         .assistant-message-container { width: 100%; overflow-x: hidden; }
         .assistant-message-container .markdown-content { width: 100%; overflow-x: hidden; }
@@ -340,7 +349,7 @@
         .file-preview-card {
             background: var(--bg-elevated);
             border: 1px solid var(--border-strong);
-            border-radius: 4px;
+            border-radius: 8px;
             padding: 12px; min-width: 160px; max-width: 180px;
             transition: all 0.2s ease;
             position: relative;
@@ -403,7 +412,7 @@
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        .chat-item { position: relative; padding-left: 0.75rem; border-radius: 4px; }
+        .chat-item { position: relative; padding-left: 0.75rem; border-radius: 6px; }
         .chat-item-menu {
             position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
             opacity: 0; transition: opacity 0.2s ease;
@@ -411,7 +420,7 @@
         .chat-item:hover .chat-item-menu { opacity: 1; }
 
         .drag-active { border-color: var(--accent) !important; background-color: rgba(59, 130, 246, 0.05) !important; }
-        .drag-overlay { background-color: rgba(59, 130, 246, 0.1); border: 2px dashed var(--accent); border-radius: 4px; }
+        .drag-overlay { background-color: rgba(59, 130, 246, 0.1); border: 2px dashed var(--accent); border-radius: 12px; }
 
         .pt-safe { padding-top: env(safe-area-inset-top, 1rem); }
         .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0.5rem); }
@@ -422,18 +431,15 @@
         .streaming-active {
             border-left: 3px solid var(--accent);
             padding-left: 12px;
+            border-radius: 8px;
             transition: all 0.2s ease;
         }
 
-        .nav-link {
-            transition: all 0.2s ease; border-radius: 4px;
-        }
+        .nav-link { transition: all 0.2s ease; border-radius: 6px; }
         .nav-link:hover { background-color: var(--bg-hover); }
         .nav-link-active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
 
-        .repo-item {
-            transition: all 0.2s ease; cursor: pointer; border-radius: 4px;
-        }
+        .repo-item { transition: all 0.2s ease; cursor: pointer; border-radius: 8px; }
         .repo-item:hover { background-color: var(--bg-hover); transform: translateX(4px); }
 
         svg:not([fill]) {
@@ -444,7 +450,7 @@
 
         .platform-badge {
             display: inline-flex; align-items: center; gap: 4px;
-            padding: 2px 8px; border-radius: 4px;
+            padding: 2px 8px; border-radius: 6px;
             font-size: 10px; font-weight: 500;
         }
         .platform-badge.github { background: rgba(36, 41, 46, 0.1); color: #24292e; }
@@ -457,7 +463,7 @@
         .context-section {
             background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
             border: 1px solid #bae6fd;
-            border-radius: 4px;
+            border-radius: 12px;
             margin-bottom: 12px;
             animation: slideInUp 0.3s ease-out;
         }
@@ -482,7 +488,7 @@
             position: absolute; top: -8px; right: 8px;
             background: var(--bg-elevated);
             border: 1px solid var(--border-color);
-            border-radius: 4px; padding: 2px 8px;
+            border-radius: 6px; padding: 2px 8px;
             font-size: 10px; font-weight: 600;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
             color: var(--text-secondary);
@@ -491,7 +497,7 @@
         .success-toast {
             position: fixed; bottom: 20px; right: 20px;
             background: #10b981; color: white;
-            padding: 12px 20px; border-radius: 4px;
+            padding: 12px 20px; border-radius: 8px;
             font-size: 14px; z-index: 1000;
             animation: slideInRight 0.3s ease-out;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
@@ -507,14 +513,14 @@
         .analyze-btn {
             background: linear-gradient(135deg, #10b981 0%, #059669 100%);
             transition: all 0.2s ease;
-            border-radius: 4px;
+            border-radius: 6px;
         }
         .analyze-btn:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
 
         /* LEVEL SELECTOR */
         .level-trigger {
             display: flex; align-items: center; gap: 8px;
-            padding: 6px 14px; border-radius: 4px;
+            padding: 6px 14px; border-radius: 8px;
             cursor: pointer; transition: all 0.2s ease;
             border: 1px solid var(--border-color);
             background: var(--bg-card); backdrop-filter: blur(4px);
@@ -557,7 +563,7 @@
             padding: 0.2rem 0.75rem;
             background: rgba(59, 130, 246, 0.1); color: #3b82f6;
             font-size: 0.7rem; font-weight: 600;
-            border-radius: 4px; border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 6px; border: 1px solid rgba(59, 130, 246, 0.2);
             text-transform: capitalize;
         }
         html.dark .level-badge-indicator {
@@ -570,7 +576,7 @@
             width: 36px; height: 36px;
             border: none; background: transparent;
             color: var(--text-muted);
-            cursor: pointer; border-radius: 4px; transition: all 0.2s;
+            cursor: pointer; border-radius: 6px; transition: all 0.2s;
         }
         .level-close-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
         .level-description {
@@ -587,7 +593,7 @@
         .level-option {
             background: var(--bg-elevated);
             border: 2px solid var(--border-strong);
-            border-radius: 4px;
+            border-radius: 10px;
             padding: 0.875rem 1rem;
             margin-bottom: 0.75rem;
             cursor: pointer; transition: all 0.2s ease; position: relative;
@@ -609,10 +615,7 @@
         .level-option-title { font-weight: 600; color: var(--text-primary); font-size: 0.875rem; }
         .level-option-desc { color: var(--text-muted); font-size: 0.75rem; margin-top: 1px; }
         .level-option-right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
-        .level-badge {
-            font-size: 0.65rem; font-weight: 600;
-            padding: 0.15rem 0.6rem; border-radius: 4px;
-        }
+        .level-badge { font-size: 0.65rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 6px; }
         .level-badge-free { background: #d1fae5; color: #065f46; }
         .level-badge-pro { background: #dbeafe; color: #1e40af; }
         .level-badge-advanced { background: #ede9fe; color: #5b21b6; }
@@ -629,7 +632,7 @@
         .level-option-lock {
             display: none; align-items: center; gap: 0.4rem;
             margin-top: 0.5rem; padding: 0.4rem 0.6rem;
-            background: var(--warning-bg); border-radius: 4px;
+            background: var(--warning-bg); border-radius: 6px;
             font-size: 0.7rem; color: var(--warning-text);
         }
         .level-option.locked .level-option-lock { display: flex; }
@@ -642,7 +645,7 @@
         .level-plan-banner {
             display: flex; align-items: center; gap: 0.5rem;
             padding: 0.5rem 0.75rem;
-            background: var(--bg-hover); border-radius: 4px;
+            background: var(--bg-hover); border-radius: 8px;
             font-size: 0.8125rem; color: var(--text-secondary);
         }
         .level-plan-banner strong { color: var(--text-primary); }
@@ -650,7 +653,7 @@
             display: inline-flex; align-items: center; gap: 0.3rem;
             margin-top: 0.4rem; padding: 0.3rem 0.75rem;
             color: #3b82f6; font-size: 0.75rem; font-weight: 500;
-            text-decoration: none; border-radius: 4px; transition: all 0.2s;
+            text-decoration: none; border-radius: 6px; transition: all 0.2s;
         }
         html.dark .level-upgrade-link { color: var(--accent); }
         .level-upgrade-link:hover { background: var(--bg-hover); }
@@ -659,7 +662,7 @@
             padding: 0.5rem 0.75rem;
             margin: 0.25rem 1.5rem 0.5rem;
             background: var(--bg-hover);
-            border-radius: 4px; font-size: 0.75rem;
+            border-radius: 8px; font-size: 0.75rem;
             color: #3b82f6; text-decoration: none;
             transition: all 0.2s ease; border: 1px solid transparent;
         }
@@ -677,7 +680,7 @@
             padding: 0.5rem 1.5rem; border: none;
             background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
             color: white; font-size: 0.8125rem; font-weight: 600;
-            cursor: pointer; border-radius: 4px;
+            cursor: pointer; border-radius: 8px;
             transition: all 0.2s; font-family: 'Inter', sans-serif;
             box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
         }
@@ -761,7 +764,7 @@
             background: var(--bg-card);
             backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
             border: 1px solid var(--border-color);
-            border-radius: 4px; padding: 40px 50px;
+            border-radius: 16px; padding: 40px 50px;
             max-width: 450px; width: 90%; text-align: center;
             box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
             animation: slideUpFade 0.4s ease-out;
@@ -804,7 +807,7 @@
             padding: 8px 20px;
             background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
             color: white; font-size: 14px; font-weight: 600;
-            border: none; border-radius: 4px;
+            border: none; border-radius: 8px;
             cursor: pointer; transition: all 0.2s ease;
             box-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
             font-family: 'Inter', sans-serif; margin-top: 12px;
@@ -833,7 +836,7 @@
             display: inline-flex; align-items: center; gap: 6px;
             padding: 4px 12px;
             background: var(--warning-bg); color: var(--warning-text);
-            border-radius: 4px; font-size: 12px; font-weight: 500; margin-top: 8px;
+            border-radius: 8px; font-size: 12px; font-weight: 500; margin-top: 8px;
         }
         .paused-indicator .pulse-dot {
             width: 8px; height: 8px; background: #f59e0b;
@@ -858,7 +861,7 @@
         .profile-modal-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 4px;
+            border-radius: 16px;
             width: 100%; max-width: 520px;
             max-height: 90vh; overflow-y: auto;
             box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
@@ -869,7 +872,7 @@
             padding: 1.25rem 1.5rem;
             border-bottom: 1px solid var(--border-color);
             position: sticky; top: 0;
-            background: var(--bg-card); border-radius: 4px 4px 0 0; z-index: 10;
+            background: var(--bg-card); border-radius: 16px 16px 0 0; z-index: 10;
         }
         .profile-modal-header h2 {
             font-size: 1.125rem; font-weight: 700;
@@ -881,7 +884,7 @@
             display: flex; align-items: center; justify-content: center;
             border: none; background: transparent;
             color: var(--text-muted); cursor: pointer;
-            border-radius: 4px; transition: all 0.2s;
+            border-radius: 8px; transition: all 0.2s;
         }
         .profile-modal-close:hover { background: var(--bg-hover); color: var(--text-primary); }
         .profile-modal-body { padding: 1.5rem; }
@@ -903,7 +906,7 @@
             width: 100%; padding: 0.625rem 0.875rem;
             background: var(--bg-input);
             border: 1px solid var(--border-strong);
-            border-radius: 4px; color: var(--text-primary);
+            border-radius: 8px; color: var(--text-primary);
             font-size: 0.875rem; font-family: 'Inter', sans-serif;
             transition: all 0.2s;
         }
@@ -922,7 +925,7 @@
             padding: 0.75rem 1rem;
             background: var(--bg-hover);
             border: 1px solid var(--border-color);
-            border-radius: 4px; margin-bottom: 0.5rem;
+            border-radius: 10px; margin-bottom: 0.5rem;
         }
         .theme-toggle-row span {
             font-size: 0.875rem; font-weight: 500;
@@ -931,7 +934,7 @@
         }
         .theme-toggle-switch {
             position: relative; width: 48px; height: 26px;
-            background: var(--border-strong); border-radius: 4px;
+            background: var(--border-strong); border-radius: 14px;
             cursor: pointer; transition: all 0.3s; border: none; flex-shrink: 0;
         }
         .theme-toggle-switch.active { background: var(--accent); }
@@ -939,7 +942,7 @@
         .theme-toggle-switch::after {
             content: ''; position: absolute;
             top: 3px; left: 3px; width: 20px; height: 20px;
-            background: white; border-radius: 3px;
+            background: white; border-radius: 50%;
             transition: all 0.3s;
             box-shadow: 0 1px 3px rgba(0,0,0,0.2);
         }
@@ -950,11 +953,11 @@
             padding: 0.5rem 0.75rem;
             background: var(--bg-hover);
             border: 1px solid var(--border-color);
-            border-radius: 4px; font-size: 0.75rem;
+            border-radius: 8px; font-size: 0.75rem;
             color: var(--text-secondary); margin-bottom: 0.75rem;
         }
         .pat-status-inline .dot {
-            width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0;
+            width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
         }
         .pat-status-inline .dot.active { background: #10b981; }
         .pat-status-inline .dot.inactive { background: var(--text-faint); }
@@ -963,7 +966,7 @@
         .profile-save-btn {
             width: 100%; padding: 0.75rem 1.5rem;
             background: var(--text-primary); color: var(--bg-page);
-            border: none; border-radius: 4px;
+            border: none; border-radius: 10px;
             font-size: 0.875rem; font-weight: 600;
             cursor: pointer; transition: all 0.2s;
             font-family: 'Inter', sans-serif;
@@ -979,7 +982,7 @@
             width: 100%; padding: 0.75rem 1.5rem;
             background: transparent; color: var(--danger-text);
             border: 1px solid var(--danger-text);
-            border-radius: 4px;
+            border-radius: 10px;
             font-size: 0.875rem; font-weight: 600;
             cursor: pointer; transition: all 0.2s;
             font-family: 'Inter', sans-serif;
@@ -1234,9 +1237,7 @@
         </div>
     </div>
 
-    <!-- ============================================================
-         SIDEBAR — AVEC HUB NAVIGATION + PLUGINS
-    ============================================================ -->
+    <!-- SIDEBAR -->
     <aside
         x-cloak
         :class="sidebarOpen ? 'w-80 translate-x-0' : 'w-0 -translate-x-full lg:translate-x-[-100%]'"
@@ -1248,7 +1249,7 @@
                 <span class="font-bold text-[var(--text-primary)] text-xl">{{ _("Mindus Forge") }}</span>
             </div>
             <button x-show="sidebarOpen" @click="sidebarOpen = false"
-                    class="p-2 hover:bg-[var(--bg-hover)] rounded-[4px] text-[var(--text-muted)] lg:hidden">
+                    class="p-2 hover:bg-[var(--bg-hover)] rounded-[8px] text-[var(--text-muted)] lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -1268,11 +1269,10 @@
                 </div>
             </div>
 
-            <!-- BOUTON PLUGINS (sous le hub Navigation) -->
-            <a href="/plugins" class="w-full flex items-center gap-3 px-3 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[4px] text-[15px] transition-all mt-2">
+            <a href="/plugins" class="w-full flex items-center gap-3 px-3 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[8px] text-[15px] transition-all mt-2">
                 <i data-lucide="puzzle" class="w-5 h-5"></i>
                 {{ _("Plugins") }}
-                <span class="ml-auto text-[10px] font-semibold bg-amber-500/15 text-amber-500 px-2 py-0.5 rounded-[4px]">{{ _("NEW") }}</span>
+                <span class="ml-auto text-[10px] font-semibold bg-amber-500/15 text-amber-500 px-2 py-0.5 rounded-[6px]">{{ _("NEW") }}</span>
             </a>
         </div>
 
@@ -1281,10 +1281,10 @@
         </div>
 
         <nav class="flex-1 px-4 space-y-1 overflow-y-auto custom-scrollbar min-w-[320px]">
-            <button @click="startNewChat" class="w-full flex items-center gap-3 px-3 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[4px] text-[15px] transition-all">
+            <button @click="startNewChat" class="w-full flex items-center gap-3 px-3 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[8px] text-[15px] transition-all">
                 <i data-lucide="message-square-plus" class="w-5 h-5"></i> {{ _("New chat") }}
             </button>
-            <a href="/api-keys" class="w-full flex items-center gap-3 px-3 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[4px] text-[15px] transition-all">
+            <a href="/api-keys" class="w-full flex items-center gap-3 px-3 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[8px] text-[15px] transition-all">
                 <i data-lucide="key" class="w-5 h-5"></i> {{ _("API Keys") }}
             </a>
 
@@ -1296,18 +1296,18 @@
                             <div class="flex items-center justify-between">
                                 <span x-text="conv.title" @click="selectConversation(conv.id)" class="truncate flex-1"></span>
                                 <button @click.stop="activeChatMenu = activeChatMenu === conv.id ? null : conv.id"
-                                        class="chat-item-menu p-1 hover:bg-[var(--bg-active)] rounded-[4px]">
+                                        class="chat-item-menu p-1 hover:bg-[var(--bg-active)] rounded-[6px]">
                                     <i data-lucide="more-vertical" class="w-4 h-4 text-[var(--text-muted)]"></i>
                                 </button>
                             </div>
                             <div x-show="activeChatMenu === conv.id" @click.outside="activeChatMenu = null"
                                  class="absolute left-0 right-0 mt-1 z-50 chat-management-menu shadow-lg">
-                                <div class="p-2 bg-[var(--bg-card)] rounded-[4px]">
-                                    <button @click="renameChat(conv.id, conv.title)" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-[var(--bg-hover)] rounded-[4px] text-[13px] text-[var(--text-secondary)]">
+                                <div class="p-2 bg-[var(--bg-card)] rounded-[8px]">
+                                    <button @click="renameChat(conv.id, conv.title)" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-[var(--bg-hover)] rounded-[6px] text-[13px] text-[var(--text-secondary)]">
                                         <i data-lucide="pen-line" class="w-4 h-4"></i> {{ _("Rename") }}
                                     </button>
                                     <div class="h-px bg-[var(--border-color)] my-1"></div>
-                                    <button @click="deleteChat(conv.id)" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-500/10 rounded-[4px] text-[13px] text-red-500">
+                                    <button @click="deleteChat(conv.id)" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-500/10 rounded-[6px] text-[13px] text-red-500">
                                         <i data-lucide="trash-2" class="w-4 h-4"></i> {{ _("Delete") }}
                                     </button>
                                 </div>
@@ -1324,10 +1324,10 @@
 
         <div class="mt-auto border-t border-[var(--border-color)] min-w-[320px]">
             <div class="p-4 space-y-1">
-                <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] rounded-[4px] text-sm">
+                <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] rounded-[8px] text-sm">
                     <i data-lucide="panel-left-close" class="w-4 h-4"></i> {{ _("Collapse") }}
                 </button>
-                <button @click="openProfileModal()" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-[var(--bg-hover)] rounded-[4px] transition-all">
+                <button @click="openProfileModal()" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-[var(--bg-hover)] rounded-[8px] transition-all">
                     <div class="w-9 h-9 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold">
                         <span x-text="userInitials">U</span>
                     </div>
@@ -1346,14 +1346,13 @@
         <header class="flex-none bg-transparent backdrop-blur-sm pt-safe">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2 overflow-hidden">
-                    <button @click="sidebarOpen = !sidebarOpen" class="p-2 hover:bg-[var(--bg-hover)] rounded-[4px] text-[var(--text-secondary)] transition-all">
+                    <button @click="sidebarOpen = !sidebarOpen" class="p-2 hover:bg-[var(--bg-hover)] rounded-[8px] text-[var(--text-secondary)] transition-all">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
-                    <button @click="startNewChat" class="p-2 hover:bg-[var(--bg-hover)] rounded-[4px] text-[var(--text-secondary)] transition-all" title="{{ _('New chat') }}">
+                    <button @click="startNewChat" class="p-2 hover:bg-[var(--bg-hover)] rounded-[8px] text-[var(--text-secondary)] transition-all" title="{{ _('New chat') }}">
                         <i data-lucide="message-square-plus" class="w-5 h-5"></i>
                     </button>
-                    <!-- ⚠️ Bouton Forge retiré de l'interface — remplacé par Plugins -->
-                    <a href="/plugins" class="p-2 hover:bg-[var(--bg-hover)] rounded-[4px] text-[var(--text-secondary)] transition-all" title="{{ _('Plugins') }}">
+                    <a href="/plugins" class="p-2 hover:bg-[var(--bg-hover)] rounded-[8px] text-[var(--text-secondary)] transition-all" title="{{ _('Plugins') }}">
                         <i data-lucide="puzzle" class="w-5 h-5"></i>
                     </a>
                 </div>
@@ -1383,7 +1382,7 @@
                 <div class="p-5 border-b border-[var(--border-color)] sticky top-0 bg-[var(--bg-card)] backdrop-blur-sm">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-[var(--bg-hover)] rounded-[4px] flex items-center justify-center">
+                            <div class="w-10 h-10 bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center">
                                 <i data-lucide="hammer" class="w-5 h-5 text-[var(--text-secondary)]"></i>
                             </div>
                             <div>
@@ -1391,7 +1390,7 @@
                                 <p class="text-sm text-[var(--text-muted)]">{{ _("Generate code with AI (Push will be done manually)") }}</p>
                             </div>
                         </div>
-                        <button @click="forgeModalOpen = false" class="p-2 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                        <button @click="forgeModalOpen = false" class="p-2 hover:bg-[var(--bg-hover)] rounded-[8px]">
                             <i data-lucide="x" class="w-5 h-5 text-[var(--text-muted)]"></i>
                         </button>
                     </div>
@@ -1399,19 +1398,19 @@
                 <div class="p-5 space-y-5">
                     <div>
                         <label class="block text-sm font-medium text-[var(--text-secondary)] mb-2">{{ _("What code do you want to generate?") }}</label>
-                        <textarea x-model="forgePrompt" rows="4" class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[4px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]" placeholder="{{ _('Example: Create a REST API with Flask...') }}"></textarea>
+                        <textarea x-model="forgePrompt" rows="4" class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[8px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]" placeholder="{{ _('Example: Create a REST API with Flask...') }}"></textarea>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-[var(--text-secondary)] mb-2">{{ _("Project Context (Optional)") }}</label>
-                        <textarea x-model="forgeContext" rows="2" class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[4px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]" placeholder="{{ _('Example: This is a Django project with PostgreSQL...') }}"></textarea>
+                        <textarea x-model="forgeContext" rows="2" class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[8px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]" placeholder="{{ _('Example: This is a Django project with PostgreSQL...') }}"></textarea>
                     </div>
-                    <div x-show="forgeStatus" class="p-3 rounded-[4px]" :class="forgeStatusType === 'success' ? 'bg-green-500/10 text-green-600 border border-green-500/20' : (forgeStatusType === 'error' ? 'bg-red-500/10 text-red-600 border border-red-500/20' : 'bg-blue-500/10 text-blue-600 border border-blue-500/20')">
+                    <div x-show="forgeStatus" class="p-3 rounded-[8px]" :class="forgeStatusType === 'success' ? 'bg-green-500/10 text-green-600 border border-green-500/20' : (forgeStatusType === 'error' ? 'bg-red-500/10 text-red-600 border border-red-500/20' : 'bg-blue-500/10 text-blue-600 border border-blue-500/20')">
                         <p x-text="forgeStatus"></p>
                     </div>
                 </div>
                 <div class="p-5 border-t border-[var(--border-color)] flex justify-end gap-3">
-                    <button @click="forgeModalOpen = false" class="px-5 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[4px] transition-colors">{{ _("Cancel") }}</button>
-                    <button @click="executeForge" :disabled="forgeExecuting" class="px-6 py-2.5 bg-[var(--text-primary)] text-[var(--bg-page)] rounded-[4px] hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 font-medium">
+                    <button @click="forgeModalOpen = false" class="px-5 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[8px] transition-colors">{{ _("Cancel") }}</button>
+                    <button @click="executeForge" :disabled="forgeExecuting" class="px-6 py-2.5 bg-[var(--text-primary)] text-[var(--bg-page)] rounded-[8px] hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 font-medium">
                         <div x-show="forgeExecuting" class="forge-spinner"></div>
                         <span x-text="forgeExecuting ? '{{ _("Generating...") }}' : '{{ _("Generate Code") }}'"></span>
                     </button>
@@ -1425,7 +1424,7 @@
                 <div class="p-5 border-b border-[var(--border-color)] sticky top-0 bg-[var(--bg-card)] backdrop-blur-sm">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-[4px] flex items-center justify-center">
+                            <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-[8px] flex items-center justify-center">
                                 <i data-lucide="folder-git" class="w-5 h-5 text-white"></i>
                             </div>
                             <div>
@@ -1433,7 +1432,7 @@
                                 <p class="text-sm text-[var(--text-muted)]">{{ _("Choose a GitHub/GitLab/Bitbucket repository") }}</p>
                             </div>
                         </div>
-                        <button @click="closeRepoModal" class="p-2 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                        <button @click="closeRepoModal" class="p-2 hover:bg-[var(--bg-hover)] rounded-[8px]">
                             <i data-lucide="x" class="w-5 h-5 text-[var(--text-muted)]"></i>
                         </button>
                     </div>
@@ -1443,7 +1442,7 @@
                         <div class="loading-spinner"></div>
                         <span class="ml-3 text-[var(--text-muted)]">{{ _("Loading your repositories...") }}</span>
                     </div>
-                    <div x-show="repoError" class="bg-red-500/10 border border-red-500/20 rounded-[4px] p-4 mb-4">
+                    <div x-show="repoError" class="bg-red-500/10 border border-red-500/20 rounded-[8px] p-4 mb-4">
                         <p class="text-red-500 text-sm" x-text="repoError"></p>
                         <button @click="loadUserRepositoriesList" class="mt-2 text-sm text-red-600 hover:text-red-700 font-medium">{{ _("Try again") }}</button>
                     </div>
@@ -1453,27 +1452,27 @@
                                 <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]"></i>
                                 <input type="text" x-model="repoSearchQuery" @input="filterRepositories"
                                     placeholder="{{ _('Search repositories...') }}"
-                                    class="w-full pl-9 pr-4 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[4px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]">
+                                    class="w-full pl-9 pr-4 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[8px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]">
                             </div>
                         </div>
                         <div class="flex gap-2 mb-4">
                             <button @click="repoPlatformFilter = 'all'"
-                                class="px-3 py-1.5 rounded-[4px] text-xs font-medium transition-all"
+                                class="px-3 py-1.5 rounded-[6px] text-xs font-medium transition-all"
                                 :class="repoPlatformFilter === 'all' ? 'bg-[var(--text-primary)] text-[var(--bg-page)]' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:bg-[var(--bg-active)]'">
                                 {{ _("All") }}
                             </button>
                             <button @click="repoPlatformFilter = 'github'"
-                                class="px-3 py-1.5 rounded-[4px] text-xs font-medium transition-all flex items-center gap-1"
+                                class="px-3 py-1.5 rounded-[6px] text-xs font-medium transition-all flex items-center gap-1"
                                 :class="repoPlatformFilter === 'github' ? 'bg-[var(--text-primary)] text-[var(--bg-page)]' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:bg-[var(--bg-active)]'">
                                 <i data-lucide="github" class="w-3 h-3"></i> GitHub
                             </button>
                             <button @click="repoPlatformFilter = 'gitlab'"
-                                class="px-3 py-1.5 rounded-[4px] text-xs font-medium transition-all flex items-center gap-1"
+                                class="px-3 py-1.5 rounded-[6px] text-xs font-medium transition-all flex items-center gap-1"
                                 :class="repoPlatformFilter === 'gitlab' ? 'bg-[var(--text-primary)] text-[var(--bg-page)]' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:bg-[var(--bg-active)]'">
                                 <i data-lucide="gitlab" class="w-3 h-3"></i> GitLab
                             </button>
                             <button @click="repoPlatformFilter = 'bitbucket'"
-                                class="px-3 py-1.5 rounded-[4px] text-xs font-medium transition-all flex items-center gap-1"
+                                class="px-3 py-1.5 rounded-[6px] text-xs font-medium transition-all flex items-center gap-1"
                                 :class="repoPlatformFilter === 'bitbucket' ? 'bg-[var(--text-primary)] text-[var(--bg-page)]' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:bg-[var(--bg-active)]'">
                                 <i data-lucide="bitbucket" class="w-3 h-3"></i> Bitbucket
                             </button>
@@ -1488,8 +1487,8 @@
                                             <div class="flex items-center gap-2 mb-1 flex-wrap">
                                                 <span class="font-medium text-[var(--text-primary)] text-sm" x-text="repo.name"></span>
                                                 <span class="platform-badge" :class="repo.platform"><span x-text="repo.platform"></span></span>
-                                                <span x-show="repo.private" class="text-[10px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-[4px]">{{ _("Private") }}</span>
-                                                <span x-show="!repo.private" class="text-[10px] text-green-600 bg-green-500/10 px-2 py-0.5 rounded-[4px]">{{ _("Public") }}</span>
+                                                <span x-show="repo.private" class="text-[10px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-[6px]">{{ _("Private") }}</span>
+                                                <span x-show="!repo.private" class="text-[10px] text-green-600 bg-green-500/10 px-2 py-0.5 rounded-[6px]">{{ _("Public") }}</span>
                                             </div>
                                             <p class="text-xs text-[var(--text-muted)] truncate" x-text="repo.full_name"></p>
                                             <p x-show="repo.description" class="text-xs text-[var(--text-faint)] mt-1 line-clamp-2" x-text="repo.description"></p>
@@ -1517,7 +1516,7 @@
                     </div>
                 </div>
                 <div class="p-5 border-t border-[var(--border-color)] flex justify-end">
-                    <button @click="closeRepoModal" class="px-5 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[4px] transition-colors">{{ _("Cancel") }}</button>
+                    <button @click="closeRepoModal" class="px-5 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[8px] transition-colors">{{ _("Cancel") }}</button>
                 </div>
             </div>
         </div>
@@ -1528,7 +1527,7 @@
                 <div class="p-5 border-b border-[var(--border-color)]">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-[4px] flex items-center justify-center">
+                            <div class="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-[8px] flex items-center justify-center">
                                 <i data-lucide="git-pull-request" class="w-5 h-5 text-white"></i>
                             </div>
                             <div>
@@ -1536,7 +1535,7 @@
                                 <p class="text-sm text-[var(--text-muted)]">{{ _("Push generated code to your Git repository") }}</p>
                             </div>
                         </div>
-                        <button @click="closeGitModal" class="p-2 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                        <button @click="closeGitModal" class="p-2 hover:bg-[var(--bg-hover)] rounded-[8px]">
                             <i data-lucide="x" class="w-5 h-5 text-[var(--text-muted)]"></i>
                         </button>
                     </div>
@@ -1546,30 +1545,30 @@
                         <label class="block text-sm font-medium text-[var(--text-secondary)] mb-2">{{ _("Platform") }}</label>
                         <div class="flex gap-2">
                             <button @click="selectedPlatform = 'github'; loadUserRepositories()"
-                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-[4px] border transition-all"
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] border transition-all"
                                 :class="selectedPlatform === 'github' ? 'border-[var(--accent)] bg-[var(--bg-hover)] text-[var(--text-primary)]' : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'">
                                 <i data-lucide="github" class="w-5 h-5"></i><span>GitHub</span>
                             </button>
                             <button @click="selectedPlatform = 'gitlab'; loadUserRepositories()"
-                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-[4px] border transition-all"
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] border transition-all"
                                 :class="selectedPlatform === 'gitlab' ? 'border-[var(--accent)] bg-[var(--bg-hover)] text-[var(--text-primary)]' : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'">
                                 <i data-lucide="gitlab" class="w-5 h-5"></i><span>GitLab</span>
                             </button>
                             <button @click="selectedPlatform = 'bitbucket'; loadUserRepositories()"
-                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-[4px] border transition-all"
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] border transition-all"
                                 :class="selectedPlatform === 'bitbucket' ? 'border-[var(--accent)] bg-[var(--bg-hover)] text-[var(--text-primary)]' : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'">
                                 <i data-lucide="bitbucket" class="w-5 h-5"></i><span>Bitbucket</span>
                             </button>
                         </div>
                     </div>
-                    <div class="flex gap-2 p-1 bg-[var(--bg-hover)] rounded-[4px]">
+                    <div class="flex gap-2 p-1 bg-[var(--bg-hover)] rounded-[8px]">
                         <button @click="isCreatingNewRepo = false; loadUserRepositories()"
-                            class="flex-1 py-2 rounded-[4px] text-sm font-medium transition-all"
+                            class="flex-1 py-2 rounded-[6px] text-sm font-medium transition-all"
                             :class="!isCreatingNewRepo ? 'bg-[var(--bg-card)] shadow-sm text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'">
                             {{ _("Existing Repository") }}
                         </button>
                         <button @click="isCreatingNewRepo = true"
-                            class="flex-1 py-2 rounded-[4px] text-sm font-medium transition-all"
+                            class="flex-1 py-2 rounded-[6px] text-sm font-medium transition-all"
                             :class="isCreatingNewRepo ? 'bg-[var(--bg-card)] shadow-sm text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'">
                             {{ _("New Repository") }}
                         </button>
@@ -1577,7 +1576,7 @@
                     <div x-show="!isCreatingNewRepo" x-transition.opacity>
                         <label class="block text-sm font-medium text-[var(--text-secondary)] mb-2">{{ _("Select Repository") }}</label>
                         <div class="relative">
-                            <select x-model="selectedRepository" class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[4px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] appearance-none">
+                            <select x-model="selectedRepository" class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[8px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] appearance-none">
                                 <option value="">{{ _("Choose a repository...") }}</option>
                                 <template x-for="repo in userRepositories" :key="repo.id">
                                     <option :value="JSON.stringify(repo)" x-text="repo.full_name"></option>
@@ -1594,17 +1593,17 @@
                     <div x-show="isCreatingNewRepo" x-transition.opacity>
                         <label class="block text-sm font-medium text-[var(--text-secondary)] mb-2">{{ _("New Repository Name") }}</label>
                         <input type="text" x-model="newRepoName"
-                            class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[4px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]"
+                            class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[8px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]"
                             placeholder="my-awesome-project">
                         <p class="mt-1 text-xs text-[var(--text-muted)]">{{ _("A new private repository will be created") }}</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-[var(--text-secondary)] mb-2">{{ _("Branch (Optional)") }}</label>
                         <input type="text" x-model="pushBranch"
-                            class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[4px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]"
+                            class="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-[8px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-[var(--text-primary)] placeholder-[var(--text-faint)]"
                             placeholder="main">
                     </div>
-                    <div class="bg-[var(--bg-hover)] rounded-[4px] p-3">
+                    <div class="bg-[var(--bg-hover)] rounded-[8px] p-3">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-sm font-medium text-[var(--text-secondary)]">{{ _("Files to push") }}</span>
                             <span class="text-xs text-[var(--text-muted)]" x-text="filesToPush.length + ' file(s)'"></span>
@@ -1618,16 +1617,16 @@
                             </template>
                         </div>
                     </div>
-                    <div x-show="pushStatus" class="p-3 rounded-[4px]"
+                    <div x-show="pushStatus" class="p-3 rounded-[8px]"
                         :class="pushStatusType === 'success' ? 'bg-green-500/10 text-green-600 border border-green-500/20' :
                                 (pushStatusType === 'error' ? 'bg-red-500/10 text-red-600 border border-red-500/20' : 'bg-blue-500/10 text-blue-600 border border-blue-500/20')">
                         <p x-text="pushStatus"></p>
                     </div>
                 </div>
                 <div class="p-5 border-t border-[var(--border-color)] flex justify-end gap-3">
-                    <button @click="closeGitModal" class="px-5 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[4px] transition-colors">{{ _("Cancel") }}</button>
+                    <button @click="closeGitModal" class="px-5 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[8px] transition-colors">{{ _("Cancel") }}</button>
                     <button @click="submitGitPush" :disabled="isPushing"
-                        class="px-6 py-2.5 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-[4px] hover:from-green-700 hover:to-teal-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-md">
+                        class="px-6 py-2.5 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-[8px] hover:from-green-700 hover:to-teal-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-md">
                         <div x-show="isPushing" class="forge-spinner !border-white/30 !border-t-white"></div>
                         <i data-lucide="git-pull-request" class="w-4 h-4"></i>
                         <span x-text="isPushing ? '{{ _("Pushing...") }}' : '{{ _("Push to Repository") }}'"></span>
@@ -1641,25 +1640,24 @@
             <div class="max-w-3xl mx-auto py-6 md:py-10 px-4 space-y-6 md:space-y-10">
                 <template x-if="messages.length === 0 && !isLoading && !isStreaming && !hasPausedGeneration">
                     <div class="text-center py-12">
-                        <div class="w-16 h-16 bg-[var(--bg-hover)] rounded-[4px] flex items-center justify-center mx-auto mb-4">
+                        <div class="w-16 h-16 bg-[var(--bg-hover)] rounded-[16px] flex items-center justify-center mx-auto mb-4">
                             <i data-lucide="sparkles" class="w-8 h-8 text-[var(--text-muted)]"></i>
                         </div>
                         <h3 class="text-xl font-semibold text-[var(--text-primary)] mb-2">{{ _("Welcome to Mindus Forge") }}</h3>
                         <p class="text-[var(--text-secondary)] max-w-md mx-auto mb-6">{{ _("I'm your AI coding assistant. I can help you with code analysis, debugging, explanations, and generating code snippets.") }}</p>
                         <div class="flex justify-center gap-3 flex-wrap">
-                            <!-- ⚠️ Bouton Forge retiré — remplacé par Plugins -->
-                            <a href="/plugins" class="px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-page)] rounded-[4px] hover:opacity-90 transition-all flex items-center gap-2 font-medium">
+                            <a href="/plugins" class="px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-page)] rounded-[10px] hover:opacity-90 transition-all flex items-center gap-2 font-medium">
                                 <i data-lucide="puzzle" class="w-5 h-5"></i> {{ _("Explore Plugins") }}
                             </a>
-                            <button @click="openRepositorySelector" class="px-6 py-3 bg-blue-600 text-white rounded-[4px] hover:bg-blue-700 transition-all flex items-center gap-2">
+                            <button @click="openRepositorySelector" class="px-6 py-3 bg-blue-600 text-white rounded-[10px] hover:bg-blue-700 transition-all flex items-center gap-2">
                                 <i data-lucide="folder-git" class="w-5 h-5"></i> {{ _("Import Repository") }}
                             </button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-sm mx-auto mt-6">
-                            <button @click="suggestedPrompt('Create a React component for a todo list')" class="p-3 bg-[var(--bg-card)] backdrop-blur-sm rounded-[4px] text-left hover:bg-[var(--bg-hover)] transition-all border border-[var(--border-color)]">
+                            <button @click="suggestedPrompt('Create a React component for a todo list')" class="p-3 bg-[var(--bg-card)] backdrop-blur-sm rounded-[10px] text-left hover:bg-[var(--bg-hover)] transition-all border border-[var(--border-color)]">
                                 <span class="text-sm font-medium text-[var(--text-primary)]">{{ _("React todo component") }}</span>
                             </button>
-                            <button @click="suggestedPrompt('Create a Python function to fetch data from an API')" class="p-3 bg-[var(--bg-card)] backdrop-blur-sm rounded-[4px] text-left hover:bg-[var(--bg-hover)] transition-all border border-[var(--border-color)]">
+                            <button @click="suggestedPrompt('Create a Python function to fetch data from an API')" class="p-3 bg-[var(--bg-card)] backdrop-blur-sm rounded-[10px] text-left hover:bg-[var(--bg-hover)] transition-all border border-[var(--border-color)]">
                                 <span class="text-sm font-medium text-[var(--text-primary)]">{{ _("Python API function") }}</span>
                             </button>
                         </div>
@@ -1668,7 +1666,7 @@
 
                 <template x-if="hasPausedGeneration && !isStreaming">
                     <div class="text-center py-8">
-                        <div class="p-6 bg-[var(--warning-bg)] border border-[var(--warning-text)]/20 rounded-[4px] max-w-md mx-auto">
+                        <div class="p-6 bg-[var(--warning-bg)] border border-[var(--warning-text)]/20 rounded-[12px] max-w-md mx-auto">
                             <div class="flex items-center gap-3 justify-center mb-2">
                                 <span class="pulse-dot"></span>
                                 <span class="font-medium" :style="'color: var(--warning-text)'">{{ _("Generation Paused") }}</span>
@@ -1687,10 +1685,10 @@
                 <template x-for="(message, index) in messages" :key="index">
                     <div class="flex gap-4" :class="message.type === 'user' ? 'flex-col items-end' : ''">
                         <template x-if="message.type === 'user'">
-                            <div class="user-message-card px-5 py-4 text-[var(--text-primary)] text-[15px] leading-relaxed w-full" :class="message.needsExpansion && !message.expanded ? 'message-collapsed' : 'message-expanded'">
+                            <div class="user-message-card text-[var(--text-primary)] text-[15px] leading-relaxed w-full" :class="message.needsExpansion && !message.expanded ? 'message-collapsed' : 'message-expanded'">
                                 <div class="message-content-wrapper">
                                     <p x-text="message.content"></p>
-                                    <button @click="copyMessage(index)" class="copy-message-btn p-1 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                                    <button @click="copyMessage(index)" class="copy-message-btn p-1 hover:bg-[var(--bg-hover)] rounded-[6px]">
                                         <i data-lucide="copy" class="w-4 h-4 text-[var(--text-muted)]"></i>
                                     </button>
                                 </div>
@@ -1705,7 +1703,7 @@
                         </template>
                         <template x-if="message.type === 'assistant'">
                             <div class="flex gap-3 w-full assistant-message-container">
-                                <div class="w-8 h-8 rounded-[4px] bg-[var(--bg-hover)] flex items-center justify-center shrink-0 border border-[var(--border-color)]">
+                                <div class="w-8 h-8 rounded-[8px] bg-[var(--bg-hover)] flex items-center justify-center shrink-0 border border-[var(--border-color)]">
                                     <i data-lucide="bot" class="w-5 h-5 text-[var(--text-muted)]"></i>
                                 </div>
                                 <div class="flex-1 space-y-4 text-[var(--text-primary)] leading-relaxed text-[15px] min-w-0" :class="{'streaming-active': message.isStreaming, 'message-collapsed': message.needsExpansion && !message.expanded, 'message-expanded': !message.needsExpansion || message.expanded}">
@@ -1733,7 +1731,7 @@
                                     </div>
 
                                     <div class="flex items-center gap-2 mt-2" x-show="!message.isStreaming && message.status !== 'paused'">
-                                        <button @click="pushCodeToGit(message)" class="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-500/10 text-green-600 hover:bg-green-500/20 rounded-[4px] transition-colors">
+                                        <button @click="pushCodeToGit(message)" class="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-500/10 text-green-600 hover:bg-green-500/20 rounded-[8px] transition-colors">
                                             <i data-lucide="git-pull-request" class="w-4 h-4"></i> {{ _("Push to Repository") }}
                                         </button>
                                     </div>
@@ -1756,10 +1754,10 @@
         <footer class="flex-none sticky bottom-0 bg-gradient-to-t from-[var(--bg-page)] via-[var(--bg-page)]/95 to-transparent backdrop-blur-sm border-t border-[var(--border-color)] pb-safe z-20">
             <div class="max-w-3xl mx-auto relative px-4 md:px-6 py-3">
 
-                <div x-show="isStreaming" x-transition.opacity class="absolute -top-12 left-4 right-4 bg-[var(--text-primary)] text-[var(--bg-page)] px-4 py-2 rounded-[4px] text-sm flex items-center gap-3 backdrop-blur-sm z-50 shadow-lg">
+                <div x-show="isStreaming" x-transition.opacity class="absolute -top-12 left-4 right-4 bg-[var(--text-primary)] text-[var(--bg-page)] px-4 py-2 rounded-[8px] text-sm flex items-center gap-3 backdrop-blur-sm z-50 shadow-lg">
                     <div class="loading-spinner" style="border-color: rgba(255,255,255,0.3); border-top-color: var(--bg-page);"></div>
                     <span>{{ _("AI is generating response...") }}</span>
-                    <button @click="stopStreaming" class="ml-auto opacity-70 hover:opacity-100 text-xs px-2 py-1 rounded-[4px] bg-white/10 hover:bg-white/20 transition-colors">{{ _("Stop") }}</button>
+                    <button @click="stopStreaming" class="ml-auto opacity-70 hover:opacity-100 text-xs px-2 py-1 rounded-[6px] bg-white/10 hover:bg-white/20 transition-colors">{{ _("Stop") }}</button>
                 </div>
 
                 <!-- Active Context Section -->
@@ -1779,13 +1777,13 @@
                         </div>
                         <div class="flex gap-2">
                             <button @click="analyzeFullRepository"
-                                class="analyze-btn px-3 py-1.5 text-xs text-white rounded-[4px] transition-all flex items-center gap-1 shadow-sm"
+                                class="analyze-btn px-3 py-1.5 text-xs text-white rounded-[8px] transition-all flex items-center gap-1 shadow-sm"
                                 :disabled="isAnalyzingFull">
                                 <span x-show="isAnalyzingFull" class="analysis-spinner" style="width:14px;height:14px;border-width:2px;"></span>
                                 <i data-lucide="scan-search" class="w-3 h-3" x-show="!isAnalyzingFull"></i>
                                 <span x-text="isAnalyzingFull ? '{{ _("Analyzing...") }}' : '{{ _("Analyze") }}'"></span>
                             </button>
-                            <button @click="clearActiveRepository" class="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 text-red-600 rounded-[4px] transition-colors flex items-center gap-1">
+                            <button @click="clearActiveRepository" class="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 text-red-600 rounded-[8px] transition-colors flex items-center gap-1">
                                 <i data-lucide="x-circle" class="w-3 h-3"></i> {{ _("Remove") }}
                             </button>
                         </div>
@@ -1795,7 +1793,7 @@
                             <span>{{ _("Loading repository structure...") }}</span>
                             <span x-text="loadingProgress + '%'"></span>
                         </div>
-                        <div class="w-full bg-[var(--border-strong)] rounded-[4px] h-1.5 overflow-hidden">
+                        <div class="w-full bg-[var(--border-strong)] rounded-[8px] h-1.5 overflow-hidden">
                             <div class="progress-bar h-1.5 bg-gradient-to-r from-blue-500 to-indigo-500" :style="`width: ${loadingProgress}%`"></div>
                         </div>
                     </div>
@@ -1803,80 +1801,80 @@
 
                 <!-- MODEL SELECTOR -->
                 <div x-show="modelMenuOpen" @click.outside="modelMenuOpen = false" class="fixed inset-0 z-50 flex items-center justify-center sm:absolute sm:inset-auto sm:bottom-full sm:right-0 sm:mb-3 w-full sm:w-[320px] p-4 sm:p-0" x-cloak>
-                    <div class="bg-[var(--bg-card)] w-full rounded-[4px] model-card overflow-hidden flex flex-col max-h-[85vh]">
+                    <div class="bg-[var(--bg-card)] w-full rounded-[12px] model-card overflow-hidden flex flex-col max-h-[85vh]">
                         <div class="overflow-y-auto custom-scrollbar p-2">
                             <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">{{ _("Fast and cost-efficient") }}</div>
-                            <button @click="selectedModel = 'GPT-5 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'GPT-5 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-[var(--bg-hover)] rounded-[4px] flex items-center justify-center text-[10px] font-bold text-[var(--text-secondary)]">G5</div>
+                                    <div class="w-6 h-6 bg-[var(--bg-hover)] rounded-[6px] flex items-center justify-center text-[10px] font-bold text-[var(--text-secondary)]">G5</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">GPT-5 mini</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-5 mini'"></i>
                             </button>
-                            <button @click="selectedModel = 'Claude Haiku 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'Claude Haiku 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-orange-500/20 text-orange-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">H</div>
+                                    <div class="w-6 h-6 bg-orange-500/20 text-orange-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">H</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">Claude Haiku 4.5</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Haiku 4.5'"></i>
                             </button>
-                            <button @click="selectedModel = 'Gemini 2.5 Flash'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'Gemini 2.5 Flash'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-yellow-500/20 text-yellow-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">F</div>
+                                    <div class="w-6 h-6 bg-yellow-500/20 text-yellow-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">F</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">Gemini 2.5 Flash</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Gemini 2.5 Flash'"></i>
                             </button>
-                            <button @click="selectedModel = 'GPT-4.1 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'GPT-4.1 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-teal-500/20 text-teal-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">4m</div>
+                                    <div class="w-6 h-6 bg-teal-500/20 text-teal-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">4m</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">GPT-4.1 mini</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4.1 mini'"></i>
                             </button>
                             <div class="h-px bg-[var(--border-color)] my-2"></div>
                             <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">{{ _("Versatile and highly intelligent") }}</div>
-                            <button @click="selectedModel = 'GPT-4o'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]" :class="selectedModel === 'GPT-4o' ? 'bg-[var(--bg-hover)]' : ''">
+                            <button @click="selectedModel = 'GPT-4o'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]" :class="selectedModel === 'GPT-4o' ? 'bg-[var(--bg-hover)]' : ''">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-green-500/20 text-green-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">O</div>
+                                    <div class="w-6 h-6 bg-green-500/20 text-green-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">O</div>
                                     <span class="text-[13px] font-medium text-[var(--text-primary)]">GPT-4o</span>
-                                    <span class="text-[9px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded-[4px]">{{ _("DEFAULT") }}</span>
+                                    <span class="text-[9px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded-[6px]">{{ _("DEFAULT") }}</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4o'"></i>
                             </button>
-                            <button @click="selectedModel = 'Claude Sonnet 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'Claude Sonnet 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-indigo-500/20 text-indigo-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">S</div>
+                                    <div class="w-6 h-6 bg-indigo-500/20 text-indigo-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">S</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">Claude Sonnet 4.5</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Sonnet 4.5'"></i>
                             </button>
-                            <button @click="selectedModel = 'Gemini 2.5 Pro'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'Gemini 2.5 Pro'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-blue-500/20 text-blue-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">G</div>
+                                    <div class="w-6 h-6 bg-blue-500/20 text-blue-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">G</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">Gemini 2.5 Pro</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Gemini 2.5 Pro'"></i>
                             </button>
-                            <button @click="selectedModel = 'GPT-4.1'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'GPT-4.1'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-emerald-500/20 text-emerald-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">4.1</div>
+                                    <div class="w-6 h-6 bg-emerald-500/20 text-emerald-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">4.1</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">GPT-4.1</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4.1'"></i>
                             </button>
                             <div class="h-px bg-[var(--border-color)] my-2"></div>
                             <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">{{ _("Most powerful at complex tasks") }}</div>
-                            <button @click="selectedModel = 'Claude Opus 4.1'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'Claude Opus 4.1'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-purple-500/20 text-purple-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">Op</div>
+                                    <div class="w-6 h-6 bg-purple-500/20 text-purple-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">Op</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">Claude Opus 4.1</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Opus 4.1'"></i>
                             </button>
-                            <button @click="selectedModel = 'o1-preview'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[4px]">
+                            <button @click="selectedModel = 'o1-preview'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-pink-500/20 text-pink-500 rounded-[4px] flex items-center justify-center text-[10px] font-bold">o1</div>
+                                    <div class="w-6 h-6 bg-pink-500/20 text-pink-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">o1</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">o1-preview</span>
                                 </div>
                                 <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'o1-preview'"></i>
@@ -1885,14 +1883,14 @@
                     </div>
                 </div>
 
-                <div x-show="importMenuOpen" @click.outside="importMenuOpen = false" class="absolute bottom-full left-0 mb-3 z-40 w-80 bg-[var(--bg-card)] rounded-[4px] model-card overflow-hidden" x-cloak>
+                <div x-show="importMenuOpen" @click.outside="importMenuOpen = false" class="absolute bottom-full left-0 mb-3 z-40 w-80 bg-[var(--bg-card)] rounded-[12px] model-card overflow-hidden" x-cloak>
                     <div class="p-4 border-b border-[var(--border-color)]">
                         <h3 class="font-bold text-[var(--text-primary)]">{{ _("Import files") }}</h3>
                         <p class="text-[12px] text-[var(--text-muted)] mt-1">{{ _("Add files or repositories to use in your conversation") }}</p>
                     </div>
                     <div class="p-2">
-                        <button @click="addFileFromComputer" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-[var(--bg-hover)] rounded-[4px] text-left">
-                            <div class="w-10 h-10 bg-[var(--bg-hover)] rounded-[4px] flex items-center justify-center">
+                        <button @click="addFileFromComputer" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-[var(--bg-hover)] rounded-[8px] text-left">
+                            <div class="w-10 h-10 bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center">
                                 <i data-lucide="upload" class="w-5 h-5 text-[var(--text-secondary)]"></i>
                             </div>
                             <div class="flex-1">
@@ -1900,8 +1898,8 @@
                                 <p class="text-[11px] text-[var(--text-muted)]">{{ _("Import files from your PC") }}</p>
                             </div>
                         </button>
-                        <button @click="openRepositorySelector" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-[var(--bg-hover)] rounded-[4px] text-left">
-                            <div class="w-10 h-10 bg-[var(--bg-hover)] rounded-[4px] flex items-center justify-center">
+                        <button @click="openRepositorySelector" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-[var(--bg-hover)] rounded-[8px] text-left">
+                            <div class="w-10 h-10 bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center">
                                 <i data-lucide="folder-git" class="w-5 h-5 text-[var(--text-secondary)]"></i>
                             </div>
                             <div class="flex-1">
@@ -1912,7 +1910,7 @@
                     </div>
                 </div>
 
-                <div id="chatInputContainer" class="border border-[var(--border-color)] rounded-[4px] focus-within:border-[var(--border-hover)] transition-all duration-200 shadow-sm bg-[var(--bg-card)] backdrop-blur-sm overflow-hidden" :class="isDragging ? 'drag-active' : (chatInputFocused ? 'chat-input-focused' : '')" @dragover.prevent="handleDragOver" @dragleave="handleContainerDragLeave" @drop.prevent="handleDrop">
+                <div id="chatInputContainer" class="border border-[var(--border-color)] rounded-[16px] focus-within:border-[var(--border-hover)] transition-all duration-200 shadow-sm bg-[var(--bg-card)] backdrop-blur-sm overflow-hidden" :class="isDragging ? 'drag-active' : (chatInputFocused ? 'chat-input-focused' : '')" @dragover.prevent="handleDragOver" @dragleave="handleContainerDragLeave" @drop.prevent="handleDrop">
 
                     <div x-show="importedFiles.length > 0" class="border-b border-[var(--border-color)]">
                         <div class="px-4 pt-3 pb-2 flex items-center justify-between">
@@ -1928,7 +1926,7 @@
                                     <div class="file-preview-card relative">
                                         <div class="file-type-badge" x-text="file.type === 'code' ? 'CODE' : (file.type === 'image' ? 'IMG' : 'DOC')"></div>
                                         <div class="flex items-start gap-2">
-                                            <div class="file-icon w-10 h-10 rounded-[4px] bg-[var(--bg-hover)] flex items-center justify-center shrink-0">
+                                            <div class="file-icon w-10 h-10 rounded-[8px] bg-[var(--bg-hover)] flex items-center justify-center shrink-0">
                                                 <i data-lucide="file-code" class="w-5 h-5 text-[var(--text-secondary)]" x-show="file.type === 'code'"></i>
                                                 <i data-lucide="image" class="w-5 h-5 text-[var(--text-secondary)]" x-show="file.type === 'image'"></i>
                                                 <i data-lucide="file-text" class="w-5 h-5 text-[var(--text-secondary)]" x-show="file.type === 'document'"></i>
@@ -1937,7 +1935,7 @@
                                                 <div class="text-[12px] font-medium text-[var(--text-primary)] truncate" x-text="file.name"></div>
                                                 <div class="text-[10px] text-[var(--text-muted)]" x-text="file.size"></div>
                                             </div>
-                                            <button @click="removeFile(index)" class="p-1 hover:bg-[var(--bg-hover)] rounded-[4px] transition-colors" title="{{ _('Remove') }}">
+                                            <button @click="removeFile(index)" class="p-1 hover:bg-[var(--bg-hover)] rounded-[6px] transition-colors" title="{{ _('Remove') }}">
                                                 <i data-lucide="x" class="w-3 h-3 text-[var(--text-muted)]"></i>
                                             </button>
                                         </div>
@@ -1948,7 +1946,7 @@
                     </div>
 
                     <div class="relative">
-                        <textarea id="chatInput" class="w-full p-4 pr-16 bg-transparent outline-none text-[15px] resize-none overflow-y-auto custom-scrollbar text-[var(--text-primary)] placeholder-[var(--text-faint)]" placeholder="{{ _('Ask anything...') }}" rows="1" style="max-height: 200px;" @input="adjustTextareaHeight" @focus="chatInputFocused = true; importMenuOpen = false; modelMenuOpen = false; levelPanelOpen = false;" @blur="chatInputFocused = false" @keydown.ctrl.enter="sendMessage" @keydown.cmd.enter="sendMessage"></textarea>
+                        <textarea id="chatInput" x-model="chatInputValueModel" class="w-full p-4 pr-16 bg-transparent outline-none text-[15px] resize-none overflow-y-auto custom-scrollbar text-[var(--text-primary)] placeholder-[var(--text-faint)]" placeholder="{{ _('Ask anything...') }}" rows="1" style="max-height: 200px;" @input="adjustTextareaHeight" @focus="chatInputFocused = true; importMenuOpen = false; modelMenuOpen = false; levelPanelOpen = false;" @blur="chatInputFocused = false" @keydown.ctrl.enter="sendMessage" @keydown.cmd.enter="sendMessage"></textarea>
                     </div>
 
                     <div class="flex items-center justify-between px-4 pb-3">
@@ -1968,23 +1966,18 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <button @click="toggleAutoContinue"
-                                class="flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-[4px] transition-all"
+                                class="flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-[8px] transition-all"
                                 :class="autoContinueEnabled ? 'bg-green-500/15 text-green-600 hover:bg-green-500/25' : 'bg-[var(--bg-hover)] text-[var(--text-muted)] hover:bg-[var(--bg-active)]'"
                                 title="{{ _('Auto-continue generation after 5 seconds pause') }}">
                                 <i data-lucide="infinity" class="w-3.5 h-3.5"></i>
                                 <span x-text="autoContinueEnabled ? '{{ _("Auto") }}' : '{{ _("Manual") }}'"></span>
                             </button>
-                            <div @click="modelMenuOpen = !modelMenuOpen" class="flex items-center gap-1 text-[12px] text-[var(--text-secondary)] font-medium bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] px-3 py-1.5 rounded-[4px] cursor-pointer transition-colors" :class="modelMenuOpen ? 'bg-[var(--bg-active)]' : ''">
+                            <div @click="modelMenuOpen = !modelMenuOpen" class="flex items-center gap-1 text-[12px] text-[var(--text-secondary)] font-medium bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] px-3 py-1.5 rounded-[8px] cursor-pointer transition-colors" :class="modelMenuOpen ? 'bg-[var(--bg-active)]' : ''">
                                 <span x-text="selectedModel"></span>
                                 <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i>
                             </div>
-                            <!-- ============================================================
-                                 BOUTON ENVOI CORRIGÉ — CONTRASTE + HOVER ROUGE
-                            ============================================================ -->
                             <button @click="sendMessage"
-                                    :disabled="!chatInputValue.trim() && importedFiles.length === 0"
                                     class="send-btn"
-                                    :class="{'opacity-50 cursor-not-allowed': !chatInputValue.trim() && importedFiles.length === 0}"
                                     title="{{ _('Send message') }}">
                                 <i data-lucide="send" class="w-4 h-4"></i>
                             </button>
@@ -1999,9 +1992,7 @@
 
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
 
-    <!-- ============================================================
-         JS UTILITAIRE (avant Alpine)
-    ============================================================ -->
+    <!-- JS UTILITAIRE -->
     <script>
         function escapeHtml(text) {
             if (!text) return '';
@@ -2031,9 +2022,7 @@
         }
     </script>
 
-    <!-- ============================================================
-         ALPINE DATA (logique métier complète)
-    ============================================================ -->
+    <!-- ALPINE DATA -->
     <script>
         document.addEventListener('alpine:init', () => {
             Alpine.data('appData', () => ({
@@ -2121,6 +2110,11 @@
                 profileModalSavingToken: false,
                 isDarkMode: false,
 
+                /* ============================================================
+                   🔧 FIX : la valeur du textarea devient réactive via x-model
+                ============================================================ */
+                chatInputValueModel: '',
+
                 get generationLevelDisplay() {
                     const names = { 'fast': 'Fast', 'pro': 'Pro', 'advanced': 'Advanced' };
                     return names[this.generationLevel] || 'Fast';
@@ -2138,11 +2132,6 @@
                         return 'VIP ' + this.userPlan.replace('vip_', '').toUpperCase();
                     }
                     return plans[this.userPlan] || 'Free Plan';
-                },
-
-                get chatInputValue() {
-                    const input = document.getElementById('chatInput');
-                    return input ? input.value : '';
                 },
 
                 get userEmailDisplay() {
@@ -2657,6 +2646,9 @@
                     setTimeout(() => initLucide(), 100);
                 },
 
+                /* ============================================================
+                   🔧 FIX : sendMessage lit chatInputValueModel et réinitialise
+                ============================================================ */
                 async sendMessage() {
                     if (this.isStreaming || this.isLoadingRepository || this.isAnalyzingFull || this.hasPausedGeneration) {
                         if (this.isLoadingRepository) this.showSuccessToast('Please wait for repository import to complete before asking questions.');
@@ -2664,8 +2656,7 @@
                         if (this.hasPausedGeneration) this.showSuccessToast('Please continue the paused generation first.');
                         return;
                     }
-                    const input = document.getElementById('chatInput');
-                    let message = input.value.trim();
+                    let message = (this.chatInputValueModel || '').trim();
                     if (!message && this.importedFiles.length === 0) return;
 
                     let finalMessage = message;
@@ -2689,10 +2680,10 @@
 
                     this.messages.push({ type: 'user', content: message, expanded: true, needsExpansion: false, files: [...this.importedFiles] });
 
-                    input.value = '';
+                    this.chatInputValueModel = '';
+                    this.$nextTick(() => this.adjustTextareaHeight());
                     const filesToSend = [...this.importedFiles];
                     this.importedFiles = [];
-                    this.adjustTextareaHeight();
                     this.isStreaming = true;
                     this.scrollToNewMessage();
 
@@ -3034,9 +3025,8 @@
                     this.currentChatTitle = 'New chat';
                     this.currentConversationId = this.generateUUID();
                     this.clearActiveRepository();
-                    const input = document.getElementById('chatInput');
-                    if (input) input.value = '';
-                    this.adjustTextareaHeight();
+                    this.chatInputValueModel = '';
+                    this.$nextTick(() => this.adjustTextareaHeight());
                     history.replaceState(null, '', this.FRONTEND_BASE_PATH);
                     this.scrollToTop();
                     this.refreshConversations();
@@ -3142,10 +3132,12 @@
                 },
 
                 suggestedPrompt(prompt) {
-                    const input = document.getElementById('chatInput');
-                    input.value = prompt;
-                    this.adjustTextareaHeight();
-                    input.focus();
+                    this.chatInputValueModel = prompt;
+                    this.$nextTick(() => {
+                        this.adjustTextareaHeight();
+                        const input = document.getElementById('chatInput');
+                        if (input) input.focus();
+                    });
                 },
 
                 setupDragAndDrop() {
@@ -3183,9 +3175,7 @@
 
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
-    <!-- ============================================================
-         SÉLECTEUR DE LANGUE
-    ============================================================ -->
+    <!-- SÉLECTEUR DE LANGUE -->
     <script>
     (function () {
       'use strict';
