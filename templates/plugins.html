@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>Plugins — Mindus Forge</title>
+<style>
+:root{--bg:#000;--tx:#f5f5f7;--mut:#9b9ba1;--line:#2b2b2e;--tile:#0d0d0e;--btn:#2c2c2e;--pill:#3a3a3d;--focus:#6aa9ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--tx);font:400 16px/1.35 Roboto,-apple-system,"Segoe UI",system-ui,sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,.search:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.app{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(120px + env(safe-area-inset-bottom,0px))}
+.top{position:relative;height:56px;display:flex;align-items:center}
+.back{width:44px;height:44px;border-radius:50%;background:var(--btn);display:grid;place-items:center}
+.back svg{width:24px;height:24px}
+.title-wrap{position:absolute;left:50%;transform:translateX(-50%)}
+.title{display:flex;align-items:center;gap:4px;font-size:19px;font-weight:600;padding:8px 10px;border-radius:12px}
+.title svg{width:18px;height:18px;color:var(--mut)}
+.menu{position:absolute;z-index:20;min-width:180px;background:#1c1c1e;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#cat-menu{top:100%;left:50%;transform:translateX(-50%);margin-top:6px}
+.menu button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:11px 12px;border-radius:9px;font-size:16px}
+.menu button:hover{background:#2a2a2d}
+.menu .on::after{content:"✓";color:var(--mut)}
+.menu .danger{color:#ff6b6b}
+h2{margin-top:30px;font-size:18px;font-weight:600}
+h2 button{display:flex;align-items:center;gap:6px;color:var(--mut);font-weight:600;padding:4px 0}
+h2 svg{width:18px;height:18px;transition:transform .15s}
+h2 button[aria-expanded="true"] svg{transform:none}
+h2 button[aria-expanded="false"] svg{transform:rotate(90deg)}
+.installed{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.tile{width:52px;height:52px;border-radius:16px;border:1px solid var(--line);background:var(--tile);display:grid;place-items:center}
+.tile .ic{width:42px;height:42px;border-radius:12px}
+ul{list-style:none;margin-top:6px}
+.row{display:flex;align-items:center;gap:6px}
+.row .main{flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding:14px 0;text-align:left}
+.ic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:17px;letter-spacing:-.3px}
+.row .ic{border:1px solid var(--line)}
+.ic svg{width:26px;height:26px}
+.tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.tx b{font-size:18px;font-weight:500}
+.tx small{font-size:14.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.end{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--mut);border-radius:50%}
+.end svg{width:24px;height:24px}
+#empty{margin-top:56px;text-align:center;color:var(--mut)}
+.searchbar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.search{max-width:520px;margin:0 auto;height:52px;border-radius:26px;background:var(--pill);display:flex;align-items:center;gap:12px;padding:0 18px;color:#b4b4ba}
+.search svg{flex:none;width:24px;height:24px}
+.search input{flex:1;min-width:0;cursor:text;font-size:18px;color:var(--tx);outline:0}
+.search input::placeholder{color:#b4b4ba}
+.search input::-webkit-search-cancel-button{filter:invert(1)}
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);max-width:calc(100% - 32px);background:#232326;border:1px solid var(--line);padding:11px 16px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <button class="back" id="back" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+    <div class="title-wrap">
+      <button class="title" id="cat-btn" aria-haspopup="true" aria-expanded="false">Plugins <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="menu" id="cat-menu" hidden>
+        <button data-cat="all" class="on">Tous les plugins</button>
+        <button data-cat="host">Hébergement</button>
+        <button data-cat="code">Code</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="sec-installed">
+    <h2><button id="h-installed" data-toggle="installed" aria-expanded="true">Installés <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></h2>
+    <div class="installed" id="installed"></div>
+  </section>
+
+  <section id="sec-popular">
+    <h2><button id="h-popular" data-toggle="popular" aria-expanded="true">Les plus utilisés <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></h2>
+    <ul id="popular"></ul>
+  </section>
+
+  <section id="sec-new">
+    <h2><button id="h-new" data-toggle="new" aria-expanded="true">Nouveautés à découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></h2>
+    <ul id="new"></ul>
+  </section>
+
+  <p id="empty" hidden>Aucun plugin trouvé.</p>
+</main>
+
+<div class="searchbar">
+  <label class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Rechercher des plugins" autocomplete="off" aria-label="Rechercher des plugins">
+  </label>
+</div>
+
+<div class="menu" id="pop" hidden><button class="danger" id="disc">Déconnecter</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------
+     CONNEXION AUX PLATEFORMES
+     Pour l’instant l’état « connecté » est gardé dans le navigateur (localStorage).
+     Quand ton backend sera prêt (OAuth / jeton de la plateforme), remplace
+     connect() et disconnect() par un appel fetch() vers ton API ; elles doivent
+     renvoyer une Promise qui vaut true en cas de succès.
+     ------------------------------------------------------------------ */
+  window.MindusPlugins = window.MindusPlugins || {
+    connect: function (p) {
+      return Promise.resolve(window.confirm('Autoriser Mindus Forge à déployer sur ' + p.name + ' ?'));
+    },
+    disconnect: function (p) {
+      return Promise.resolve(true);
+    }
+  };
+
+  /* Ajoute une plateforme = ajoute une ligne ici. bg/fg = couleurs de l’icône, g = lettre ou SVG. */
+  var TRI = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4 22 20H2z"/></svg>';
+  var P = [
+    { id: 'github',     name: 'GitHub',            desc: 'Créer le dépôt et envoyer le code généré',        cat: 'code', bg: '#ffffff', fg: '#0d1117', g: 'GH' },
+    { id: 'render',     name: 'Render',            desc: 'Déployer sites web, API et bases de données',     cat: 'host', bg: '#0f766e', fg: '#ffffff', g: 'R' },
+    { id: 'vercel',     name: 'Vercel',            desc: 'Mettre en ligne sites et applications front-end', cat: 'host', bg: '#111113', fg: '#ffffff', g: TRI },
+    { id: 'netlify',    name: 'Netlify',           desc: 'Héberger des sites statiques en un clic',         cat: 'host', bg: '#0e9aa7', fg: '#ffffff', g: 'N' },
+    { id: 'ghpages',    name: 'GitHub Pages',      desc: 'Site gratuit directement depuis un dépôt',        cat: 'host', bg: '#24292f', fg: '#ffffff', g: 'GP' },
+    { id: 'cloudflare', name: 'Cloudflare Pages',  desc: 'Sites rapides sur le réseau Cloudflare',          cat: 'host', bg: '#f38020', fg: '#ffffff', g: 'CF' },
+    { id: 'railway',    name: 'Railway',           desc: 'Déployer des API et des bases en quelques secondes', cat: 'host', bg: '#6d28d9', fg: '#ffffff', g: 'Ra' },
+    { id: 'flyio',      name: 'Fly.io',            desc: 'Lancer des applications près de vos utilisateurs', cat: 'host', bg: '#7c3aed', fg: '#ffffff', g: 'Fly' },
+    { id: 'firebase',   name: 'Firebase Hosting',  desc: 'Hébergement Google pour sites et applications web', cat: 'host', bg: '#ffa000', fg: '#1a1a1a', g: 'Fb' },
+    { id: 'digitalocean', name: 'DigitalOcean',    desc: 'Serveurs et App Platform',                        cat: 'host', bg: '#0069ff', fg: '#ffffff', g: 'DO' },
+    { id: 'amplify',    name: 'AWS Amplify',       desc: 'Hébergement et déploiement continu sur AWS',      cat: 'host', bg: '#232f3e', fg: '#ff9900', g: 'AWS' },
+    { id: 'heroku',     name: 'Heroku',            desc: 'Déployer des applications Python, Node et plus',  cat: 'host', bg: '#430098', fg: '#ffffff', g: 'He' },
+    { id: 'surge',      name: 'Surge',             desc: 'Publier un site statique depuis la ligne de commande', cat: 'host', bg: '#1f2937', fg: '#ffffff', g: 'Su' }
+  ];
+  var POPULAR = ['render', 'vercel', 'github', 'netlify'];
+  var DEFAULT_CONNECTED = ['github', 'render', 'vercel'];
+  var KEY = 'mindus_plugins_connected';
+
+  var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1" fill="currentColor"/></svg>';
+  var DOTS = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+
+  var byId = {};
+  P.forEach(function (p) { byId[p.id] = p; });
+
+  var connected = null;
+  try { var saved = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(saved)) connected = saved; } catch (e) {}
+  if (!connected) connected = DEFAULT_CONNECTED.slice();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(connected)); } catch (e) {} }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { q: '', cat: 'all', collapsed: {} };
+  var popId = null, toastTimer = null;
+
+  function norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function match(p) {
+    if (!p) return false;
+    if (state.cat !== 'all' && p.cat !== state.cat) return false;
+    var q = norm(state.q.trim());
+    return !q || norm(p.name + ' ' + p.desc).indexOf(q) > -1;
+  }
+  function icon(p) { return '<span class="ic" style="background:' + p.bg + ';color:' + p.fg + '">' + p.g + '</span>'; }
+  function tile(p) {
+    return '<button class="tile" data-id="' + p.id + '" aria-label="' + p.name + ' (connecté)">' + icon(p) + '</button>';
+  }
+  function row(p) {
+    var on = connected.indexOf(p.id) > -1;
+    return '<li class="row">' +
+      '<button class="main" data-id="' + p.id + '">' + icon(p) +
+      '<span class="tx"><b>' + p.name + '</b><small>' + p.desc + '</small></span></button>' +
+      '<button class="end" data-id="' + p.id + '" aria-label="' + (on ? 'Options de ' : 'Connecter ') + p.name + '">' + (on ? DOTS : LOCK) + '</button></li>';
+  }
+
+  function render() {
+    var inst = connected.map(function (id) { return byId[id]; }).filter(match);
+    var pop = POPULAR.map(function (id) { return byId[id]; }).filter(match);
+    var rest = P.filter(function (p) { return POPULAR.indexOf(p.id) < 0 && match(p); });
+    $('installed').innerHTML = inst.map(tile).join('');
+    $('popular').innerHTML = pop.map(row).join('');
+    $('new').innerHTML = rest.map(row).join('');
+    [['installed', inst], ['popular', pop], ['new', rest]].forEach(function (s) {
+      var k = s[0];
+      $('sec-' + k).hidden = s[1].length === 0;
+      $(k).hidden = !!state.collapsed[k];
+      $('h-' + k).setAttribute('aria-expanded', String(!state.collapsed[k]));
+    });
+    $('empty').hidden = inst.length + pop.length + rest.length > 0;
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 3000);
+  }
+
+  function connect(p) {
+    window.MindusPlugins.connect(p).then(function (ok) {
+      if (!ok) return;
+      if (connected.indexOf(p.id) < 0) connected.push(p.id);
+      save(); render();
+      toast(p.name + ' est connecté. L’IA peut maintenant y déployer vos sites.');
+    }).catch(function () { toast('Connexion impossible. Réessayez dans un instant.'); });
+  }
+
+  function openPop(p, el) {
+    var m = $('pop'), r = el.getBoundingClientRect();
+    popId = p.id;
+    m.hidden = false;
+    m.style.top = (r.bottom + window.scrollY + 6) + 'px';
+    m.style.left = Math.max(12, Math.min(r.right + window.scrollX - m.offsetWidth, window.innerWidth - m.offsetWidth - 12)) + 'px';
+    $('disc').focus();
+  }
+
+  function closeMenus() {
+    $('cat-menu').hidden = true;
+    $('cat-btn').setAttribute('aria-expanded', 'false');
+    $('pop').hidden = true;
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-id]');
+    if (!e.target.closest('#cat-menu, #cat-btn')) { $('cat-menu').hidden = true; $('cat-btn').setAttribute('aria-expanded', 'false'); }
+    if (!e.target.closest('#pop')) $('pop').hidden = true;
+
+    var tg = e.target.closest('[data-toggle]');
+    if (tg) { var k = tg.dataset.toggle; state.collapsed[k] = !state.collapsed[k]; render(); return; }
+
+    if (t) {
+      var p = byId[t.dataset.id];
+      if (connected.indexOf(p.id) > -1) openPop(p, t); else connect(p);
+    }
+  });
+
+  $('disc').addEventListener('click', function () {
+    var p = byId[popId];
+    $('pop').hidden = true;
+    if (!p) return;
+    window.MindusPlugins.disconnect(p).then(function (ok) {
+      if (!ok) return;
+      connected = connected.filter(function (id) { return id !== p.id; });
+      save(); render();
+      toast(p.name + ' est déconnecté.');
+    }).catch(function () { toast('Déconnexion impossible. Réessayez dans un instant.'); });
+  });
+
+  $('cat-btn').addEventListener('click', function () {
+    var m = $('cat-menu');
+    m.hidden = !m.hidden;
+    this.setAttribute('aria-expanded', String(!m.hidden));
+  });
+  $('cat-menu').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cat]');
+    if (!b) return;
+    state.cat = b.dataset.cat;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+    closeMenus(); render();
+  });
+
+  $('q').addEventListener('input', function () { state.q = this.value; render(); });
+  $('back').addEventListener('click', function () {
+    if (window.history.length > 1) window.history.back(); else window.location.href = '/';
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
