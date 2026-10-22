@@ -58,6 +58,7 @@ ul{list-style:none;margin-top:6px}
 .search input::-webkit-search-cancel-button{filter:invert(1)}
 #toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);max-width:calc(100% - 32px);background:#232326;border:1px solid var(--line);padding:11px 16px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#loading{margin-top:56px;text-align:center;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -78,17 +79,19 @@ ul{list-style:none;margin-top:6px}
     </div>
   </header>
 
-  <section id="sec-installed">
+  <div id="loading">{{ _("Loading plugins...") }}</div>
+
+  <section id="sec-installed" hidden>
     <h2><button id="h-installed" data-toggle="installed" aria-expanded="true">{{ _("Connected") }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></h2>
     <div class="installed" id="installed"></div>
   </section>
 
-  <section id="sec-popular">
+  <section id="sec-popular" hidden>
     <h2><button id="h-popular" data-toggle="popular" aria-expanded="true">{{ _("Most used") }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></h2>
     <ul id="popular"></ul>
   </section>
 
-  <section id="sec-new">
+  <section id="sec-new" hidden>
     <h2><button id="h-new" data-toggle="new" aria-expanded="true">{{ _("Discover more") }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></h2>
     <ul id="new"></ul>
   </section>
@@ -106,7 +109,7 @@ ul{list-style:none;margin-top:6px}
 <div class="menu" id="pop" hidden><button class="danger" id="disc">{{ _("Disconnect") }}</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<!-- ⚠️ IMPORTANT : window._() DOIT être défini AVANT le script principal -->
+<!-- ⚠️ window._() DOIT être défini AVANT le script principal -->
 <script>
 window._ = function(text) {
     var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
@@ -120,23 +123,11 @@ window._ = function(text) {
   'use strict';
 
   /* ==================================================================
-     CONNEXION AUX PLATEFORMES (MOCK — à remplacer par vrai fetch plus tard)
+     LOGOS SVG RÉELS — un par plateforme
      ================================================================== */
-  window.MindusPlugins = window.MindusPlugins || {
-    connect: function (p) {
-      return Promise.resolve(window.confirm(window._('Allow Mindus Forge to deploy to ') + p.name + ' ?'));
-    },
-    disconnect: function (p) {
-      return Promise.resolve(true);
-    }
-  };
-
-  /* ------------------------------------------------------------------
-     LOGOS SVG RÉELS (inline) — un par plateforme
-     ------------------------------------------------------------------ */
   var LOGOS = {
     github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-1.96c-3.2.69-3.87-1.54-3.87-1.54-.52-1.33-1.27-1.68-1.27-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.75 1.18 1.75 1.18 1.02 1.75 2.68 1.24 3.33.95.1-.74.4-1.24.72-1.53-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18.92-.26 1.9-.38 2.88-.39.98 0 1.96.13 2.88.39 2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.77 1.05.77 2.12v3.14c0 .31.21.67.8.56C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/></svg>',
-    render: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>',
+    render: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>',
     vercel: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 20h20L12 2z"/></svg>',
     netlify: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4L2 12l4.5 8h11L22 12l-4.5-8h-11zM8 8h8l-4 8-4-8z"/></svg>',
     ghpages: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-1.96c-3.2.69-3.87-1.54-3.87-1.54-.52-1.33-1.27-1.68-1.27-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.75 1.18 1.75 1.18 1.02 1.75 2.68 1.24 3.33.95.1-.74.4-1.24.72-1.53-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18.92-.26 1.9-.38 2.88-.39.98 0 1.96.13 2.88.39 2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.77 1.05.77 2.12v3.14c0 .31.21.67.8.56C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/></svg>',
@@ -144,7 +135,7 @@ window._ = function(text) {
     railway: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 12l4-8h12l4 8-4 8H6l-4-8zm6-4l-2 4 2 4h8l2-4-2-4H8z"/></svg>',
     flyio: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 4l4 4-4 4V6zm0 12l-4-4 4-4v8z"/></svg>',
     firebase: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.9 20L1 4.5l5 4.2L7.5 2l5 6.6L15 5.4l8 14.6H3.9z"/></svg>',
-    digitalocean: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4"/></svg>',
+    digitalocean: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>',
     amplify: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 18L12 4l10 14H2zm4 0h12L12 9 6 18z"/></svg>',
     heroku: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 2h18v20H3V2zm3 3v14h12V5H6zm2 2h3v4H8V7zm5 0h3v8h-3V7z"/></svg>',
     surge: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M8 14l4-8 4 8H8z" fill="#000"/></svg>',
@@ -160,121 +151,73 @@ window._ = function(text) {
     supabase: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 14L14 2v9h8L10 22v-9H2z"/></svg>',
     git: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 12L12 23 1 12 12 1l11 11zm-13-3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm3 0l6 6-6 6-4-4-2 2-2-2 8-8z"/></svg>',
     npm: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 5v14h20V5H2zm4 3h8v8h-2V9h-2v7h-4V8z"/></svg>',
-    nuget: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="bold" fill="currentColor">N</text></svg>',
+    nuget: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="bold" fill="currentColor" stroke="none">N</text></svg>',
     pypi: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v6H3v12h6v-6h6v6h6V8h-4V2H7zm4 8v4h-2v-4h2z"/></svg>',
-    openai: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6a6 6 0 0 1 6 6h-3a3 3 0 0 0-3-3V6zM6 12a6 6 0 0 1 6-6v3a3 3 0 0 0-3 3H6z"/></svg>',
+    openai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6a6 6 0 0 1 6 6h-3a3 3 0 0 0-3-3V6zM6 12a6 6 0 0 1 6-6v3a3 3 0 0 0-3 3H6z"/></svg>',
     anthropic: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 10 3-4-3-6H12zm0 0L9 12 6 8l3-6h3zm0 20l3-10 3 4-3 6H12zm0 0l-3-10-3 4 3 6h3z"/></svg>',
-    stripe: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 11c0 1 1 2 3 2s3-1 3-2-1-1-3-1-3-1-3-2 1-2 3-2 3 1 3 2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    stripe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 11c0 1 1 2 3 2s3-1 3-2-1-1-3-1-3-1-3-2 1-2 3-2 3 1 3 2"/></svg>',
     slack: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 15a2 2 0 1 1 2-2v6a2 2 0 1 1-2-2v-2zM9 15a2 2 0 0 1 2-2h2a2 2 0 1 1 0 4h-2a2 2 0 0 1-2-2zM9 6a2 2 0 1 1 2 2H9a2 2 0 0 1 0-4v2zm6 3a2 2 0 1 1 2 2h-2V9zm-3 6a2 2 0 1 1-2 2v-2h2zm6-3a2 2 0 1 1-2-2h2v2z"/></svg>',
     discord: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 5a18 18 0 0 0-4-1l-1 2a15 15 0 0 0-6 0L8 4a18 18 0 0 0-4 1c-3 4-3 8-2 12a16 16 0 0 0 5 2l1-2a11 11 0 0 1-2-1l1-1c3 1 7 1 10 0l1 1a11 11 0 0 1-2 1l1 2a16 16 0 0 0 5-2c1-4 1-8-2-12zM9 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>',
-    notion: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="16" height="18" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l6 10 4-10" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-    linear: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12l6 6M6 12l6-6M12 12l6-6M12 12l6 6" stroke="currentColor" stroke-width="2"/></svg>'
+    notion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18"/><path d="M7 7l6 10 4-10"/></svg>',
+    linear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M6 12l6 6M6 12l6-6M12 12l6-6M12 12l6 6"/></svg>'
   };
 
-  /* ------------------------------------------------------------------
-     LISTE DES PLUGINS (33 plateformes)
-     ------------------------------------------------------------------ */
-  var P = [
-    // ============ HOSTING ============
-    { id: 'render',       name: 'Render',            desc: window._('Deploy web sites, APIs and databases'),     cat: 'host',   bg: '#0f766e', fg: '#ffffff', logo: 'render' },
-    { id: 'vercel',       name: 'Vercel',            desc: window._('Deploy front-end sites and apps'),         cat: 'host',   bg: '#111113', fg: '#ffffff', logo: 'vercel' },
-    { id: 'netlify',      name: 'Netlify',           desc: window._('Host static sites in one click'),          cat: 'host',   bg: '#0e9aa7', fg: '#ffffff', logo: 'netlify' },
-    { id: 'ghpages',      name: 'GitHub Pages',      desc: window._('Free static site from a repository'),      cat: 'host',   bg: '#24292f', fg: '#ffffff', logo: 'ghpages' },
-    { id: 'cloudflare',   name: 'Cloudflare Pages',  desc: window._('Fast sites on the Cloudflare network'),    cat: 'host',   bg: '#f38020', fg: '#ffffff', logo: 'cloudflare' },
-    { id: 'railway',      name: 'Railway',           desc: window._('Deploy APIs and databases in seconds'),    cat: 'host',   bg: '#6d28d9', fg: '#ffffff', logo: 'railway' },
-    { id: 'flyio',        name: 'Fly.io',            desc: window._('Run apps close to your users'),            cat: 'host',   bg: '#7c3aed', fg: '#ffffff', logo: 'flyio' },
-    { id: 'firebase',     name: 'Firebase Hosting',  desc: window._('Google hosting for sites and apps'),       cat: 'host',   bg: '#ffa000', fg: '#1a1a1a', logo: 'firebase' },
-    { id: 'digitalocean', name: 'DigitalOcean',      desc: window._('Servers and App Platform'),                cat: 'host',   bg: '#0069ff', fg: '#ffffff', logo: 'digitalocean' },
-    { id: 'amplify',      name: 'AWS Amplify',       desc: window._('Hosting and continuous deployment on AWS'), cat: 'host',   bg: '#232f3e', fg: '#ff9900', logo: 'amplify' },
-    { id: 'heroku',       name: 'Heroku',            desc: window._('Deploy Python, Node and more'),            cat: 'host',   bg: '#430098', fg: '#ffffff', logo: 'heroku' },
-    { id: 'surge',        name: 'Surge',             desc: window._('Publish a static site from CLI'),          cat: 'host',   bg: '#1f2937', fg: '#ffffff', logo: 'surge' },
+  /* ==================================================================
+     ÉTAT GLOBAL
+     ================================================================== */
+  var PLUGINS = [];          // catalogue (chargé depuis /api/plugins/list)
+  var POPULAR_IDS = [];      // ids populaires (calculé depuis PLUGINS)
+  var connected = [];        // ids connectés (chargé depuis /api/plugins/connected)
+  var byId = {};             // index pour lookup rapide
+  var state = { q: '', cat: 'all', collapsed: {} };
+  var popId = null, toastTimer = null;
 
-    // ============ CODE ============
-    { id: 'github',       name: 'GitHub',            desc: window._('Create repo and push generated code'),     cat: 'code',   bg: '#ffffff', fg: '#0d1117', logo: 'github' },
-    { id: 'gitlab',       name: 'GitLab',            desc: window._('Git repo, CI/CD and more'),                cat: 'code',   bg: '#fc6d26', fg: '#ffffff', logo: 'gitlab' },
-    { id: 'bitbucket',    name: 'Bitbucket',         desc: window._('Git repository by Atlassian'),             cat: 'code',   bg: '#0052cc', fg: '#ffffff', logo: 'bitbucket' },
-    { id: 'git',          name: 'Git',               desc: window._('Local git operations'),                    cat: 'code',   bg: '#f14e32', fg: '#ffffff', logo: 'git' },
-    { id: 'npm',          name: 'npm',               desc: window._('Publish packages to npm registry'),        cat: 'code',   bg: '#cb3837', fg: '#ffffff', logo: 'npm' },
-    { id: 'pypi',         name: 'PyPI',              desc: window._('Publish Python packages'),                 cat: 'code',   bg: '#3775a9', fg: '#ffffff', logo: 'pypi' },
-    { id: 'nuget',        name: 'NuGet',             desc: window._('Publish .NET packages'),                   cat: 'code',   bg: '#004880', fg: '#ffffff', logo: 'nuget' },
-
-    // ============ DEPLOY ============
-    { id: 'docker',       name: 'Docker Hub',        desc: window._('Push and pull container images'),          cat: 'deploy', bg: '#2496ed', fg: '#ffffff', logo: 'docker' },
-    { id: 'kubernetes',   name: 'Kubernetes',        desc: window._('Orchestrate containers at scale'),          cat: 'deploy', bg: '#326ce5', fg: '#ffffff', logo: 'kubernetes' },
-    { id: 'aws',          name: 'AWS',               desc: window._('Amazon Web Services'),                     cat: 'deploy', bg: '#232f3e', fg: '#ff9900', logo: 'aws' },
-    { id: 'azure',        name: 'Azure',             desc: window._('Microsoft Azure cloud'),                   cat: 'deploy', bg: '#0078d4', fg: '#ffffff', logo: 'azure' },
-    { id: 'gcp',          name: 'Google Cloud',      desc: window._('Google Cloud Platform'),                   cat: 'deploy', bg: '#4285f4', fg: '#ffffff', logo: 'gcp' },
-
-    // ============ DATABASE ============
-    { id: 'mongodb',      name: 'MongoDB Atlas',     desc: window._('Managed MongoDB database'),                cat: 'db',     bg: '#13aa52', fg: '#ffffff', logo: 'mongodb' },
-    { id: 'postgres',     name: 'PostgreSQL',        desc: window._('Relational database'),                     cat: 'db',     bg: '#336791', fg: '#ffffff', logo: 'postgres' },
-    { id: 'supabase',     name: 'Supabase',          desc: window._('Open-source Firebase alternative'),        cat: 'db',     bg: '#3ecf8e', fg: '#1a1a1a', logo: 'supabase' },
-
-    // ============ CI/CD & TOOLS ============
-    { id: 'openai',       name: 'OpenAI',            desc: window._('GPT models and API'),                      cat: 'ci',     bg: '#10a37f', fg: '#ffffff', logo: 'openai' },
-    { id: 'anthropic',    name: 'Anthropic',         desc: window._('Claude models'),                           cat: 'ci',     bg: '#d97706', fg: '#ffffff', logo: 'anthropic' },
-    { id: 'slack',        name: 'Slack',             desc: window._('Send notifications to Slack'),             cat: 'ci',     bg: '#4a154b', fg: '#ffffff', logo: 'slack' },
-    { id: 'discord',      name: 'Discord',           desc: window._('Send notifications to Discord'),           cat: 'ci',     bg: '#5865f2', fg: '#ffffff', logo: 'discord' },
-    { id: 'notion',       name: 'Notion',            desc: window._('Sync docs to Notion'),                     cat: 'ci',     bg: '#000000', fg: '#ffffff', logo: 'notion' },
-    { id: 'linear',       name: 'Linear',            desc: window._('Create issues in Linear'),                 cat: 'ci',     bg: '#5e6ad2', fg: '#ffffff', logo: 'linear' },
-    { id: 'stripe',       name: 'Stripe',            desc: window._('Accept payments'),                         cat: 'ci',     bg: '#635bff', fg: '#ffffff', logo: 'stripe' }
-  ];
-
-  var POPULAR = ['github', 'render', 'vercel', 'netlify', 'cloudflare', 'railway', 'docker', 'mongodb'];
-  var DEFAULT_CONNECTED = ['github', 'render', 'vercel'];
-  var KEY = 'mindus_plugins_connected';
+  var $ = function (id) { return document.getElementById(id); };
 
   var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1" fill="currentColor"/></svg>';
   var DOTS = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
 
-  var byId = {};
-  P.forEach(function (p) { byId[p.id] = p; });
-
-  var connected = null;
-  try { var saved = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(saved)) connected = saved; } catch (e) {}
-  if (!connected) connected = DEFAULT_CONNECTED.slice();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(connected)); } catch (e) {} }
-
-  var $ = function (id) { return document.getElementById(id); };
-  var state = { q: '', cat: 'all', collapsed: {} };
-  var popId = null, toastTimer = null;
-
+  /* ==================================================================
+     HELPERS
+     ================================================================== */
   function norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
   function match(p) {
     if (!p) return false;
     if (state.cat !== 'all' && p.cat !== state.cat) return false;
     var q = norm(state.q.trim());
-    return !q || norm(p.name + ' ' + p.desc).indexOf(q) > -1;
+    return !q || norm(p.name + ' ' + p.description).indexOf(q) > -1;
   }
+
   function icon(p) {
-    var svg = LOGOS[p.logo] || LOGOS.github;
-    return '<span class="ic" style="background:' + p.bg + ';color:' + p.fg + '">' + svg + '</span>';
+    var svg = LOGOS[p.logo_key] || LOGOS.github;
+    return '<span class="ic" style="background:' + p.icon_bg + ';color:' + p.icon_fg + '">' + svg + '</span>';
   }
+
   function tile(p) {
-    return '<button class="tile" data-id="' + p.id + '" aria-label="' + p.name + ' (' + window._('connected') + ')">' + icon(p) + '</button>';
+    return '<button class="tile" data-id="' + p.slug + '" aria-label="' + p.name + ' (' + window._('connected') + ')">' + icon(p) + '</button>';
   }
+
   function row(p) {
-    var on = connected.indexOf(p.id) > -1;
+    var on = connected.indexOf(p.slug) > -1;
     return '<li class="row">' +
-      '<button class="main" data-id="' + p.id + '">' + icon(p) +
-      '<span class="tx"><b>' + p.name + '</b><small>' + p.desc + '</small></span></button>' +
-      '<button class="end" data-id="' + p.id + '" aria-label="' + (on ? window._('Options for ') : window._('Connect ')) + p.name + '">' + (on ? DOTS : LOCK) + '</button></li>';
+      '<button class="main" data-id="' + p.slug + '">' + icon(p) +
+      '<span class="tx"><b>' + p.name + '</b><small>' + p.description + '</small></span></button>' +
+      '<button class="end" data-id="' + p.slug + '" aria-label="' + (on ? window._('Options for ') : window._('Connect ')) + p.name + '">' + (on ? DOTS : LOCK) + '</button></li>';
   }
 
+  /* ==================================================================
+     RENDER
+     ================================================================== */
   function render() {
-    // 1. CONNECTED
     var inst = connected.map(function (id) { return byId[id]; }).filter(function (p) { return p && match(p); });
+    var pop = POPULAR_IDS.map(function (id) { return byId[id]; }).filter(function (p) { return p && match(p); });
+    var rest = PLUGINS.filter(function (p) { return POPULAR_IDS.indexOf(p.slug) < 0 && match(p); });
+
     $('installed').innerHTML = inst.map(tile).join('');
-
-    // 2. POPULAR — toujours affichés, même si connectés
-    var pop = POPULAR.map(function (id) { return byId[id]; }).filter(function (p) { return p && match(p); });
     $('popular').innerHTML = pop.map(row).join('');
-
-    // 3. NEW — tous ceux qui ne sont pas dans POPULAR
-    var rest = P.filter(function (p) { return POPULAR.indexOf(p.id) < 0 && match(p); });
     $('new').innerHTML = rest.map(row).join('');
 
-    // 4. Gestion collapse + hidden
     [['installed', inst], ['popular', pop], ['new', rest]].forEach(function (s) {
       var k = s[0];
       var section = $('sec-' + k);
@@ -286,18 +229,8 @@ window._ = function(text) {
       header.setAttribute('aria-expanded', String(!state.collapsed[k]));
     });
 
-    // 5. Empty state
     $('empty').hidden = (inst.length + pop.length + rest.length) > 0;
-
-    // Debug console
-    console.log('[MindusPlugins] render:', {
-      connected: inst.length,
-      popular: pop.length,
-      new: rest.length,
-      total: P.length,
-      cat: state.cat,
-      q: state.q
-    });
+    $('loading').hidden = true;
   }
 
   function toast(msg) {
@@ -305,21 +238,146 @@ window._ = function(text) {
     t.textContent = msg;
     t.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 3000);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 3500);
   }
 
-  function connect(p) {
-    window.MindusPlugins.connect(p).then(function (ok) {
+  /* ==================================================================
+     API BACKEND
+     ================================================================== */
+
+  /**
+   * Charge le catalogue depuis /api/plugins/list
+   */
+  function loadCatalog() {
+    return fetch('/api/plugins/list', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.success || !Array.isArray(d.plugins)) {
+          console.error('[Plugins] Réponse invalide:', d);
+          return;
+        }
+        PLUGINS = d.plugins.map(function (p) {
+          return {
+            slug: p.slug,
+            name: p.name,
+            description: p.description || '',
+            cat: p.category || 'host',
+            icon_bg: p.icon_bg || '#111111',
+            icon_fg: p.icon_fg || '#ffffff',
+            logo_key: p.logo_key || 'github',
+            docs_url: p.docs_url || null,
+            auth_type: p.auth_type || 'api_key',
+            is_popular: !!p.is_popular
+          };
+        });
+        POPULAR_IDS = PLUGINS.filter(function (p) { return p.is_popular; }).map(function (p) { return p.slug; });
+
+        byId = {};
+        PLUGINS.forEach(function (p) { byId[p.slug] = p; });
+
+        console.log('[Plugins] Catalogue chargé:', PLUGINS.length, 'plugins');
+        render();
+      })
+      .catch(function (err) {
+        console.error('[Plugins] Erreur chargement catalogue:', err);
+        $('loading').textContent = window._('Failed to load plugins. Please refresh.');
+      });
+  }
+
+  /**
+   * Charge les connexions depuis /api/plugins/connected
+   */
+  function loadConnected() {
+    return fetch('/api/plugins/connected', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.success && Array.isArray(d.connected)) {
+          connected = d.connected.map(function (c) { return c.plugin_slug; });
+          console.log('[Plugins] Connexions chargées:', connected);
+          render();
+        }
+      })
+      .catch(function (err) {
+        console.warn('[Plugins] Erreur chargement connexions:', err);
+      });
+  }
+
+  /**
+   * Connexion à une plateforme.
+   * - Si auth_type = 'oauth' → redirige vers /auth/<slug>/connect (à implémenter plus tard)
+   * - Sinon → prompt pour token API/PAT
+   */
+  function connectPlugin(p) {
+    var message = window._('Connect') + ' ' + p.name + ' ?';
+    if (p.docs_url) {
+      message += '\n\n' + window._('Get a token here:') + '\n' + p.docs_url;
+    }
+    message += '\n\n' + window._('Paste your token below:');
+
+    var token = window.prompt(message);
+    if (!token || !token.trim()) return Promise.resolve(false);
+
+    return fetch('/api/plugins/' + p.slug + '/connect', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token.trim() })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.success) {
+        alert(window._('Connection failed:') + ' ' + (d.error || window._('unknown error')));
+        return false;
+      }
+      return true;
+    })
+    .catch(function (err) {
+      alert(window._('Network error:') + ' ' + err.message);
+      return false;
+    });
+  }
+
+  /**
+   * Déconnexion d'une plateforme
+   */
+  function disconnectPlugin(p) {
+    if (!window.confirm(window._('Disconnect') + ' ' + p.name + ' ?')) {
+      return Promise.resolve(false);
+    }
+
+    return fetch('/api/plugins/' + p.slug + '/disconnect', {
+      method: 'POST',
+      credentials: 'same-origin'
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.success) {
+        alert(window._('Disconnection failed:') + ' ' + (d.error || window._('unknown error')));
+        return false;
+      }
+      return true;
+    })
+    .catch(function (err) {
+      alert(window._('Network error:') + ' ' + err.message);
+      return false;
+    });
+  }
+
+  /* ==================================================================
+     ACTIONS UI
+     ================================================================== */
+  function handleConnect(p) {
+    connectPlugin(p).then(function (ok) {
       if (!ok) return;
-      if (connected.indexOf(p.id) < 0) connected.push(p.id);
-      save(); render();
-      toast(p.name + ' ' + window._('is now connected. The AI can deploy your sites.'));
-    }).catch(function () { toast(window._('Connection failed. Please try again.')); });
+      if (connected.indexOf(p.slug) < 0) connected.push(p.slug);
+      render();
+      toast(p.name + ' ' + window._('is now connected.'));
+    });
   }
 
   function openPop(p, el) {
     var m = $('pop'), r = el.getBoundingClientRect();
-    popId = p.id;
+    popId = p.slug;
     m.hidden = false;
     m.style.top = (r.bottom + window.scrollY + 6) + 'px';
     m.style.left = Math.max(12, Math.min(r.right + window.scrollX - m.offsetWidth, window.innerWidth - m.offsetWidth - 12)) + 'px';
@@ -332,18 +390,34 @@ window._ = function(text) {
     $('pop').hidden = true;
   }
 
+  /* ==================================================================
+     EVENT LISTENERS
+     ================================================================== */
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-id]');
-    if (!e.target.closest('#cat-menu, #cat-btn')) { $('cat-menu').hidden = true; $('cat-btn').setAttribute('aria-expanded', 'false'); }
+
+    if (!e.target.closest('#cat-menu, #cat-btn')) {
+      $('cat-menu').hidden = true;
+      $('cat-btn').setAttribute('aria-expanded', 'false');
+    }
     if (!e.target.closest('#pop')) $('pop').hidden = true;
 
     var tg = e.target.closest('[data-toggle]');
-    if (tg) { var k = tg.dataset.toggle; state.collapsed[k] = !state.collapsed[k]; render(); return; }
+    if (tg) {
+      var k = tg.dataset.toggle;
+      state.collapsed[k] = !state.collapsed[k];
+      render();
+      return;
+    }
 
     if (t) {
       var p = byId[t.dataset.id];
       if (!p) return;
-      if (connected.indexOf(p.id) > -1) openPop(p, t); else connect(p);
+      if (connected.indexOf(p.slug) > -1) {
+        openPop(p, t);
+      } else {
+        handleConnect(p);
+      }
     }
   });
 
@@ -351,12 +425,12 @@ window._ = function(text) {
     var p = byId[popId];
     $('pop').hidden = true;
     if (!p) return;
-    window.MindusPlugins.disconnect(p).then(function (ok) {
+    disconnectPlugin(p).then(function (ok) {
       if (!ok) return;
-      connected = connected.filter(function (id) { return id !== p.id; });
-      save(); render();
+      connected = connected.filter(function (id) { return id !== p.slug; });
+      render();
       toast(p.name + ' ' + window._('has been disconnected.'));
-    }).catch(function () { toast(window._('Disconnection failed. Please try again.')); });
+    });
   });
 
   $('cat-btn').addEventListener('click', function (e) {
@@ -365,24 +439,57 @@ window._ = function(text) {
     m.hidden = !m.hidden;
     this.setAttribute('aria-expanded', String(!m.hidden));
   });
+
   $('cat-menu').addEventListener('click', function (e) {
     var b = e.target.closest('[data-cat]');
     if (!b) return;
     state.cat = b.dataset.cat;
-    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
-    closeMenus(); render();
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
+      x.classList.toggle('on', x === b);
+    });
+    closeMenus();
+    render();
   });
 
-  $('q').addEventListener('input', function () { state.q = this.value; render(); });
+  $('q').addEventListener('input', function () {
+    state.q = this.value;
+    render();
+  });
+
   $('back').addEventListener('click', function () {
-    if (window.history.length > 1) window.history.back(); else window.location.href = '/dashboard';
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = '/dashboard';
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
 
-  // INIT
-  console.log('[MindusPlugins] Init — total plugins:', P.length);
-  render();
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeMenus();
+  });
+
+  /* ==================================================================
+     INIT
+     ================================================================== */
+  console.log('[Plugins] Init — chargement depuis le backend...');
+  Promise.all([loadCatalog(), loadConnected()])
+    .then(function () {
+      $('loading').hidden = true;
+      console.log('[Plugins] Prêt.');
+    })
+    .catch(function (err) {
+      console.error('[Plugins] Init error:', err);
+      $('loading').hidden = true;
+      $('loading').textContent = window._('Failed to load plugins.');
+    });
+
 })();
+</script>
+
+<!-- Injection du dictionnaire de traduction pour le JS -->
+<script>
+window._ = function(text) {
+    var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+    if (translations && translations[text]) return translations[text];
+    return text;
+};
 </script>
 
 </body>
