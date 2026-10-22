@@ -2525,6 +2525,7 @@ def get_user_connected_platforms(user_id: int) -> list:
         return [c['plugin_slug'] for c in connections]
     except Exception:
         return []
+
 def fetch_repository_contents(platform: str, access_token: str, repo_full_name: str, 
                                branch: str = 'main', path: str = '') -> list:
     """Récupère récursivement tous les fichiers d'un dépôt."""
