@@ -13,9 +13,10 @@ migrations.py - Migrations automatiques au démarrage de l'application.
     - 4 colonnes de streaming sur job_site_templates
       (stream_buffer, stream_progress, chunk_count, stream_started_at)
 🆕🆕🆕🆕🆕 NOUVEAU (PLUGINS) :
-    - Table plugin_catalog (catalogue des plateformes)
+    - Table plugin_catalog (catalogue des plateformes externes)
     - Table user_plugin_connections (connexions user ↔ plateforme)
     - Index pour optimiser les requêtes
+    - Support OAuth, API keys, PAT
 🔧 CORRECTIF (20/09/2026) :
     - Seed des presets : ajout explicite de 'usage_count' pour éviter NotNullViolation
     - Rollback après chaque preset échoué pour éviter InFailedSqlTransaction
@@ -131,7 +132,7 @@ def run_migrations(db):
             logger.info("✅ Table 'licenses' déjà présente")
         
         # ============================================================
-        # MIGRATION: Table job_offers
+        # MIGRATION: Table job_offers (avec colonnes admin + branding + AI Site)
         # ============================================================
         if 'job_offers' not in tables:
             logger.info("🔄 Migration: Création de la table 'job_offers'...")
@@ -481,6 +482,12 @@ def run_migrations(db):
         # ============================================================
         # 🆕🆕🆕 SEED: Insertion des 5 presets officiels
         # ============================================================
+        # 🔧 CORRECTIF (20/09/2026) :
+        # - Ajout explicite de 'usage_count' pour éviter NotNullViolation
+        # - Rollback après chaque preset échoué pour éviter InFailedSqlTransaction
+        # - ALTER COLUMN SET DEFAULT 0 sur usage_count pour réparer les tables anciennes
+        # - Commit individuel par preset
+        # ============================================================
         logger.info("=" * 60)
         logger.info("🔄 Seed: Insertion des presets officiels")
         logger.info("=" * 60)
@@ -488,6 +495,7 @@ def run_migrations(db):
         import json as json_module
         
         # Étape A : S'assurer que le DEFAULT 0 existe sur usage_count
+        # (au cas où la table aurait été créée par une ancienne version sans DEFAULT)
         try:
             logger.info("   🔧 Vérification du DEFAULT sur usage_count...")
             db.session.execute(text("""
@@ -531,9 +539,10 @@ def run_migrations(db):
                     'config_default': json_module.dumps(preset['config_default']),
                     'is_free': preset['is_free'],
                     'is_official': True,
-                    'usage_count': 0,
+                    'usage_count': 0,  # ✅ AJOUTÉ : explicite pour éviter NotNullViolation
                 })
                 
+                # rowcount = 1 si inséré, 0 si conflit ignoré
                 if result.rowcount > 0:
                     presets_inserted += 1
                     logger.info(f"   ✅ Preset inséré: {preset['slug']}")
@@ -541,11 +550,13 @@ def run_migrations(db):
                     presets_skipped += 1
                     logger.debug(f"   ℹ️ Preset déjà présent: {preset['slug']}")
                 
+                # ✅ Commit individuel après chaque preset
                 db.session.commit()
                 
             except Exception as e:
                 presets_failed += 1
                 logger.warning(f"   ⚠️ Erreur insertion preset {preset['slug']}: {e}")
+                # ✅ CRUCIAL : rollback pour ne pas bloquer la transaction suivante
                 try:
                     db.session.rollback()
                 except Exception:
@@ -714,7 +725,11 @@ def run_migrations(db):
             logger.info("✅ Table 'credit_packs' déjà présente")
         
         # ============================================================
-        # 🆕🆕🆕🆕🆕 MIGRATION: Table plugin_catalog (NOUVEAU)
+        # 🆕🆕🆕🆕🆕 MIGRATION: Table plugin_catalog (PLUGINS)
+        # ============================================================
+        # Catalogue des plateformes externes (Vercel, Render, GitHub, etc.)
+        # Cette table est seedée au démarrage par seed_plugin_catalog()
+        # dans plugins_handlers.py (appelé depuis app.py).
         # ============================================================
         if 'plugin_catalog' not in tables:
             logger.info("🔄 Migration: Création de la table 'plugin_catalog'...")
@@ -747,7 +762,10 @@ def run_migrations(db):
             logger.info("✅ Table 'plugin_catalog' déjà présente")
         
         # ============================================================
-        # 🆕🆕🆕🆕🆕 MIGRATION: Table user_plugin_connections (NOUVEAU)
+        # 🆕🆕🆕🆕🆕 MIGRATION: Table user_plugin_connections (PLUGINS)
+        # ============================================================
+        # Connexions utilisateur ↔ plateforme (tokens OAuth / API keys / PAT)
+        # Contrainte d'unicité (user_id, plugin_slug) → 1 connexion par plateforme.
         # ============================================================
         if 'user_plugin_connections' not in tables:
             logger.info("🔄 Migration: Création de la table 'user_plugin_connections'...")
@@ -811,6 +829,8 @@ def run_migrations(db):
         # ============================================================
         logger.info("🔄 Migration: Initialisation des quotas AI pour users existants...")
         try:
+            # Initialiser les quotas selon le plan pour les subscriptions existantes
+            # qui n'ont pas encore de quotas (reset_at NULL)
             result = db.session.execute(text("""
                 UPDATE subscriptions
                 SET 
@@ -832,6 +852,8 @@ def run_migrations(db):
         # ============================================================
         # 🆕🆕🆕🆕 MIGRATION: Nettoyer les générations bloquées
         # ============================================================
+        # Si une génération est restée bloquée en 'generating' depuis >10 min
+        # (crash serveur, redémarrage), on la marque comme 'failed'.
         logger.info("🔄 Migration: Nettoyage des générations bloquées...")
         try:
             result = db.session.execute(text("""
