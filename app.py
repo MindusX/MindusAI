@@ -433,6 +433,18 @@ with app.app_context():
                 count = db.session.execute(text("SELECT COUNT(*) FROM translation_cache")).scalar()
                 logger.info(f"   📊 {count} traductions en cache")
 
+            # 🆕 VÉRIFICATION DES TABLES PLUGINS
+            has_plugin_catalog = 'plugin_catalog' in tables
+            has_user_plugin_connections = 'user_plugin_connections' in tables
+            logger.info(f"🧩 Plugin Catalog Table: {'✅' if has_plugin_catalog else '❌'}")
+            logger.info(f"🧩 User Plugin Connections: {'✅' if has_user_plugin_connections else '❌'}")
+            if has_plugin_catalog:
+                count = db.session.execute(text("SELECT COUNT(*) FROM plugin_catalog")).scalar()
+                logger.info(f"   📊 {count} plugins dans le catalogue")
+            if has_user_plugin_connections:
+                count = db.session.execute(text("SELECT COUNT(*) FROM user_plugin_connections")).scalar()
+                logger.info(f"   📊 {count} connexions utilisateur")
+
         except Exception as e:
             logger.warning(f"⚠️ Erreur vérification tables: {e}")
 
@@ -917,9 +929,69 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # ============================================================
+    # 🆕🆕🆕 BLUEPRINT PLUGINS (Vercel, Render, GitHub, etc.)
+    # ============================================================
+    try:
+        from plugins_routes import plugins_bp
+        app.register_blueprint(plugins_bp)
+        logger.info("=" * 40)
+        logger.info("🧩✅ Blueprint Plugins ENREGISTRÉ AVEC SUCCÈS")
+        logger.info("📍 Préfixe: /api/plugins")
+        logger.info("🔗 Endpoints:")
+        logger.info("   - GET  /api/plugins/list")
+        logger.info("   - GET  /api/plugins/connected")
+        logger.info("   - POST /api/plugins/<slug>/connect")
+        logger.info("   - POST /api/plugins/<slug>/disconnect")
+        logger.info("   - GET  /api/plugins/<slug>/status")
+        logger.info("   - POST /api/plugins/deploy")
+        logger.info("=" * 40)
+    except Exception as e:
+        logger.error("=" * 40)
+        logger.error(f"❌ ERREUR CRITIQUE: Échec enregistrement blueprint Plugins")
+        logger.error(f"❌ Erreur: {e}")
+        logger.error("=" * 40)
+        import traceback
+        traceback.print_exc()
+
     logger.info("=" * 60)
     logger.info("✅ TOUS LES BLUEPRINTS ENREGISTRÉS")
     logger.info("=" * 60)
+
+
+# ============================================================
+# 🆕🆕🆕 SEED DU CATALOGUE PLUGINS
+# ============================================================
+def seed_plugins_catalog():
+    """
+    Seed le catalogue des plugins au démarrage.
+    Idempotent : peut être appelé à chaque redémarrage sans risque.
+    """
+    try:
+        logger.info("=" * 60)
+        logger.info("🧩 SEED DU CATALOGUE PLUGINS")
+        logger.info("=" * 60)
+
+        from plugins_handlers import seed_plugin_catalog
+
+        count = seed_plugin_catalog()
+        logger.info(f"✅ Catalogue plugins initialisé : {count} plugins traités")
+
+        # Vérifie le nombre final
+        try:
+            with app.app_context():
+                from models import db
+                result = db.session.execute(text("SELECT COUNT(*) FROM plugin_catalog WHERE is_active = TRUE")).scalar()
+                logger.info(f"   📊 {result} plugins actifs dans le catalogue")
+        except Exception as count_err:
+            logger.warning(f"   ⚠️ Impossible de compter les plugins: {count_err}")
+
+        logger.info("=" * 60)
+
+    except Exception as e:
+        logger.error(f"❌ Erreur seed catalogue plugins: {e}")
+        import traceback
+        traceback.print_exc()
 
 
 # ============================================================
@@ -982,8 +1054,11 @@ def register_plugins_route():
 # Initialiser les routes
 init_routes(app)
 
-# Enregistrer les blueprints
+# Enregistrer les blueprints (inclut maintenant Plugins)
 register_blueprints()
+
+# 🆕 Seed du catalogue plugins (doit être après register_blueprints + migrations)
+seed_plugins_catalog()
 
 # 🆕 Enregistrer la route /plugins (après tout le reste)
 register_plugins_route()
@@ -1052,6 +1127,8 @@ logger.info(f"🎟️ Licenses (AppSumo/Trial): {'✅' if 'licenses' in db.metad
 logger.info(f"💼 Job Offers: {'✅' if 'job_offers' in db.metadata.tables else '❌'}")
 logger.info(f"📝 Job Applications: {'✅' if 'job_applications' in db.metadata.tables else '❌'}")
 logger.info(f"🧩 Plugins Page: ✅ (route /plugins enregistrée)")
+logger.info(f"🧩 Plugin Catalog: {'✅' if 'plugin_catalog' in db.metadata.tables else '❌'}")
+logger.info(f"🧩 User Plugin Connections: {'✅' if 'user_plugin_connections' in db.metadata.tables else '❌'}")
 
 # ============================================================
 # VÉRIFICATIONS SSO ÉCOSYSTÈME INDPNS
@@ -1139,6 +1216,41 @@ except Exception as e:
 logger.info("=" * 80)
 
 # ============================================================
+# 🆕🆕🆕 VÉRIFICATION DES TABLES PLUGINS
+# ============================================================
+logger.info("=" * 80)
+logger.info("🧩 PLUGINS SYSTEM — VÉRIFICATION FINALE")
+logger.info("=" * 80)
+try:
+    if 'plugin_catalog' in db.metadata.tables:
+        logger.info(f"🧩 Plugin Catalog Table: ✅")
+        pc_columns = db.metadata.tables['plugin_catalog'].columns
+        required_pc = ['slug', 'name', 'description', 'category', 'icon_bg', 'icon_fg', 'logo_key', 'auth_type']
+        missing_pc = [f for f in required_pc if f not in pc_columns]
+        if not missing_pc:
+            logger.info(f"   ✅ Colonnes essentielles ({len(required_pc)}/{len(required_pc)}) présentes")
+        else:
+            logger.warning(f"   ❌ Colonnes manquantes: {missing_pc}")
+    else:
+        logger.warning("🧩 Plugin Catalog Table: ❌ NON TROUVÉE")
+
+    if 'user_plugin_connections' in db.metadata.tables:
+        logger.info(f"🧩 User Plugin Connections: ✅")
+        upc_columns = db.metadata.tables['user_plugin_connections'].columns
+        required_upc = ['user_id', 'plugin_slug', 'api_key', 'access_token', 'is_active', 'connected_at']
+        missing_upc = [f for f in required_upc if f not in upc_columns]
+        if not missing_upc:
+            logger.info(f"   ✅ Colonnes essentielles ({len(required_upc)}/{len(required_upc)}) présentes")
+        else:
+            logger.warning(f"   ❌ Colonnes manquantes: {missing_upc}")
+    else:
+        logger.warning("🧩 User Plugin Connections: ❌ NON TROUVÉE")
+except Exception as e:
+    logger.warning(f"⚠️ Erreur vérification plugins: {e}")
+
+logger.info("=" * 80)
+
+# ============================================================
 # VÉRIFICATION DES TABLES AU DÉMARRAGE (post-init)
 # ============================================================
 with app.app_context():
@@ -1158,6 +1270,19 @@ with app.app_context():
             ).scalar()
             logger.info(f"🎨 Générations AI en cours: {generating_count}")
 
+        # 🆕 Vérification finale des plugins
+        if 'plugin_catalog' in tables:
+            plugin_count = db.session.execute(
+                text("SELECT COUNT(*) FROM plugin_catalog WHERE is_active = TRUE")
+            ).scalar()
+            logger.info(f"🧩 Plugins actifs en DB: {plugin_count}")
+
+        if 'user_plugin_connections' in tables:
+            active_connections = db.session.execute(
+                text("SELECT COUNT(*) FROM user_plugin_connections WHERE is_active = TRUE")
+            ).scalar()
+            logger.info(f"🧩 Connexions utilisateur actives: {active_connections}")
+
     except Exception as e:
         logger.warning(f"⚠️ Erreur vérification finale: {e}")
 
@@ -1172,6 +1297,7 @@ logger.info("🆕 AI JOB SITE GENERATOR (Phase 4 - Streaming temps réel)")
 logger.info("🆕🌐 API PUBLIC v1 + TEST DE CLÉS")
 logger.info("🆕🔐 SSO ÉCOSYSTÈME INDPNS")
 logger.info("🆕🔐 OAUTH INDPNS (ÉCOSYSTÈME)")
+logger.info("🆕🧩 PLUGINS SYSTEM (Vercel, Render, GitHub, etc.)")
 logger.info("🆕🧩 PLUGINS PAGE (route /plugins)")
 logger.info("🌐 TRADUCTION AUTOMATIQUE (DeepL + Cache DB)")
 logger.info("📡 STREAMING SSE (temps réel)")
