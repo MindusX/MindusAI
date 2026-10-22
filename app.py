@@ -12,10 +12,8 @@ from sqlalchemy import text, inspect
 # CONFIGURATION DE LOGGING AVANCÉE POUR RENDER
 # ============================================================
 
-# Niveau de logging: DEBUG pour voir absolument tout
 LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG').upper()
 
-# Configuration du logging avec format détaillé
 logging.basicConfig(
     level=getattr(logging, LOG_LEVEL, logging.DEBUG),
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -26,19 +24,15 @@ logging.basicConfig(
     ]
 )
 
-# Logger principal
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
 
-# Logger pour SQLAlchemy (afficher les requêtes SQL)
 logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 logging.getLogger('sqlalchemy.engine.Engine').setLevel(logging.INFO)
 
-# Logger pour les routes jobs
 jobs_logger = logging.getLogger('jobs_routes')
 jobs_logger.setLevel(logging.DEBUG)
 
-# Logger pour les handlers jobs
 jobs_handler_logger = logging.getLogger('job_handlers')
 jobs_handler_logger.setLevel(logging.DEBUG)
 
@@ -62,7 +56,7 @@ app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = 3600 * 24 * 7
 
 # ============================================================
-# 🆕 CONFIGURATION SSO (écoute sur le domaine .indpns.com si disponible)
+# CONFIGURATION SSO (écoute sur le domaine .indpns.com si disponible)
 # ============================================================
 session_cookie_domain = os.environ.get('SESSION_COOKIE_DOMAIN')
 if session_cookie_domain:
@@ -82,7 +76,7 @@ app.config['BITBUCKET_CLIENT_ID'] = os.environ.get('BITBUCKET_CLIENT_ID')
 app.config['BITBUCKET_CLIENT_SECRET'] = os.environ.get('BITBUCKET_CLIENT_SECRET')
 
 # ============================================================
-# 🆕🆕🆕 CONFIGURATION OAUTH INDPNS (ÉCOSYSTÈME)
+# CONFIGURATION OAUTH INDPNS (ÉCOSYSTÈME)
 # ============================================================
 INDPNS_DEFAULT_AUTHORIZE_URL = 'https://authprime-uccr.onrender.com/oauth/authorize'
 INDPNS_DEFAULT_TOKEN_URL = 'https://authprime-uccr.onrender.com/oauth/token'
@@ -153,7 +147,7 @@ else:
     logger.info("   💡 Définissez ADMIN_ACCESS_CODE dans les variables d'environnement")
 
 # ============================================================
-# 🆕 CONFIGURATION JWT SSO POUR L'ÉCOSYSTÈME INDPNS
+# CONFIGURATION JWT SSO POUR L'ÉCOSYSTÈME INDPNS
 # ============================================================
 app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY')
 if app.config['JWT_SECRET_KEY']:
@@ -166,7 +160,7 @@ else:
     logger.info("   💡 Puis définissez JWT_SECRET_KEY dans les variables d'environnement Render")
 
 # ============================================================
-# 🆕 CONFIGURATION TOKEN INTERNE (pour routes admin inter-services)
+# CONFIGURATION TOKEN INTERNE (pour routes admin inter-services)
 # ============================================================
 app.config['INTERNAL_API_TOKEN'] = os.environ.get('INTERNAL_API_TOKEN')
 if app.config['INTERNAL_API_TOKEN']:
@@ -183,7 +177,6 @@ if not API_KEY_ENCRYPTION_KEY:
 else:
     logger.info("✅ Clé de chiffrement API configurée")
 
-# Vérification de la configuration Stripe
 if not app.config.get('STRIPE_SECRET_KEY'):
     logger.warning("⚠️ STRIPE_SECRET_KEY manquante - Les paiements Stripe seront désactivés")
 else:
@@ -235,10 +228,10 @@ app.config['BASEROW_TABLE_ID'] = os.environ.get('BASEROW_TABLE_ID')
 app.config['BASEROW_CHAT_TABLE_ID'] = os.environ.get('BASEROW_CHAT_TABLE_ID', '928131')
 app.config['BASEROW_API_KEYS_TABLE_ID'] = os.environ.get('BASEROW_API_KEYS_TABLE_ID')
 
-# Configuration DeepSeek (legacy, remplacé par la config dynamique)
+# Configuration DeepSeek (legacy)
 app.config['DEEPSEEK_API_KEY'] = os.environ.get('DEEPSEEK_API_KEY')
 
-# Configuration GitHub PAT (Optionnel - Non utilisé pour les utilisateurs normaux)
+# Configuration GitHub PAT
 app.config['GITHUB_PAT_TOKEN'] = os.environ.get('GITHUB_PAT_TOKEN')
 
 # URLs de redirection
@@ -247,7 +240,7 @@ app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindushub
 app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://mindushub.onrender.com')
 
 # ============================================================
-# 🆕 CONFIGURATION DU STREAMING (AI SITE GENERATOR)
+# CONFIGURATION DU STREAMING (AI SITE GENERATOR)
 # ============================================================
 app.config['AI_SITE_STREAM_ENABLED'] = os.environ.get('AI_SITE_STREAM_ENABLED', 'true').lower() == 'true'
 app.config['AI_SITE_CLEANUP_INTERVAL_MINUTES'] = int(os.environ.get('AI_SITE_CLEANUP_INTERVAL_MINUTES', '5'))
@@ -304,7 +297,7 @@ else:
 db.init_app(app)
 
 # ============================================================
-# 🆕 CONTEXT PROCESSOR OPTIMISÉ POUR LA TRADUCTION
+# CONTEXT PROCESSOR OPTIMISÉ POUR LA TRADUCTION
 # ============================================================
 from flask import session, g
 from translation_service import translate_text, get_full_translation_dict, get_text_hash
@@ -326,10 +319,14 @@ def inject_translation():
     def _(text):
         if not text:
             return text
+
         text_hash = get_text_hash(text)
+
         if text_hash in g.translation_dict:
             return g.translation_dict[text_hash]
+
         translated = translate_text(text, current_lang)
+
         g.translation_dict[text_hash] = translated
         return translated
 
@@ -356,6 +353,7 @@ with app.app_context():
         logger.info("✅ run_migrations() TERMINÉE")
         logger.info("=" * 60)
 
+        # Vérification preferred_generation_level
         try:
             inspector = inspect(db.engine)
             columns = inspector.get_columns('users')
@@ -366,6 +364,7 @@ with app.app_context():
             logger.info(f"🎯 Generation Level: ❌ (non vérifié)")
             logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
 
+        # Vérification assigned_email VIP
         try:
             inspector = inspect(db.engine)
             tables = inspector.get_table_names()
@@ -380,6 +379,7 @@ with app.app_context():
             logger.info(f"📧 Assigned Email VIP: ❌ (non vérifié)")
             logger.warning(f"⚠️ Erreur vérification colonne assigned_email: {e}")
 
+        # Vérification tables importantes
         try:
             inspector = inspect(db.engine)
             tables = inspector.get_table_names()
@@ -436,6 +436,7 @@ with app.app_context():
         except Exception as e:
             logger.warning(f"⚠️ Erreur vérification tables: {e}")
 
+        # Vérification tables AI Site + CV Analysis
         logger.info("=" * 60)
         logger.info("🆕 VÉRIFICATION DES TABLES AI SITE GENERATOR + CV ANALYSIS")
         logger.info("=" * 60)
@@ -586,6 +587,7 @@ with app.app_context():
             import traceback
             traceback.print_exc()
 
+        # Nettoyage générations stale au démarrage
         if app.config['AI_SITE_STREAM_ENABLED']:
             logger.info("=" * 60)
             logger.info("🧹 NETTOYAGE DES GÉNÉRATIONS STALE AU DÉMARRAGE")
@@ -611,6 +613,7 @@ with app.app_context():
 
             logger.info("=" * 60)
 
+        # Chargement automatique des dépôts Explore Hub
         try:
             from models import SharedRepository
             total_official = SharedRepository.query.filter_by(is_official=True).count()
@@ -676,7 +679,8 @@ with app.app_context():
 
     except Exception as e:
         logger.error(f"❌ Erreur lors de la création des tables: {e}")
-        import traceback        traceback.print_exc()
+        import traceback
+        traceback.print_exc()
 
 # ============================================================
 # THREAD DE NETTOYAGE DES APPELS EXPIRÉS
@@ -704,11 +708,11 @@ def start_call_cleanup():
 
 
 # ============================================================
-# 🆕🆕🆕 THREAD DE NETTOYAGE DES GÉNÉRATIONS STALE (AI SITE STREAMING)
+# THREAD DE NETTOYAGE DES GÉNÉRATIONS STALE (AI SITE STREAMING)
 # ============================================================
 def start_ai_site_cleanup():
     """
-    🆕 Démarre un thread de nettoyage périodique des générations AI Site bloquées.
+    Démarre un thread de nettoyage périodique des générations AI Site bloquées.
     """
     import threading
     import time
@@ -919,20 +923,13 @@ def register_blueprints():
 
 
 # ============================================================
-# 🆕🆕🆕 ROUTE PLUGINS (ajoutée directement dans app.py)
-# ============================================================
-# Cette route affiche la page plugins.html.
-# Elle est définie ici (et non dans routes.py) pour éviter de modifier
-# le gros fichier routes.py à chaque nouvelle page.
-# 
-# ⚠️ Elle doit être définie APRÈS init_routes(app) et APRÈS register_blueprints()
-# pour ne pas entrer en conflit avec les blueprints.
+# 🆕🆕🆕 ROUTE PLUGINS (enregistrée directement dans app.py)
 # ============================================================
 def register_plugins_route():
     """🆕 Enregistre la route /plugins."""
     from flask import render_template, redirect, url_for, session
-    from handlers import login_required, is_admin_user, get_user_email
-    
+    from handlers import login_required, is_admin_user
+
     @app.route('/plugins')
     @login_required
     def plugins_page():
@@ -940,8 +937,7 @@ def register_plugins_route():
         try:
             user_id = session.get('user_id')
             user_email = None
-            
-            # Récupération de l'email (fallback session si erreur DB)
+
             try:
                 from models import User
                 if user_id:
@@ -952,10 +948,10 @@ def register_plugins_route():
                             user_email = email
             except Exception as e:
                 logger.warning(f"⚠️ [plugins_page] Impossible de charger l'email: {e}")
-            
+
             if not user_email:
                 user_email = session.get('user_email')
-            
+
             user_info = {
                 'id': user_id,
                 'email': user_email,
@@ -965,17 +961,17 @@ def register_plugins_route():
                 'username': session.get('username'),
                 'is_admin': is_admin_user(user_id) if user_id else False
             }
-            
+
             logger.info(f"🧩 Accès page Plugins par user {user_id}")
-            
+
             return render_template('plugins.html', user=user_info)
-            
+
         except Exception as e:
             logger.error(f"❌ Erreur dans plugins_page: {str(e)}")
             import traceback
             traceback.print_exc()
             return redirect(url_for('dashboard'))
-    
+
     logger.info("🧩✅ Route /plugins enregistrée")
 
 
@@ -983,7 +979,7 @@ def register_plugins_route():
 # INITIALISATION ET DÉMARRAGE
 # ============================================================
 
-# Initialiser les routes (routes.py)
+# Initialiser les routes
 init_routes(app)
 
 # Enregistrer les blueprints
@@ -995,7 +991,7 @@ register_plugins_route()
 # Démarrer le nettoyage des appels expirés
 start_call_cleanup()
 
-# 🆕 Démarrer le nettoyage périodique des générations AI Site stale
+# Démarrer le nettoyage périodique des générations AI Site stale
 if app.config['AI_SITE_STREAM_ENABLED']:
     start_ai_site_cleanup()
 else:
@@ -1058,7 +1054,7 @@ logger.info(f"📝 Job Applications: {'✅' if 'job_applications' in db.metadata
 logger.info(f"🧩 Plugins Page: ✅ (route /plugins enregistrée)")
 
 # ============================================================
-# 🆕🆕🆕 VÉRIFICATIONS SSO ÉCOSYSTÈME INDPNS
+# VÉRIFICATIONS SSO ÉCOSYSTÈME INDPNS
 # ============================================================
 logger.info("=" * 80)
 logger.info("🔐 SSO ÉCOSYSTÈME INDPNS")
@@ -1077,7 +1073,7 @@ else:
     logger.info(f"🔐 Internal API Token: ⚠️ non configuré")
 
 # ============================================================
-# 🆕🆕🆕 NOUVELLES VÉRIFICATIONS AI SITE + CV ANALYSIS
+# NOUVELLES VÉRIFICATIONS AI SITE + CV ANALYSIS
 # ============================================================
 logger.info("=" * 80)
 logger.info("🆕 MINDUS FORGE — AI JOB SITE GENERATOR (Phase 1)")
@@ -1142,6 +1138,9 @@ except Exception as e:
 
 logger.info("=" * 80)
 
+# ============================================================
+# VÉRIFICATION DES TABLES AU DÉMARRAGE (post-init)
+# ============================================================
 with app.app_context():
     try:
         inspector = inspect(db.engine)
