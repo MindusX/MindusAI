@@ -43,8 +43,7 @@ ul{list-style:none;margin-top:6px}
 .row .main{flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding:14px 0;text-align:left}
 .ic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:17px;letter-spacing:-.3px;overflow:hidden}
 .row .ic{border:1px solid var(--line)}
-.ic svg{width:28px;height:28px}
-.ic img{width:100%;height:100%;object-fit:contain;padding:8px}
+.ic svg{width:28px;height:28px;display:block}
 .tx{min-width:0;display:flex;flex-direction:column;gap:2px}
 .tx b{font-size:18px;font-weight:500}
 .tx small{font-size:14.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -74,7 +73,7 @@ ul{list-style:none;margin-top:6px}
         <button data-cat="code">{{ _("Code") }}</button>
         <button data-cat="deploy">{{ _("Deploy") }}</button>
         <button data-cat="db">{{ _("Database") }}</button>
-        <button data-cat="ci">{{ _("CI/CD") }}</button>
+        <button data-cat="ci">{{ _("CI/CD & Tools") }}</button>
       </div>
     </div>
   </header>
@@ -107,27 +106,21 @@ ul{list-style:none;margin-top:6px}
 <div class="menu" id="pop" hidden><button class="danger" id="disc">{{ _("Disconnect") }}</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<!-- ⚠️ IMPORTANT : window._() DOIT être défini AVANT le script principal -->
+<script>
+window._ = function(text) {
+    var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+    if (translations && translations[text]) return translations[text];
+    return text;
+};
+</script>
+
 <script>
 (function () {
   'use strict';
 
   /* ==================================================================
-     CONNEXION AUX PLATEFORMES
-     ------------------------------------------------------------------
-     Ces deux fonctions sont des MOCKS pour l'instant. Quand le backend
-     sera prêt (OAuth / PAT / API keys), remplace-les par des appels
-     fetch() vers tes routes Flask :
-
-       connect:    POST /api/plugins/<id>/connect   →  { success: bool }
-       disconnect: POST /api/plugins/<id>/disconnect →  { success: bool }
-
-     Exemple :
-       connect: function(p) {
-         return fetch('/api/plugins/' + p.id + '/connect', {
-           method: 'POST', credentials: 'same-origin'
-         }).then(function(r){ return r.json(); })
-           .then(function(d){ return d.success === true; });
-       }
+     CONNEXION AUX PLATEFORMES (MOCK — à remplacer par vrai fetch plus tard)
      ================================================================== */
   window.MindusPlugins = window.MindusPlugins || {
     connect: function (p) {
@@ -178,52 +171,53 @@ ul{list-style:none;margin-top:6px}
     linear: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12l6 6M6 12l6-6M12 12l6-6M12 12l6 6" stroke="currentColor" stroke-width="2"/></svg>'
   };
 
+  /* ------------------------------------------------------------------
+     LISTE DES PLUGINS (33 plateformes)
+     ------------------------------------------------------------------ */
   var P = [
-    // HOSTING
-    { id: 'render',     name: 'Render',            desc: window._('Deploy web sites, APIs and databases'),     cat: 'host',   bg: '#0f766e', fg: '#ffffff', logo: 'render' },
-    { id: 'vercel',     name: 'Vercel',            desc: window._('Deploy front-end sites and apps'),         cat: 'host',   bg: '#111113', fg: '#ffffff', logo: 'vercel' },
-    { id: 'netlify',    name: 'Netlify',           desc: window._('Host static sites in one click'),          cat: 'host',   bg: '#0e9aa7', fg: '#ffffff', logo: 'netlify' },
-    { id: 'ghpages',    name: 'GitHub Pages',      desc: window._('Free static site from a repository'),      cat: 'host',   bg: '#24292f', fg: '#ffffff', logo: 'ghpages' },
-    { id: 'cloudflare', name: 'Cloudflare Pages',  desc: window._('Fast sites on the Cloudflare network'),    cat: 'host',   bg: '#f38020', fg: '#ffffff', logo: 'cloudflare' },
-    { id: 'railway',    name: 'Railway',           desc: window._('Deploy APIs and databases in seconds'),    cat: 'host',   bg: '#6d28d9', fg: '#ffffff', logo: 'railway' },
-    { id: 'flyio',      name: 'Fly.io',            desc: window._('Run apps close to your users'),            cat: 'host',   bg: '#7c3aed', fg: '#ffffff', logo: 'flyio' },
-    { id: 'firebase',   name: 'Firebase Hosting',  desc: window._('Google hosting for sites and apps'),       cat: 'host',   bg: '#ffa000', fg: '#1a1a1a', logo: 'firebase' },
-    { id: 'digitalocean', name: 'DigitalOcean',    desc: window._('Servers and App Platform'),                cat: 'host',   bg: '#0069ff', fg: '#ffffff', logo: 'digitalocean' },
-    { id: 'amplify',    name: 'AWS Amplify',       desc: window._('Hosting and continuous deployment on AWS'), cat: 'host',   bg: '#232f3e', fg: '#ff9900', logo: 'amplify' },
-    { id: 'heroku',     name: 'Heroku',            desc: window._('Deploy Python, Node and more'),            cat: 'host',   bg: '#430098', fg: '#ffffff', logo: 'heroku' },
-    { id: 'surge',      name: 'Surge',             desc: window._('Publish a static site from CLI'),          cat: 'host',   bg: '#1f2937', fg: '#ffffff', logo: 'surge' },
+    // ============ HOSTING ============
+    { id: 'render',       name: 'Render',            desc: window._('Deploy web sites, APIs and databases'),     cat: 'host',   bg: '#0f766e', fg: '#ffffff', logo: 'render' },
+    { id: 'vercel',       name: 'Vercel',            desc: window._('Deploy front-end sites and apps'),         cat: 'host',   bg: '#111113', fg: '#ffffff', logo: 'vercel' },
+    { id: 'netlify',      name: 'Netlify',           desc: window._('Host static sites in one click'),          cat: 'host',   bg: '#0e9aa7', fg: '#ffffff', logo: 'netlify' },
+    { id: 'ghpages',      name: 'GitHub Pages',      desc: window._('Free static site from a repository'),      cat: 'host',   bg: '#24292f', fg: '#ffffff', logo: 'ghpages' },
+    { id: 'cloudflare',   name: 'Cloudflare Pages',  desc: window._('Fast sites on the Cloudflare network'),    cat: 'host',   bg: '#f38020', fg: '#ffffff', logo: 'cloudflare' },
+    { id: 'railway',      name: 'Railway',           desc: window._('Deploy APIs and databases in seconds'),    cat: 'host',   bg: '#6d28d9', fg: '#ffffff', logo: 'railway' },
+    { id: 'flyio',        name: 'Fly.io',            desc: window._('Run apps close to your users'),            cat: 'host',   bg: '#7c3aed', fg: '#ffffff', logo: 'flyio' },
+    { id: 'firebase',     name: 'Firebase Hosting',  desc: window._('Google hosting for sites and apps'),       cat: 'host',   bg: '#ffa000', fg: '#1a1a1a', logo: 'firebase' },
+    { id: 'digitalocean', name: 'DigitalOcean',      desc: window._('Servers and App Platform'),                cat: 'host',   bg: '#0069ff', fg: '#ffffff', logo: 'digitalocean' },
+    { id: 'amplify',      name: 'AWS Amplify',       desc: window._('Hosting and continuous deployment on AWS'), cat: 'host',   bg: '#232f3e', fg: '#ff9900', logo: 'amplify' },
+    { id: 'heroku',       name: 'Heroku',            desc: window._('Deploy Python, Node and more'),            cat: 'host',   bg: '#430098', fg: '#ffffff', logo: 'heroku' },
+    { id: 'surge',        name: 'Surge',             desc: window._('Publish a static site from CLI'),          cat: 'host',   bg: '#1f2937', fg: '#ffffff', logo: 'surge' },
 
-    // CODE
-    { id: 'github',     name: 'GitHub',            desc: window._('Create repo and push generated code'),     cat: 'code',   bg: '#ffffff', fg: '#0d1117', logo: 'github' },
-    { id: 'gitlab',     name: 'GitLab',            desc: window._('Git repo, CI/CD and more'),                cat: 'code',   bg: '#fc6d26', fg: '#ffffff', logo: 'gitlab' },
-    { id: 'bitbucket',  name: 'Bitbucket',         desc: window._('Git repository by Atlassian'),             cat: 'code',   bg: '#0052cc', fg: '#ffffff', logo: 'bitbucket' },
-    { id: 'git',        name: 'Git',               desc: window._('Local git operations'),                    cat: 'code',   bg: '#f14e32', fg: '#ffffff', logo: 'git' },
-    { id: 'npm',        name: 'npm',               desc: window._('Publish packages to npm registry'),        cat: 'code',   bg: '#cb3837', fg: '#ffffff', logo: 'npm' },
-    { id: 'pypi',       name: 'PyPI',              desc: window._('Publish Python packages'),                 cat: 'code',   bg: '#3775a9', fg: '#ffffff', logo: 'pypi' },
-    { id: 'nuget',      name: 'NuGet',             desc: window._('Publish .NET packages'),                   cat: 'code',   bg: '#004880', fg: '#ffffff', logo: 'nuget' },
+    // ============ CODE ============
+    { id: 'github',       name: 'GitHub',            desc: window._('Create repo and push generated code'),     cat: 'code',   bg: '#ffffff', fg: '#0d1117', logo: 'github' },
+    { id: 'gitlab',       name: 'GitLab',            desc: window._('Git repo, CI/CD and more'),                cat: 'code',   bg: '#fc6d26', fg: '#ffffff', logo: 'gitlab' },
+    { id: 'bitbucket',    name: 'Bitbucket',         desc: window._('Git repository by Atlassian'),             cat: 'code',   bg: '#0052cc', fg: '#ffffff', logo: 'bitbucket' },
+    { id: 'git',          name: 'Git',               desc: window._('Local git operations'),                    cat: 'code',   bg: '#f14e32', fg: '#ffffff', logo: 'git' },
+    { id: 'npm',          name: 'npm',               desc: window._('Publish packages to npm registry'),        cat: 'code',   bg: '#cb3837', fg: '#ffffff', logo: 'npm' },
+    { id: 'pypi',         name: 'PyPI',              desc: window._('Publish Python packages'),                 cat: 'code',   bg: '#3775a9', fg: '#ffffff', logo: 'pypi' },
+    { id: 'nuget',        name: 'NuGet',             desc: window._('Publish .NET packages'),                   cat: 'code',   bg: '#004880', fg: '#ffffff', logo: 'nuget' },
 
-    // DEPLOY
-    { id: 'docker',     name: 'Docker Hub',        desc: window._('Push and pull container images'),          cat: 'deploy', bg: '#2496ed', fg: '#ffffff', logo: 'docker' },
-    { id: 'kubernetes', name: 'Kubernetes',        desc: window._('Orchestrate containers at scale'),          cat: 'deploy', bg: '#326ce5', fg: '#ffffff', logo: 'kubernetes' },
+    // ============ DEPLOY ============
+    { id: 'docker',       name: 'Docker Hub',        desc: window._('Push and pull container images'),          cat: 'deploy', bg: '#2496ed', fg: '#ffffff', logo: 'docker' },
+    { id: 'kubernetes',   name: 'Kubernetes',        desc: window._('Orchestrate containers at scale'),          cat: 'deploy', bg: '#326ce5', fg: '#ffffff', logo: 'kubernetes' },
+    { id: 'aws',          name: 'AWS',               desc: window._('Amazon Web Services'),                     cat: 'deploy', bg: '#232f3e', fg: '#ff9900', logo: 'aws' },
+    { id: 'azure',        name: 'Azure',             desc: window._('Microsoft Azure cloud'),                   cat: 'deploy', bg: '#0078d4', fg: '#ffffff', logo: 'azure' },
+    { id: 'gcp',          name: 'Google Cloud',      desc: window._('Google Cloud Platform'),                   cat: 'deploy', bg: '#4285f4', fg: '#ffffff', logo: 'gcp' },
 
-    // DATABASE
-    { id: 'mongodb',    name: 'MongoDB Atlas',     desc: window._('Managed MongoDB database'),                cat: 'db',     bg: '#13aa52', fg: '#ffffff', logo: 'mongodb' },
-    { id: 'postgres',   name: 'PostgreSQL',        desc: window._('Relational database'),                     cat: 'db',     bg: '#336791', fg: '#ffffff', logo: 'postgres' },
-    { id: 'supabase',   name: 'Supabase',          desc: window._('Open-source Firebase alternative'),        cat: 'db',     bg: '#3ecf8e', fg: '#1a1a1a', logo: 'supabase' },
+    // ============ DATABASE ============
+    { id: 'mongodb',      name: 'MongoDB Atlas',     desc: window._('Managed MongoDB database'),                cat: 'db',     bg: '#13aa52', fg: '#ffffff', logo: 'mongodb' },
+    { id: 'postgres',     name: 'PostgreSQL',        desc: window._('Relational database'),                     cat: 'db',     bg: '#336791', fg: '#ffffff', logo: 'postgres' },
+    { id: 'supabase',     name: 'Supabase',          desc: window._('Open-source Firebase alternative'),        cat: 'db',     bg: '#3ecf8e', fg: '#1a1a1a', logo: 'supabase' },
 
-    // CLOUD
-    { id: 'aws',        name: 'AWS',               desc: window._('Amazon Web Services'),                     cat: 'deploy', bg: '#232f3e', fg: '#ff9900', logo: 'aws' },
-    { id: 'azure',      name: 'Azure',             desc: window._('Microsoft Azure cloud'),                   cat: 'deploy', bg: '#0078d4', fg: '#ffffff', logo: 'azure' },
-    { id: 'gcp',        name: 'Google Cloud',      desc: window._('Google Cloud Platform'),                   cat: 'deploy', bg: '#4285f4', fg: '#ffffff', logo: 'gcp' },
-
-    // AI & PRODUCTIVITY
-    { id: 'openai',     name: 'OpenAI',            desc: window._('GPT models and API'),                      cat: 'ci',     bg: '#10a37f', fg: '#ffffff', logo: 'openai' },
-    { id: 'anthropic',  name: 'Anthropic',         desc: window._('Claude models'),                           cat: 'ci',     bg: '#d97706', fg: '#ffffff', logo: 'anthropic' },
-    { id: 'slack',      name: 'Slack',             desc: window._('Send notifications to Slack'),             cat: 'ci',     bg: '#4a154b', fg: '#ffffff', logo: 'slack' },
-    { id: 'discord',    name: 'Discord',           desc: window._('Send notifications to Discord'),           cat: 'ci',     bg: '#5865f2', fg: '#ffffff', logo: 'discord' },
-    { id: 'notion',     name: 'Notion',            desc: window._('Sync docs to Notion'),                     cat: 'ci',     bg: '#000000', fg: '#ffffff', logo: 'notion' },
-    { id: 'linear',     name: 'Linear',            desc: window._('Create issues in Linear'),                 cat: 'ci',     bg: '#5e6ad2', fg: '#ffffff', logo: 'linear' },
-    { id: 'stripe',     name: 'Stripe',            desc: window._('Accept payments'),                         cat: 'ci',     bg: '#635bff', fg: '#ffffff', logo: 'stripe' }
+    // ============ CI/CD & TOOLS ============
+    { id: 'openai',       name: 'OpenAI',            desc: window._('GPT models and API'),                      cat: 'ci',     bg: '#10a37f', fg: '#ffffff', logo: 'openai' },
+    { id: 'anthropic',    name: 'Anthropic',         desc: window._('Claude models'),                           cat: 'ci',     bg: '#d97706', fg: '#ffffff', logo: 'anthropic' },
+    { id: 'slack',        name: 'Slack',             desc: window._('Send notifications to Slack'),             cat: 'ci',     bg: '#4a154b', fg: '#ffffff', logo: 'slack' },
+    { id: 'discord',      name: 'Discord',           desc: window._('Send notifications to Discord'),           cat: 'ci',     bg: '#5865f2', fg: '#ffffff', logo: 'discord' },
+    { id: 'notion',       name: 'Notion',            desc: window._('Sync docs to Notion'),                     cat: 'ci',     bg: '#000000', fg: '#ffffff', logo: 'notion' },
+    { id: 'linear',       name: 'Linear',            desc: window._('Create issues in Linear'),                 cat: 'ci',     bg: '#5e6ad2', fg: '#ffffff', logo: 'linear' },
+    { id: 'stripe',       name: 'Stripe',            desc: window._('Accept payments'),                         cat: 'ci',     bg: '#635bff', fg: '#ffffff', logo: 'stripe' }
   ];
 
   var POPULAR = ['github', 'render', 'vercel', 'netlify', 'cloudflare', 'railway', 'docker', 'mongodb'];
@@ -268,19 +262,42 @@ ul{list-style:none;margin-top:6px}
   }
 
   function render() {
-    var inst = connected.map(function (id) { return byId[id]; }).filter(match);
-    var pop = POPULAR.map(function (id) { return byId[id]; }).filter(match);
-    var rest = P.filter(function (p) { return POPULAR.indexOf(p.id) < 0 && match(p); });
+    // 1. CONNECTED
+    var inst = connected.map(function (id) { return byId[id]; }).filter(function (p) { return p && match(p); });
     $('installed').innerHTML = inst.map(tile).join('');
+
+    // 2. POPULAR — toujours affichés, même si connectés
+    var pop = POPULAR.map(function (id) { return byId[id]; }).filter(function (p) { return p && match(p); });
     $('popular').innerHTML = pop.map(row).join('');
+
+    // 3. NEW — tous ceux qui ne sont pas dans POPULAR
+    var rest = P.filter(function (p) { return POPULAR.indexOf(p.id) < 0 && match(p); });
     $('new').innerHTML = rest.map(row).join('');
+
+    // 4. Gestion collapse + hidden
     [['installed', inst], ['popular', pop], ['new', rest]].forEach(function (s) {
       var k = s[0];
-      $('sec-' + k).hidden = s[1].length === 0;
-      $(k).hidden = !!state.collapsed[k];
-      $('h-' + k).setAttribute('aria-expanded', String(!state.collapsed[k]));
+      var section = $('sec-' + k);
+      var list = $(k);
+      var header = $('h-' + k);
+      if (!section || !list || !header) return;
+      section.hidden = s[1].length === 0;
+      list.hidden = !!state.collapsed[k];
+      header.setAttribute('aria-expanded', String(!state.collapsed[k]));
     });
-    $('empty').hidden = inst.length + pop.length + rest.length > 0;
+
+    // 5. Empty state
+    $('empty').hidden = (inst.length + pop.length + rest.length) > 0;
+
+    // Debug console
+    console.log('[MindusPlugins] render:', {
+      connected: inst.length,
+      popular: pop.length,
+      new: rest.length,
+      total: P.length,
+      cat: state.cat,
+      q: state.q
+    });
   }
 
   function toast(msg) {
@@ -325,6 +342,7 @@ ul{list-style:none;margin-top:6px}
 
     if (t) {
       var p = byId[t.dataset.id];
+      if (!p) return;
       if (connected.indexOf(p.id) > -1) openPop(p, t); else connect(p);
     }
   });
@@ -341,7 +359,8 @@ ul{list-style:none;margin-top:6px}
     }).catch(function () { toast(window._('Disconnection failed. Please try again.')); });
   });
 
-  $('cat-btn').addEventListener('click', function () {
+  $('cat-btn').addEventListener('click', function (e) {
+    e.stopPropagation();
     var m = $('cat-menu');
     m.hidden = !m.hidden;
     this.setAttribute('aria-expanded', String(!m.hidden));
@@ -360,17 +379,10 @@ ul{list-style:none;margin-top:6px}
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
 
+  // INIT
+  console.log('[MindusPlugins] Init — total plugins:', P.length);
   render();
 })();
-</script>
-
-<!-- Injection du dictionnaire JS pour la traduction -->
-<script>
-window._ = function(text) {
-    var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
-    if (translations && translations[text]) return translations[text];
-    return text;
-};
 </script>
 
 </body>
