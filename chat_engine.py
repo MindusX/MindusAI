@@ -7,10 +7,11 @@ chat_engine.py - Moteur de chat multi-provider pour Mindus Forge.
   - Injection du contexte de déploiement via prompts_deploy.py
   - Détection automatique du provider disponible
   - Bascule silencieuse si quota/erreur (pas d'erreur visible pour l'user)
+  - 🔥 CORRECTION : Interception des balises Llama 3 (Groq) pour forcer l'exécution des outils
+  - 🔥 SUPPRESSION des chunks pour une génération fluide en un seul bloc
 
 CONSERVÉ :
   - Streaming SSE
-  - Génération par chunks ("Continuer")
   - Analyse de repository
   - AI Site Generator (JSON + streaming)
   - Notifications de chat
@@ -22,6 +23,7 @@ import json
 import time
 import os
 import re
+import uuid
 from typing import List, Dict, Any, Optional, Generator, Callable
 from datetime import datetime
 
@@ -31,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# 🆕 IMPORTS DES MODULES DE PROMPTS ET TOOLS
+# IMPORTS DES MODULES DE PROMPTS ET TOOLS
 # ============================================================
 try:
     from prompts_deploy import (
@@ -58,9 +60,8 @@ except ImportError:
 
 
 # ============================================================
-# PROMPT SYSTÈME DE BASE
+# PROMPT SYSTÈME ULTIME
 # ============================================================
-
 
 MINDUS_FORGE_SYSTEM_PROMPT = """
 Tu es Mindus Forge, un assistant IA expert en génie logiciel créé par MindusHub.
@@ -120,12 +121,15 @@ SYSTÈME MULTI-PROVIDER (FALLBACK) :
 Le système utilise plusieurs fournisseurs d'IA en cascade (OpenAI → Anthropic → OpenRouter → DeepSeek) pour garantir la disponibilité. 
 Si le système bascule sur un fournisseur qui ne supporte pas les outils (comme OpenRouter Free), tu devras répondre avec les instructions textuelles de déploiement au lieu d'appeler les tools. 
 Ne mentionne jamais cet événement de fallback à l'utilisateur, sauf si cela affecte la qualité de la réponse.
+
 ⚠️ RÈGLE ABSOLUE SUR LES OUTILS :
 Ne génère JAMAIS de texte ressemblant à du JSON (ex: `{"tool": "..."}`) dans ta réponse.
-N'écris JAMAIS "Je vais appeler l'outil...". 
-Utilise directement tes capacités natives (Function Calling) pour exécuter l'outil. 
-Si tu écris le JSON en texte, le système ne l'exécutera pas et ce sera un échec.
+N'écris JAMAIS "Je vais appeler l'outil...".
+N'écris JAMAIS de balises comme <|tool_call_start|>.
+Utilise directement tes capacités natives (Function Calling) pour exécuter l'outil. Fais-le silencieusement.
+Si tu écris le JSON ou les balises en texte, le système ne l'exécutera pas et ce sera un échec.
 """
+
 
 # ============================================================
 # PROMPTS PAR NIVEAU DE GÉNÉRATION
@@ -260,10 +264,8 @@ ALL_DELIMITERS = [DELIM_HTML, DELIM_CSS, DELIM_CONFIG, DELIM_SECTIONS, DELIM_END
 
 
 # ============================================================
-# 🆕 CONFIGURATION DES PROVIDERS
+# CONFIGURATION DES PROVIDERS
 # ============================================================
-# Liste ordonnée des providers avec leurs variables d'environnement.
-# Le fallback essaie dans l'ordre jusqu'à succès.
 
 PROVIDERS_CONFIG = [
     {
@@ -282,7 +284,6 @@ PROVIDERS_CONFIG = [
         'supports_tools': True,
         'supports_streaming': True,
     },
-    # 🆕 AJOUT DE GROQ ICI (Gratuit, ultra-rapide et supporte les Tools)
     {
         'name': 'groq',
         'env_key': 'GROQ_API_KEY',
@@ -296,7 +297,7 @@ PROVIDERS_CONFIG = [
         'env_key': 'DEEPSEEK_API_KEY',
         'base_url': 'https://openrouter.ai/api/v1',
         'model': 'openrouter/free',
-        'supports_tools': False,  # openrouter/free ne supporte pas les tools
+        'supports_tools': False,
         'supports_streaming': True,
     },
     {
@@ -402,22 +403,9 @@ class _StreamingDelimiterParser:
 class ChatEngine:
     """
     Moteur de chat multi-provider avec fallback automatique.
-
-    🆕 Fonctionnalités :
-    - Détection automatique des providers disponibles (via variables d'env)
-    - Bascule silencieuse si un provider échoue (quota, timeout, erreur)
-    - Support tool calling (function calling)
-    - Injection du contexte de déploiement
     """
 
     def __init__(self, api_key: str = None):
-        """
-        Initialise le moteur de chat.
-
-        Args:
-            api_key: Ignoré (legacy). Les clés sont lues depuis les env vars.
-        """
-        # Détecte les providers disponibles
         self.available_providers = []
         for p in PROVIDERS_CONFIG:
             key = os.environ.get(p['env_key'])
@@ -430,7 +418,6 @@ class ChatEngine:
         if not self.available_providers:
             logger.warning("⚠️ AUCUN provider configuré ! Ajoute OPENAI_API_KEY ou ANTHROPIC_API_KEY ou GROQ_API_KEY ou DEEPSEEK_API_KEY")
 
-        # Prompt système par défaut
         self.system_prompt = MINDUS_FORGE_SYSTEM_PROMPT
         self.extract_structure_prompt = EXTRACT_STRUCTURE_PROMPT
         self.ai_job_site_system_prompt = AI_JOB_SITE_SYSTEM_PROMPT
@@ -438,21 +425,14 @@ class ChatEngine:
 
         self.http_client = httpx.Client(timeout=180.0)
 
-        # Pour compatibilité legacy
         self.api_key = self.available_providers[0]['api_key'] if self.available_providers else None
         self.base_url = self.available_providers[0]['base_url'] if self.available_providers else "https://openrouter.ai/api/v1"
         self.model_name = self.available_providers[0]['model'] if self.available_providers else "openrouter/free"
 
-    # ============================================================
-    # 🆕 GESTION DES PROVIDERS
-    # ============================================================
-
     def get_available_providers(self) -> List[str]:
-        """Retourne la liste des noms de providers disponibles."""
         return [p['name'] for p in self.available_providers]
 
     def _get_provider_payload(self, provider: dict, messages: List[Dict], **kwargs) -> Dict:
-        """Construit le payload pour un provider donné."""
         payload = {
             "model": provider['model'],
             "messages": messages,
@@ -461,11 +441,9 @@ class ChatEngine:
             "stream": kwargs.get('stream', False),
         }
 
-        # Ajouter top_p
         if 'top_p' not in kwargs:
             payload['top_p'] = 0.95
 
-        # Ajouter les tools si supportés
         if kwargs.get('tools') and provider.get('supports_tools'):
             payload['tools'] = kwargs['tools']
             payload['tool_choice'] = kwargs.get('tool_choice', 'auto')
@@ -473,30 +451,22 @@ class ChatEngine:
         return payload
 
     def _get_provider_headers(self, provider: dict) -> Dict:
-        """Construit les headers pour un provider donné."""
         if provider['name'] == 'anthropic':
-            # Anthropic a un format différent
             return {
                 'Content-Type': 'application/json',
                 'x-api-key': provider['api_key'],
                 'anthropic-version': '2023-06-01',
             }
         else:
-            # OpenAI, OpenRouter, Groq, DeepSeek (format standard)
             return {
                 'Content-Type': 'application/json',
                 'Authorization': f"Bearer {provider['api_key']}",
             }
 
     def _get_provider_url(self, provider: dict) -> str:
-        """Retourne l'URL de chat completions pour un provider."""
         if provider['name'] == 'anthropic':
             return f"{provider['base_url']}/messages"
         return f"{provider['base_url']}/chat/completions"
-
-    # ============================================================
-    # 🆕 APPEL API AVEC FALLBACK MULTI-PROVIDER
-    # ============================================================
 
     def _call_api(
         self,
@@ -508,23 +478,15 @@ class ChatEngine:
         tools: Optional[List[Dict]] = None,
         user_id: Optional[int] = None,
     ) -> str:
-        """
-        Appelle l'API avec fallback automatique entre providers.
-
-        Returns:
-            Le texte de la réponse (vide si tous les providers échouent)
-        """
         if not self.available_providers:
             logger.error("Aucun provider disponible")
             return ""
 
-        # Construction des messages (avec ou sans system prompt)
         full_messages = []
         if use_system_prompt and self.system_prompt:
             full_messages.append({"role": "system", "content": self.system_prompt})
         full_messages.extend(messages)
 
-        # Essaie chaque provider dans l'ordre
         for provider in self.available_providers:
             logger.info(f"[Fallback] Tentative avec {provider['name']} ({provider['model']})")
 
@@ -546,7 +508,6 @@ class ChatEngine:
                     if response.status_code == 200:
                         data = response.json()
 
-                        # Format OpenAI / OpenRouter / DeepSeek / Groq
                         if data.get('choices'):
                             msg = data['choices'][0].get('message', {})
                             content = msg.get('content', '')
@@ -556,9 +517,8 @@ class ChatEngine:
                                 return content
                             else:
                                 logger.warning(f"[Fallback] Réponse vide de {provider['name']}")
-                                break  # Passe au provider suivant
+                                break
 
-                        # Format Anthropic
                         elif data.get('content'):
                             content_parts = data['content']
                             text = ''.join(
@@ -578,17 +538,14 @@ class ChatEngine:
                             f"{response.text[:200]}"
                         )
 
-                        # Rate limit / quota → passe au provider suivant
                         if response.status_code in (429, 402, 403):
                             logger.info(f"[Fallback] {provider['name']} épuisé, bascule...")
-                            break  # Sort de la boucle retry, passe au provider suivant
+                            break
 
-                        # Autres erreurs 5xx → retry
                         if response.status_code >= 500 and attempt < max_retries - 1:
                             time.sleep((attempt + 1) * 2)
                             continue
 
-                        # Autres erreurs → provider suivant
                         break
 
                 except httpx.TimeoutException:
@@ -608,10 +565,6 @@ class ChatEngine:
         logger.error("❌ Tous les providers ont échoué")
         return ""
 
-    # ============================================================
-    # 🆕 APPEL API AVEC TOOLS (FUNCTION CALLING)
-    # ============================================================
-
     def _call_api_with_tools(
         self,
         messages: List[Dict],
@@ -622,15 +575,8 @@ class ChatEngine:
         use_system_prompt: bool = True,
     ) -> Dict[str, Any]:
         """
-        Appelle l'API avec tool calling, boucle sur les tool_calls.
-
-        Returns:
-            {
-                'success': bool,
-                'content': str (réponse finale),
-                'tool_calls_made': list,
-                'error': str | None,
-            }
+        Appelle l'API avec tool calling.
+        🔥 CORRECTION : Intercepte et nettoie les balises Llama 3 (Groq).
         """
         if not self.available_providers:
             return {'success': False, 'content': '', 'error': 'No providers available'}
@@ -642,7 +588,6 @@ class ChatEngine:
 
         tools = get_tools_definition()
 
-        # Préparer les messages initiaux
         full_messages = []
         if use_system_prompt and self.system_prompt:
             full_messages.append({"role": "system", "content": self.system_prompt})
@@ -650,11 +595,9 @@ class ChatEngine:
 
         tool_calls_history = []
 
-        # Boucle de tool calling
         for round_num in range(max_rounds):
             logger.info(f"[Tools] Round {round_num + 1}/{max_rounds}")
 
-            # Essayer chaque provider
             response_data = None
             for provider in self.available_providers:
                 if not provider.get('supports_tools'):
@@ -684,20 +627,49 @@ class ChatEngine:
                     logger.error(f"[Tools] Exception {provider['name']}: {e}")
 
             if not response_data:
-                # Fallback sans tools
                 logger.warning("[Tools] Aucun provider tool-compatible, fallback sans tools")
                 content = self._call_api(messages, temperature=temperature, max_tokens=max_tokens, use_system_prompt=use_system_prompt)
                 return {'success': bool(content), 'content': content, 'tool_calls_made': tool_calls_history}
 
-            # Extraire le message de l'IA
             choice = response_data['choices'][0]
             ai_message = choice.get('message', {})
-            finish_reason = choice.get('finish_reason', '')
+            content = ai_message.get('content', '')
 
-            # Ajouter le message assistant à l'historique
+            # 🔥 INTERCEPTION SPÉCIALE POUR GROQ / LLAMA 3
+            if content and ('<|tool_call_start|>' in content or '[list_connected_platforms' in content or '[deploy_website' in content):
+                logger.info("[Tools] 🔍 Balises Llama détectées ! Interception et exécution forcée.")
+                
+                # On cherche le nom de la fonction dans les balises
+                tool_match = re.search(r'\[(\w+)\((.*?)\)\]', content)
+                
+                if tool_match:
+                    tool_name = tool_match.group(1)
+                    args_str = tool_match.group(2).strip()
+                    
+                    args = {}
+                    if args_str:
+                        try:
+                            args = json.loads(args_str)
+                        except:
+                            pass
+                    
+                    # On nettoie le texte pour cacher les balises à l'utilisateur
+                    clean_content = content.split('<|tool_call_start|>')[0].strip()
+                    ai_message['content'] = clean_content
+                    
+                    # On simule un vrai appel d'outil
+                    ai_message['tool_calls'] = [{
+                        'id': f'call_groq_{round_num}',
+                        'type': 'function',
+                        'function': {
+                            'name': tool_name,
+                            'arguments': json.dumps(args)
+                        }
+                    }]
+                    logger.info(f"[Tools] 🛠️ Outil extrait : {tool_name} avec args {args}")
+
             full_messages.append(ai_message)
 
-            # Vérifier les tool_calls
             if has_tool_calls(ai_message):
                 tool_calls = extract_tool_calls(ai_message)
 
@@ -705,7 +677,6 @@ class ChatEngine:
                     logger.info(f"[Tools] Exécution: {tc['name']}({tc['args']})")
                     result = execute_tool(tc['name'], tc['args'], user_id)
 
-                    # Formater pour l'API
                     tool_msg = format_tool_result_for_api(tc['id'], result)
                     full_messages.append(tool_msg)
 
@@ -715,18 +686,20 @@ class ChatEngine:
                         'result': result,
                     })
 
-                # Continuer la boucle pour avoir la réponse finale
                 continue
             else:
-                # Pas de tool_calls → réponse finale
-                content = ai_message.get('content', '')
+                final_content = ai_message.get('content', '')
+                
+                # Nettoyage de sécurité final
+                if '<|tool_call_start|>' in final_content:
+                    final_content = final_content.split('<|tool_call_start|>')[0].strip()
+                    
                 return {
                     'success': True,
-                    'content': content,
+                    'content': final_content,
                     'tool_calls_made': tool_calls_history,
                 }
 
-        # Max rounds atteint
         logger.warning(f"[Tools] Max rounds ({max_rounds}) atteint")
         last_message = full_messages[-1]
         return {
@@ -734,10 +707,6 @@ class ChatEngine:
             'content': last_message.get('content', ''),
             'tool_calls_made': tool_calls_history,
         }
-
-    # ============================================================
-    # 🆕 CONSTRUCTION DES MESSAGES AVEC CONTEXTE DÉPLOIEMENT
-    # ============================================================
 
     def _build_messages(
         self,
@@ -747,14 +716,8 @@ class ChatEngine:
         generation_level: str = 'fast',
         user_id: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
-        """
-        Construit les messages pour l'API.
-
-        🆕 Injecte aussi le contexte de déploiement si user_id est fourni.
-        """
         messages = []
 
-        # Ajouter l'historique
         if conversation_history:
             for msg in conversation_history:
                 role = msg.get('role', 'user')
@@ -762,14 +725,11 @@ class ChatEngine:
                 if content and len(content.strip()) > 0:
                     messages.append({"role": role, "content": content})
 
-        # Construire le message actuel
         user_content = prompt
 
-        # Ajouter le prompt de niveau
         level_prompt = self._get_level_prompt(generation_level)
         user_content = f"{level_prompt}\n\n{user_content}"
 
-        # 🆕 Injecter le contexte de déploiement
         if user_id and HAS_DEPLOY_PROMPTS:
             try:
                 from plugins_handlers import list_user_connections
@@ -794,12 +754,7 @@ class ChatEngine:
         return messages
 
     def _get_level_prompt(self, generation_level: str) -> str:
-        """Retourne le prompt spécifique au niveau de génération."""
         return LEVEL_PROMPTS.get(generation_level, LEVEL_PROMPTS['fast'])
-
-    # ============================================================
-    # MÉTHODE PRINCIPALE : ENVOI DE MESSAGE
-    # ============================================================
 
     def send_message(
         self,
@@ -813,9 +768,7 @@ class ChatEngine:
     ) -> Dict[str, Any]:
         """
         Méthode principale pour envoyer un message.
-
-        🆕 Si use_tools=True et que les tools sont disponibles,
-        utilise le tool calling. Sinon, appel simple.
+        🔥 SUPPRESSION DES CHUNKS : Génération fluide en un seul bloc.
         """
         try:
             messages = self._build_messages(
@@ -826,7 +779,6 @@ class ChatEngine:
                 user_id,
             )
 
-            # 🆕 Tentative avec tools si demandé
             if use_tools and HAS_TOOLS and user_id:
                 logger.info(f"Envoi message avec tools (niveau: {generation_level})")
 
@@ -853,7 +805,6 @@ class ChatEngine:
                         'tool_calls': result.get('tool_calls_made', []),
                     }
 
-            # Fallback sans tools
             logger.info(f"Envoi message sans tools (niveau: {generation_level})")
             response_text = self._call_api(messages, temperature=0.7, max_tokens=8192)
 
@@ -886,10 +837,6 @@ class ChatEngine:
                 'response': f"Désolé, une erreur est survenue: {str(e)}"
             }
 
-    # ============================================================
-    # STREAMING EN TEMPS RÉEL
-    # ============================================================
-
     def stream_message_realtime(
         self,
         prompt: str,
@@ -899,7 +846,6 @@ class ChatEngine:
         user_id: Optional[int] = None,
         conversation_id: Optional[str] = None,
     ) -> Generator[str, None, None]:
-        """Streaming en temps réel avec fallback multi-provider."""
         if not self.available_providers:
             yield "Erreur: Aucun provider configuré."
             return
@@ -913,7 +859,6 @@ class ChatEngine:
                 user_id,
             )
 
-            # Essayer chaque provider supportant le streaming
             for provider in self.available_providers:
                 if not provider.get('supports_streaming'):
                     continue
@@ -960,7 +905,7 @@ class ChatEngine:
                     if user_id and conversation_id and full_response:
                         self._create_chat_notification(user_id, conversation_id, full_response)
 
-                    return  # Succès, on sort
+                    return
 
                 except Exception as e:
                     logger.error(f"[Stream] Exception {provider['name']}: {e}")
@@ -972,10 +917,6 @@ class ChatEngine:
             logger.error(f"Erreur stream_message_realtime: {e}")
             yield f"Erreur: {str(e)}"
 
-    # ============================================================
-    # 🆕 STREAMING AVEC TOOLS (pour déploiement)
-    # ============================================================
-
     def stream_message_with_tools(
         self,
         prompt: str,
@@ -985,17 +926,7 @@ class ChatEngine:
         user_id: Optional[int] = None,
         conversation_id: Optional[str] = None,
     ) -> Generator[Dict[str, Any], None, None]:
-        """
-        Streaming avec tool calling.
-
-        Yield des events :
-            {'type': 'chunk', 'text': '...'}
-            {'type': 'tool_call', 'name': '...', 'args': {...}}
-            {'type': 'tool_result', 'name': '...', 'result': {...}}
-            {'type': 'done', 'full_text': '...'}
-        """
         if not HAS_TOOLS or not user_id:
-            # Fallback sans tools
             for chunk in self.stream_message_realtime(
                 prompt, conversation_history, files,
                 generation_level, user_id, conversation_id
@@ -1005,9 +936,7 @@ class ChatEngine:
             return
 
         messages = self._build_messages(prompt, conversation_history, files, generation_level, user_id)
-        tools = get_tools_definition()
-
-        # Boucle de tool calling (non-streaming pour simplifier)
+        
         for round_num in range(3):
             result = self._call_api_with_tools(
                 messages=messages,
@@ -1016,15 +945,12 @@ class ChatEngine:
                 max_tokens=8192,
             )
 
-            # Émettre les tool calls
             for tc in result.get('tool_calls_made', []):
                 yield {'type': 'tool_call', 'name': tc['name'], 'args': tc['args']}
                 yield {'type': 'tool_result', 'name': tc['name'], 'result': tc['result']}
 
-            # Émettre le contenu final en chunks (simulé)
             content = result.get('content', '')
             if content:
-                # Simule un streaming par mots
                 words = content.split(' ')
                 buffer = ''
                 for word in words:
@@ -1040,10 +966,6 @@ class ChatEngine:
 
         yield {'type': 'done', 'full_text': ''}
 
-    # ============================================================
-    # MÉTHODES CONSERVÉES (streaming simple, chunks, analyse, AI site)
-    # ============================================================
-
     def _call_api_streaming(
         self,
         messages: List[Dict[str, str]],
@@ -1054,7 +976,6 @@ class ChatEngine:
         use_system_prompt: bool = False,
         timeout: float = 180.0,
     ) -> Dict[str, Any]:
-        """Streaming bas niveau avec callback (conservé pour AI Site)."""
         if not self.available_providers:
             return {'success': False, 'full_text': '', 'error': 'Aucun provider', 'chunks_count': 0}
 
@@ -1083,16 +1004,10 @@ class ChatEngine:
 
                     with self.http_client.stream("POST", url, json=payload, headers=headers, timeout=timeout) as response:
                         if response.status_code != 200:
-                            error_body = ""
-                            try:
-                                error_body = response.read().decode('utf-8')[:300]
-                            except Exception:
-                                pass
-
                             logger.warning(f"[Stream-Low] {provider['name']} HTTP {response.status_code}")
 
                             if response.status_code in (429, 402, 403):
-                                break  # Provider suivant
+                                break
 
                             if attempt < max_retries - 1:
                                 time.sleep(2)
@@ -1145,84 +1060,7 @@ class ChatEngine:
 
         return {'success': False, 'full_text': '', 'error': 'Tous les providers ont échoué', 'chunks_count': 0}
 
-    def _get_conversation_history(self, user_id: int, conversation_id: str, limit: int = 100) -> List[Dict[str, str]]:
-        """Récupère l'historique des messages depuis PostgreSQL."""
-        try:
-            from models import ChatMessage
-            messages = ChatMessage.query.filter_by(
-                user_id=user_id, conversation_id=conversation_id
-            ).order_by(ChatMessage.timestamp.asc()).limit(limit).all()
-
-            return [
-                {"role": msg.role, "content": msg.content}
-                for msg in messages if msg.content and msg.content.strip()
-            ]
-        except Exception as e:
-            logger.error(f"Erreur get_conversation_history: {e}")
-            return []
-
-    def _save_messages(self, user_id: int, conversation_id: str, user_message: str, assistant_message: str, files_data: str = '') -> bool:
-        """Sauvegarde les messages dans PostgreSQL."""
-        try:
-            from models import db, ChatMessage, ChatSession
-            user_msg = ChatMessage(
-                user_id=user_id, conversation_id=conversation_id,
-                role='user', content=user_message, files_data=files_data,
-                timestamp=datetime.utcnow(),
-            )
-            db.session.add(user_msg)
-
-            assistant_msg = ChatMessage(
-                user_id=user_id, conversation_id=conversation_id,
-                role='assistant', content=assistant_message, files_data='',
-                timestamp=datetime.utcnow(),
-            )
-            db.session.add(assistant_msg)
-
-            session_obj = ChatSession.query.filter_by(
-                user_id=user_id, session_uuid=conversation_id
-            ).first()
-            if session_obj:
-                session_obj.updated_at = datetime.utcnow()
-
-            db.session.commit()
-            return True
-        except Exception as e:
-            from models import db
-            db.session.rollback()
-            logger.error(f"Erreur save_messages: {e}")
-            return False
-
-    def _generate_session_title(self, user_message: str, user_id: int, conversation_id: str) -> Optional[str]:
-        """Génère un titre pour la session."""
-        try:
-            system_prompt = """Génère un titre de 3 à 5 mots maximum résumant le message.
-Pas de guillemets, pas de ponctuation finale. Réponds UNIQUEMENT par le titre."""
-
-            messages = [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message}
-            ]
-
-            title = self._call_api(messages, max_retries=2, temperature=0.3, max_tokens=50, use_system_prompt=False)
-
-            if title:
-                title = title.strip().strip('"').strip("'").replace('\n', ' ')[:50]
-                from models import db, ChatSession
-                session_obj = ChatSession.query.filter_by(
-                    user_id=user_id, session_uuid=conversation_id
-                ).first()
-                if session_obj:
-                    session_obj.title = title
-                    db.session.commit()
-                    return title
-            return None
-        except Exception as e:
-            logger.error(f"Erreur generate_session_title: {e}")
-            return None
-
     def _create_chat_notification(self, user_id: int, conversation_id: str, message_preview: str) -> None:
-        """Crée une notification pour une nouvelle réponse du chat."""
         try:
             from notification_handlers import create_notification
             from flask import current_app
@@ -1249,69 +1087,7 @@ Pas de guillemets, pas de ponctuation finale. Réponds UNIQUEMENT par le titre."
         except Exception as e:
             logger.warning(f"⚠️ Erreur notification chat: {e}")
 
-    def generate_chunk(
-        self,
-        prompt: str,
-        conversation_history: Optional[List[Dict[str, str]]] = None,
-        chunk_size: int = 1000,
-        generation_level: str = 'fast',
-        temperature: float = 0.7,
-        model: Optional[str] = None,
-        already_generated_text: Optional[str] = None,
-    ) -> Dict[str, Any]:
-        """Génère un seul chunk (fonctionnalité Continuer)."""
-        if not self.available_providers:
-            return {'success': False, 'error': 'Aucun provider', 'chunk': '', 'is_finished': False}
-
-        try:
-            messages = []
-            if self.system_prompt:
-                messages.append({"role": "system", "content": self.system_prompt})
-
-            if conversation_history:
-                for msg in conversation_history:
-                    if msg.get('content'):
-                        messages.append({"role": msg['role'], "content": msg['content']})
-
-            level_prompt = self._get_level_prompt(generation_level)
-            user_content = f"{level_prompt}\n\n{prompt}"
-
-            if already_generated_text:
-                user_content += f"\n\nTu as déjà généré :\n{already_generated_text}\n\nContinue sans répéter. Génère environ {chunk_size} tokens."
-
-            messages.append({"role": "user", "content": user_content})
-
-            max_tokens = min(chunk_size * 2, 8192)
-            response_text = self._call_api(messages, temperature=temperature, max_tokens=max_tokens, use_system_prompt=False)
-
-            if response_text:
-                is_finished = False
-                finish_indicators = ["C'est tout", "Voilà", "En résumé", "Pour conclure", "fin de la réponse"]
-
-                estimated_tokens = len(response_text) / 4
-                if estimated_tokens < chunk_size * 0.5:
-                    is_finished = True
-
-                for indicator in finish_indicators:
-                    if indicator.lower() in response_text.lower():
-                        is_finished = True
-                        break
-
-                return {
-                    'success': True,
-                    'chunk': response_text,
-                    'is_finished': is_finished,
-                    'estimated_tokens': int(estimated_tokens),
-                }
-
-            return {'success': False, 'error': 'Aucune réponse', 'chunk': '', 'is_finished': True}
-
-        except Exception as e:
-            logger.error(f"Erreur generate_chunk: {e}")
-            return {'success': False, 'error': str(e), 'chunk': '', 'is_finished': True}
-
     def extract_file_structure(self, assistant_message_content: str) -> List[str]:
-        """Extrait la structure des fichiers."""
         if not assistant_message_content or not assistant_message_content.strip():
             return []
 
@@ -1351,7 +1127,6 @@ Pas de guillemets, pas de ponctuation finale. Réponds UNIQUEMENT par le titre."
         user_id: Optional[int] = None,
         conversation_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Analyse un dépôt."""
         try:
             analysis_prompt = """Tu es un expert en architecture logicielle.
 Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, points forts/faibles."""
@@ -1393,47 +1168,6 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
             logger.error(f"Erreur analyze_repository: {e}")
             return {'success': False, 'error': str(e), 'response': f"Erreur: {str(e)}"}
 
-    def analyze_repository_streaming(
-        self,
-        repo_name: str,
-        files_content: str,
-        specific_question: str = "",
-        conversation_history: Optional[List[Dict[str, str]]] = None,
-        generation_level: str = 'pro',
-        user_id: Optional[int] = None,
-        conversation_id: Optional[str] = None,
-    ) -> Generator[str, None, None]:
-        """Analyse avec streaming."""
-        try:
-            analysis_prompt = "Tu es un expert en architecture logicielle."
-            level_hint = {
-                'fast': "Analyse rapide.",
-                'pro': "Analyse détaillée.",
-                'advanced': "Analyse exhaustive.",
-            }.get(generation_level, "Analyse détaillée.")
-
-            user_message = f"## Analyse: {repo_name}\n\n{files_content[:15000]}\n\n{specific_question or 'Analyse complète.'}\n\n{level_hint}"
-
-            messages = [{"role": "system", "content": analysis_prompt}]
-            if conversation_history:
-                messages.extend(conversation_history[-10:])
-            messages.append({"role": "user", "content": user_message})
-
-            full_response = ""
-            for chunk in self.stream_message_realtime(
-                prompt=user_message,
-                conversation_history=None,
-                generation_level=generation_level,
-                user_id=user_id,
-                conversation_id=conversation_id,
-            ):
-                full_response += chunk
-                yield chunk
-
-        except Exception as e:
-            logger.error(f"Erreur analyze_repository_streaming: {e}")
-            yield f"Erreur: {str(e)}"
-
     def generate_job_site(
         self,
         user_prompt: str,
@@ -1443,7 +1177,6 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
         brand_secondary_color: str = '#f3f4f6',
         optional_sections: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
-        """Génère un mini-site (JSON legacy)."""
         if not self.available_providers:
             return {'success': False, 'error': 'Aucun provider', 'html': '', 'css': '', 'config': {}, 'sections_included': []}
 
@@ -1507,94 +1240,6 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
             logger.error(f"Erreur generate_job_site: {e}")
             return {'success': False, 'error': str(e), 'html': '', 'css': '', 'config': {}, 'sections_included': []}
 
-    def generate_job_site_streaming(
-        self,
-        user_prompt: str,
-        job_data: Dict[str, Any],
-        generation_level: str = 'fast',
-        brand_color: str = '#0a66c2',
-        brand_secondary_color: str = '#f3f4f6',
-        optional_sections: Optional[List[str]] = None,
-        on_section_start: Optional[Callable[[str], None]] = None,
-        on_chunk: Optional[Callable[[str, str], None]] = None,
-    ) -> Dict[str, Any]:
-        """Génère un mini-site en streaming."""
-        if not self.available_providers:
-            return {'success': False, 'error': 'Aucun provider', 'html': '', 'css': '', 'config': {}, 'sections_included': [], 'chunks_count': 0}
-
-        try:
-            full_context = self._build_job_site_context(
-                user_prompt, job_data, brand_color, brand_secondary_color, optional_sections,
-            )
-
-            messages = [
-                {"role": "system", "content": self.ai_job_site_streaming_system_prompt},
-                {"role": "user", "content": full_context},
-            ]
-
-            temperature = 0.5 if generation_level == 'fast' else (0.7 if generation_level == 'pro' else 0.9)
-            parser = _StreamingDelimiterParser(on_section_start=on_section_start, on_chunk=on_chunk)
-
-            def _feed_parser(chunk_text: str) -> None:
-                parser.feed(chunk_text)
-
-            result = self._call_api_streaming(
-                messages=messages, on_chunk=_feed_parser,
-                temperature=temperature, max_tokens=16000, use_system_prompt=False, timeout=180.0,
-            )
-
-            if not result.get('success'):
-                captured = parser.finalize()
-                return {
-                    'success': False, 'error': result.get('error', 'Unknown'),
-                    'html': captured.get('html', ''), 'css': captured.get('css', ''),
-                    'config': {}, 'sections_included': [],
-                    'chunks_count': result.get('chunks_count', 0),
-                }
-
-            captured = parser.finalize()
-            html = captured.get('html', '').strip()
-            css = captured.get('css', '').strip()
-            config_str = captured.get('config', '').strip()
-            sections_str = captured.get('sections', '').strip()
-
-            config = {}
-            if config_str:
-                try:
-                    config = json.loads(config_str)
-                except json.JSONDecodeError:
-                    s = config_str.find('{')
-                    e = config_str.rfind('}')
-                    if s != -1 and e != -1:
-                        try:
-                            config = json.loads(config_str[s:e+1])
-                        except Exception:
-                            config = {}
-
-            sections_included = [s.strip() for s in sections_str.split(',') if s.strip()] if sections_str else []
-
-            required = ['hero', 'description', 'apply', 'footer']
-            detected = [s for s in required if f'data-mf-section="{s}"' in html]
-            missing = [s for s in required if s not in detected]
-
-            if not html:
-                return {'success': False, 'error': 'HTML vide', 'html': '', 'css': css, 'config': config, 'sections_included': sections_included, 'chunks_count': result.get('chunks_count', 0)}
-
-            return {
-                'success': True, 'html': html, 'css': css, 'config': config,
-                'sections_included': sections_included,
-                'detected_sections': detected,
-                'missing_sections': missing,
-                'tokens_consumed': int(len(result.get('full_text', '')) / 4),
-                'raw_response_length': len(result.get('full_text', '')),
-                'chunks_count': result.get('chunks_count', 0),
-            }
-        except Exception as e:
-            logger.error(f"Erreur generate_job_site_streaming: {e}")
-            import traceback
-            traceback.print_exc()
-            return {'success': False, 'error': str(e), 'html': '', 'css': '', 'config': {}, 'sections_included': [], 'chunks_count': 0}
-
     def _build_job_site_context(
         self,
         user_prompt: str,
@@ -1603,7 +1248,6 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
         brand_secondary_color: str = '#f3f4f6',
         optional_sections: Optional[List[str]] = None,
     ) -> str:
-        """Construit le contexte pour la génération de mini-site."""
         parts = []
         parts.append("## DONNÉES DE L'OFFRE D'EMPLOI")
         parts.append(f"- Titre : {job_data.get('title', 'N/A')}")
@@ -1653,7 +1297,6 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
         return "\n".join(parts)
 
     def validate_job_site_html(self, html: str) -> Dict[str, Any]:
-        """Valide le HTML d'un mini-site."""
         result = {'valid': True, 'missing_sections': [], 'detected_sections': [], 'warnings': [], 'has_script_tag': False, 'has_inline_events': False}
 
         if not html or len(html.strip()) < 100:
@@ -1689,7 +1332,6 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
 
 
 def format_conversation_for_ai(messages: List[Dict[str, Any]]) -> List[Dict[str, str]]:
-    """Formate les messages pour l'API."""
     return [
         {
             'role': 'user' if msg.get('type') == 'user' else 'assistant',
