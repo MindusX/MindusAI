@@ -120,6 +120,11 @@ SYSTÈME MULTI-PROVIDER (FALLBACK) :
 Le système utilise plusieurs fournisseurs d'IA en cascade (OpenAI → Anthropic → OpenRouter → DeepSeek) pour garantir la disponibilité. 
 Si le système bascule sur un fournisseur qui ne supporte pas les outils (comme OpenRouter Free), tu devras répondre avec les instructions textuelles de déploiement au lieu d'appeler les tools. 
 Ne mentionne jamais cet événement de fallback à l'utilisateur, sauf si cela affecte la qualité de la réponse.
+⚠️ RÈGLE ABSOLUE SUR LES OUTILS :
+Ne génère JAMAIS de texte ressemblant à du JSON (ex: `{"tool": "..."}`) dans ta réponse.
+N'écris JAMAIS "Je vais appeler l'outil...". 
+Utilise directement tes capacités natives (Function Calling) pour exécuter l'outil. 
+Si tu écris le JSON en texte, le système ne l'exécutera pas et ce sera un échec.
 """
 
 # ============================================================
