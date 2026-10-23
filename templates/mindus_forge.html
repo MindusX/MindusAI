@@ -801,52 +801,6 @@
             color: var(--text-secondary); font-size: 14px; font-weight: 600; margin-top: 12px;
         }
 
-        /* CONTINUE */
-        .continue-btn {
-            display: inline-flex; align-items: center; gap: 8px;
-            padding: 8px 20px;
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-            color: white; font-size: 14px; font-weight: 600;
-            border: none; border-radius: 8px;
-            cursor: pointer; transition: all 0.2s ease;
-            box-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
-            font-family: 'Inter', sans-serif; margin-top: 12px;
-        }
-        html.dark .continue-btn {
-            background: var(--accent); color: var(--bg-page);
-            box-shadow: 0 2px 10px rgba(255, 255, 255, 0.1);
-        }
-        .continue-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4); }
-        .continue-btn.auto { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
-        html.dark .continue-btn.auto { background: #10b981; color: white; }
-        .generation-progress {
-            display: flex; align-items: center; gap: 12px;
-            margin-top: 8px; font-size: 13px; color: var(--text-muted);
-        }
-        .generation-progress .bar {
-            flex: 1; height: 4px; background: var(--border-strong);
-            border-radius: 4px; overflow: hidden; max-width: 150px;
-        }
-        .generation-progress .bar .fill {
-            height: 100%;
-            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-            border-radius: 4px; transition: width 0.5s ease;
-        }
-        .paused-indicator {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 4px 12px;
-            background: var(--warning-bg); color: var(--warning-text);
-            border-radius: 8px; font-size: 12px; font-weight: 500; margin-top: 8px;
-        }
-        .paused-indicator .pulse-dot {
-            width: 8px; height: 8px; background: #f59e0b;
-            border-radius: 50%; animation: pulse-dot 1.5s infinite;
-        }
-        @keyframes pulse-dot {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(0.8); }
-        }
-
         /* PROFILE MODAL */
         .profile-modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -1638,7 +1592,7 @@
         <!-- Chat Zone -->
         <div class="flex-1 overflow-y-auto custom-scrollbar" id="chatContainer">
             <div class="max-w-3xl mx-auto py-6 md:py-10 px-4 space-y-6 md:space-y-10">
-                <template x-if="messages.length === 0 && !isLoading && !isStreaming && !hasPausedGeneration">
+                <template x-if="messages.length === 0 && !isLoading && !isStreaming">
                     <div class="text-center py-12">
                         <div class="w-16 h-16 bg-[var(--bg-hover)] rounded-[16px] flex items-center justify-center mx-auto mb-4">
                             <i data-lucide="sparkles" class="w-8 h-8 text-[var(--text-muted)]"></i>
@@ -1659,24 +1613,6 @@
                             </button>
                             <button @click="suggestedPrompt('Create a Python function to fetch data from an API')" class="p-3 bg-[var(--bg-card)] backdrop-blur-sm rounded-[10px] text-left hover:bg-[var(--bg-hover)] transition-all border border-[var(--border-color)]">
                                 <span class="text-sm font-medium text-[var(--text-primary)]">{{ _("Python API function") }}</span>
-                            </button>
-                        </div>
-                    </div>
-                </template>
-
-                <template x-if="hasPausedGeneration && !isStreaming">
-                    <div class="text-center py-8">
-                        <div class="p-6 bg-[var(--warning-bg)] border border-[var(--warning-text)]/20 rounded-[12px] max-w-md mx-auto">
-                            <div class="flex items-center gap-3 justify-center mb-2">
-                                <span class="pulse-dot"></span>
-                                <span class="font-medium" :style="'color: var(--warning-text)'">{{ _("Generation Paused") }}</span>
-                            </div>
-                            <p class="text-sm mb-3" :style="'color: var(--warning-text)'">
-                                {{ _('A response generation is in progress and paused. Click "Continue" to resume.') }}
-                            </p>
-                            <button @click="continuePausedGeneration()" class="continue-btn auto">
-                                <i data-lucide="play" class="w-4 h-4"></i>
-                                {{ _("Continue Generation") }}
                             </button>
                         </div>
                     </div>
@@ -1709,28 +1645,7 @@
                                 <div class="flex-1 space-y-4 text-[var(--text-primary)] leading-relaxed text-[15px] min-w-0" :class="{'streaming-active': message.isStreaming, 'message-collapsed': message.needsExpansion && !message.expanded, 'message-expanded': !message.needsExpansion || message.expanded}">
                                     <div class="relative markdown-content" x-html="convertMarkdownWithHighlighting(message.content, message.isStreaming)"></div>
 
-                                    <div x-show="message.status === 'paused' && !message.isContinueLoading" class="flex flex-col gap-2">
-                                        <div class="paused-indicator">
-                                            <span class="pulse-dot"></span>
-                                            <span>{{ _("Generation paused —") }} <span x-text="message.chunkIndex || 0"></span> {{ _("chunks generated") }}</span>
-                                        </div>
-                                        <div class="generation-progress" x-show="message.totalChunks">
-                                            <span>{{ _("Progress:") }}</span>
-                                            <div class="bar"><div class="fill" :style="`width: ${Math.round((message.chunkIndex || 0) / (message.totalChunks || 1) * 100)}%`"></div></div>
-                                            <span x-text="`${Math.round((message.chunkIndex || 0) / (message.totalChunks || 1) * 100)}%`"></span>
-                                        </div>
-                                        <button @click="continueGeneration(index)" class="continue-btn" :class="{'auto': autoContinueEnabled}">
-                                            <i data-lucide="play" class="w-4 h-4"></i>
-                                            <span x-text="autoContinueEnabled ? '{{ _("Auto-Continue (5s)") }}' : '{{ _("Continue") }}'"></span>
-                                        </button>
-                                    </div>
-
-                                    <div x-show="message.isContinueLoading" class="flex items-center gap-2 mt-2">
-                                        <div class="loading-spinner" style="width:14px;height:14px;"></div>
-                                        <span class="text-sm text-[var(--text-muted)]">{{ _("Generating next chunk...") }}</span>
-                                    </div>
-
-                                    <div class="flex items-center gap-2 mt-2" x-show="!message.isStreaming && message.status !== 'paused'">
+                                    <div class="flex items-center gap-2 mt-2" x-show="!message.isStreaming">
                                         <button @click="pushCodeToGit(message)" class="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-500/10 text-green-600 hover:bg-green-500/20 rounded-[8px] transition-colors">
                                             <i data-lucide="git-pull-request" class="w-4 h-4"></i> {{ _("Push to Repository") }}
                                         </button>
@@ -1741,7 +1656,7 @@
                     </div>
                 </template>
 
-                <template x-if="isLoading && !isStreaming && !hasPausedGeneration">
+                <template x-if="isLoading">
                     <div class="flex justify-center items-center py-8">
                         <div class="loading-spinner"></div>
                         <span class="text-[var(--text-muted)] ml-2">{{ _("Loading conversation...") }}</span>
@@ -1965,13 +1880,6 @@
                             </button>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button @click="toggleAutoContinue"
-                                class="flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-[8px] transition-all"
-                                :class="autoContinueEnabled ? 'bg-green-500/15 text-green-600 hover:bg-green-500/25' : 'bg-[var(--bg-hover)] text-[var(--text-muted)] hover:bg-[var(--bg-active)]'"
-                                title="{{ _('Auto-continue generation after 5 seconds pause') }}">
-                                <i data-lucide="infinity" class="w-3.5 h-3.5"></i>
-                                <span x-text="autoContinueEnabled ? '{{ _("Auto") }}' : '{{ _("Manual") }}'"></span>
-                            </button>
                             <div @click="modelMenuOpen = !modelMenuOpen" class="flex items-center gap-1 text-[12px] text-[var(--text-secondary)] font-medium bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] px-3 py-1.5 rounded-[8px] cursor-pointer transition-colors" :class="modelMenuOpen ? 'bg-[var(--bg-active)]' : ''">
                                 <span x-text="selectedModel"></span>
                                 <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i>
@@ -2028,9 +1936,6 @@
             Alpine.data('appData', () => ({
                 API_MESSAGE_URL: "/api/gemini/chat/message",
                 API_MESSAGE_STREAM_URL: "/api/gemini/chat/message/stream",
-                API_CONTINUE_URL: "/api/gemini/chat/continue",
-                API_TASK_STATUS_URL: "/api/gemini/chat/task",
-                API_TASK_CANCEL_URL: "/api/gemini/chat/task",
                 API_MESSAGE_WITH_FILES_URL: "/api/gemini/chat/message_with_files",
                 API_HISTORY_URL: "/api/gemini/chat/history",
                 API_CONVERSATIONS_URL: "/api/gemini/chat/conversations",
@@ -2095,11 +2000,6 @@
                 userPlan: 'free_tier',
                 isPaidUser: false,
 
-                autoContinueEnabled: false,
-                autoContinueTimer: null,
-                hasPausedGeneration: false,
-                pausedGenerationTaskId: null,
-
                 profileModalOpen: false,
                 profileModalName: '',
                 profileModalEmail: '',
@@ -2110,9 +2010,6 @@
                 profileModalSavingToken: false,
                 isDarkMode: false,
 
-                /* ============================================================
-                   🔧 FIX : la valeur du textarea devient réactive via x-model
-                ============================================================ */
                 chatInputValueModel: '',
 
                 get generationLevelDisplay() {
@@ -2292,15 +2189,6 @@
                     }
                 },
 
-                toggleAutoContinue() {
-                    this.autoContinueEnabled = !this.autoContinueEnabled;
-                    localStorage.setItem('autoContinueEnabled', this.autoContinueEnabled ? 'true' : 'false');
-                    this.showSuccessToast(this.autoContinueEnabled ? '✅ Auto-continue enabled' : '❌ Auto-continue disabled');
-                    if (this.autoContinueEnabled && this.hasPausedGeneration) {
-                        this.continuePausedGeneration();
-                    }
-                },
-
                 openLevelPanel() {
                     this.levelPanelOpen = true;
                     this.selectedLevel = this.generationLevel;
@@ -2449,9 +2337,6 @@
                     this.loadUserPlan();
                     this.loadSavedGenerationLevel();
                     this.handleResize();
-                    const savedAuto = localStorage.getItem('autoContinueEnabled');
-                    if (savedAuto !== null) this.autoContinueEnabled = savedAuto === 'true';
-                    this.checkPendingTasks();
                     window.addEventListener('resize', () => this.handleResize());
                     setTimeout(() => initLucide(), 100);
                 },
@@ -2504,9 +2389,6 @@
                 async selectConversation(conversationId) {
                     if (this.isStreaming) this.stopStreaming();
                     if (this.currentConversationId === conversationId) return;
-                    this.hasPausedGeneration = false;
-                    this.pausedGenerationTaskId = null;
-                    if (this.autoContinueTimer) { clearTimeout(this.autoContinueTimer); this.autoContinueTimer = null; }
                     this.isLoading = true;
                     this.currentConversationId = conversationId;
                     this.newChatMode = false;
@@ -2523,11 +2405,7 @@
                                     isStreaming: false,
                                     timestamp: msg.timestamp,
                                     files: msg.files || [],
-                                    status: 'completed',
-                                    taskUuid: null,
-                                    chunkIndex: 0,
-                                    totalChunks: null,
-                                    isContinueLoading: false
+                                    status: 'completed'
                                 }));
                                 if (this.messages.length > 0) {
                                     const firstUserMsg = this.messages.find(m => m.type === 'user');
@@ -2618,7 +2496,7 @@
                                 this.messages.push({
                                     type: 'assistant',
                                     content: `📦 **Repository imported:** ${repo.full_name}\n\nI've loaded the structure of this repository. You can now ask me questions about it:\n\n📁 **Total files:** ${this.repositoryFilesCount}\n🌿 **Branch:** ${repo.default_branch || 'main'}\n🔧 **Platform:** ${repo.platform}\n\n**What would you like to know?**\n- "How many Python files are in this project?"\n- "What's the structure of this repository?"\n- "Show me the README content"\n- "Analyze this repository completely" (uses 1 credit)`,
-                                    expanded: true, needsExpansion: false, isStreaming: false, status: 'completed', taskUuid: null, chunkIndex: 0, totalChunks: null
+                                    expanded: true, needsExpansion: false, isStreaming: false, status: 'completed'
                                 });
                                 this.scrollToNewMessage();
                             } else { this.showSuccessToast(`⚠️ Failed to import repository: ${data.error || 'Unknown error'}`); }
@@ -2646,14 +2524,10 @@
                     setTimeout(() => initLucide(), 100);
                 },
 
-                /* ============================================================
-                   🔧 FIX : sendMessage lit chatInputValueModel et réinitialise
-                ============================================================ */
                 async sendMessage() {
-                    if (this.isStreaming || this.isLoadingRepository || this.isAnalyzingFull || this.hasPausedGeneration) {
+                    if (this.isStreaming || this.isLoadingRepository || this.isAnalyzingFull) {
                         if (this.isLoadingRepository) this.showSuccessToast('Please wait for repository import to complete before asking questions.');
                         if (this.isAnalyzingFull) this.showSuccessToast('Please wait for the analysis to complete.');
-                        if (this.hasPausedGeneration) this.showSuccessToast('Please continue the paused generation first.');
                         return;
                     }
                     let message = (this.chatInputValueModel || '').trim();
@@ -2699,10 +2573,9 @@
                             const response = await fetch(this.API_MESSAGE_WITH_FILES_URL, { method: 'POST', body: formData });
                             const result = await response.json();
                             if (result.success) {
-                                const aiMessageIndex = this.messages.push({
-                                    type: 'assistant', content: result.response, expanded: true, needsExpansion: result.response.length > 500, isStreaming: false, status: 'completed', taskUuid: null, chunkIndex: 0, totalChunks: null
-                                }) - 1;
-                                this.messages[aiMessageIndex].isStreaming = false;
+                                this.messages.push({
+                                    type: 'assistant', content: result.response, expanded: true, needsExpansion: result.response.length > 500, isStreaming: false, status: 'completed'
+                                });
                                 await this.refreshConversations();
                                 this.$nextTick(() => { this.highlightCodeBlocks(); setTimeout(() => initLucide(), 100); });
                             } else {
@@ -2713,7 +2586,7 @@
                         } finally { this.isStreaming = false; this.scrollToNewMessage(); await this.refreshConversations(); setTimeout(() => initLucide(), 100); }
                     } else {
                         const aiMessageIndex = this.messages.push({
-                            type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true, status: 'streaming', taskUuid: null, chunkIndex: 0, totalChunks: null, isContinueLoading: false
+                            type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true, status: 'streaming'
                         }) - 1;
 
                         try {
@@ -2722,113 +2595,41 @@
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ prompt: finalMessage, conversation_id: this.currentConversationId, generation_level: this.generationLevel, model: this.selectedModel })
                             });
-                            const result = await response.json();
-                            if (result.success) {
-                                this.messages[aiMessageIndex].content = result.chunk || '';
-                                this.messages[aiMessageIndex].taskUuid = result.task_uuid;
-                                this.messages[aiMessageIndex].chunkIndex = result.chunk_index || 1;
-                                this.messages[aiMessageIndex].isStreaming = false;
-
-                                if (result.is_finished) {
-                                    this.messages[aiMessageIndex].status = 'completed';
-                                    this.showSuccessToast('✅ Generation complete!');
-                                } else {
-                                    this.messages[aiMessageIndex].status = 'paused';
-                                    this.messages[aiMessageIndex].totalChunks = result.total_chunks || null;
-                                    if (this.autoContinueEnabled) this.scheduleAutoContinue(aiMessageIndex);
-                                    else this.showSuccessToast('⏸️ Generation paused. Click "Continue" to resume.');
-                                }
-                                this.scrollToNewMessage();
-                                await this.refreshConversations();
-                                this.$nextTick(() => { this.highlightCodeBlocks(); setTimeout(() => initLucide(), 100); });
-                            } else {
-                                this.messages[aiMessageIndex].content = `Error: ${result.error || 'Failed to start generation'}`;
-                                this.messages[aiMessageIndex].isStreaming = false;
-                                this.messages[aiMessageIndex].status = 'failed';
+                            
+                            if (!response.ok) {
+                                throw new Error(`HTTP error! status: ${response.status}`);
                             }
+
+                            const reader = response.body.getReader();
+                            const decoder = new TextDecoder('utf-8');
+                            let fullText = '';
+                            
+                            while (true) {
+                                const { value, done } = await reader.read();
+                                if (done) break;
+                                
+                                const chunk = decoder.decode(value, { stream: true });
+                                fullText += chunk;
+                                this.messages[aiMessageIndex].content = fullText;
+                                this.scrollToNewMessage();
+                            }
+
+                            this.messages[aiMessageIndex].isStreaming = false;
+                            this.messages[aiMessageIndex].status = 'completed';
+                            this.showSuccessToast('✅ Generation complete!');
+                            await this.refreshConversations();
+                            this.$nextTick(() => { this.highlightCodeBlocks(); setTimeout(() => initLucide(), 100); });
+
                         } catch (error) {
                             this.messages[aiMessageIndex].content = `Sorry, an error occurred: ${error.message}`;
                             this.messages[aiMessageIndex].isStreaming = false;
                             this.messages[aiMessageIndex].status = 'failed';
-                        } finally { this.isStreaming = false; this.scrollToNewMessage(); await this.refreshConversations(); setTimeout(() => initLucide(), 100); }
-                    }
-                },
-
-                async continueGeneration(messageIndex) {
-                    const message = this.messages[messageIndex];
-                    if (!message || !message.taskUuid) { this.showSuccessToast('❌ No active generation task found.'); return; }
-                    if (message.status === 'completed') { this.showSuccessToast('✅ Generation already complete.'); return; }
-                    if (message.isContinueLoading) return;
-                    message.isContinueLoading = true;
-                    try {
-                        const response = await fetch(this.API_CONTINUE_URL, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ task_uuid: message.taskUuid })
-                        });
-                        const result = await response.json();
-                        message.isContinueLoading = false;
-                        if (result.success) {
-                            if (result.chunk) {
-                                message.content += result.chunk;
-                                message.chunkIndex = result.chunk_index || (message.chunkIndex || 0) + 1;
-                                message.totalChunks = result.total_chunks || message.totalChunks;
-                            }
-                            if (result.is_finished) {
-                                message.status = 'completed';
-                                this.showSuccessToast('✅ Generation complete!');
-                                this.scrollToNewMessage();
-                                await this.refreshConversations();
-                            } else if (result.status === 'paused') {
-                                message.status = 'paused';
-                                if (this.autoContinueEnabled) this.scheduleAutoContinue(messageIndex);
-                            } else { message.status = result.status || 'paused'; }
-                            this.scrollToNewMessage();
-                            this.$nextTick(() => { this.highlightCodeBlocks(); setTimeout(() => initLucide(), 100); });
-                        } else {
-                            this.showSuccessToast(`❌ Failed to continue: ${result.error || 'Unknown error'}`);
-                            message.status = 'failed';
+                        } finally { 
+                            this.isStreaming = false; 
+                            this.scrollToNewMessage(); 
+                            setTimeout(() => initLucide(), 100); 
                         }
-                    } catch (error) {
-                        this.showSuccessToast(`❌ Network error: ${error.message}`);
-                        message.isContinueLoading = false;
-                        message.status = 'paused';
                     }
-                },
-
-                scheduleAutoContinue(messageIndex) {
-                    if (this.autoContinueTimer) { clearTimeout(this.autoContinueTimer); this.autoContinueTimer = null; }
-                    this.autoContinueTimer = setTimeout(() => {
-                        this.autoContinueTimer = null;
-                        const message = this.messages[messageIndex];
-                        if (message && message.status === 'paused') this.continueGeneration(messageIndex);
-                    }, 5000);
-                },
-
-                continuePausedGeneration() {
-                    if (!this.hasPausedGeneration || !this.pausedGenerationTaskId) { this.showSuccessToast('❌ No paused generation found.'); return; }
-                    const pausedIndex = this.messages.findIndex(m => m.taskUuid === this.pausedGenerationTaskId && m.status === 'paused');
-                    if (pausedIndex === -1) { this.hasPausedGeneration = false; this.pausedGenerationTaskId = null; this.showSuccessToast('❌ Paused generation not found.'); return; }
-                    this.continueGeneration(pausedIndex);
-                },
-
-                async checkPendingTasks() {
-                    try {
-                        const response = await fetch(`${this.API_TASK_STATUS_URL}?user=${this.userId || ''}`);
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data.success && data.tasks) {
-                                for (const task of data.tasks) {
-                                    if (task.status === 'paused') {
-                                        this.hasPausedGeneration = true;
-                                        this.pausedGenerationTaskId = task.task_uuid;
-                                        this.showSuccessToast('⏸️ A paused generation was found. Click "Continue" to resume.');
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    } catch (error) { console.error('Error checking pending tasks:', error); }
                 },
 
                 stopStreaming() {
@@ -3016,9 +2817,6 @@
 
                 startNewChat() {
                     if (this.isStreaming) this.stopStreaming();
-                    this.hasPausedGeneration = false;
-                    this.pausedGenerationTaskId = null;
-                    if (this.autoContinueTimer) { clearTimeout(this.autoContinueTimer); this.autoContinueTimer = null; }
                     this.messages = [];
                     this.importedFiles = [];
                     this.newChatMode = true;
