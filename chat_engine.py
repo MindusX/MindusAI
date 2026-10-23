@@ -2,7 +2,7 @@
 chat_engine.py - Moteur de chat multi-provider pour Mindus Forge.
 
 🆕 NOUVEAU :
-  - Multi-provider avec fallback automatique (OpenAI → Claude → OpenRouter → DeepSeek)
+  - Multi-provider avec fallback automatique (OpenAI → Claude → Groq → OpenRouter → DeepSeek)
   - Support Tool Calling / Function Calling (déploiement, plateformes, etc.)
   - Injection du contexte de déploiement via prompts_deploy.py
   - Détection automatique du provider disponible
@@ -235,6 +235,15 @@ PROVIDERS_CONFIG = [
         'supports_tools': True,
         'supports_streaming': True,
     },
+    # 🆕 AJOUT DE GROQ ICI (Gratuit, ultra-rapide et supporte les Tools)
+    {
+        'name': 'groq',
+        'env_key': 'GROQ_API_KEY',
+        'base_url': 'https://api.groq.com/openai/v1',
+        'model': 'llama-3.3-70b-versatile', 
+        'supports_tools': True,
+        'supports_streaming': True,
+    },
     {
         'name': 'openrouter',
         'env_key': 'DEEPSEEK_API_KEY',
@@ -372,7 +381,7 @@ class ChatEngine:
                 logger.info(f"✅ Provider disponible: {p['name']} (clé: {masked})")
 
         if not self.available_providers:
-            logger.warning("⚠️ AUCUN provider configuré ! Ajoute OPENAI_API_KEY ou ANTHROPIC_API_KEY ou DEEPSEEK_API_KEY")
+            logger.warning("⚠️ AUCUN provider configuré ! Ajoute OPENAI_API_KEY ou ANTHROPIC_API_KEY ou GROQ_API_KEY ou DEEPSEEK_API_KEY")
 
         # Prompt système par défaut
         self.system_prompt = MINDUS_FORGE_SYSTEM_PROMPT
@@ -426,7 +435,7 @@ class ChatEngine:
                 'anthropic-version': '2023-06-01',
             }
         else:
-            # OpenAI, OpenRouter, DeepSeek (format standard)
+            # OpenAI, OpenRouter, Groq, DeepSeek (format standard)
             return {
                 'Content-Type': 'application/json',
                 'Authorization': f"Bearer {provider['api_key']}",
@@ -490,7 +499,7 @@ class ChatEngine:
                     if response.status_code == 200:
                         data = response.json()
 
-                        # Format OpenAI / OpenRouter / DeepSeek
+                        # Format OpenAI / OpenRouter / DeepSeek / Groq
                         if data.get('choices'):
                             msg = data['choices'][0].get('message', {})
                             content = msg.get('content', '')
