@@ -32,10 +32,15 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
     - Les jobs pending/rejected ne sont pas accessibles aux visiteurs
     - Tracking des vues uniquement sur les jobs actifs et validés
     - admin_status transmis au template pour affichage côté frontend
-
 🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕 OAUTH INDPNS (ÉCOSYSTÈME) :
     - oauth_login(platform='indpns') : construit l'URL OIDC + PKCE
     - oauth_callback(platform='indpns') : échange code → tokens → userinfo
+
+🔥 MODEL CATALOG (Phase 1) :
+    - POST /api/gemini/chat/message         → lit model_id et le passe à ChatEngine
+    - POST /api/gemini/chat/message/stream  → lit model_id et le passe à ChatEngine
+    - POST /api/repositories/analyze-full   → lit model_id et le passe à ChatEngine
+    - Fallback rétro-compatible : accepte 'model_id' (nouveau) ET 'model' (ancien)
 
 ⚠️ IMPORTANT — DÉPLACEMENTS :
     - Le blueprint `jobs_bp` est maintenant enregistré dans app.py → register_blueprints()
@@ -161,6 +166,27 @@ from job_handlers import (
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _extract_model_id_from_payload(data: dict) -> str:
+    """
+    Extrait le model_id d'un payload JSON.
+
+    Accepte (par ordre de priorité) :
+      1. 'model_id' → nouveau nom canonique
+      2. 'model'    → ancien nom utilisé par mindus_forge.html (rétro-compatible)
+
+    Retourne :
+      - str si un des deux champs est présent et non vide
+      - None sinon (ChatEngine utilisera le modèle par défaut)
+    """
+    if not isinstance(data, dict):
+        return None
+    for key in ('model_id', 'model'):
+        value = data.get(key)
+        if value and isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
 
 
 def get_user_email_directly_from_baserow(app, user_id):
@@ -2488,7 +2514,7 @@ def init_routes(app):
             logger.error(f"Erreur synchronisation: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== API CHAT (AVEC VÉRIFICATION DES NIVEAUX) ====================
+    # ==================== API CHAT (AVEC MODEL_ID) ====================
     
     @app.route('/api/gemini/chat/message', methods=['POST'])
     @login_required
@@ -2502,6 +2528,7 @@ def init_routes(app):
             prompt = data.get('prompt', '')
             conversation_id = data.get('conversation_id')
             requested_level = data.get('generation_level', 'fast')
+            model_id = _extract_model_id_from_payload(data)
             
             if not prompt:
                 return jsonify({'success': False, 'error': 'Empty message'}), 400
@@ -2515,6 +2542,11 @@ def init_routes(app):
             if effective_level != requested_level:
                 logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
             
+            if model_id:
+                logger.info(f"🎯 Modèle demandé par l'utilisateur: {model_id}")
+            else:
+                logger.info(f"🎯 Aucun model_id fourni → modèle par défaut du catalogue")
+            
             user_msg_saved = save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             if not user_msg_saved:
                 logger.error("Failed to save user message")
@@ -2522,7 +2554,13 @@ def init_routes(app):
             
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             
-            result = chat_engine.send_message(prompt, ai_history, generation_level=effective_level)
+            # 🆕 NEW : on passe model_id à send_message (fallback géré côté ChatEngine)
+            result = chat_engine.send_message(
+                prompt,
+                ai_history,
+                generation_level=effective_level,
+                model_id=model_id,
+            )
             
             if result.get('success'):
                 ai_response = result.get('response', '')
@@ -2532,7 +2570,9 @@ def init_routes(app):
                     'success': True,
                     'response': ai_response,
                     'conversation_id': conversation_id,
-                    'provider': 'deepseek',
+                    'provider': 'auto',
+                    'model_id': result.get('model_id'),
+                    'model_used': result.get('model_used'),
                     'generation_level': effective_level,
                     'requested_level': requested_level,
                     'level_enforced': effective_level != requested_level
@@ -2560,6 +2600,7 @@ def init_routes(app):
             prompt = (data.get('prompt') or '').strip()
             conversation_id = data.get('conversation_id') or str(uuid.uuid4())
             requested_level = data.get('generation_level', 'fast')
+            model_id = _extract_model_id_from_payload(data)
 
             if not prompt:
                 return jsonify({'success': False, 'error': 'Empty message'}), 400
@@ -2572,6 +2613,11 @@ def init_routes(app):
             if effective_level != requested_level:
                 logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
 
+            if model_id:
+                logger.info(f"🎯 [STREAM] Modèle demandé: {model_id}")
+            else:
+                logger.info(f"🎯 [STREAM] Aucun model_id fourni → modèle par défaut")
+
             # L'historique est lu AVANT d'enregistrer le message courant :
             # le moteur ajoute lui-même le prompt à la fin (sinon il serait en double).
             ai_history = get_conversation_messages_for_ai(app, str(user_id), conversation_id, limit=50)
@@ -2581,12 +2627,14 @@ def init_routes(app):
                 pieces = []
                 failed = False
                 try:
+                    # 🆕 NEW : on passe model_id à stream_message_realtime
                     for piece in chat_engine.stream_message_realtime(
                         prompt=prompt,
                         conversation_history=ai_history,
                         generation_level=effective_level,
                         user_id=int(user_id),
                         conversation_id=conversation_id,
+                        model_id=model_id,
                     ):
                         if not pieces and piece.startswith('Erreur:'):
                             failed = True
@@ -2905,6 +2953,7 @@ def init_routes(app):
             data = request.get_json()
             message_content = data.get('message_content', '')
             conversation_id = data.get('conversation_id')
+            model_id = _extract_model_id_from_payload(data)
             
             if not message_content:
                 return jsonify({'success': False, 'error': 'Message content is required'}), 400
@@ -3425,6 +3474,7 @@ def init_routes(app):
             branch = data.get('branch', 'main')
             specific_question = data.get('question', '')
             conversation_id = data.get('conversation_id')
+            model_id = _extract_model_id_from_payload(data)  # 🆕 NEW
             
             if not repo_full_name:
                 return jsonify({'success': False, 'error': 'Repository name is required'}), 400
@@ -3454,7 +3504,7 @@ def init_routes(app):
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
-            logger.info(f"🤖 Analyse complète du dépôt {repo_full_name} pour user {user_id} (consomme 1 crédit)")
+            logger.info(f"🤖 Analyse complète du dépôt {repo_full_name} pour user {user_id} (consomme 1 crédit) - model={model_id or 'default'}")
             
             files = fetch_repository_contents(platform, effective_token, repo_full_name, branch)
             
@@ -3478,7 +3528,8 @@ def init_routes(app):
             if not chat_engine:
                 return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
             
-            result = chat_engine.send_message(analysis_prompt)
+            # 🆕 NEW : on passe model_id à send_message
+            result = chat_engine.send_message(analysis_prompt, model_id=model_id)
             
             if result.get('success'):
                 ai_response = result.get('response', '')
