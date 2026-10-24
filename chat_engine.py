@@ -1,14 +1,14 @@
 """
 chat_engine.py - Moteur de chat multi-provider pour Mindus Forge.
 
-🆕 NOUVEAU :
-  - Multi-provider avec fallback automatique (OpenAI → Claude → Groq → OpenRouter → DeepSeek)
-  - Support Tool Calling / Function Calling (déploiement, plateformes, etc.)
-  - Injection du contexte de déploiement via prompts_deploy.py
-  - Détection automatique du provider disponible
-  - Bascule silencieuse si quota/erreur (pas d'erreur visible pour l'user)
-  - 🔥 CORRECTION : Interception des balises Llama 3 (Groq) pour forcer l'exécution des outils
-  - 🔥 SUPPRESSION des chunks pour une génération fluide en un seul bloc
+🆕 v2 — MODEL CATALOG (Phase 1) :
+  - PROVIDERS_CONFIG supprimé → utilise model_catalog.get_fallback_chain(model_id)
+  - Nouveau paramètre `model_id` sur toutes les méthodes publiques
+  - Le sélecteur de modèle du frontend est maintenant RÉELLEMENT fonctionnel
+  - Fallback automatique : le modèle demandé est essayé en premier,
+    puis les autres modèles du même tier, puis le défaut, puis les gratuits
+  - Helpers `_get_provider_payload/headers/url` fusionnés en `_build_provider_request`
+  - Validation systématique via `resolve_model_id()` (aucun model_id invalide ne casse le chat)
 
 CONSERVÉ :
   - Streaming SSE
@@ -16,6 +16,10 @@ CONSERVÉ :
   - AI Site Generator (JSON + streaming)
   - Notifications de chat
   - Extraction de structure de fichiers
+  - Tool Calling / Function Calling (déploiement, plateformes, etc.)
+  - Injection du contexte de déploiement via prompts_deploy.py
+  - Interception des balises Llama 3 (Groq) pour forcer l'exécution des outils
+  - Génération fluide en un seul bloc
 """
 
 import logging
@@ -30,6 +34,28 @@ from datetime import datetime
 import httpx
 
 logger = logging.getLogger(__name__)
+
+
+# ============================================================
+# MODEL CATALOG — SOURCE DE VÉRITÉ UNIQUE
+# ============================================================
+try:
+    from model_catalog import (
+        get_fallback_chain,
+        get_model_by_id,
+        get_provider_config,
+        resolve_model_id,
+        DEFAULT_MODEL_ID,
+    )
+    HAS_MODEL_CATALOG = True
+    logger.info("✅ model_catalog.py chargé — le sélecteur de modèle est fonctionnel")
+except ImportError:
+    HAS_MODEL_CATALOG = False
+    DEFAULT_MODEL_ID = 'gpt-4o'
+    logger.error(
+        "❌ model_catalog.py non trouvé — le chat utilisera un fallback d'urgence. "
+        "Le sélecteur de modèle du frontend sera IGNORÉ."
+    )
 
 
 # ============================================================
@@ -118,7 +144,7 @@ RÈGLES DE SÉCURITÉ ET DE COMPORTEMENT :
 - Pour Render ou GitHub Pages : demande d'abord si l'utilisateur veut pousser sur GitHub (avec `push_to_github`), puis déployer depuis le dépôt.
 
 SYSTÈME MULTI-PROVIDER (FALLBACK) :
-Le système utilise plusieurs fournisseurs d'IA en cascade (OpenAI → Anthropic → OpenRouter → DeepSeek) pour garantir la disponibilité. 
+Le système utilise plusieurs fournisseurs d'IA en cascade (OpenAI → Anthropic → Groq → OpenRouter → DeepSeek) pour garantir la disponibilité. 
 Si le système bascule sur un fournisseur qui ne supporte pas les outils (comme OpenRouter Free), tu devras répondre avec les instructions textuelles de déploiement au lieu d'appeler les tools. 
 Ne mentionne jamais cet événement de fallback à l'utilisateur, sauf si cela affecte la qualité de la réponse.
 
@@ -264,10 +290,15 @@ ALL_DELIMITERS = [DELIM_HTML, DELIM_CSS, DELIM_CONFIG, DELIM_SECTIONS, DELIM_END
 
 
 # ============================================================
-# CONFIGURATION DES PROVIDERS
+# FALLBACK D'URGENCE SI model_catalog.py EST ABSENT
+# ============================================================
+# Ce bloc ne s'active que si l'import de model_catalog a échoué.
+# Il fournit une liste statique minimale pour que le chat continue à
+# fonctionner. ⚠️ Le sélecteur de modèle du frontend est IGNORÉ dans
+# ce mode (tous les appels retombent sur le premier provider dispo).
 # ============================================================
 
-PROVIDERS_CONFIG = [
+_EMERGENCY_PROVIDERS = [
     {
         'name': 'openai',
         'env_key': 'OPENAI_API_KEY',
@@ -288,7 +319,7 @@ PROVIDERS_CONFIG = [
         'name': 'groq',
         'env_key': 'GROQ_API_KEY',
         'base_url': 'https://api.groq.com/openai/v1',
-        'model': 'llama-3.3-70b-versatile', 
+        'model': 'llama-3.3-70b-versatile',
         'supports_tools': True,
         'supports_streaming': True,
     },
@@ -310,6 +341,20 @@ PROVIDERS_CONFIG = [
     },
 ]
 
+
+def _build_emergency_providers() -> List[Dict[str, Any]]:
+    """Construit la liste d'urgence (uniquement si model_catalog est absent)."""
+    providers = []
+    for p in _EMERGENCY_PROVIDERS:
+        key = os.environ.get(p['env_key'])
+        if key:
+            providers.append({**p, 'api_key': key})
+    return providers
+
+
+# ============================================================
+# PARSEUR DE DÉLIMITEURS (AI SITE STREAMING) — INCHANGÉ
+# ============================================================
 
 class _StreamingDelimiterParser:
     """Parseur incrémental pour le format à délimiteurs (HTML/CSS/CONFIG/SECTIONS)."""
@@ -400,75 +445,233 @@ class _StreamingDelimiterParser:
         return dict(self.captured)
 
 
+# ============================================================
+# CHAT ENGINE
+# ============================================================
+
 class ChatEngine:
     """
     Moteur de chat multi-provider avec fallback automatique.
+
+    🆕 v2 : utilise model_catalog comme source de vérité.
+    Le paramètre `model_id` est maintenant RÉELLEMENT pris en compte.
     """
 
     def __init__(self, api_key: str = None):
-        self.available_providers = []
-        for p in PROVIDERS_CONFIG:
-            key = os.environ.get(p['env_key'])
-            if key:
-                provider = {**p, 'api_key': key}
-                self.available_providers.append(provider)
-                masked = key[:8] + "..." if len(key) > 8 else "***"
-                logger.info(f"✅ Provider disponible: {p['name']} (clé: {masked})")
+        # ============================================================
+        # ÉTAT INITIAL : providers disponibles
+        # ============================================================
+        self.use_model_catalog = HAS_MODEL_CATALOG
+
+        if self.use_model_catalog:
+            # Vérifie combien de providers sont configurés au démarrage
+            try:
+                fallback = get_fallback_chain(DEFAULT_MODEL_ID)
+                self.available_providers = [
+                    {'name': m['provider'], 'model_id': m['id']}
+                    for m in fallback
+                ]
+                if self.available_providers:
+                    logger.info(
+                        f"✅ {len(self.available_providers)} modèle(s) disponible(s) "
+                        f"via model_catalog"
+                    )
+                else:
+                    logger.warning(
+                        "⚠️ model_catalog chargé mais AUCUN provider n'a de clé API. "
+                        "Ajoute OPENAI_API_KEY, ANTHROPIC_API_KEY, GROQ_API_KEY, "
+                        "DEEPSEEK_API_KEY ou DEEPSEEK_DIRECT_API_KEY."
+                    )
+            except Exception as e:
+                logger.error(f"❌ Erreur chargement fallback initial: {e}")
+                self.available_providers = []
+        else:
+            # Mode d'urgence (model_catalog.py absent)
+            emergency = _build_emergency_providers()
+            self.available_providers = [
+                {'name': p['name'], 'model_id': p['model']}
+                for p in emergency
+            ]
+            if emergency:
+                logger.warning(
+                    f"⚠️ MODE D'URGENCE : {len(emergency)} provider(s) chargé(s) "
+                    f"via fallback statique (model_catalog.py absent)"
+                )
 
         if not self.available_providers:
-            logger.warning("⚠️ AUCUN provider configuré ! Ajoute OPENAI_API_KEY ou ANTHROPIC_API_KEY ou GROQ_API_KEY ou DEEPSEEK_API_KEY")
+            logger.error("❌ Aucun provider disponible — le chat répondra des erreurs")
 
+        # ============================================================
+        # PROMPTS
+        # ============================================================
         self.system_prompt = MINDUS_FORGE_SYSTEM_PROMPT
         self.extract_structure_prompt = EXTRACT_STRUCTURE_PROMPT
         self.ai_job_site_system_prompt = AI_JOB_SITE_SYSTEM_PROMPT
         self.ai_job_site_streaming_system_prompt = AI_JOB_SITE_STREAMING_SYSTEM_PROMPT
 
+        # ============================================================
+        # CLIENT HTTP PARTAGÉ
+        # ============================================================
         self.http_client = httpx.Client(timeout=180.0)
 
-        self.api_key = self.available_providers[0]['api_key'] if self.available_providers else None
-        self.base_url = self.available_providers[0]['base_url'] if self.available_providers else "https://openrouter.ai/api/v1"
-        self.model_name = self.available_providers[0]['model'] if self.available_providers else "openrouter/free"
+        # Attributs legacy conservés pour compatibilité (peuvent être lus
+        # par du code existant mais ne sont plus utilisés en interne)
+        self.api_key = api_key
+        self.base_url = None
+        self.model_name = None
+
+    # ============================================================
+    # MÉTHODES PUBLIQUES UTILITAIRES
+    # ============================================================
 
     def get_available_providers(self) -> List[str]:
-        return [p['name'] for p in self.available_providers]
+        """Retourne la liste des noms de providers disponibles."""
+        return list({p['name'] for p in self.available_providers})
 
-    def _get_provider_payload(self, provider: dict, messages: List[Dict], **kwargs) -> Dict:
-        payload = {
-            "model": provider['model'],
-            "messages": messages,
-            "temperature": kwargs.get('temperature', 0.7),
-            "max_tokens": kwargs.get('max_tokens', 8192),
-            "stream": kwargs.get('stream', False),
+    def get_system_prompt(self) -> str:
+        return self.system_prompt
+
+    # ============================================================
+    # CONSTRUCTION DE LA REQUÊTE PROVIDER
+    # ============================================================
+    def _build_provider_request(
+        self,
+        model_id: str,
+        messages: List[Dict],
+        **kwargs
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Construit tout ce qu'il faut pour envoyer une requête au provider :
+        URL, headers, payload.
+
+        Returns None si le modèle ou le provider est indisponible.
+
+        Args:
+            model_id: ID du modèle (ex: 'gpt-4o-mini', 'free-llama-3.3-70b')
+            messages: liste de messages au format OpenAI
+            **kwargs: temperature, max_tokens, stream, tools, tool_choice
+
+        Returns:
+            {'url': str, 'headers': dict, 'payload': dict, 'model': dict, 'provider': dict}
+            ou None.
+        """
+        # Récupère le modèle depuis le catalogue
+        if self.use_model_catalog:
+            model = get_model_by_id(model_id)
+            if not model:
+                logger.warning(f"⚠️ Modèle inconnu: {model_id} → fallback")
+                return None
+
+            provider_cfg = get_provider_config(model_id)
+            if not provider_cfg or not provider_cfg.get('is_available'):
+                logger.warning(
+                    f"⚠️ Provider non configuré pour {model_id} "
+                    f"({model['provider']}) → fallback"
+                )
+                return None
+
+            api_key = provider_cfg['api_key']
+            chat_url = provider_cfg['chat_url']
+            provider_model = provider_cfg['provider_model']
+            provider_name = provider_cfg['name']
+            extra_headers = provider_cfg.get('extra_headers', {}) or {}
+        else:
+            # Mode d'urgence : on cherche dans la liste statique par name
+            provider_cfg = next(
+                (p for p in _build_emergency_providers()
+                 if p['model'] == model_id or p['name'] == model_id),
+                None
+            )
+            if not provider_cfg:
+                return None
+            api_key = provider_cfg['api_key']
+            chat_url = f"{provider_cfg['base_url']}/chat/completions"
+            provider_model = provider_cfg['model']
+            provider_name = provider_cfg['name']
+            extra_headers = {}
+            model = {
+                'id': model_id,
+                'supports_tools': provider_cfg.get('supports_tools', False),
+                'supports_streaming': provider_cfg.get('supports_streaming', True),
+                'max_tokens': 8192,
+            }
+
+        # ============================================================
+        # HEADERS
+        # ============================================================
+        headers = {
+            'Content-Type': 'application/json',
         }
 
-        if 'top_p' not in kwargs and provider.get('name') != 'anthropic':
-            payload['top_p'] = 0.95
+        if provider_name == 'anthropic':
+            headers['x-api-key'] = api_key
+            headers['anthropic-version'] = '2023-06-01'
+        else:
+            headers['Authorization'] = f"Bearer {api_key}"
 
-        if kwargs.get('tools') and provider.get('supports_tools'):
+        # Headers additionnels du provider (OpenRouter HTTP-Referer, etc.)
+        for k, v in extra_headers.items():
+            if k not in headers:
+                headers[k] = v
+
+        # ============================================================
+        # PAYLOAD
+        # ============================================================
+        payload = {
+            'model': provider_model,
+            'messages': messages,
+            'temperature': kwargs.get('temperature', 0.7),
+            'max_tokens': kwargs.get('max_tokens', model.get('max_tokens', 8192)),
+            'stream': kwargs.get('stream', False),
+        }
+
+        # top_p supporté par tous sauf Anthropic
+        if provider_name != 'anthropic':
+            payload['top_p'] = kwargs.get('top_p', 0.95)
+
+        # Tools (si supportés par le modèle)
+        if kwargs.get('tools') and model.get('supports_tools'):
             payload['tools'] = kwargs['tools']
             payload['tool_choice'] = kwargs.get('tool_choice', 'auto')
 
-        return payload
-
-    def _get_provider_headers(self, provider: dict) -> Dict:
-        headers = {
-            'Content-Type': 'application/json',
-            'Authorization': f"Bearer {provider['api_key']}",
+        return {
+            'url': chat_url,
+            'headers': headers,
+            'payload': payload,
+            'model': model,
+            'provider': {'name': provider_name, 'model': provider_model},
         }
-        if provider['name'] == 'anthropic':
-            headers['x-api-key'] = provider['api_key']
-            headers['anthropic-version'] = '2023-06-01'
-        return headers
 
-    def _get_provider_url(self, provider: dict) -> str:
-        # Tous les providers (Anthropic inclus, via sa couche de compatibilité
-        # OpenAI) utilisent le format /chat/completions : le reste du code
-        # (tools, tool_calls, choices[0].message) est écrit pour ce format.
-        return f"{provider['base_url']}/chat/completions"
+    # ============================================================
+    # HELPERS DE FALLBACK
+    # ============================================================
+    def _get_provider_chain(self, model_id: Optional[str]) -> List[Dict[str, Any]]:
+        """
+        Retourne la liste ordonnée des modèles à essayer.
+        - En mode catalog : utilise get_fallback_chain
+        - En mode urgence : retourne la liste statique
+        """
+        if self.use_model_catalog:
+            return get_fallback_chain(model_id or DEFAULT_MODEL_ID)
+        else:
+            return [
+                {'id': p['model'], 'provider': p['name']}
+                for p in _build_emergency_providers()
+            ]
 
+    def _resolve_model_id(self, model_id: Optional[str]) -> str:
+        """Valide le model_id (fallback si invalide ou indisponible)."""
+        if self.use_model_catalog:
+            return resolve_model_id(model_id, fallback=DEFAULT_MODEL_ID)
+        return model_id or (self.available_providers[0]['model_id'] if self.available_providers else DEFAULT_MODEL_ID)
+
+    # ============================================================
+    # APPELS API (NON STREAM)
+    # ============================================================
     def _call_api(
         self,
         messages: List[Dict[str, str]],
+        model_id: Optional[str] = None,
         max_retries: int = 3,
         temperature: float = 0.7,
         max_tokens: int = 8192,
@@ -476,32 +679,49 @@ class ChatEngine:
         tools: Optional[List[Dict]] = None,
         user_id: Optional[int] = None,
     ) -> str:
-        if not self.available_providers:
-            logger.error("Aucun provider disponible")
-            return ""
+        """
+        Appel non-streamé avec fallback multi-provider.
+
+        Returns:
+            Le texte de la réponse, ou "" si tout échoue.
+        """
+        # Validation du model_id
+        resolved_id = self._resolve_model_id(model_id)
 
         full_messages = []
         if use_system_prompt and self.system_prompt:
             full_messages.append({"role": "system", "content": self.system_prompt})
         full_messages.extend(messages)
 
-        for provider in self.available_providers:
-            logger.info(f"[Fallback] Tentative avec {provider['name']} ({provider['model']})")
+        # Chaîne de fallback
+        chain = self._get_provider_chain(resolved_id)
+        if not chain:
+            logger.error("Aucun modèle disponible pour _call_api")
+            return ""
+
+        for model in chain:
+            candidate_id = model['id']
+            provider_name = model.get('provider', 'unknown')
+            logger.info(f"[Fallback] Tentative avec {candidate_id} ({provider_name})")
 
             for attempt in range(max_retries):
                 try:
-                    payload = self._get_provider_payload(
-                        provider,
+                    req = self._build_provider_request(
+                        candidate_id,
                         full_messages,
                         temperature=temperature,
                         max_tokens=max_tokens,
                         tools=tools,
                         stream=False,
                     )
-                    headers = self._get_provider_headers(provider)
-                    url = self._get_provider_url(provider)
+                    if not req:
+                        break  # provider indisponible, passe au suivant
 
-                    response = self.http_client.post(url, json=payload, headers=headers)
+                    response = self.http_client.post(
+                        req['url'],
+                        json=req['payload'],
+                        headers=req['headers'],
+                    )
 
                     if response.status_code == 200:
                         data = response.json()
@@ -511,33 +731,34 @@ class ChatEngine:
                             content = msg.get('content', '')
 
                             if content:
-                                logger.info(f"[Fallback] ✅ Succès avec {provider['name']}")
+                                logger.info(f"[Fallback] ✅ Succès avec {candidate_id}")
                                 return content
                             else:
-                                logger.warning(f"[Fallback] Réponse vide de {provider['name']}")
+                                logger.warning(f"[Fallback] Réponse vide de {candidate_id}")
                                 break
 
                         elif data.get('content'):
+                            # Compat Anthropic natif (au cas où)
                             content_parts = data['content']
                             text = ''.join(
                                 block.get('text', '') for block in content_parts
                                 if block.get('type') == 'text'
                             )
                             if text:
-                                logger.info(f"[Fallback] ✅ Succès avec {provider['name']}")
+                                logger.info(f"[Fallback] ✅ Succès avec {candidate_id}")
                                 return text
                             else:
-                                logger.warning(f"[Fallback] Réponse vide de {provider['name']}")
+                                logger.warning(f"[Fallback] Réponse vide de {candidate_id}")
                                 break
 
                     else:
                         logger.warning(
-                            f"[Fallback] {provider['name']} HTTP {response.status_code}: "
+                            f"[Fallback] {candidate_id} HTTP {response.status_code}: "
                             f"{response.text[:200]}"
                         )
 
                         if response.status_code in (429, 402, 403):
-                            logger.info(f"[Fallback] {provider['name']} épuisé, bascule...")
+                            logger.info(f"[Fallback] {candidate_id} épuisé, bascule...")
                             break
 
                         if response.status_code >= 500 and attempt < max_retries - 1:
@@ -547,14 +768,14 @@ class ChatEngine:
                         break
 
                 except httpx.TimeoutException:
-                    logger.warning(f"[Fallback] Timeout {provider['name']} (attempt {attempt + 1})")
+                    logger.warning(f"[Fallback] Timeout {candidate_id} (attempt {attempt + 1})")
                     if attempt < max_retries - 1:
                         time.sleep(2)
                         continue
                     break
 
                 except Exception as e:
-                    logger.error(f"[Fallback] Exception {provider['name']}: {e}")
+                    logger.error(f"[Fallback] Exception {candidate_id}: {e}")
                     if attempt < max_retries - 1:
                         time.sleep(1)
                         continue
@@ -563,9 +784,9 @@ class ChatEngine:
         logger.error("❌ Tous les providers ont échoué")
         return ""
 
-    # ------------------------------------------------------------------
-    # Helpers tool calling
-    # ------------------------------------------------------------------
+    # ============================================================
+    # HELPERS TOOL CALLING
+    # ============================================================
     _DEPLOY_INTENT_RE = re.compile(
         r"d[ée]ploi|mets?\s+(?:le\s+|la\s+|ça\s+|ce\s+|cela\s+)?en\s+ligne|mise?\s+en\s+ligne"
         r"|publie[rz]?\b|h[ée]berg|\bvercel\b|\bnetlify\b|cloudflare\s+pages|\bgo\s+live\b"
@@ -579,11 +800,6 @@ class ChatEngine:
     )
 
     def _needs_tools(self, prompt: str, conversation_history=None) -> bool:
-        """
-        Décide si le message doit passer par le mode « outils » (non streamé).
-        - demande explicite de déploiement / mention d'une plateforme
-        - ou confirmation courte ("oui", "vas-y") après une question de déploiement
-        """
         text = prompt or ''
         if self._DEPLOY_INTENT_RE.search(text):
             return True
@@ -594,7 +810,6 @@ class ChatEngine:
         return False
 
     def _is_confirmation(self, prompt: str, conversation_history=None) -> bool:
-        """True si le message est un simple « oui / confirme » répondant à une demande de déploiement."""
         text = prompt or ''
         if len(text) > 60 or not self._CONFIRM_RE.search(text) or not conversation_history:
             return False
@@ -693,6 +908,7 @@ class ChatEngine:
         self,
         messages: List[Dict],
         user_id: int,
+        model_id: Optional[str] = None,
         max_rounds: int = 8,
         temperature: float = 0.7,
         max_tokens: int = 8192,
@@ -701,20 +917,19 @@ class ChatEngine:
     ) -> Dict[str, Any]:
         """
         Appelle l'API avec tool calling (boucle jusqu'à réponse finale).
-
-        Corrections :
-          - 8 rounds (list → prepare → deploy → réponse) au lieu de 3
-          - si la limite est atteinte on ne renvoie plus le JSON brut d'un tool
-          - parsing robuste des appels d'outils écrits en texte (Llama/Groq)
-          - récupération des erreurs Groq 400 `tool_use_failed`
-          - l'URL réelle du déploiement est toujours ajoutée à la réponse
         """
         if not self.available_providers:
             return {'success': False, 'content': '', 'error': 'No providers available'}
 
         if not HAS_TOOLS:
             logger.warning("Tool calling désactivé (chat_tools.py manquant)")
-            content = self._call_api(messages, temperature=temperature, max_tokens=max_tokens, use_system_prompt=use_system_prompt)
+            content = self._call_api(
+                messages,
+                model_id=model_id,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                use_system_prompt=use_system_prompt,
+            )
             return {'success': bool(content), 'content': content, 'tool_calls_made': []}
 
         tools = get_tools_definition()
@@ -726,35 +941,46 @@ class ChatEngine:
 
         tool_calls_history = []
 
+        # Résolution du model_id + chaîne de fallback
+        resolved_id = self._resolve_model_id(model_id)
+        chain = self._get_provider_chain(resolved_id)
+
         for round_num in range(max_rounds):
             logger.info(f"[Tools] Round {round_num + 1}/{max_rounds}")
 
             response_data = None
-            for provider in self.available_providers:
-                if not provider.get('supports_tools'):
+            used_model_id = None
+
+            for model in chain:
+                candidate_id = model['id']
+
+                # On ne tente que les modèles qui supportent les tools
+                if not model.get('supports_tools', True):
                     continue
 
                 try:
-                    payload = self._get_provider_payload(
-                        provider,
+                    req = self._build_provider_request(
+                        candidate_id,
                         full_messages,
                         temperature=temperature,
                         max_tokens=max_tokens,
                         tools=tools,
-                        # Premier tour : on force l'outil demandé (ex: deploy_website)
                         tool_choice=(
                             {'type': 'function', 'function': {'name': force_tool}}
                             if (force_tool and round_num == 0) else 'auto'
                         ),
                     )
-                    headers = self._get_provider_headers(provider)
-                    url = self._get_provider_url(provider)
+                    if not req:
+                        continue
 
-                    response = self.http_client.post(url, json=payload, headers=headers)
+                    response = self.http_client.post(
+                        req['url'], json=req['payload'], headers=req['headers']
+                    )
 
                     if response.status_code == 200:
                         response_data = response.json()
-                        logger.info(f"[Tools] Réponse OK de {provider['name']}")
+                        used_model_id = candidate_id
+                        logger.info(f"[Tools] Réponse OK de {candidate_id}")
                         break
 
                     # Groq/Llama : appel d'outil mal formaté → on récupère le texte généré
@@ -766,23 +992,31 @@ class ChatEngine:
                                 logger.info("[Tools] tool_use_failed récupéré depuis failed_generation")
                                 response_data = {'choices': [{'message': {
                                     'role': 'assistant', 'content': failed}}]}
+                                used_model_id = candidate_id
                                 break
                         except Exception:
                             pass
+
                     logger.warning(
-                        f"[Tools] {provider['name']} HTTP {response.status_code}: "
+                        f"[Tools] {candidate_id} HTTP {response.status_code}: "
                         f"{response.text[:200]}"
                     )
 
                 except Exception as e:
-                    logger.error(f"[Tools] Exception {provider['name']}: {e}")
+                    logger.error(f"[Tools] Exception {candidate_id}: {e}")
 
             if not response_data:
-                logger.warning("[Tools] Aucun provider tool-compatible, fallback sans tools")
+                logger.warning("[Tools] Aucun modèle tool-compatible, fallback sans tools")
                 fallback = self._summarize_tool_results(tool_calls_history)
                 if fallback:
                     return {'success': True, 'content': fallback, 'tool_calls_made': tool_calls_history}
-                content = self._call_api(messages, temperature=temperature, max_tokens=max_tokens, use_system_prompt=use_system_prompt)
+                content = self._call_api(
+                    messages,
+                    model_id=model_id,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    use_system_prompt=use_system_prompt,
+                )
                 return {'success': bool(content), 'content': content, 'tool_calls_made': tool_calls_history}
 
             choice = response_data['choices'][0]
@@ -840,6 +1074,7 @@ class ChatEngine:
                 'success': True,
                 'content': final_content,
                 'tool_calls_made': tool_calls_history,
+                'model_used': used_model_id,
             }
 
         logger.warning(f"[Tools] Max rounds ({max_rounds}) atteint")
@@ -853,6 +1088,9 @@ class ChatEngine:
             'tool_calls_made': tool_calls_history,
         }
 
+    # ============================================================
+    # CONSTRUCTION DES MESSAGES
+    # ============================================================
     def _build_messages(
         self,
         prompt: str,
@@ -901,6 +1139,9 @@ class ChatEngine:
     def _get_level_prompt(self, generation_level: str) -> str:
         return LEVEL_PROMPTS.get(generation_level, LEVEL_PROMPTS['fast'])
 
+    # ============================================================
+    # MÉTHODE PRINCIPALE : ENVOI DE MESSAGE (NON STREAM)
+    # ============================================================
     def send_message(
         self,
         prompt: str,
@@ -910,12 +1151,22 @@ class ChatEngine:
         user_id: Optional[int] = None,
         conversation_id: Optional[str] = None,
         use_tools: bool = True,
+        model_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Méthode principale pour envoyer un message.
-        🔥 SUPPRESSION DES CHUNKS : Génération fluide en un seul bloc.
+
+        🆕 v2 : accepte `model_id` pour choisir le modèle.
         """
         try:
+            # Validation du model_id
+            resolved_id = self._resolve_model_id(model_id)
+            if model_id and resolved_id != model_id:
+                logger.info(
+                    f"ℹ️ model_id '{model_id}' invalide ou indisponible → "
+                    f"utilisation de '{resolved_id}'"
+                )
+
             messages = self._build_messages(
                 prompt,
                 conversation_history,
@@ -925,12 +1176,19 @@ class ChatEngine:
             )
 
             if use_tools and HAS_TOOLS and user_id:
-                logger.info(f"Envoi message avec tools (niveau: {generation_level})")
+                logger.info(
+                    f"Envoi message avec tools "
+                    f"(niveau: {generation_level}, model: {resolved_id})"
+                )
 
                 result = self._call_api_with_tools(
                     messages=messages,
                     user_id=user_id,
-                    temperature=0.7 if generation_level == 'fast' else (0.6 if generation_level == 'pro' else 0.5),
+                    model_id=resolved_id,
+                    temperature=(
+                        0.7 if generation_level == 'fast'
+                        else (0.6 if generation_level == 'pro' else 0.5)
+                    ),
                     max_tokens=8192,
                     use_system_prompt=True,
                 )
@@ -944,14 +1202,22 @@ class ChatEngine:
                     return {
                         'success': True,
                         'response': response_text,
-                        'provider': self.available_providers[0]['name'],
-                        'model': self.available_providers[0]['model'],
+                        'model_id': resolved_id,
+                        'model_used': result.get('model_used', resolved_id),
                         'generation_level': generation_level,
                         'tool_calls': result.get('tool_calls_made', []),
                     }
 
-            logger.info(f"Envoi message sans tools (niveau: {generation_level})")
-            response_text = self._call_api(messages, temperature=0.7, max_tokens=8192)
+            logger.info(
+                f"Envoi message sans tools "
+                f"(niveau: {generation_level}, model: {resolved_id})"
+            )
+            response_text = self._call_api(
+                messages,
+                model_id=resolved_id,
+                temperature=0.7,
+                max_tokens=8192,
+            )
 
             if response_text:
                 if user_id and conversation_id:
@@ -960,8 +1226,7 @@ class ChatEngine:
                 return {
                     'success': True,
                     'response': response_text,
-                    'provider': self.available_providers[0]['name'] if self.available_providers else 'unknown',
-                    'model': self.available_providers[0]['model'] if self.available_providers else 'unknown',
+                    'model_id': resolved_id,
                     'generation_level': generation_level,
                     'tool_calls': [],
                 }
@@ -982,6 +1247,9 @@ class ChatEngine:
                 'response': f"Désolé, une erreur est survenue: {str(e)}"
             }
 
+    # ============================================================
+    # MÉTHODE : STREAMING TEMPS RÉEL
+    # ============================================================
     def stream_message_realtime(
         self,
         prompt: str,
@@ -990,10 +1258,17 @@ class ChatEngine:
         generation_level: str = 'fast',
         user_id: Optional[int] = None,
         conversation_id: Optional[str] = None,
+        model_id: Optional[str] = None,
     ) -> Generator[str, None, None]:
+        """
+        Streaming SSE. Accepte `model_id` pour choisir le modèle.
+        """
         if not self.available_providers:
             yield "Erreur: Aucun provider configuré."
             return
+
+        # Validation du model_id
+        resolved_id = self._resolve_model_id(model_id)
 
         try:
             messages = self._build_messages(
@@ -1004,12 +1279,9 @@ class ChatEngine:
                 user_id,
             )
 
-            # 🔥 CORRECTION PRINCIPALE : le streaming temps réel n'envoyait JAMAIS
-            # les outils à l'IA → elle voyait les plateformes connectées mais ne
-            # pouvait pas appeler deploy_website. Si le message concerne un
-            # déploiement, on passe par la boucle d'outils (réponse non streamée).
+            # Mode outils si intention de déploiement détectée
             if HAS_TOOLS and user_id and self._needs_tools(prompt, conversation_history):
-                logger.info("[Stream] Intention de déploiement détectée → mode outils")
+                logger.info(f"[Stream] Intention de déploiement → mode outils (model: {resolved_id})")
                 try:
                     confirmed = self._is_confirmation(prompt, conversation_history)
                     tool_messages = list(messages)
@@ -1018,6 +1290,7 @@ class ChatEngine:
                     tool_result = self._call_api_with_tools(
                         messages=tool_messages,
                         user_id=int(user_id),
+                        model_id=resolved_id,
                         temperature=0.3,
                         max_tokens=8192,
                         force_tool='deploy_website' if confirmed else None,
@@ -1035,32 +1308,48 @@ class ChatEngine:
                     import traceback
                     traceback.print_exc()
 
+            # Streaming classique avec chaîne de fallback
+            chain = self._get_provider_chain(resolved_id)
             stream_errors = []
-            for provider in self.available_providers:
-                if not provider.get('supports_streaming'):
+
+            for model in chain:
+                candidate_id = model['id']
+
+                if not model.get('supports_streaming', True):
+                    logger.debug(f"[Stream] {candidate_id} ne supporte pas le streaming, skip")
                     continue
 
                 try:
-                    payload = self._get_provider_payload(
-                        provider,
+                    req = self._build_provider_request(
+                        candidate_id,
                         messages,
-                        temperature=0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7),
+                        temperature=(
+                            0.3 if generation_level == 'fast'
+                            else (0.5 if generation_level == 'pro' else 0.7)
+                        ),
                         max_tokens=8192,
                         stream=True,
                     )
-                    headers = self._get_provider_headers(provider)
-                    url = self._get_provider_url(provider)
+                    if not req:
+                        continue
 
                     full_response = ""
 
-                    with self.http_client.stream("POST", url, json=payload, headers=headers, timeout=120.0) as response:
+                    with self.http_client.stream(
+                        "POST", req['url'],
+                        json=req['payload'],
+                        headers=req['headers'],
+                        timeout=120.0,
+                    ) as response:
                         if response.status_code != 200:
                             try:
                                 body = response.read().decode('utf-8', 'ignore')[:300]
                             except Exception:
                                 body = ''
-                            logger.warning(f"[Stream] {provider['name']} HTTP {response.status_code}: {body}")
-                            stream_errors.append(f"{provider['name']}: HTTP {response.status_code}")
+                            logger.warning(
+                                f"[Stream] {candidate_id} HTTP {response.status_code}: {body}"
+                            )
+                            stream_errors.append(f"{candidate_id}: HTTP {response.status_code}")
                             continue
 
                         for line in response.iter_lines():
@@ -1090,18 +1379,23 @@ class ChatEngine:
                     return
 
                 except Exception as e:
-                    logger.error(f"[Stream] Exception {provider['name']}: {e}")
-                    stream_errors.append(f"{provider['name']}: {type(e).__name__}")
+                    logger.error(f"[Stream] Exception {candidate_id}: {e}")
+                    stream_errors.append(f"{candidate_id}: {type(e).__name__}")
                     continue
 
-            # Dernier recours : appel non streamé (essaie tous les providers)
+            # Dernier recours : appel non streamé
             try:
                 fallback_text = self._call_api(
-                    messages, temperature=0.5, max_tokens=8192, use_system_prompt=False
+                    messages,
+                    model_id=resolved_id,
+                    temperature=0.5,
+                    max_tokens=8192,
+                    use_system_prompt=False,
                 )
             except Exception as fb_err:
                 logger.error(f"[Stream] Fallback non-stream échoué: {fb_err}")
                 fallback_text = ''
+
             if fallback_text:
                 for i in range(0, len(fallback_text), 60):
                     yield fallback_text[i:i + 60]
@@ -1114,6 +1408,9 @@ class ChatEngine:
             logger.error(f"Erreur stream_message_realtime: {e}")
             yield f"Erreur: {str(e)}"
 
+    # ============================================================
+    # MÉTHODE : STREAMING AVEC TOOLS
+    # ============================================================
     def stream_message_with_tools(
         self,
         prompt: str,
@@ -1122,22 +1419,25 @@ class ChatEngine:
         generation_level: str = 'fast',
         user_id: Optional[int] = None,
         conversation_id: Optional[str] = None,
+        model_id: Optional[str] = None,
     ) -> Generator[Dict[str, Any], None, None]:
         if not HAS_TOOLS or not user_id:
             for chunk in self.stream_message_realtime(
                 prompt, conversation_history, files,
-                generation_level, user_id, conversation_id
+                generation_level, user_id, conversation_id, model_id,
             ):
                 yield {'type': 'chunk', 'text': chunk}
             yield {'type': 'done'}
             return
 
+        resolved_id = self._resolve_model_id(model_id)
         messages = self._build_messages(prompt, conversation_history, files, generation_level, user_id)
-        
+
         for round_num in range(3):
             result = self._call_api_with_tools(
                 messages=messages,
                 user_id=user_id,
+                model_id=resolved_id,
                 temperature=0.7 if generation_level == 'fast' else 0.5,
                 max_tokens=8192,
             )
@@ -1163,26 +1463,39 @@ class ChatEngine:
 
         yield {'type': 'done', 'full_text': ''}
 
+    # ============================================================
+    # MÉTHODE : STREAMING BAS NIVEAU (callback on_chunk)
+    # ============================================================
     def _call_api_streaming(
         self,
         messages: List[Dict[str, str]],
         on_chunk: Callable[[str], None],
+        model_id: Optional[str] = None,
         max_retries: int = 2,
         temperature: float = 0.7,
         max_tokens: int = 16000,
         use_system_prompt: bool = False,
         timeout: float = 180.0,
     ) -> Dict[str, Any]:
+        """
+        Streaming bas niveau avec callback. Utilisé par AI Site Generator.
+        """
         if not self.available_providers:
             return {'success': False, 'full_text': '', 'error': 'Aucun provider', 'chunks_count': 0}
+
+        resolved_id = self._resolve_model_id(model_id)
 
         full_messages = []
         if use_system_prompt and self.system_prompt:
             full_messages.append({"role": "system", "content": self.system_prompt})
         full_messages.extend(messages)
 
-        for provider in self.available_providers:
-            if not provider.get('supports_streaming'):
+        chain = self._get_provider_chain(resolved_id)
+
+        for model in chain:
+            candidate_id = model['id']
+
+            if not model.get('supports_streaming', True):
                 continue
 
             for attempt in range(max_retries):
@@ -1190,18 +1503,26 @@ class ChatEngine:
                 chunks_count = 0
 
                 try:
-                    payload = self._get_provider_payload(
-                        provider, full_messages,
+                    req = self._build_provider_request(
+                        candidate_id,
+                        full_messages,
                         temperature=temperature,
                         max_tokens=max_tokens,
                         stream=True,
                     )
-                    headers = self._get_provider_headers(provider)
-                    url = self._get_provider_url(provider)
+                    if not req:
+                        break
 
-                    with self.http_client.stream("POST", url, json=payload, headers=headers, timeout=timeout) as response:
+                    with self.http_client.stream(
+                        "POST", req['url'],
+                        json=req['payload'],
+                        headers=req['headers'],
+                        timeout=timeout,
+                    ) as response:
                         if response.status_code != 200:
-                            logger.warning(f"[Stream-Low] {provider['name']} HTTP {response.status_code}")
+                            logger.warning(
+                                f"[Stream-Low] {candidate_id} HTTP {response.status_code}"
+                            )
 
                             if response.status_code in (429, 402, 403):
                                 break
@@ -1242,21 +1563,25 @@ class ChatEngine:
                         'full_text': full_text,
                         'error': None,
                         'chunks_count': chunks_count,
+                        'model_used': candidate_id,
                     }
 
                 except httpx.TimeoutException:
-                    logger.warning(f"[Stream-Low] Timeout {provider['name']}")
+                    logger.warning(f"[Stream-Low] Timeout {candidate_id}")
                     if attempt < max_retries - 1:
                         time.sleep(2)
                         continue
                     break
 
                 except Exception as e:
-                    logger.error(f"[Stream-Low] Exception {provider['name']}: {e}")
+                    logger.error(f"[Stream-Low] Exception {candidate_id}: {e}")
                     break
 
         return {'success': False, 'full_text': '', 'error': 'Tous les providers ont échoué', 'chunks_count': 0}
 
+    # ============================================================
+    # NOTIFICATIONS CHAT
+    # ============================================================
     def _create_chat_notification(self, user_id: int, conversation_id: str, message_preview: str) -> None:
         try:
             from notification_handlers import create_notification
@@ -1284,6 +1609,9 @@ class ChatEngine:
         except Exception as e:
             logger.warning(f"⚠️ Erreur notification chat: {e}")
 
+    # ============================================================
+    # EXTRACTION DE STRUCTURE DE FICHIERS
+    # ============================================================
     def extract_file_structure(self, assistant_message_content: str) -> List[str]:
         if not assistant_message_content or not assistant_message_content.strip():
             return []
@@ -1294,7 +1622,15 @@ class ChatEngine:
                 {"role": "user", "content": f"Extrais UNIQUEMENT la liste des fichiers :\n\n{assistant_message_content}"},
             ]
 
-            response = self._call_api(messages, max_retries=2, temperature=0.1, max_tokens=500, use_system_prompt=False)
+            # Utilise un modèle gratuit pour cette tâche utilitaire
+            response = self._call_api(
+                messages,
+                model_id='free-llama-3.3-70b',
+                max_retries=2,
+                temperature=0.1,
+                max_tokens=500,
+                use_system_prompt=False,
+            )
 
             if not response:
                 return []
@@ -1314,6 +1650,9 @@ class ChatEngine:
             logger.error(f"Erreur extract_file_structure: {e}")
             return []
 
+    # ============================================================
+    # ANALYSE DE REPOSITORY
+    # ============================================================
     def analyze_repository(
         self,
         repo_name: str,
@@ -1323,6 +1662,7 @@ class ChatEngine:
         generation_level: str = 'pro',
         user_id: Optional[int] = None,
         conversation_id: Optional[str] = None,
+        model_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         try:
             analysis_prompt = """Tu es un expert en architecture logicielle.
@@ -1347,7 +1687,13 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
                 messages.extend(conversation_history[-20:])
             messages.append({"role": "user", "content": user_message})
 
-            response_text = self._call_api(messages, temperature=0.3, max_tokens=4096, use_system_prompt=False)
+            response_text = self._call_api(
+                messages,
+                model_id=model_id,
+                temperature=0.3,
+                max_tokens=4096,
+                use_system_prompt=False,
+            )
 
             if response_text:
                 if user_id and conversation_id:
@@ -1365,6 +1711,9 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
             logger.error(f"Erreur analyze_repository: {e}")
             return {'success': False, 'error': str(e), 'response': f"Erreur: {str(e)}"}
 
+    # ============================================================
+    # GÉNÉRATION DE MINI-SITE (AI JOB SITE — JSON)
+    # ============================================================
     def generate_job_site(
         self,
         user_prompt: str,
@@ -1373,6 +1722,7 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
         brand_color: str = '#0a66c2',
         brand_secondary_color: str = '#f3f4f6',
         optional_sections: Optional[List[str]] = None,
+        model_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         if not self.available_providers:
             return {'success': False, 'error': 'Aucun provider', 'html': '', 'css': '', 'config': {}, 'sections_included': []}
@@ -1388,7 +1738,13 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
             ]
 
             temperature = 0.5 if generation_level == 'fast' else (0.7 if generation_level == 'pro' else 0.9)
-            response_text = self._call_api(messages, temperature=temperature, max_tokens=16000, use_system_prompt=False)
+            response_text = self._call_api(
+                messages,
+                model_id=model_id,
+                temperature=temperature,
+                max_tokens=16000,
+                use_system_prompt=False,
+            )
 
             if not response_text:
                 return {'success': False, 'error': 'Aucune réponse', 'html': '', 'css': '', 'config': {}, 'sections_included': []}
@@ -1524,9 +1880,6 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
 
         return result
 
-    def get_system_prompt(self) -> str:
-        return self.system_prompt
-
 
 def format_conversation_for_ai(messages: List[Dict[str, Any]]) -> List[Dict[str, str]]:
     return [
@@ -1549,5 +1902,6 @@ __all__ = [
     'DELIM_CONFIG',
     'DELIM_SECTIONS',
     'DELIM_END',
-    'PROVIDERS_CONFIG',
+    'HAS_MODEL_CATALOG',
+    'DEFAULT_MODEL_ID',
 ]
