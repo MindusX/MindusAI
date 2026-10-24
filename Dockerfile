@@ -56,6 +56,8 @@ COPY sso_routes.py .
 COPY prompts_deploy.py .
 COPY chat_tools.py .
 COPY chat_tools_handlers.py .
+COPY model_catalog.py .
+COPY model_routes.py .
 # ============================================================
 # SYSTÈME DE NOTIFICATIONS (NOUVEAU)
 # ============================================================
