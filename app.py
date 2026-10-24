@@ -564,6 +564,33 @@ with app.app_context():
         except Exception as e:
             force_log(f"⚠️ Erreur vérification tables: {e}")
 
+        # ============================================================
+        # 🆕🆕🆕 VÉRIFICATION DU CATALOGUE DE MODÈLES IA
+        # ============================================================
+        force_log("=" * 60)
+        force_log("📚 VÉRIFICATION DU CATALOGUE DE MODÈLES IA")
+        force_log("=" * 60)
+        try:
+            from model_catalog import (
+                get_available_models,
+                get_free_models,
+                get_all_models,
+                log_catalog_status,
+            )
+            available_models = get_available_models()
+            free_models = get_free_models()
+            total_models = get_all_models()
+            force_log(
+                f"📚 Model Catalog: {len(available_models)}/{len(total_models)} "
+                f"modèle(s) disponible(s), {len(free_models)} gratuit(s)"
+            )
+            log_catalog_status()
+        except Exception as e:
+            force_log(f"⚠️ Erreur vérification model_catalog: {e}")
+            import traceback
+            traceback.print_exc()
+        force_log("=" * 60)
+
         # Vérification tables AI Site + CV Analysis
         force_log("=" * 60)
         force_log("🆕 VÉRIFICATION DES TABLES AI SITE GENERATOR + CV ANALYSIS")
@@ -1071,6 +1098,28 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # ============================================================
+    # 🆕🆕🆕 BLUEPRINT MODELS (Catalogue de modèles IA)
+    # ============================================================
+    try:
+        from model_routes import models_bp
+        app.register_blueprint(models_bp)
+        force_log("=" * 40)
+        force_log("📚✅ Blueprint Models ENREGISTRÉ AVEC SUCCÈS")
+        force_log("📍 Préfixe: /api/models")
+        force_log("🔗 Endpoints:")
+        force_log("   - GET  /api/models")
+        force_log("   - GET  /api/models/available")
+        force_log("   - GET  /api/models/<model_id>")
+        force_log("=" * 40)
+    except Exception as e:
+        force_log("=" * 40)
+        force_log(f"❌ ERREUR CRITIQUE: Échec enregistrement blueprint Models")
+        force_log(f"❌ Erreur: {e}")
+        force_log("=" * 40)
+        import traceback
+        traceback.print_exc()
+
     force_log("=" * 60)
     force_log("✅ TOUS LES BLUEPRINTS ENREGISTRÉS")
     force_log("=" * 60)
@@ -1428,6 +1477,31 @@ force_log(f"   OpenRouter: {'✅ configurée' if app.config.get('DEEPSEEK_API_KE
 force_log(f"   DeepSeek  : {'✅ configurée' if app.config.get('DEEPSEEK_DIRECT_API_KEY') else '❌ non configurée'}")
 force_log("=" * 60)
 
+# 🆕 Model Catalog
+force_log("=" * 60)
+force_log("📚 MODEL CATALOG (source de vérité IA)")
+force_log("=" * 60)
+try:
+    from model_catalog import (
+        get_available_models,
+        get_free_models,
+        get_all_models,
+        DEFAULT_MODEL_ID,
+        FALLBACK_MODEL_ID,
+    )
+    _available = get_available_models()
+    _free = get_free_models()
+    _all = get_all_models()
+    force_log(f"   Total modèles     : {len(_all)}")
+    force_log(f"   Modèles gratuits  : {len(_free)}")
+    force_log(f"   Modèles dispo     : {len(_available)}/{len(_all)}")
+    force_log(f"   Modèle par défaut : {DEFAULT_MODEL_ID}")
+    force_log(f"   Fallback final    : {FALLBACK_MODEL_ID}")
+    force_log(f"   Endpoint API      : GET /api/models")
+except Exception as e:
+    force_log(f"   ❌ Impossible de charger model_catalog: {e}")
+force_log("=" * 60)
+
 force_log(f"📦 GitHub PAT: {'✅ (admin only)' if app.config['GITHUB_PAT_TOKEN'] else '❌ (non utilisé)'}")
 force_log(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
 force_log(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
@@ -1460,6 +1534,7 @@ force_log(f"🧩 Plugin Catalog: {'✅' if 'plugin_catalog' in db.metadata.table
 force_log(f"🧩 User Plugin Connections: {'✅' if 'user_plugin_connections' in db.metadata.tables else '❌'}")
 force_log(f"🧩 Force Seed Route: ✅ /api/plugins/force-seed")
 force_log(f"🧩 Monkey-Patch ChatEngine: ✅ (user_id + tools injectés)")
+force_log(f"📚 Models Endpoint: ✅ /api/models")
 
 # ============================================================
 # VÉRIFICATIONS SSO ÉCOSYSTÈME INDPNS
@@ -1633,6 +1708,7 @@ force_log("🆕🧩 PLUGINS PAGE (route /plugins)")
 force_log("🆕🧩 FORCE SEED ROUTE (/api/plugins/force-seed)")
 force_log("🆕🤖 MONKEY-PATCH ChatEngine (injection user_id + tools)")
 force_log("🆕🎯 MULTI-PROVIDER IA (OpenAI → Claude → OpenRouter → DeepSeek)")
+force_log("🆕📚 MODEL CATALOG (source de vérité IA + /api/models)")
 force_log("🌐 TRADUCTION AUTOMATIQUE (DeepL + Cache DB)")
 force_log("📡 STREAMING SSE (temps réel)")
 force_log("=" * 80)
