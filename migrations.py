@@ -22,6 +22,11 @@ migrations.py - Migrations automatiques au démarrage de l'application.
     - Rollback après chaque preset échoué pour éviter InFailedSqlTransaction
     - ALTER COLUMN SET DEFAULT 0 sur usage_count pour réparer les tables anciennes
     - Commit individuel par preset (plus granulaire, meilleure traçabilité)
+🆕🆕🆕🆕🆕🆕 NOUVEAU (MODEL CATALOG — Phase 1) :
+    - Colonnes is_free et tier sur api_providers
+    - Colonne provider_model sur api_providers (nom technique du modèle)
+    - Seed/upsert des 16 modèles du catalogue (source : model_catalog.py)
+    - ALTER COLUMN SET DEFAULT sur tier pour réparer les anciennes lignes
 """
 
 import logging
@@ -90,6 +95,173 @@ OFFICIAL_PRESETS = [
         'css_template': ':root { --primary: #8b5a3c; --bg: #f5f0e8; font-family: Georgia, serif; }',
         'config_default': {'primary_color': '#8b5a3c', 'bg_color': '#f5f0e8'}
     }
+]
+
+
+# ============================================================
+# 🆕🆕🆕 SEED : MODÈLES IA (source de vérité → api_providers)
+# ============================================================
+# ⚠️ Cette liste DOIT rester synchronisée avec model_catalog.py.
+# En cas de divergence, model_catalog.py gagne (source runtime).
+# Elle est dupliquée ici uniquement pour permettre le seed initial
+# et le rattrapage des anciennes lignes api_providers.
+# ------------------------------------------------------------------
+MODELS_SEED = [
+    # --- OpenAI ---
+    {
+        'id': 'gpt-4o-mini',
+        'display_name': 'GPT-4o mini',
+        'provider': 'openai',
+        'provider_model': 'gpt-4o-mini',
+        'base_url': 'https://api.openai.com/v1',
+        'is_free': False,
+        'tier': 'fast',
+        'priority': 10,
+    },
+    {
+        'id': 'gpt-4.1-mini',
+        'display_name': 'GPT-4.1 mini',
+        'provider': 'openai',
+        'provider_model': 'gpt-4.1-mini',
+        'base_url': 'https://api.openai.com/v1',
+        'is_free': False,
+        'tier': 'fast',
+        'priority': 11,
+    },
+    {
+        'id': 'gpt-4o',
+        'display_name': 'GPT-4o',
+        'provider': 'openai',
+        'provider_model': 'gpt-4o',
+        'base_url': 'https://api.openai.com/v1',
+        'is_free': False,
+        'tier': 'versatile',
+        'priority': 20,
+    },
+    {
+        'id': 'gpt-4.1',
+        'display_name': 'GPT-4.1',
+        'provider': 'openai',
+        'provider_model': 'gpt-4.1',
+        'base_url': 'https://api.openai.com/v1',
+        'is_free': False,
+        'tier': 'versatile',
+        'priority': 21,
+    },
+    {
+        'id': 'o1-preview',
+        'display_name': 'o1-preview',
+        'provider': 'openai',
+        'provider_model': 'o1-preview',
+        'base_url': 'https://api.openai.com/v1',
+        'is_free': False,
+        'tier': 'powerful',
+        'priority': 40,
+    },
+    # --- Anthropic ---
+    {
+        'id': 'claude-haiku-4.5',
+        'display_name': 'Claude Haiku 4.5',
+        'provider': 'anthropic',
+        'provider_model': 'claude-haiku-4-5',
+        'base_url': 'https://api.anthropic.com/v1',
+        'is_free': False,
+        'tier': 'fast',
+        'priority': 12,
+    },
+    {
+        'id': 'claude-sonnet-4.5',
+        'display_name': 'Claude Sonnet 4.5',
+        'provider': 'anthropic',
+        'provider_model': 'claude-sonnet-4-5',
+        'base_url': 'https://api.anthropic.com/v1',
+        'is_free': False,
+        'tier': 'versatile',
+        'priority': 22,
+    },
+    {
+        'id': 'claude-opus-4.1',
+        'display_name': 'Claude Opus 4.1',
+        'provider': 'anthropic',
+        'provider_model': 'claude-opus-4-1',
+        'base_url': 'https://api.anthropic.com/v1',
+        'is_free': False,
+        'tier': 'powerful',
+        'priority': 41,
+    },
+    # --- OpenRouter (Gemini) ---
+    {
+        'id': 'gemini-2.5-flash',
+        'display_name': 'Gemini 2.5 Flash',
+        'provider': 'openrouter',
+        'provider_model': 'google/gemini-2.5-flash',
+        'base_url': 'https://openrouter.ai/api/v1',
+        'is_free': False,
+        'tier': 'fast',
+        'priority': 13,
+    },
+    {
+        'id': 'gemini-2.5-pro',
+        'display_name': 'Gemini 2.5 Pro',
+        'provider': 'openrouter',
+        'provider_model': 'google/gemini-2.5-pro',
+        'base_url': 'https://openrouter.ai/api/v1',
+        'is_free': False,
+        'tier': 'versatile',
+        'priority': 23,
+    },
+    # --- Groq (gratuits) ---
+    {
+        'id': 'free-llama-3.3-70b',
+        'display_name': 'Llama 3.3 70B (Free)',
+        'provider': 'groq',
+        'provider_model': 'llama-3.3-70b-versatile',
+        'base_url': 'https://api.groq.com/openai/v1',
+        'is_free': True,
+        'tier': 'free',
+        'priority': 100,
+    },
+    {
+        'id': 'free-mixtral-8x7b',
+        'display_name': 'Mixtral 8x7B (Free)',
+        'provider': 'groq',
+        'provider_model': 'mixtral-8x7b-32768',
+        'base_url': 'https://api.groq.com/openai/v1',
+        'is_free': True,
+        'tier': 'free',
+        'priority': 101,
+    },
+    {
+        'id': 'free-gemma-2-9b',
+        'display_name': 'Gemma 2 9B (Free)',
+        'provider': 'groq',
+        'provider_model': 'gemma2-9b-it',
+        'base_url': 'https://api.groq.com/openai/v1',
+        'is_free': True,
+        'tier': 'free',
+        'priority': 102,
+    },
+    {
+        'id': 'free-qwen-2.5-coder-32b',
+        'display_name': 'Qwen 2.5 Coder 32B (Free)',
+        'provider': 'groq',
+        'provider_model': 'qwen-2.5-coder-32b-instruct',
+        'base_url': 'https://api.groq.com/openai/v1',
+        'is_free': True,
+        'tier': 'free',
+        'priority': 103,
+    },
+    # --- DeepSeek (gratuit) ---
+    {
+        'id': 'free-deepseek-chat',
+        'display_name': 'DeepSeek Chat (Free)',
+        'provider': 'deepseek',
+        'provider_model': 'deepseek-chat',
+        'base_url': 'https://api.deepseek.com/v1',
+        'is_free': True,
+        'tier': 'free',
+        'priority': 104,
+    },
 ]
 
 
@@ -800,9 +972,86 @@ def run_migrations(db):
             logger.info("✅ Table 'user_plugin_connections' déjà présente")
         
         # ============================================================
-        # MIGRATION: Insertion des providers API par défaut
+        # 🆕🆕🆕🆕🆕🆕 MIGRATION: Colonnes is_free + tier + provider_model
+        #                    sur api_providers (MODEL CATALOG — Phase 1)
+        # ============================================================
+        # Ces colonnes permettent à l'API /api/models et au backend de
+        # filtrer/trier les modèles en DB (utile quand on branchera
+        # model_catalog dans chat_engine et forge_engine).
         # ============================================================
         if 'api_providers' in tables:
+            logger.info("🔄 Vérification des colonnes de 'api_providers'...")
+            columns = [col['name'] for col in inspector.get_columns('api_providers')]
+            
+            # Colonne is_free
+            if 'is_free' not in columns:
+                logger.info("   ➕ Ajout de 'is_free' à api_providers...")
+                db.session.execute(text(
+                    "ALTER TABLE api_providers ADD COLUMN is_free BOOLEAN NOT NULL DEFAULT FALSE;"
+                ))
+                db.session.commit()
+                logger.info("   ✅ 'is_free' ajoutée")
+            else:
+                logger.info("   ✅ 'is_free' déjà présente")
+            
+            # Colonne tier
+            if 'tier' not in columns:
+                logger.info("   ➕ Ajout de 'tier' à api_providers...")
+                db.session.execute(text(
+                    "ALTER TABLE api_providers ADD COLUMN tier VARCHAR(20) DEFAULT 'versatile';"
+                ))
+                db.session.commit()
+                # Rattrapage des anciennes lignes (au cas où)
+                try:
+                    db.session.execute(text(
+                        "UPDATE api_providers SET tier = 'versatile' WHERE tier IS NULL;"
+                    ))
+                    db.session.commit()
+                except Exception:
+                    db.session.rollback()
+                logger.info("   ✅ 'tier' ajoutée")
+            else:
+                logger.info("   ✅ 'tier' déjà présente")
+            
+            # Colonne provider_model
+            # (nom technique côté API du provider, ex: 'gpt-4o-mini')
+            if 'provider_model' not in columns:
+                logger.info("   ➕ Ajout de 'provider_model' à api_providers...")
+                db.session.execute(text(
+                    "ALTER TABLE api_providers ADD COLUMN provider_model VARCHAR(100);"
+                ))
+                db.session.commit()
+                logger.info("   ✅ 'provider_model' ajoutée")
+            else:
+                logger.info("   ✅ 'provider_model' déjà présente")
+            
+            # S'assurer que le DEFAULT sur tier est bien 'versatile'
+            try:
+                db.session.execute(text(
+                    "ALTER TABLE api_providers ALTER COLUMN tier SET DEFAULT 'versatile';"
+                ))
+                db.session.commit()
+                logger.info("   ✅ DEFAULT 'versatile' appliqué sur tier")
+            except Exception as tier_default_err:
+                logger.warning(
+                    f"   ⚠️ Impossible d'appliquer le DEFAULT sur tier "
+                    f"(peut-être déjà présent): {tier_default_err}"
+                )
+                try:
+                    db.session.rollback()
+                except Exception:
+                    pass
+            
+            logger.info("✅ Colonnes api_providers vérifiées")
+        
+        # ============================================================
+        # 🆕🆕🆕 MIGRATION: Insertion/Upsert des providers + modèles
+        # ============================================================
+        # Étape A : Providers de base (rétro-compatible — ancienne version)
+        # Étape B : Modèles du catalogue (nouvelle version)
+        # ============================================================
+        if 'api_providers' in tables:
+            # --- Étape A : providers de base (compat ancienne logique) ---
             logger.info("🔄 Migration: Insertion des providers API par défaut...")
             try:
                 db.session.execute(text("""
@@ -816,13 +1065,93 @@ def run_migrations(db):
                     ON CONFLICT (name) DO NOTHING
                 """))
                 db.session.commit()
-                logger.info("✅ Providers API par défaut insérés")
+                logger.info("✅ Providers API par défaut insérés (compat)")
             except Exception as prov_err:
                 logger.warning(f"⚠️ Erreur insertion providers API: {prov_err}")
                 try:
                     db.session.rollback()
                 except Exception:
                     pass
+            
+            # ============================================================
+            # --- Étape B : Seed/Upsert des 16 modèles du catalogue ---
+            # ============================================================
+            # ⚠️ IMPORTANT : on utilise ON CONFLICT (name) → l'ID du provider
+            # reste 'openai', 'anthropic', etc. On met à jour les colonnes
+            # provider_model, is_free, tier et base_url.
+            # ============================================================
+            logger.info("🔄 Seed: Upsert des modèles du catalogue IA...")
+            
+            models_processed = 0
+            models_failed = 0
+            # On garde une trace des noms déjà présents pour info
+            existing_provider_names = set()
+            
+            for model in MODELS_SEED:
+                try:
+                    # On stocke 'id' du catalogue dans 'name' (clé unique)
+                    # et 'display_name' dans 'display_name'
+                    result = db.session.execute(text("""
+                        INSERT INTO api_providers 
+                            (name, display_name, base_url, default_model,
+                             provider_model, is_free, tier, is_active, priority)
+                        VALUES 
+                            (:name, :display_name, :base_url, :default_model,
+                             :provider_model, :is_free, :tier, TRUE, :priority)
+                        ON CONFLICT (name) DO UPDATE SET
+                            display_name = EXCLUDED.display_name,
+                            base_url = EXCLUDED.base_url,
+                            default_model = EXCLUDED.default_model,
+                            provider_model = EXCLUDED.provider_model,
+                            is_free = EXCLUDED.is_free,
+                            tier = EXCLUDED.tier,
+                            is_active = TRUE,
+                            priority = EXCLUDED.priority
+                    """), {
+                        'name': model['id'],
+                        'display_name': model['display_name'],
+                        'base_url': model['base_url'],
+                        'default_model': model['provider_model'],
+                        'provider_model': model['provider_model'],
+                        'is_free': model['is_free'],
+                        'tier': model['tier'],
+                        'priority': model['priority'],
+                    })
+                    if result.rowcount > 0:
+                        models_processed += 1
+                except Exception as model_err:
+                    models_failed += 1
+                    logger.warning(
+                        f"   ⚠️ Erreur upsert modèle {model['id']}: {model_err}"
+                    )
+                    try:
+                        db.session.rollback()
+                    except Exception:
+                        pass
+                    continue
+            
+            db.session.commit()
+            logger.info(
+                f"✅ Modèles catalogue: {models_processed} upsert(s), "
+                f"{models_failed} échec(s)"
+            )
+            
+            # ============================================================
+            # Vérification finale : compter les modèles en DB
+            # ============================================================
+            try:
+                total_models = db.session.execute(
+                    text("SELECT COUNT(*) FROM api_providers WHERE is_active = TRUE")
+                ).scalar()
+                free_models = db.session.execute(
+                    text("SELECT COUNT(*) FROM api_providers WHERE is_active = TRUE AND is_free = TRUE")
+                ).scalar()
+                logger.info(
+                    f"📊 Modèles en DB: {total_models} actifs "
+                    f"(dont {free_models} gratuits)"
+                )
+            except Exception as count_err:
+                logger.warning(f"   ⚠️ Impossible de compter les modèles: {count_err}")
         
         # ============================================================
         # 🆕🆕🆕 MIGRATION: Initialiser les quotas pour users existants
