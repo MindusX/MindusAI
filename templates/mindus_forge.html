@@ -26,9 +26,6 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
     <style>
-        /* ============================================================
-           VARIABLES DE THÈME
-        ============================================================ */
         :root {
             --bg-page: #f5f5f0;
             --bg-page-gradient: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
@@ -170,9 +167,81 @@
             border-radius: 4px;
         }
 
-        /* ============================================================
-           SIDEBAR HUBS
-        ============================================================ */
+        /* MODEL TIER HEADER */
+        .model-tier-header {
+            padding: 8px 12px 6px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-faint);
+        }
+        .model-tier-header.free-tier {
+            color: #10b981;
+        }
+
+        /* MODEL ROW */
+        .model-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: background 0.15s;
+            cursor: pointer;
+            text-align: left;
+        }
+        .model-row:hover { background: var(--bg-hover); }
+        .model-row.is-selected { background: var(--bg-hover); }
+        .model-row-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+        .model-icon {
+            width: 24px; height: 24px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 6px;
+            font-size: 10px; font-weight: 700;
+            flex-shrink: 0;
+        }
+        .model-name {
+            font-size: 13px;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .model-row.is-selected .model-name { color: var(--text-primary); font-weight: 500; }
+        .model-tags { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+        .model-badge-free {
+            font-size: 9px; font-weight: 700;
+            background: rgba(16, 185, 129, 0.15); color: #10b981;
+            padding: 2px 6px; border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .model-badge-default {
+            font-size: 9px; font-weight: 700;
+            background: rgba(59, 130, 246, 0.15); color: #3b82f6;
+            padding: 2px 6px; border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .model-check {
+            width: 16px; height: 16px;
+            color: var(--text-primary);
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+        .model-row.is-selected .model-check { opacity: 1; }
+
+        .model-unavailable-note {
+            font-size: 11px;
+            color: var(--text-faint);
+            padding: 6px 12px 10px;
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* SIDEBAR HUBS */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
             display: flex; align-items: center; justify-content: space-between;
@@ -199,9 +268,6 @@
         .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
         .hub-body .hub-link.active-link { background: var(--bg-active); color: var(--text-primary); font-weight: 500; }
 
-        /* ============================================================
-           BOUTON LANGUE
-        ============================================================ */
         .lang-switch-mini { position: relative; }
         .lang-btn-mini {
             display: flex; align-items: center; justify-content: center;
@@ -232,9 +298,6 @@
         .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
         .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
 
-        /* ============================================================
-           BOUTON ENVOI
-        ============================================================ */
         .send-btn {
             display: flex; align-items: center; justify-content: center;
             width: 36px; height: 36px;
@@ -258,9 +321,6 @@
         html.dark .send-btn:hover:not(:disabled) { background: #dc2626; color: white; }
         html.dark .send-btn:disabled { background: rgba(255, 255, 255, 0.05); color: var(--text-faint); }
 
-        /* ============================================================
-           MESSAGES UTILISATEUR — BORDURES ARRONDIES
-        ============================================================ */
         .user-message-card {
             background: var(--bg-user-msg);
             border: 1px solid var(--border-strong);
@@ -273,9 +333,6 @@
             transition: background 0.3s ease, border 0.3s ease;
         }
 
-        /* ============================================================
-           ZONE DE CHAT — BORDURES ARRONDIES
-        ============================================================ */
         #chatContainer {
             border-radius: var(--radius-chat);
             margin: 8px 12px;
@@ -517,7 +574,6 @@
         }
         .analyze-btn:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
 
-        /* LEVEL SELECTOR */
         .level-trigger {
             display: flex; align-items: center; gap: 8px;
             padding: 6px 14px; border-radius: 8px;
@@ -690,7 +746,6 @@
         }
         .level-save-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4); }
 
-        /* ANALYSIS */
         .analysis-background {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             z-index: 0; pointer-events: none; overflow: hidden;
@@ -801,7 +856,6 @@
             color: var(--text-secondary); font-size: 14px; font-weight: 600; margin-top: 12px;
         }
 
-        /* PROFILE MODAL */
         .profile-modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.5);
@@ -1100,7 +1154,6 @@
                 </button>
             </div>
             <div class="profile-modal-body">
-                <!-- Account -->
                 <div class="profile-section">
                     <div class="profile-section-title"><i data-lucide="info" class="w-3.5 h-3.5"></i> {{ _("Account") }}</div>
                     <div class="profile-field">
@@ -1117,7 +1170,6 @@
                     </div>
                 </div>
 
-                <!-- Appearance + LANGUAGE -->
                 <div class="profile-section">
                     <div class="profile-section-title"><i data-lucide="sun-moon" class="w-3.5 h-3.5"></i> {{ _("Appearance") }}</div>
                     <div class="theme-toggle-row" @click="toggleTheme">
@@ -1128,7 +1180,6 @@
                         <button class="theme-toggle-switch" :class="{'active': isDarkMode}"></button>
                     </div>
 
-                    <!-- LANGUAGE SELECTOR -->
                     <div class="theme-toggle-row" style="padding: 0.5rem 0.75rem; overflow: visible;">
                         <span>
                             <i data-lucide="globe" class="w-4 h-4"></i>
@@ -1143,7 +1194,6 @@
                     </div>
                 </div>
 
-                <!-- PAT -->
                 <div class="profile-section" x-show="profileModalPlatform">
                     <div class="profile-section-title"><i data-lucide="key" class="w-3.5 h-3.5"></i> {{ _("Personal Access Token") }}</div>
                     <div x-show="profileModalPatLoading" class="pat-status-inline">
@@ -1208,7 +1258,6 @@
             </button>
         </div>
 
-        <!-- HUB NAVIGATION -->
         <div class="px-4 mb-2">
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
@@ -1675,7 +1724,6 @@
                     <button @click="stopStreaming" class="ml-auto opacity-70 hover:opacity-100 text-xs px-2 py-1 rounded-[6px] bg-white/10 hover:bg-white/20 transition-colors">{{ _("Stop") }}</button>
                 </div>
 
-                <!-- Active Context Section -->
                 <div x-show="activeRepository" class="context-section p-3 mb-3" :class="{'analyzing': isLoadingRepository}">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -1714,86 +1762,56 @@
                     </div>
                 </div>
 
-                <!-- MODEL SELECTOR -->
-                <div x-show="modelMenuOpen" @click.outside="modelMenuOpen = false" class="fixed inset-0 z-50 flex items-center justify-center sm:absolute sm:inset-auto sm:bottom-full sm:right-0 sm:mb-3 w-full sm:w-[320px] p-4 sm:p-0" x-cloak>
+                <!-- MODEL SELECTOR (DYNAMIQUE depuis /api/models) -->
+                <div x-show="modelMenuOpen" @click.outside="modelMenuOpen = false" class="fixed inset-0 z-50 flex items-center justify-center sm:absolute sm:inset-auto sm:bottom-full sm:right-0 sm:mb-3 w-full sm:w-[340px] p-4 sm:p-0" x-cloak>
                     <div class="bg-[var(--bg-card)] w-full rounded-[12px] model-card overflow-hidden flex flex-col max-h-[85vh]">
-                        <div class="overflow-y-auto custom-scrollbar p-2">
-                            <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">{{ _("Fast and cost-efficient") }}</div>
-                            <button @click="selectedModel = 'GPT-5 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-[var(--bg-hover)] rounded-[6px] flex items-center justify-center text-[10px] font-bold text-[var(--text-secondary)]">G5</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">GPT-5 mini</span>
+                        <!-- Loading state -->
+                        <div x-show="modelsLoading" class="p-6 flex items-center justify-center gap-3">
+                            <div class="loading-spinner"></div>
+                            <span class="text-[13px] text-[var(--text-muted)]">{{ _("Loading models...") }}</span>
+                        </div>
+
+                        <!-- Error state -->
+                        <div x-show="!modelsLoading && modelsError" class="p-4">
+                            <div class="bg-red-500/10 border border-red-500/20 rounded-[8px] p-3">
+                                <p class="text-[12px] text-red-600" x-text="modelsError"></p>
+                                <button @click="loadAvailableModels()" class="mt-2 text-[11px] text-red-700 font-medium hover:underline">↻ {{ _("Retry") }}</button>
+                            </div>
+                        </div>
+
+                        <!-- Models list -->
+                        <div x-show="!modelsLoading && !modelsError" class="overflow-y-auto custom-scrollbar p-2">
+                            <template x-for="tier in modelsTiers" :key="tier.key">
+                                <div>
+                                    <template x-if="tier.models.length > 0">
+                                        <div>
+                                            <div class="model-tier-header" :class="tier.key === 'free' ? 'free-tier' : ''" x-text="tier.label"></div>
+                                            <template x-for="model in tier.models" :key="model.id">
+                                                <button @click="selectModel(model)"
+                                                        class="model-row"
+                                                        :class="{'is-selected': selectedModelId === model.id, 'opacity-50': !model.is_available}"
+                                                        :title="!model.is_available ? '{{ _("Provider not configured") }}' : model.display_name">
+                                                    <div class="model-row-left">
+                                                        <div class="model-icon"
+                                                             :class="getModelIconClass(model)"
+                                                             x-text="getModelIconText(model)"></div>
+                                                        <span class="model-name" x-text="model.display_name"></span>
+                                                    </div>
+                                                    <div class="model-tags">
+                                                        <span x-show="model.is_free" class="model-badge-free">FREE</span>
+                                                        <span x-show="model.id === defaultModelId && !model.is_free" class="model-badge-default">DEFAULT</span>
+                                                        <svg class="model-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                                    </div>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </template>
                                 </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-5 mini'"></i>
-                            </button>
-                            <button @click="selectedModel = 'Claude Haiku 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-orange-500/20 text-orange-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">H</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">Claude Haiku 4.5</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Haiku 4.5'"></i>
-                            </button>
-                            <button @click="selectedModel = 'Gemini 2.5 Flash'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-yellow-500/20 text-yellow-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">F</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">Gemini 2.5 Flash</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Gemini 2.5 Flash'"></i>
-                            </button>
-                            <button @click="selectedModel = 'GPT-4.1 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-teal-500/20 text-teal-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">4m</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">GPT-4.1 mini</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4.1 mini'"></i>
-                            </button>
-                            <div class="h-px bg-[var(--border-color)] my-2"></div>
-                            <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">{{ _("Versatile and highly intelligent") }}</div>
-                            <button @click="selectedModel = 'GPT-4o'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]" :class="selectedModel === 'GPT-4o' ? 'bg-[var(--bg-hover)]' : ''">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-green-500/20 text-green-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">O</div>
-                                    <span class="text-[13px] font-medium text-[var(--text-primary)]">GPT-4o</span>
-                                    <span class="text-[9px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded-[6px]">{{ _("DEFAULT") }}</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4o'"></i>
-                            </button>
-                            <button @click="selectedModel = 'Claude Sonnet 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-indigo-500/20 text-indigo-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">S</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">Claude Sonnet 4.5</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Sonnet 4.5'"></i>
-                            </button>
-                            <button @click="selectedModel = 'Gemini 2.5 Pro'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-blue-500/20 text-blue-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">G</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">Gemini 2.5 Pro</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Gemini 2.5 Pro'"></i>
-                            </button>
-                            <button @click="selectedModel = 'GPT-4.1'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-emerald-500/20 text-emerald-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">4.1</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">GPT-4.1</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4.1'"></i>
-                            </button>
-                            <div class="h-px bg-[var(--border-color)] my-2"></div>
-                            <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">{{ _("Most powerful at complex tasks") }}</div>
-                            <button @click="selectedModel = 'Claude Opus 4.1'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-purple-500/20 text-purple-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">Op</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">Claude Opus 4.1</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Opus 4.1'"></i>
-                            </button>
-                            <button @click="selectedModel = 'o1-preview'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[8px]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-pink-500/20 text-pink-500 rounded-[6px] flex items-center justify-center text-[10px] font-bold">o1</div>
-                                    <span class="text-[13px] text-[var(--text-secondary)]">o1-preview</span>
-                                </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'o1-preview'"></i>
-                            </button>
+                            </template>
+
+                            <div x-show="availableModels.length === 0" class="model-unavailable-note">
+                                {{ _("No models available. Check your API keys.") }}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1880,9 +1898,10 @@
                             </button>
                         </div>
                         <div class="flex items-center gap-2">
-                            <div @click="modelMenuOpen = !modelMenuOpen" class="flex items-center gap-1 text-[12px] text-[var(--text-secondary)] font-medium bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] px-3 py-1.5 rounded-[8px] cursor-pointer transition-colors" :class="modelMenuOpen ? 'bg-[var(--bg-active)]' : ''">
-                                <span x-text="selectedModel"></span>
-                                <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i>
+                            <div @click="modelMenuOpen = !modelMenuOpen" class="flex items-center gap-1 text-[12px] text-[var(--text-secondary)] font-medium bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] px-3 py-1.5 rounded-[8px] cursor-pointer transition-colors max-w-[180px]" :class="modelMenuOpen ? 'bg-[var(--bg-active)]' : ''">
+                                <span x-text="selectedModelName" class="truncate"></span>
+                                <span x-show="selectedModelIsFree" class="text-[9px] font-bold text-emerald-500 flex-shrink-0">FREE</span>
+                                <i data-lucide="chevron-down" class="w-3 h-3 transition-transform flex-shrink-0" :class="modelMenuOpen ? 'rotate-180' : ''"></i>
                             </div>
                             <button @click="sendMessage"
                                     class="send-btn"
@@ -1900,7 +1919,6 @@
 
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
 
-    <!-- JS UTILITAIRE -->
     <script>
         function escapeHtml(text) {
             if (!text) return '';
@@ -1930,7 +1948,6 @@
         }
     </script>
 
-    <!-- ALPINE DATA -->
     <script>
         document.addEventListener('alpine:init', () => {
             Alpine.data('appData', () => ({
@@ -1958,11 +1975,23 @@
                 API_EXTRACT_FILES_URL: "/api/gemini/chat/extract-files",
                 API_SUBSCRIPTION_URL: "/payments/subscription",
                 API_GENERATION_LEVEL_URL: "/api/user/generation-level",
+                API_MODELS_URL: "/api/models",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
                 sidebarOpen: false,
                 modelMenuOpen: false,
-                selectedModel: 'GPT-4o',
+
+                // ============================================================
+                // MODELS (source de vérité : /api/models)
+                // ============================================================
+                availableModels: [],
+                modelsLoading: false,
+                modelsError: '',
+                defaultModelId: 'gpt-4o',
+                selectedModelId: 'gpt-4o',
+                selectedModelName: 'GPT-4o',
+                selectedModelIsFree: false,
+
                 importMenuOpen: false, importedFiles: [], messages: [], isLoading: false,
                 isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
                 chatManagementOpen: false, chatInputFocused: false, currentChatTitle: 'New chat',
@@ -2036,6 +2065,51 @@
                         return this.userEmail;
                     }
                     return 'Email required';
+                },
+
+                get modelsTiers() {
+                    const tiers = [
+                        { key: 'fast',      label: window._('Fast and cost-efficient') || 'Fast and cost-efficient',    models: [] },
+                        { key: 'versatile', label: window._('Versatile and highly intelligent') || 'Versatile and highly intelligent', models: [] },
+                        { key: 'powerful',  label: window._('Most powerful at complex tasks') || 'Most powerful at complex tasks', models: [] },
+                        { key: 'free',      label: window._('Free models') || 'Free models',                              models: [] },
+                    ];
+                    const byKey = {};
+                    for (const t of tiers) byKey[t.key] = t;
+                    for (const m of this.availableModels) {
+                        if (byKey[m.tier]) byKey[m.tier].models.push(m);
+                    }
+                    return tiers;
+                },
+
+                getModelIconText(model) {
+                    const id = (model.id || '').toLowerCase();
+                    const name = (model.display_name || '').toLowerCase();
+                    if (id.startsWith('gpt-4o-mini')) return 'G5';
+                    if (id.startsWith('gpt-4.1-mini')) return '4m';
+                    if (id === 'gpt-4o') return 'O';
+                    if (id === 'gpt-4.1') return '4.1';
+                    if (id.startsWith('claude-haiku')) return 'H';
+                    if (id.startsWith('claude-sonnet')) return 'S';
+                    if (id.startsWith('claude-opus')) return 'Op';
+                    if (id.startsWith('gemini')) return name.includes('flash') ? 'F' : 'G';
+                    if (id === 'o1-preview') return 'o1';
+                    if (id.includes('llama')) return 'L';
+                    if (id.includes('mixtral')) return 'M';
+                    if (id.includes('gemma')) return 'Ge';
+                    if (id.includes('qwen')) return 'Q';
+                    if (id.includes('deepseek')) return 'DS';
+                    return (model.display_name || '?').charAt(0).toUpperCase();
+                },
+
+                getModelIconClass(model) {
+                    const id = (model.id || '').toLowerCase();
+                    if (id.startsWith('gpt')) return 'bg-emerald-500/15 text-emerald-500';
+                    if (id.startsWith('claude')) return 'bg-orange-500/15 text-orange-500';
+                    if (id.startsWith('gemini')) return 'bg-yellow-500/15 text-yellow-500';
+                    if (id === 'o1-preview') return 'bg-pink-500/15 text-pink-500';
+                    if (id.startsWith('free-')) return 'bg-teal-500/15 text-teal-500';
+                    return 'bg-[var(--bg-hover)] text-[var(--text-secondary)]';
                 },
 
                 toggleTheme() {
@@ -2189,6 +2263,97 @@
                     }
                 },
 
+                // ============================================================
+                // MODELS (nouvelles méthodes)
+                // ============================================================
+                async loadAvailableModels() {
+                    this.modelsLoading = true;
+                    this.modelsError = '';
+                    try {
+                        const response = await fetch(this.API_MODELS_URL);
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        const data = await response.json();
+                        if (!data.success || !data.models) {
+                            throw new Error('Invalid response from /api/models');
+                        }
+
+                        const grouped = data.models;
+                        this.defaultModelId = grouped.default_id || 'gpt-4o';
+
+                        // Aplatir tous les modèles
+                        const all = [];
+                        for (const tier of ['fast', 'versatile', 'powerful', 'free']) {
+                            const list = grouped[tier] || [];
+                            for (const m of list) all.push(m);
+                        }
+                        this.availableModels = all;
+
+                        // Restaurer la sélection depuis localStorage
+                        const savedModelId = localStorage.getItem('mindus_forge_model_id');
+                        const savedModel = savedModelId && all.find(m => m.id === savedModelId);
+
+                        let chosen = null;
+                        if (savedModel && savedModel.is_available) {
+                            chosen = savedModel;
+                        } else {
+                            // Modèle par défaut du catalogue
+                            chosen = all.find(m => m.id === this.defaultModelId && m.is_available);
+                        }
+                        // Fallback : premier modèle dispo
+                        if (!chosen) {
+                            chosen = all.find(m => m.is_available);
+                        }
+                        // Dernier recours : premier modèle tout court
+                        if (!chosen) {
+                            chosen = all[0];
+                        }
+
+                        if (chosen) {
+                            this.applyModelSelection(chosen);
+                        }
+
+                        console.log(`[Models] Loaded ${all.length} models (default: ${this.defaultModelId}, selected: ${this.selectedModelId})`);
+                    } catch (error) {
+                        console.error('Error loading models:', error);
+                        this.modelsError = error.message || 'Failed to load models';
+                        // Fallback minimal
+                        this.availableModels = [{
+                            id: 'gpt-4o',
+                            display_name: 'GPT-4o',
+                            tier: 'versatile',
+                            is_free: false,
+                            is_available: true,
+                            supports_streaming: true,
+                            supports_tools: true,
+                            credit_cost: 1,
+                        }];
+                        this.applyModelSelection(this.availableModels[0]);
+                    } finally {
+                        this.modelsLoading = false;
+                    }
+                },
+
+                applyModelSelection(model) {
+                    this.selectedModelId = model.id;
+                    this.selectedModelName = model.display_name;
+                    this.selectedModelIsFree = !!model.is_free;
+                    localStorage.setItem('mindus_forge_model_id', model.id);
+                    console.log(`[Models] Selected: ${model.id} (${model.display_name})${model.is_free ? ' [FREE]' : ''}`);
+                },
+
+                selectModel(model) {
+                    if (!model.is_available) {
+                        this.showSuccessToast(`⚠️ ${model.display_name} : le provider n'est pas configuré.`);
+                        return;
+                    }
+                    this.applyModelSelection(model);
+                    this.modelMenuOpen = false;
+                    this.showSuccessToast(`✅ ${model.display_name} sélectionné${model.is_free ? ' (FREE)' : ''}`);
+                    setTimeout(() => initLucide(), 50);
+                },
+
                 openLevelPanel() {
                     this.levelPanelOpen = true;
                     this.selectedLevel = this.generationLevel;
@@ -2292,6 +2457,7 @@
                                 repo_full_name: this.activeRepository.full_name,
                                 branch: this.activeRepository.branch,
                                 conversation_id: this.currentConversationId,
+                                model_id: this.selectedModelId,
                                 question: `Analyze this repository completely. Give me a detailed overview of the project structure, technologies used, main features, and how to get started.`
                             })
                         });
@@ -2330,6 +2496,7 @@
 
                 init() {
                     this.loadSavedTheme();
+                    this.loadAvailableModels();  // 🆕 Charger les modèles AVANT tout
                     this.setupDragAndDrop();
                     this.loadConversationId();
                     this.loadUserConversations();
@@ -2566,7 +2733,8 @@
                         formData.append('prompt', finalMessage);
                         formData.append('conversation_id', this.currentConversationId);
                         formData.append('generation_level', this.generationLevel);
-                        formData.append('model', this.selectedModel);
+                        formData.append('model_id', this.selectedModelId);  // 🆕 NEW : model_id
+
                         for (const file of filesToSend) { if (file.file) formData.append('files', file.file); }
 
                         try {
@@ -2593,9 +2761,14 @@
                             const response = await fetch(this.API_MESSAGE_STREAM_URL, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ prompt: finalMessage, conversation_id: this.currentConversationId, generation_level: this.generationLevel, model: this.selectedModel })
+                                body: JSON.stringify({
+                                    prompt: finalMessage,
+                                    conversation_id: this.currentConversationId,
+                                    generation_level: this.generationLevel,
+                                    model_id: this.selectedModelId  // 🆕 NEW : model_id
+                                })
                             });
-                            
+
                             if (!response.ok) {
                                 let detail = '';
                                 try { const errBody = await response.json(); detail = errBody.error || ''; } catch (e) {}
@@ -2605,11 +2778,11 @@
                             const reader = response.body.getReader();
                             const decoder = new TextDecoder('utf-8');
                             let fullText = '';
-                            
+
                             while (true) {
                                 const { value, done } = await reader.read();
                                 if (done) break;
-                                
+
                                 const chunk = decoder.decode(value, { stream: true });
                                 fullText += chunk;
                                 this.messages[aiMessageIndex].content = fullText;
@@ -2626,10 +2799,10 @@
                             this.messages[aiMessageIndex].content = `Sorry, an error occurred: ${error.message}`;
                             this.messages[aiMessageIndex].isStreaming = false;
                             this.messages[aiMessageIndex].status = 'failed';
-                        } finally { 
-                            this.isStreaming = false; 
-                            this.scrollToNewMessage(); 
-                            setTimeout(() => initLucide(), 100); 
+                        } finally {
+                            this.isStreaming = false;
+                            this.scrollToNewMessage();
+                            setTimeout(() => initLucide(), 100);
                         }
                     }
                 },
@@ -2702,7 +2875,14 @@
                     if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt', 'error'); return; }
                     this.forgeExecuting = true; this.showForgeStatus('Generating code with AI...', 'info');
                     try {
-                        const requestBody = { prompt: this.forgePrompt, platform: 'github', repository_name: 'temp', project_context: this.forgeContext || '', generation_level: this.generationLevel, model: this.selectedModel };
+                        const requestBody = {
+                            prompt: this.forgePrompt,
+                            platform: 'github',
+                            repository_name: 'temp',
+                            project_context: this.forgeContext || '',
+                            generation_level: this.generationLevel,
+                            model_id: this.selectedModelId  // 🆕 NEW
+                        };
                         const response = await fetch(this.API_FORGE_GENERATE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) });
                         const result = await response.json();
                         if (result.success && result.task_id) { this.pollForgeTask(result.task_id); this.showForgeStatus('Generation started!', 'success'); }
@@ -2975,7 +3155,6 @@
 
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
-    <!-- SÉLECTEUR DE LANGUE -->
     <script>
     (function () {
       'use strict';
@@ -3055,7 +3234,6 @@
     })();
     </script>
 
-    <!-- Injection du dictionnaire JS -->
     <script>
         window._ = function(text) {
             var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
