@@ -1,0 +1,339 @@
+"""
+chat_stream_routes.py — Routes de chat « Agent » pour Mindus Forge.
+
+Ajoute :
+  POST /api/gemini/chat/agent/stream        → flux NDJSON d'événements (réflexion, étapes, texte)
+                                              accepte JSON  OU  multipart/form-data (fichiers + message)
+  POST /api/gemini/chat/message_with_files  → CORRIGE l'erreur « envoi de fichiers avec message »
+                                              (cette route n'existait pas côté serveur) ; réponse JSON.
+
+Les routes existantes (/message, /message/stream, …) ne sont pas modifiées.
+
+Persistance :
+  - message utilisateur : content = texte tapé ; files_data = JSON des pièces jointes
+  - message assistant   : content = réponse finale ; files_data = JSON [{"kind": "meta", thinking, steps…}]
+"""
+
+import json
+import logging
+import queue
+import threading
+import uuid
+from typing import Any, Dict, List, Optional, Tuple
+
+from flask import Blueprint, Response, current_app, jsonify, request, session, stream_with_context
+
+from agent_engine import (
+    AgentRunner,
+    HISTORY_CHAR_BUDGET,
+    MAX_FILE_BYTES,
+    MAX_FILES,
+    attachments_for_storage,
+    attachments_to_context,
+    detect_lang,
+    ingest_many,
+    tr,
+)
+from handlers import (
+    get_chat_engine,
+    get_conversation_history,
+    get_effective_generation_level,
+    login_required,
+    save_chat_message,
+)
+
+logger = logging.getLogger(__name__)
+
+agent_chat_bp = Blueprint('agent_chat', __name__)
+
+_SENTINEL = object()
+_HEARTBEAT_SECONDS = 10
+
+
+# ============================================================
+# LECTURE DE LA REQUÊTE
+# ============================================================
+def _model_id_from(data: Dict[str, Any]) -> Optional[str]:
+    for key in ('model_id', 'model'):
+        value = data.get(key)
+        if value and isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def _parse_request() -> Dict[str, Any]:
+    """Accepte JSON ou multipart ; retourne un dict normalisé."""
+    uploads: List[Tuple[str, bytes]] = []
+    if request.mimetype == 'multipart/form-data':
+        data = request.form.to_dict()
+        for storage in request.files.getlist('files')[:MAX_FILES]:
+            if not storage or not storage.filename:
+                continue
+            raw = storage.stream.read(MAX_FILE_BYTES + 1)
+            uploads.append((storage.filename, raw))
+    else:
+        data = request.get_json(silent=True) or {}
+
+    return {
+        'prompt': (data.get('prompt') or '').strip(),
+        'context': (data.get('context') or '').strip(),
+        'conversation_id': (data.get('conversation_id') or '').strip() or str(uuid.uuid4()),
+        'level': data.get('generation_level') or 'fast',
+        'model_id': _model_id_from(data),
+        'lang': (data.get('lang') or '').strip().lower()[:2] or None,
+        'uploads': uploads,
+    }
+
+
+def _browser_lang() -> str:
+    header = (request.headers.get('Accept-Language') or '').lower()
+    for code in ('fr', 'es', 'en'):
+        if header.startswith(code) or f',{code}' in header:
+            return code
+    return 'fr'
+
+
+# ============================================================
+# HISTORIQUE POUR L'IA
+# ============================================================
+def _build_ai_history(app, user_id: int, conversation_id: str) -> List[Dict[str, str]]:
+    rows = get_conversation_history(app, str(user_id), conversation_id, limit=60)
+    messages: List[Dict[str, str]] = []
+    for row in rows:
+        role = row.get('role')
+        content = (row.get('content') or '').strip()
+        if role not in ('user', 'assistant') or not content:
+            continue
+        if role == 'user' and row.get('files_data'):
+            try:
+                files = json.loads(row['files_data'])
+            except Exception:
+                files = []
+            if isinstance(files, list):
+                atts = [f for f in files if isinstance(f, dict) and f.get('kind') != 'meta' and f.get('name')]
+                if atts:
+                    content += "\n\n" + attachments_to_context(atts, budget=12_000)
+        messages.append({'role': role, 'content': content})
+
+    # budget de caractères : on garde les messages les plus récents
+    kept: List[Dict[str, str]] = []
+    total = 0
+    for msg in reversed(messages):
+        total += len(msg['content'])
+        if total > HISTORY_CHAR_BUDGET and kept:
+            break
+        kept.append(msg)
+    kept.reverse()
+    return kept
+
+
+# ============================================================
+# TÂCHE D'ARRIÈRE-PLAN : exécute l'agent, pousse les événements, enregistre le résultat
+# ============================================================
+def _agent_worker(
+    app,
+    out_queue: "queue.Queue",
+    cancel: threading.Event,
+    *,
+    engine,
+    user_id: int,
+    conversation_id: str,
+    model_prompt: str,
+    history: List[Dict[str, str]],
+    attachments: List[Dict[str, Any]],
+    level: str,
+    model_id: Optional[str],
+    lang: str,
+) -> None:
+    thinking_parts: List[str] = []
+    thinking_seconds: Optional[float] = None
+    steps: Dict[str, Dict[str, Any]] = {}
+    text_parts: List[str] = []
+    failed = False
+    used_model: Optional[str] = None
+
+    with app.app_context():
+        runner = AgentRunner(engine)
+        gen = runner.run(
+            model_prompt, history, attachments=attachments, generation_level=level,
+            model_id=model_id, user_id=user_id, lang=lang,
+        )
+        try:
+            for ev in gen:
+                if cancel.is_set():
+                    break
+                kind = ev.get('type')
+                if kind == 'thinking_delta':
+                    thinking_parts.append(ev.get('text', ''))
+                elif kind == 'thinking_end':
+                    thinking_seconds = (thinking_seconds or 0) + float(ev.get('seconds') or 0)
+                elif kind == 'step':
+                    prev = steps.get(ev['id'], {})
+                    steps[ev['id']] = {
+                        'id': ev['id'], 'label': ev.get('label') or prev.get('label', ''),
+                        'state': ev.get('state', 'done'), 'detail': ev.get('detail') or prev.get('detail', ''),
+                    }
+                elif kind == 'text':
+                    text_parts.append(ev.get('text', ''))
+                elif kind == 'error':
+                    failed = True
+                elif kind == 'done':
+                    used_model = ev.get('model')
+                out_queue.put(ev)
+        except Exception as e:  # sécurité : ne jamais laisser le flux sans fin
+            logger.error(f"[AgentWorker] erreur: {e}", exc_info=True)
+            failed = True
+            out_queue.put({'type': 'error', 'message': str(e)})
+        finally:
+            try:
+                gen.close()
+            except Exception:
+                pass
+
+            full_text = ''.join(text_parts)
+            if full_text.strip() and not failed:
+                meta: List[Dict[str, Any]] = []
+                thinking_text = ''.join(thinking_parts).strip()
+                if thinking_text or steps:
+                    meta.append({
+                        'kind': 'meta',
+                        'thinking': thinking_text[:8000],
+                        'thinking_seconds': thinking_seconds,
+                        'steps': list(steps.values())[:30],
+                        'model': used_model,
+                    })
+                try:
+                    save_chat_message(app, str(user_id), conversation_id, 'assistant', full_text,
+                                      json.dumps(meta, ensure_ascii=False) if meta else '')
+                except Exception as save_err:
+                    logger.error(f"[AgentWorker] sauvegarde assistant impossible: {save_err}")
+                try:
+                    engine._create_chat_notification(user_id, conversation_id, full_text)
+                except Exception:
+                    pass
+            out_queue.put(_SENTINEL)
+
+
+def _start_job(payload: Dict[str, Any]) -> Tuple[Optional["queue.Queue"], Optional[threading.Event], Optional[Response], str]:
+    """Valide la requête, enregistre le message utilisateur, lance l'agent. Retourne (queue, cancel, erreur, conv_id)."""
+    engine = get_chat_engine()
+    if not engine:
+        return None, None, (jsonify({'success': False, 'error': 'Chat engine not available'}), 503), ''
+
+    user_id = session.get('user_id')
+    if not user_id:
+        return None, None, (jsonify({'success': False, 'error': 'User not authenticated'}), 401), ''
+
+    app = current_app._get_current_object()
+    conversation_id = payload['conversation_id']
+    uploads = payload['uploads']
+    prompt = payload['prompt']
+    lang = payload['lang'] or (detect_lang(prompt, fallback=_browser_lang()) if prompt else _browser_lang())
+
+    attachments = ingest_many(uploads) if uploads else []
+
+    if not prompt and not attachments:
+        return None, None, (jsonify({'success': False, 'error': 'Empty message'}), 400), ''
+    if not prompt:
+        prompt = tr(lang, 'default_prompt')
+
+    level = get_effective_generation_level(user_id, payload['level'])
+    model_prompt = f"{payload['context']}\n\nUser question: {prompt}" if payload['context'] else prompt
+
+    # L'historique est lu AVANT d'enregistrer le message courant (le moteur l'ajoute lui-même).
+    history = _build_ai_history(app, user_id, conversation_id)
+
+    stored_files = json.dumps(attachments_for_storage(attachments), ensure_ascii=False) if attachments else ''
+    saved = save_chat_message(app, str(user_id), conversation_id, 'user', prompt, stored_files)
+    if saved is None:
+        return None, None, (jsonify({'success': False, 'error': 'Failed to save message'}), 500), ''
+
+    out_queue: "queue.Queue" = queue.Queue()
+    cancel = threading.Event()
+    thread = threading.Thread(
+        target=_agent_worker,
+        args=(app, out_queue, cancel),
+        kwargs=dict(
+            engine=engine, user_id=int(user_id), conversation_id=conversation_id, model_prompt=model_prompt,
+            history=history, attachments=attachments, level=level, model_id=payload['model_id'], lang=lang,
+        ),
+        daemon=True,
+        name=f"agent-{conversation_id[:8]}",
+    )
+    thread.start()
+    return out_queue, cancel, None, conversation_id
+
+
+# ============================================================
+# ROUTES
+# ============================================================
+@agent_chat_bp.route('/api/gemini/chat/agent/stream', methods=['POST'])
+@login_required
+def agent_stream():
+    """Flux NDJSON : une ligne JSON par événement (voir agent_engine.py)."""
+    try:
+        payload = _parse_request()
+        out_queue, cancel, error, conversation_id = _start_job(payload)
+        if error is not None:
+            return error
+
+        def generate():
+            try:
+                while True:
+                    try:
+                        item = out_queue.get(timeout=_HEARTBEAT_SECONDS)
+                    except queue.Empty:
+                        yield json.dumps({'type': 'ping'}) + "\n"
+                        continue
+                    if item is _SENTINEL:
+                        break
+                    yield json.dumps(item, ensure_ascii=False) + "\n"
+            finally:
+                # Déconnexion du client (bouton Stop, onglet fermé) → on arrête la génération.
+                cancel.set()
+
+        return Response(
+            stream_with_context(generate()),
+            mimetype='application/x-ndjson; charset=utf-8',
+            headers={
+                'Cache-Control': 'no-cache, no-transform',
+                'X-Accel-Buffering': 'no',
+                'X-Conversation-Id': conversation_id,
+            },
+        )
+    except Exception as e:
+        logger.error(f"Error in agent_stream: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@agent_chat_bp.route('/api/gemini/chat/message_with_files', methods=['POST'])
+@login_required
+def message_with_files():
+    """
+    Route historique appelée par l'ancien frontend (« message + fichiers »).
+    Elle n'existait pas → l'envoi échouait. Réponse JSON complète (non streamée).
+    """
+    try:
+        payload = _parse_request()
+        out_queue, cancel, error, conversation_id = _start_job(payload)
+        if error is not None:
+            return error
+
+        text_parts: List[str] = []
+        failure: Optional[str] = None
+        while True:
+            item = out_queue.get()
+            if item is _SENTINEL:
+                break
+            if item.get('type') == 'text':
+                text_parts.append(item.get('text', ''))
+            elif item.get('type') == 'error':
+                failure = item.get('message') or 'AI Error'
+
+        response_text = ''.join(text_parts)
+        if failure and not response_text:
+            return jsonify({'success': False, 'error': failure}), 500
+        return jsonify({'success': True, 'response': response_text, 'conversation_id': conversation_id})
+    except Exception as e:
+        logger.error(f"Error in message_with_files: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500

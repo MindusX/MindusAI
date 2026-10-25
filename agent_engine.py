@@ -1,0 +1,920 @@
+"""
+agent_engine.py — Mindus Forge « Agent » : réfléchit, agit et montre ce qu'il fait.
+
+Ce module enveloppe le ChatEngine existant (chat_engine.py) SANS le modifier.
+Il transforme une requête de chat en un flux d'ÉVÉNEMENTS structurés que
+l'interface affiche en direct, comme dans Claude :
+
+    {"type": "start"}
+    {"type": "step",  "id": "files", "label": "Analyse des fichiers joints",
+                      "detail": "3 fichiers · 245 lignes", "state": "running|done|error"}
+    {"type": "thinking_start"}
+    {"type": "thinking_delta", "text": "Je regarde la structure…"}
+    {"type": "thinking_end", "seconds": 4.2}
+    {"type": "text", "text": "…morceau de la réponse finale…"}
+    {"type": "done", "model": "gpt-4o", "seconds": 12.3}
+    {"type": "error", "message": "…"}
+
+Pipeline :
+  1. Lecture / extraction des fichiers joints (texte, code, PDF, DOCX, ZIP, images)
+  2. Mode OUTILS (déploiement) avec une étape visible par outil appelé
+     OU
+  2'. Phase de RÉFLEXION (plan) diffusée en direct, puis génération finale
+      guidée par ce plan.
+"""
+
+import io
+import json
+import logging
+import os
+import re
+import time
+import zipfile
+from typing import Any, Dict, Generator, Iterable, List, Optional, Tuple
+
+logger = logging.getLogger(__name__)
+
+# ============================================================
+# LIMITES
+# ============================================================
+MAX_FILES = 10
+MAX_FILE_BYTES = 8 * 1024 * 1024          # 8 Mo par fichier envoyé
+MAX_CHARS_PER_FILE = 30_000               # texte conservé par fichier
+MAX_CHARS_TOTAL = 90_000                  # texte total joint à un message
+MAX_ZIP_ENTRIES = 400
+MAX_ZIP_ENTRY_BYTES = 1 * 1024 * 1024
+MAX_ZIP_TOTAL_BYTES = 25 * 1024 * 1024
+HISTORY_CHAR_BUDGET = 70_000
+
+# ============================================================
+# TYPES DE FICHIERS
+# ============================================================
+LANG_BY_EXT: Dict[str, str] = {
+    'py': 'python', 'js': 'javascript', 'mjs': 'javascript', 'cjs': 'javascript',
+    'jsx': 'jsx', 'ts': 'typescript', 'tsx': 'tsx', 'java': 'java', 'kt': 'kotlin',
+    'swift': 'swift', 'go': 'go', 'rs': 'rust', 'rb': 'ruby', 'php': 'php',
+    'cs': 'csharp', 'c': 'c', 'h': 'c', 'cpp': 'cpp', 'cc': 'cpp', 'hpp': 'cpp',
+    'html': 'html', 'htm': 'html', 'css': 'css', 'scss': 'scss', 'sass': 'scss',
+    'less': 'css', 'vue': 'vue', 'svelte': 'svelte', 'json': 'json', 'xml': 'xml',
+    'yml': 'yaml', 'yaml': 'yaml', 'toml': 'toml', 'ini': 'ini', 'cfg': 'ini',
+    'env': 'bash', 'sh': 'bash', 'bash': 'bash', 'zsh': 'bash', 'ps1': 'powershell',
+    'bat': 'batch', 'sql': 'sql', 'md': 'markdown', 'mdx': 'markdown', 'txt': 'text',
+    'csv': 'csv', 'tsv': 'csv', 'log': 'text', 'lock': 'text', 'gradle': 'groovy',
+    'dockerfile': 'dockerfile', 'makefile': 'makefile', 'tf': 'hcl', 'r': 'r',
+    'lua': 'lua', 'dart': 'dart', 'scala': 'scala', 'pl': 'perl', 'ex': 'elixir',
+    'exs': 'elixir', 'graphql': 'graphql', 'proto': 'protobuf', 'ipynb': 'json',
+    'svg': 'xml', 'gitignore': 'text', 'rtf': 'text',
+}
+IMAGE_EXT = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'tiff', 'heic', 'avif'}
+SPECIAL_NAMES = {'dockerfile': 'dockerfile', 'makefile': 'makefile', 'procfile': 'text',
+                 'gemfile': 'ruby', 'rakefile': 'ruby', 'license': 'text', 'readme': 'markdown'}
+ZIP_SKIP_DIRS = ('node_modules/', '.git/', '__pycache__/', 'venv/', '.venv/', 'dist/',
+                 'build/', '.next/', '.idea/', '.vscode/', 'vendor/', 'target/')
+
+
+def _safe_name(name: str) -> str:
+    name = (name or 'fichier').replace('\\', '/').split('/')[-1]
+    name = re.sub(r'[\x00-\x1f\x7f]', '', name).strip() or 'fichier'
+    return name[:120]
+
+
+def _ext_of(name: str) -> str:
+    base = name.lower()
+    if '.' in base.strip('.'):
+        return base.rsplit('.', 1)[-1][:12]
+    return ''
+
+
+def _language_of(name: str, ext: str) -> str:
+    low = name.lower()
+    if low in SPECIAL_NAMES:
+        return SPECIAL_NAMES[low]
+    return LANG_BY_EXT.get(ext, 'text')
+
+
+def _looks_binary(raw: bytes) -> bool:
+    if not raw:
+        return False
+    sample = raw[:4096]
+    if b'\x00' in sample:
+        return True
+    text_chars = bytes({7, 8, 9, 10, 12, 13, 27} | set(range(0x20, 0x100)) - {0x7f})
+    non_text = sum(1 for b in sample if b not in text_chars)
+    return (non_text / max(len(sample), 1)) > 0.30
+
+
+def _decode_text(raw: bytes) -> str:
+    for enc in ('utf-8-sig', 'utf-8'):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    try:
+        return raw.decode('cp1252')
+    except UnicodeDecodeError:
+        return raw.decode('utf-8', errors='replace')
+
+
+def _extract_pdf(raw: bytes) -> Tuple[str, str]:
+    reader_cls = None
+    try:
+        from pypdf import PdfReader as reader_cls  # type: ignore
+    except Exception:
+        try:
+            from PyPDF2 import PdfReader as reader_cls  # type: ignore
+        except Exception:
+            reader_cls = None
+    if reader_cls is None:
+        return '', "Lecture PDF indisponible sur le serveur (PyPDF2 manquant)."
+    try:
+        reader = reader_cls(io.BytesIO(raw))
+        parts = []
+        for i, page in enumerate(reader.pages[:60]):
+            try:
+                page_text = (page.extract_text() or '').strip()
+            except Exception:
+                continue
+            if page_text:
+                parts.append(f"--- page {i + 1} ---\n{page_text}")
+            if sum(len(p) for p in parts) > MAX_CHARS_PER_FILE * 2:
+                break
+        text = '\n\n'.join(parts).strip()
+        if not text:
+            return '', "PDF sans texte extractible (scan ou image)."
+        return text, ''
+    except Exception as e:
+        return '', f"PDF illisible : {type(e).__name__}"
+
+
+def _extract_docx(raw: bytes) -> Tuple[str, str]:
+    try:
+        import docx  # python-docx
+    except Exception:
+        return '', "Lecture DOCX indisponible sur le serveur (python-docx manquant)."
+    try:
+        document = docx.Document(io.BytesIO(raw))
+        paragraphs = [p.text for p in document.paragraphs if p.text.strip()]
+        for table in document.tables:
+            for row in table.rows:
+                cells = [c.text.strip() for c in row.cells]
+                if any(cells):
+                    paragraphs.append(' | '.join(cells))
+        return '\n'.join(paragraphs).strip(), ''
+    except Exception as e:
+        return '', f"DOCX illisible : {type(e).__name__}"
+
+
+def _extract_zip(raw: bytes) -> Tuple[str, str, int]:
+    """Retourne (texte combiné, note, nombre de fichiers texte lus)."""
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(raw))
+    except Exception:
+        return '', "Archive ZIP illisible.", 0
+
+    infos = [i for i in zf.infolist() if not i.is_dir()]
+    names_all = []
+    chunks: List[str] = []
+    read_count = 0
+    total_budget = MAX_CHARS_PER_FILE * 2
+    used = 0
+    total_uncompressed = 0
+
+    for info in infos[:MAX_ZIP_ENTRIES]:
+        path = info.filename.replace('\\', '/')
+        if path.startswith('/') or '..' in path.split('/'):
+            continue
+        names_all.append(path)
+        low = path.lower()
+        if any(('/' + low).find('/' + d) != -1 for d in ZIP_SKIP_DIRS):
+            continue
+        ext = _ext_of(path)
+        base = low.split('/')[-1]
+        if ext not in LANG_BY_EXT and base not in SPECIAL_NAMES:
+            continue
+        if info.file_size > MAX_ZIP_ENTRY_BYTES:
+            continue
+        total_uncompressed += info.file_size
+        if total_uncompressed > MAX_ZIP_TOTAL_BYTES or used >= total_budget:
+            continue
+        try:
+            data = zf.read(info)
+        except Exception:
+            continue
+        if _looks_binary(data):
+            continue
+        text = _decode_text(data)
+        room = total_budget - used
+        if len(text) > room:
+            text = text[:room] + '\n… (tronqué)'
+        used += len(text)
+        read_count += 1
+        lang = _language_of(base, ext)
+        chunks.append(f"=== {path} ({lang}) ===\n{text}")
+
+    listing = '\n'.join(names_all[:120])
+    if len(names_all) > 120:
+        listing += f"\n… +{len(names_all) - 120} autres fichiers"
+    header = f"Arborescence ({len(infos)} fichiers) :\n{listing}"
+    body = '\n\n'.join(chunks)
+    note = ''
+    if len(infos) > MAX_ZIP_ENTRIES:
+        note = f"Seuls les {MAX_ZIP_ENTRIES} premiers fichiers de l'archive ont été examinés."
+    return (header + ('\n\n' + body if body else '')), note, read_count
+
+
+def ingest_upload(filename: str, raw: bytes) -> Dict[str, Any]:
+    """Transforme un fichier envoyé en dictionnaire exploitable par l'IA et l'interface."""
+    name = _safe_name(filename)
+    ext = _ext_of(name)
+    size = len(raw or b'')
+    language = _language_of(name, ext)
+    info: Dict[str, Any] = {
+        'name': name, 'ext': ext, 'size': size, 'language': language,
+        'kind': 'text', 'lines': 0, 'content': '', 'truncated': False, 'note': '',
+    }
+
+    if size > MAX_FILE_BYTES:
+        info.update(kind='binary', note=f"Fichier trop volumineux ({size // (1024 * 1024)} Mo, max {MAX_FILE_BYTES // (1024 * 1024)} Mo).")
+        return info
+
+    text = ''
+    if ext in IMAGE_EXT:
+        info.update(kind='image', language='image',
+                    note="Image jointe : le contenu visuel n'est pas lu par le modèle texte.")
+    elif ext == 'pdf':
+        text, note = _extract_pdf(raw)
+        info.update(kind='pdf', language='text', note=note)
+    elif ext == 'docx':
+        text, note = _extract_docx(raw)
+        info.update(kind='docx', language='text', note=note)
+    elif ext == 'zip':
+        text, note, count = _extract_zip(raw)
+        info.update(kind='archive', language='text', note=note or (f"{count} fichier(s) texte lus." if count else ''))
+    elif _looks_binary(raw):
+        info.update(kind='binary', note="Fichier binaire : contenu non lisible.")
+    else:
+        text = _decode_text(raw)
+
+    if text:
+        info['lines'] = text.count('\n') + 1
+        if len(text) > MAX_CHARS_PER_FILE:
+            text = text[:MAX_CHARS_PER_FILE] + '\n… (contenu tronqué)'
+            info['truncated'] = True
+        info['content'] = text
+    return info
+
+
+def ingest_many(files: Iterable[Tuple[str, bytes]]) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    for filename, raw in list(files)[:MAX_FILES]:
+        try:
+            out.append(ingest_upload(filename, raw))
+        except Exception as e:  # ne jamais casser l'envoi à cause d'un fichier
+            logger.warning(f"ingest_upload échoué pour {filename}: {e}")
+            out.append({'name': _safe_name(filename), 'ext': _ext_of(filename), 'size': len(raw or b''),
+                        'language': 'text', 'kind': 'binary', 'lines': 0, 'content': '',
+                        'truncated': False, 'note': 'Fichier illisible.'})
+    return out
+
+
+def _fence_for(text: str) -> str:
+    longest = max([len(m) for m in re.findall(r'`+', text)] or [0])
+    return '`' * max(3, longest + 1)
+
+
+def attachments_to_context(attachments: List[Dict[str, Any]], budget: int = MAX_CHARS_TOTAL) -> str:
+    """Texte injecté dans le prompt pour que le modèle « lise » les fichiers joints."""
+    if not attachments:
+        return ''
+    parts = ["[FICHIERS JOINTS PAR L'UTILISATEUR]"]
+    remaining = budget
+    for att in attachments:
+        title = f"### {att.get('name')} — {att.get('kind')}"
+        if att.get('lines'):
+            title += f", {att['lines']} lignes"
+        parts.append(title)
+        content = att.get('content') or ''
+        if content and remaining > 0:
+            snippet = content[:remaining]
+            remaining -= len(snippet)
+            fence = _fence_for(snippet)
+            lang = att.get('language') if att.get('language') not in ('text', 'image') else ''
+            parts.append(f"{fence}{lang}\n{snippet}\n{fence}")
+            if len(snippet) < len(content):
+                parts.append("(contenu tronqué pour respecter la limite de contexte)")
+        elif att.get('note'):
+            parts.append(f"({att['note']})")
+    return '\n\n'.join(parts)
+
+
+def attachments_for_storage(attachments: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Version enregistrée en base (files_data) : métadonnées + contenu affichable."""
+    stored = []
+    for a in attachments:
+        stored.append({
+            'name': a.get('name'), 'ext': a.get('ext'), 'size': a.get('size'),
+            'language': a.get('language'), 'kind': a.get('kind'), 'lines': a.get('lines'),
+            'truncated': bool(a.get('truncated')), 'note': a.get('note') or '',
+            'content': a.get('content') or '',
+        })
+    return stored
+
+
+# ============================================================
+# LANGUE DE L'INTERFACE (étapes affichées à l'utilisateur)
+# ============================================================
+_FR_WORDS = {'le', 'la', 'les', 'un', 'une', 'des', 'et', 'est', 'pour', 'avec', 'dans', 'sur', 'je', 'tu',
+             'mon', 'ma', 'mes', 'que', 'qui', 'pas', 'fais', 'crée', 'créer', 'moi', 'ce', 'cette', 'du', 'au',
+             'comment', 'peux', 'veux', 'voudrais', 'bonjour', 'merci', 'corrige', 'ajoute', 'rends', 'ça'}
+_ES_WORDS = {'el', 'los', 'las', 'una', 'unos', 'para', 'con', 'en', 'yo', 'mi', 'mis', 'que', 'quien', 'por',
+             'hacer', 'crea', 'crear', 'quiero', 'puedes', 'hola', 'gracias', 'corrige', 'añade', 'este', 'esta'}
+_EN_WORDS = {'the', 'a', 'an', 'and', 'is', 'for', 'with', 'in', 'on', 'my', 'me', 'that', 'create', 'make',
+             'please', 'can', 'you', 'want', 'hello', 'thanks', 'fix', 'add', 'this', 'build'}
+
+
+def detect_lang(text: str, fallback: str = 'fr') -> str:
+    words = re.findall(r"[a-zàâçéèêëîïôûùüÿñáíóúœ']+", (text or '').lower())
+    if not words:
+        return fallback
+    fr = sum(1 for w in words if w in _FR_WORDS) + (2 if re.search(r'[àâçéèêëîïôûùüœ]', text.lower()) else 0)
+    es = sum(1 for w in words if w in _ES_WORDS) + (2 if re.search(r'[ñ¿¡áíóú]', text.lower()) else 0)
+    en = sum(1 for w in words if w in _EN_WORDS)
+    best = max((fr, 'fr'), (en, 'en'), (es, 'es'))
+    return best[1] if best[0] > 0 else fallback
+
+
+L10N: Dict[str, Dict[str, str]] = {
+    'fr': {
+        'files': "Analyse des fichiers joints",
+        'files_detail': "{n} fichier(s) · {lines} lignes",
+        'think': "Réflexion",
+        'write': "Génération du code",
+        'tools_check': "Vérification des plateformes connectées",
+        'tools_available': "Consultation des plateformes disponibles",
+        'tools_suggest': "Préparation du lien de connexion",
+        'tools_status': "Vérification du statut de {platform}",
+        'tools_prepare': "Préparation du déploiement sur {platform}",
+        'tools_deploy': "Déploiement de « {project} » sur {platform}",
+        'tools_generic': "Exécution de l'outil {name}",
+        'tools_think': "Analyse de la demande de déploiement",
+        'default_prompt': "Analyse les fichiers joints et explique-moi ce qu'ils contiennent.",
+        'lang_name': "français",
+    },
+    'en': {
+        'files': "Analyzing attached files",
+        'files_detail': "{n} file(s) · {lines} lines",
+        'think': "Thinking",
+        'write': "Generating code",
+        'tools_check': "Checking connected platforms",
+        'tools_available': "Looking up available platforms",
+        'tools_suggest': "Preparing the connection link",
+        'tools_status': "Checking {platform} status",
+        'tools_prepare': "Preparing the deployment to {platform}",
+        'tools_deploy': "Deploying “{project}” to {platform}",
+        'tools_generic': "Running tool {name}",
+        'tools_think': "Analyzing the deployment request",
+        'default_prompt': "Analyze the attached files and explain what they contain.",
+        'lang_name': "English",
+    },
+    'es': {
+        'files': "Analizando los archivos adjuntos",
+        'files_detail': "{n} archivo(s) · {lines} líneas",
+        'think': "Razonamiento",
+        'write': "Generando el código",
+        'tools_check': "Comprobando las plataformas conectadas",
+        'tools_available': "Consultando las plataformas disponibles",
+        'tools_suggest': "Preparando el enlace de conexión",
+        'tools_status': "Comprobando el estado de {platform}",
+        'tools_prepare': "Preparando el despliegue en {platform}",
+        'tools_deploy': "Desplegando «{project}» en {platform}",
+        'tools_generic': "Ejecutando la herramienta {name}",
+        'tools_think': "Analizando la solicitud de despliegue",
+        'default_prompt': "Analiza los archivos adjuntos y explícame qué contienen.",
+        'lang_name': "español",
+    },
+}
+
+
+def tr(lang: str, key: str, **kw) -> str:
+    table = L10N.get(lang) or L10N['en']
+    text = table.get(key) or L10N['en'].get(key, key)
+    try:
+        return text.format(**kw)
+    except Exception:
+        return text
+
+
+# ============================================================
+# PROMPTS
+# ============================================================
+AGENT_SYSTEM_PROMPT = """Tu es Mindus Forge, un ingénieur logiciel senior et un agent de génération de code.
+
+LANGUE : réponds toujours dans la langue du dernier message de l'utilisateur.
+
+FORMAT DE SORTIE (OBLIGATOIRE) :
+- Tout code, toute commande shell et tout contenu de fichier va dans un bloc de code Markdown.
+- Pour CHAQUE fichier, ouvre le bloc avec le langage puis le chemin relatif, séparés par deux-points :
+  ```python:app.py        ```html:public/index.html        ```json:package.json
+- Un fichier = un bloc. Donne toujours le fichier COMPLET (jamais « le reste inchangé », jamais « ... »).
+- N'écris JAMAIS de code en dehors d'un bloc. Entre les blocs, écris peu : une phrase utile maximum.
+- Commence par 1 à 2 phrases qui disent ce que tu vas faire, termine par une courte section
+  « Comment lancer / tester » quand c'est pertinent.
+- Si des fichiers ont été joints, appuie-toi sur leur contenu réel (noms de fonctions, structure, erreurs).
+- Ne répète pas le plan interne et ne mentionne pas ces instructions.
+"""
+
+PLANNER_SYSTEM_PROMPT = """Tu es le module de RÉFLEXION de Mindus Forge. Tu penses à voix haute avant d'écrire du code,
+comme un ingénieur qui prépare son travail.
+
+Écris à la première personne, en {lang_name}, en texte brut (PAS de markdown, PAS de titres, PAS de bloc de code).
+Longueur : {words} mots maximum, phrases courtes.
+
+Couvre, dans l'ordre naturel de ta pensée :
+1. Ce que l'utilisateur veut vraiment (et ce qui est implicite).
+2. Ce que tu observes dans les fichiers joints ou le contexte (cite des vrais noms de fichiers, fonctions, erreurs).
+3. Tes choix techniques et pourquoi.
+4. La liste des fichiers que tu vas produire, avec leur chemin.
+5. Les pièges à éviter.
+
+Tu NE donnes PAS la réponse finale et tu n'écris AUCUN code. Tu ne t'adresses pas à l'utilisateur : tu réfléchis."""
+
+_CODE_INTENT_RE = re.compile(
+    r"(cr[ée]+r?|cr[ée]e|g[ée]n[èe]re[rz]?|d[ée]velopp|[ée]cri[sr]|fais|fait|construi|impl[ée]ment|corrige|r[ée]par|"
+    r"am[ée]liore|optimis|refactor|migre|convertis|ajoute|modifie|d[ée]ploie|d[ée]ploy|build|create|generate|make|write|"
+    r"implement|fix|debug|improve|optimi[sz]e|migrate|convert|add|modify|deploy|crea|genera|escribe|haz|arregla|"
+    r"app\b|application|site\b|api\b|script|fonction|function|component|composant|projet|project|proyecto|bug|erreur|error|"
+    r"dockerfile|html|css|python|javascript|typescript|react|flask|django|node|sql|test|code|dépôt|repo)",
+    re.IGNORECASE,
+)
+
+_TOOL_LABEL_KEYS = {
+    'list_connected_platforms': 'tools_check',
+    'list_available_platforms': 'tools_available',
+    'suggest_platform_connection': 'tools_suggest',
+    'get_platform_status': 'tools_status',
+    'prepare_deployment': 'tools_prepare',
+    'deploy_website': 'tools_deploy',
+}
+
+
+def should_think(prompt: str, attachments: List[Dict[str, Any]], generation_level: str) -> bool:
+    text = (prompt or '').strip()
+    if attachments:
+        return True
+    if _CODE_INTENT_RE.search(text):
+        return True
+    if len(text) >= 160:
+        return True
+    return generation_level == 'advanced' and len(text) >= 60
+
+
+class _ThinkTagFilter:
+    """Sépare les balises <think>…</think> (DeepSeek-R1 & co) du texte de réponse."""
+
+    OPEN, CLOSE = '<think>', '</think>'
+
+    def __init__(self):
+        self.inside = False
+        self.buf = ''
+
+    def feed(self, chunk: str) -> List[Tuple[str, str]]:
+        out: List[Tuple[str, str]] = []
+        self.buf += chunk
+        while self.buf:
+            tag = self.CLOSE if self.inside else self.OPEN
+            idx = self.buf.find(tag)
+            if idx != -1:
+                before = self.buf[:idx]
+                if before:
+                    out.append(('thinking' if self.inside else 'text', before))
+                self.buf = self.buf[idx + len(tag):]
+                self.inside = not self.inside
+                continue
+            # garder une éventuelle balise partielle en fin de buffer
+            keep = 0
+            for k in range(min(len(tag) - 1, len(self.buf)), 0, -1):
+                if tag.startswith(self.buf[-k:]):
+                    keep = k
+                    break
+            emit = self.buf[:len(self.buf) - keep]
+            if emit:
+                out.append(('thinking' if self.inside else 'text', emit))
+            self.buf = self.buf[len(self.buf) - keep:]
+            break
+        return out
+
+    def flush(self) -> List[Tuple[str, str]]:
+        if self.buf:
+            kind = 'thinking' if self.inside else 'text'
+            rest, self.buf = self.buf, ''
+            return [(kind, rest)]
+        return []
+
+
+def _clip(text: str, limit: int) -> str:
+    text = text or ''
+    return text if len(text) <= limit else text[:limit] + '…'
+
+
+# ============================================================
+# AGENT
+# ============================================================
+class AgentRunner:
+    """Orchestre réflexion → actions → réponse, en émettant des événements."""
+
+    def __init__(self, chat_engine):
+        self.engine = chat_engine
+
+    # ---------- streaming bas niveau avec fallback de providers ----------
+    def _stream_chat(
+        self,
+        messages: List[Dict[str, Any]],
+        model_id: Optional[str],
+        temperature: float,
+        max_tokens: int,
+        timeout: float = 150.0,
+    ) -> Generator[Tuple[str, str], None, None]:
+        """Yield ('content'|'reasoning'|'error'|'model', texte)."""
+        engine = self.engine
+        resolved = engine._resolve_model_id(model_id)
+        chain = engine._get_provider_chain(resolved)
+        errors: List[str] = []
+
+        for model in chain:
+            candidate = model['id']
+            if not model.get('supports_streaming', True):
+                continue
+            try:
+                req = engine._build_provider_request(
+                    candidate, messages, temperature=temperature, max_tokens=max_tokens, stream=True)
+                if not req:
+                    continue
+                got_any = False
+                with engine.http_client.stream(
+                    'POST', req['url'], json=req['payload'], headers=req['headers'], timeout=timeout
+                ) as response:
+                    if response.status_code != 200:
+                        try:
+                            body = response.read().decode('utf-8', 'ignore')[:200]
+                        except Exception:
+                            body = ''
+                        logger.warning(f"[Agent] {candidate} HTTP {response.status_code}: {body}")
+                        errors.append(f"{candidate}: HTTP {response.status_code}")
+                        continue
+                    yield ('model', candidate)
+                    for line in response.iter_lines():
+                        if not line:
+                            continue
+                        line = line.decode('utf-8', 'ignore') if isinstance(line, bytes) else line
+                        if not line.startswith('data: '):
+                            continue
+                        data_str = line[6:].strip()
+                        if data_str == '[DONE]':
+                            break
+                        try:
+                            chunk = json.loads(data_str)
+                        except json.JSONDecodeError:
+                            continue
+                        choices = chunk.get('choices') or []
+                        if not choices:
+                            continue
+                        delta = choices[0].get('delta') or {}
+                        reasoning = delta.get('reasoning_content') or delta.get('reasoning')
+                        if reasoning and isinstance(reasoning, str):
+                            got_any = True
+                            yield ('reasoning', reasoning)
+                        content = delta.get('content')
+                        if content:
+                            got_any = True
+                            yield ('content', content)
+                if got_any:
+                    return
+                errors.append(f"{candidate}: réponse vide")
+            except GeneratorExit:
+                raise
+            except Exception as e:
+                logger.error(f"[Agent] Exception {candidate}: {e}")
+                errors.append(f"{candidate}: {type(e).__name__}")
+                continue
+
+        # Dernier recours : appel non streamé
+        try:
+            text = engine._call_api(messages, model_id=resolved, temperature=0.5,
+                                    max_tokens=max_tokens, use_system_prompt=False)
+        except Exception as e:
+            logger.error(f"[Agent] Fallback non-stream échoué: {e}")
+            text = ''
+        if text:
+            for i in range(0, len(text), 60):
+                yield ('content', text[i:i + 60])
+            return
+        yield ('error', "Aucun fournisseur IA n'a pu répondre" + (f" ({'; '.join(errors)})" if errors else ''))
+
+    # ---------- phase de réflexion ----------
+    def _think(
+        self,
+        prompt: str,
+        history: List[Dict[str, str]],
+        attach_ctx: str,
+        level: str,
+        lang: str,
+        model_id: Optional[str],
+    ) -> Generator[Dict[str, Any], None, None]:
+        words = {'fast': 120, 'pro': 200, 'advanced': 300}.get(level, 120)
+        max_tokens = {'fast': 420, 'pro': 700, 'advanced': 1000}.get(level, 420)
+        system = PLANNER_SYSTEM_PROMPT.format(lang_name=tr(lang, 'lang_name'), words=words)
+
+        msgs: List[Dict[str, Any]] = [{'role': 'system', 'content': system}]
+        for m in (history or [])[-6:]:
+            if m.get('content'):
+                msgs.append({'role': m['role'], 'content': _clip(m['content'], 1500)})
+        user_block = prompt
+        if attach_ctx:
+            user_block += "\n\n" + _clip(attach_ctx, 20_000)
+        msgs.append({'role': 'user', 'content': user_block})
+
+        started = time.time()
+        yield {'type': 'thinking_start'}
+        plan_parts: List[str] = []
+        filt = _ThinkTagFilter()
+        try:
+            for kind, text in self._stream_chat(msgs, model_id, 0.3, max_tokens, timeout=60.0):
+                if kind == 'error':
+                    break
+                if kind in ('content', 'reasoning'):
+                    pieces = filt.feed(text) if kind == 'content' else [('thinking', text)]
+                    for _k, piece in pieces:
+                        # dans le planner, tout est « pensée »
+                        plan_parts.append(piece)
+                        yield {'type': 'thinking_delta', 'text': piece}
+            for _k, piece in filt.flush():
+                plan_parts.append(piece)
+                yield {'type': 'thinking_delta', 'text': piece}
+        except GeneratorExit:
+            raise
+        except Exception as e:
+            logger.warning(f"[Agent] Réflexion interrompue: {e}")
+        yield {'type': 'thinking_end', 'seconds': round(time.time() - started, 1),
+               '_plan': ''.join(plan_parts).strip()}
+
+    # ---------- mode outils (déploiement) ----------
+    def _tool_mode(
+        self,
+        prompt: str,
+        history: List[Dict[str, str]],
+        attach_ctx: str,
+        level: str,
+        lang: str,
+        model_id: Optional[str],
+        user_id: int,
+    ) -> Generator[Dict[str, Any], None, None]:
+        from chat_engine import (  # noqa: WPS433 — import tardif : le module peut être absent
+            HAS_TOOLS, get_tools_definition, execute_tool, extract_tool_calls,
+            format_tool_result_for_api, has_tool_calls,
+        )
+        if not HAS_TOOLS:
+            return
+        engine = self.engine
+        full_prompt = prompt + (("\n\n" + attach_ctx) if attach_ctx else '')
+        messages = engine._build_messages(full_prompt, history, None, level, user_id)
+        confirmed = engine._is_confirmation(prompt, history)
+        force_tool = 'deploy_website' if confirmed else None
+        if confirmed:
+            messages.append({'role': 'system', 'content': engine._TOOL_STEERING})
+
+        yield {'type': 'step', 'id': 'tools_think', 'label': tr(lang, 'tools_think'), 'state': 'running'}
+        tools = get_tools_definition()
+        full_messages = [{'role': 'system', 'content': engine.system_prompt}] + messages
+        resolved = engine._resolve_model_id(model_id)
+        chain = engine._get_provider_chain(resolved)
+        history_calls: List[Dict[str, Any]] = []
+        final_content = ''
+        used_model = resolved
+        first_round = True
+
+        for round_num in range(8):
+            response_data = None
+            for model in chain:
+                if not model.get('supports_tools', True):
+                    continue
+                try:
+                    req = engine._build_provider_request(
+                        model['id'], full_messages, temperature=0.3, max_tokens=8192, tools=tools,
+                        tool_choice=({'type': 'function', 'function': {'name': force_tool}}
+                                     if (force_tool and round_num == 0) else 'auto'))
+                    if not req:
+                        continue
+                    resp = engine.http_client.post(req['url'], json=req['payload'], headers=req['headers'])
+                    if resp.status_code == 200:
+                        response_data = resp.json()
+                        used_model = model['id']
+                        break
+                    if resp.status_code == 400:
+                        try:
+                            err = resp.json().get('error', {})
+                            failed = err.get('failed_generation')
+                            if failed and err.get('code') == 'tool_use_failed':
+                                response_data = {'choices': [{'message': {'role': 'assistant', 'content': failed}}]}
+                                used_model = model['id']
+                                break
+                        except Exception:
+                            pass
+                    logger.warning(f"[Agent/Tools] {model['id']} HTTP {resp.status_code}")
+                except Exception as e:
+                    logger.error(f"[Agent/Tools] Exception {model['id']}: {e}")
+
+            if first_round:
+                first_round = False
+                yield {'type': 'step', 'id': 'tools_think', 'label': tr(lang, 'tools_think'), 'state': 'done'}
+
+            if not response_data:
+                break
+
+            ai_message = (response_data['choices'][0].get('message') or {})
+            content = ai_message.get('content') or ''
+
+            if not ai_message.get('tool_calls') and content and (
+                '<|tool_call_start|>' in content or '<function=' in content or re.search(
+                    r'\[?\s*(deploy_website|list_connected_platforms|prepare_deployment|get_platform_status|'
+                    r'suggest_platform_connection|list_available_platforms)\s*\(', content)):
+                parsed = engine._parse_text_tool_call(content)
+                if parsed:
+                    tool_name, args, clean = parsed
+                    ai_message = {
+                        'role': 'assistant', 'content': clean or None,
+                        'tool_calls': [{'id': f'call_text_{round_num}', 'type': 'function',
+                                        'function': {'name': tool_name, 'arguments': json.dumps(args)}}],
+                    }
+
+            full_messages.append(ai_message)
+
+            if has_tool_calls(ai_message):
+                for tc in extract_tool_calls(ai_message):
+                    args = tc.get('args') or {}
+                    platform = str(args.get('platform') or args.get('platform_slug') or args.get('slug') or '…')
+                    project = str(args.get('project_name') or args.get('name') or args.get('project') or '…')
+                    key = _TOOL_LABEL_KEYS.get(tc['name'])
+                    label = (tr(lang, key, platform=platform.capitalize(), project=project)
+                             if key else tr(lang, 'tools_generic', name=tc['name']))
+                    step_id = f"tool_{round_num}_{tc['name']}"
+                    yield {'type': 'step', 'id': step_id, 'label': label, 'state': 'running'}
+                    result = execute_tool(tc['name'], args, user_id)
+                    ok = bool((result or {}).get('success', True))
+                    detail = ''
+                    if tc['name'] == 'deploy_website' and ok:
+                        detail = str(((result or {}).get('data') or {}).get('url') or '')
+                    elif not ok:
+                        detail = _clip(str((result or {}).get('error') or ''), 160)
+                    yield {'type': 'step', 'id': step_id, 'label': label,
+                           'state': 'done' if ok else 'error', 'detail': detail}
+                    full_messages.append(format_tool_result_for_api(tc['id'], result))
+                    history_calls.append({'name': tc['name'], 'args': {k: v for k, v in args.items() if k != 'files'},
+                                          'result': result})
+                continue
+
+            final_content = content
+            break
+
+        final_content = re.sub(r'<\|tool_call_start\|>.*?(<\|tool_call_end\|>|$)', '', final_content or '', flags=re.DOTALL).strip()
+        final_content = re.sub(r'<function=.*?(</function>|$)', '', final_content, flags=re.DOTALL).strip()
+        if not final_content:
+            final_content = engine._summarize_tool_results(history_calls)
+        final_content = engine._ensure_deploy_url(final_content, history_calls)
+        if not final_content:
+            final_content = engine._call_api(messages, model_id=model_id, temperature=0.5,
+                                             max_tokens=8192, use_system_prompt=True) or ''
+
+        for i in range(0, len(final_content), 40):
+            yield {'type': 'text', 'text': final_content[i:i + 40]}
+        yield {'type': '_model', 'model': used_model}
+
+    # ---------- point d'entrée ----------
+    def run(
+        self,
+        prompt: str,
+        history: List[Dict[str, str]],
+        attachments: Optional[List[Dict[str, Any]]] = None,
+        generation_level: str = 'fast',
+        model_id: Optional[str] = None,
+        user_id: Optional[int] = None,
+        lang: Optional[str] = None,
+    ) -> Generator[Dict[str, Any], None, None]:
+        t0 = time.time()
+        attachments = attachments or []
+        history = history or []
+        lang = lang or detect_lang(prompt)
+        yield {'type': 'start'}
+
+        engine = self.engine
+        if not getattr(engine, 'available_providers', None):
+            yield {'type': 'error', 'message': "Aucun fournisseur IA n'est configuré sur le serveur."}
+            return
+
+        used_model: Optional[str] = None
+        try:
+            # 1) Fichiers joints
+            attach_ctx = ''
+            if attachments:
+                total_lines = sum(int(a.get('lines') or 0) for a in attachments)
+                yield {'type': 'step', 'id': 'files', 'label': tr(lang, 'files'), 'state': 'running'}
+                attach_ctx = attachments_to_context(attachments)
+                yield {'type': 'step', 'id': 'files', 'label': tr(lang, 'files'), 'state': 'done',
+                       'detail': tr(lang, 'files_detail', n=len(attachments), lines=total_lines)}
+
+            # 2) Mode outils (déploiement)
+            try:
+                from chat_engine import HAS_TOOLS
+            except Exception:
+                HAS_TOOLS = False
+            if HAS_TOOLS and user_id and engine._needs_tools(prompt, history):
+                produced = False
+                try:
+                    for ev in self._tool_mode(prompt, history, attach_ctx, generation_level, lang, model_id, int(user_id)):
+                        if ev['type'] == '_model':
+                            used_model = ev['model']
+                            continue
+                        if ev['type'] == 'text':
+                            produced = True
+                        yield ev
+                except GeneratorExit:
+                    raise
+                except Exception as tool_err:
+                    logger.error(f"[Agent] Mode outils en échec: {tool_err}")
+                if produced:
+                    yield {'type': 'done', 'model': used_model, 'seconds': round(time.time() - t0, 1)}
+                    return
+
+            # 3) Réflexion
+            plan = ''
+            if should_think(prompt, attachments, generation_level):
+                for ev in self._think(prompt, history, attach_ctx, generation_level, lang, model_id):
+                    if ev['type'] == 'thinking_end':
+                        plan = ev.pop('_plan', '')
+                    yield ev
+
+            # 4) Génération finale
+            yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'running'}
+            full_prompt = prompt + (("\n\n" + attach_ctx) if attach_ctx else '')
+            messages = engine._build_messages(full_prompt, history, None, generation_level, user_id)
+            system = AGENT_SYSTEM_PROMPT
+            if plan:
+                system += "\n\n[PLAN INTERNE — à suivre, ne pas recopier]\n" + _clip(plan, 4000)
+            messages.insert(0, {'role': 'system', 'content': system})
+
+            temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
+            filt = _ThinkTagFilter()
+            thinking_open = False
+            thinking_started = time.time()
+            wrote = False
+            failure: Optional[str] = None
+
+            for kind, text in self._stream_chat(messages, model_id, temperature, 8192, timeout=150.0):
+                if kind == 'model':
+                    used_model = text
+                    continue
+                if kind == 'error':
+                    failure = text
+                    break
+                if kind == 'reasoning' and not plan:
+                    if not thinking_open:
+                        thinking_open = True
+                        thinking_started = time.time()
+                        yield {'type': 'thinking_start'}
+                    yield {'type': 'thinking_delta', 'text': text}
+                    continue
+                if kind == 'content':
+                    for k2, piece in filt.feed(text):
+                        if k2 == 'thinking':
+                            if plan:
+                                continue
+                            if not thinking_open:
+                                thinking_open = True
+                                thinking_started = time.time()
+                                yield {'type': 'thinking_start'}
+                            yield {'type': 'thinking_delta', 'text': piece}
+                        else:
+                            if thinking_open:
+                                thinking_open = False
+                                yield {'type': 'thinking_end', 'seconds': round(time.time() - thinking_started, 1)}
+                            wrote = True
+                            yield {'type': 'text', 'text': piece}
+            for k2, piece in filt.flush():
+                if k2 == 'text':
+                    wrote = True
+                    yield {'type': 'text', 'text': piece}
+            if thinking_open:
+                yield {'type': 'thinking_end', 'seconds': round(time.time() - thinking_started, 1)}
+
+            if failure and not wrote:
+                yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'error'}
+                yield {'type': 'error', 'message': failure}
+                return
+
+            yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'done'}
+            yield {'type': 'done', 'model': used_model, 'seconds': round(time.time() - t0, 1)}
+
+        except GeneratorExit:
+            raise
+        except Exception as e:
+            logger.error(f"[Agent] Erreur run(): {e}", exc_info=True)
+            yield {'type': 'error', 'message': str(e)}
