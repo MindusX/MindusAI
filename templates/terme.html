@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>{{ _("Terms of Service | Mindus Forge") }}</title>
+  <meta name="description" content="{{ _('Mindus Forge Terms of Service - AI code generation platform legal terms, conditions, and user agreements.') }}">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+  :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+  }
+
+  /* ============================================================
+     BACKGROUND ANIMATION
+  ============================================================ */
+  #branchCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.35;
+  }
+
+  /* ============================================================
+     RESET & BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    position: relative;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+    width: 100%;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background: var(--bg-dark);
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
+
+  main, footer, nav { position: relative; z-index: 1; }
+
+  /* ============================================================
+     NAVBAR
+  ============================================================ */
+  nav {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background 0.3s ease, backdrop-filter 0.3s ease;
+  }
+  
+  nav.scrolled {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .nav-link {
+    color: #a1a1a1;
+    transition: color 0.2s ease;
+    font-weight: 500;
+    font-size: 14px;
+    position: relative;
+    padding: 6px 0;
+  }
+  .nav-link:hover { color: #ffffff; }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0;
+    height: 1px;
+    background: #ffffff;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover::after { width: 100%; }
+
+  .nav-contact-link {
+    color: #10b981 !important;
+    font-weight: 600 !important;
+  }
+  .nav-contact-link:hover { color: #34d399 !important; }
+
+  /* ============================================================
+     MEGA MENU
+  ============================================================ */
+  .mega-menu-wrapper { position: relative; }
+
+  .mega-menu {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    width: min(720px, 90vw);
+    background: rgba(17, 17, 17, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 24px;
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .mega-menu.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+
+  .mega-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .mega-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .mega-menu-item:hover { background: rgba(255, 255, 255, 0.04); }
+
+  .mega-menu-item .menu-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #ffffff;
+  }
+
+  .mega-menu-item .menu-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #ffffff;
+    margin-bottom: 2px;
+  }
+
+  .mega-menu-item .menu-desc {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.4;
+  }
+
+  /* ============================================================
+     CONTAINERS
+  ============================================================ */
+  .max-w-7xl {
+    max-width: 1280px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .max-w-4xl {
+    max-width: 896px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ============================================================
+     BUTTONS
+  ============================================================ */
+  .btn-primary {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-primary:hover {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-weight: 500;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+  }
+
+  /* ============================================================
+     TYPOGRAPHY
+  ============================================================ */
+  h1, h2, h3, h4 { color: #ffffff; }
+
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    color: #a1a1a1;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border-color);
+    font-weight: 500;
+  }
+  .section-badge i {
+    margin-right: 8px;
+    width: 13px;
+    height: 13px;
+    color: #ffffff;
+  }
+
+  .section-heading {
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 0.95;
+    color: #ffffff;
+    margin-top: 0;
+    margin-bottom: 20px;
+    letter-spacing: -2px;
+  }
+
+  .section-description {
+    font-size: 17px;
+    line-height: 1.6;
+    max-width: 620px;
+    margin: 0 auto;
+    color: var(--text-secondary);
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .text-gradient-modern {
+    background: linear-gradient(135deg, #ffffff 0%, #888888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ============================================================
+     LEGAL TEXT - DARK
+  ============================================================ */
+  .legal-text p {
+    margin-bottom: 1.2rem;
+    line-height: 1.75;
+    color: #a0a0a0;
+    font-size: 15px;
+  }
+  
+  .legal-text h2 {
+    font-size: 32px;
+    font-weight: 900;
+    margin-top: 48px;
+    margin-bottom: 20px;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+  
+  .legal-text h3 {
+    font-size: 22px;
+    font-weight: 800;
+    margin-top: 36px;
+    margin-bottom: 16px;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+  }
+  
+  .legal-text h4 {
+    font-size: 17px;
+    font-weight: 700;
+    margin-top: 24px;
+    margin-bottom: 12px;
+    color: #ffffff;
+  }
+  
+  .legal-text ul, .legal-text ol {
+    margin-bottom: 1.5rem;
+    padding-left: 1.8rem;
+    color: #a0a0a0;
+  }
+  
+  .legal-text li {
+    margin-bottom: 0.6rem;
+    line-height: 1.7;
+  }
+
+  .legal-text strong {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .legal-text code {
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 13px;
+    color: #ffffff;
+    border: 1px solid var(--border-color);
+  }
+
+  .legal-text a {
+    color: #ffffff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.3);
+    transition: text-decoration-color 0.2s ease;
+  }
+
+  .legal-text a:hover {
+    text-decoration-color: #ffffff;
+  }
+  
+  .legal-text hr {
+    margin: 48px 0;
+    border: none;
+    border-top: 1px solid var(--border-color);
+  }
+
+  /* ============================================================
+     CTA CARD
+  ============================================================ */
+  .cta-card {
+    background: #111111;
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    padding: 48px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-top: 48px;
+  }
+
+  .cta-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  .footer-dark {
+    background: #050505;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .footer-dark a { transition: color 0.2s ease; }
+  .footer-dark h4 { color: #ffffff; }
+
+  /* ============================================================
+     MOBILE MENU
+  ============================================================ */
+  #mobile-menu {
+    background: rgba(17, 17, 17, 0.98) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color) !important;
+  }
+
+  #mobile-menu a { color: #a1a1a1 !important; }
+  #mobile-menu a:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .section-heading { letter-spacing: -1px; }
+    .max-w-7xl { padding-left: 20px; padding-right: 20px; }
+    .mega-menu-grid { grid-template-columns: 1fr; }
+    .legal-text h2 { font-size: 24px; }
+    .legal-text h3 { font-size: 18px; }
+    .cta-card { padding: 32px 24px; }
+  }
+
+  @media (max-width: 480px) {
+    .max-w-7xl { padding-left: 16px; padding-right: 16px; }
+    .legal-text h2 { font-size: 22px; }
+  }
+  /* ===== Language switcher (globe icon + small scrollable card) ===== */
+  .lang-switch { position: relative; display: inline-flex; flex-shrink: 0; }
+  .lang-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0;
+    color: #e6eee9; background: transparent;
+    border: 1px solid transparent; border-radius: var(--mf-radius, 3px);
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease, color .2s ease;
+  }
+  .lang-btn:hover,
+  .lang-btn[aria-expanded="true"] {
+    background: rgba(173, 211, 190, .08);
+    border-color: var(--mf-line-strong, rgba(202, 222, 211, .28));
+    color: var(--mf-mint, #a9cbb9);
+  }
+  .lang-card {
+    position: absolute; top: calc(100% + 10px); right: 0; z-index: 70;
+    width: 232px; max-width: calc(100vw - 24px); max-height: 288px;
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(202, 222, 211, .28) transparent;
+    padding: 6px; text-align: left;
+    background: var(--mf-surface-raised, #101512);
+    border: 1px solid var(--mf-line-strong, rgba(202, 222, 211, .28));
+    border-radius: var(--mf-radius, 3px);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, .45);
+    opacity: 0; visibility: hidden; transform: translateY(-4px);
+    transition: opacity .16s ease, transform .16s ease, visibility .16s;
+  }
+  .lang-switch.open .lang-card { opacity: 1; visibility: visible; transform: none; }
+  .lang-switch[data-dir="up"] .lang-card { top: auto; bottom: calc(100% + 10px); transform: translateY(4px); }
+  .lang-switch[data-dir="up"].open .lang-card { transform: none; }
+  @media (min-width: 768px) {
+    .lang-switch[data-dir="up"] .lang-card { left: 0; right: auto; }
+  }
+  .lang-option {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; font-size: 14px; line-height: 1.2; text-align: left;
+    color: #cbd8d0; background: transparent; border: 0;
+    border-radius: var(--mf-radius, 3px); cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .lang-option:hover { background: rgba(173, 211, 190, .08); color: #ffffff; }
+  .lang-option:focus-visible { outline: 2px solid var(--mf-mint, #a9cbb9); outline-offset: -2px; }
+  .lang-option[aria-selected="true"] { color: var(--mf-mint, #a9cbb9); }
+  .lang-check { width: 14px; height: 14px; flex-shrink: 0; opacity: 0; }
+  .lang-option[aria-selected="true"] .lang-check { opacity: 1; }
+  .lang-status {
+    position: sticky; top: 0; margin: 0 0 4px; padding: 8px 12px; font-size: 12px; line-height: 1.4;
+    color: #f3b4b4; background: var(--mf-surface-raised, #101512);
+    border-bottom: 1px solid var(--mf-line, rgba(202, 222, 211, .16));
+  }
+  .lang-status[hidden] { display: none; }
+  .lang-switch.is-busy .lang-option { opacity: .5; pointer-events: none; }
+  .footer-dark .lang-btn { width: 36px; height: 36px; color: #7a857f; }
+  .footer-dark .lang-btn:hover,
+  .footer-dark .lang-btn[aria-expanded="true"] { color: var(--mf-mint, #a9cbb9); }
+  @media (prefers-reduced-motion: reduce) {
+    .lang-card, .lang-btn, .lang-option { transition: none; }
+  }
+
+
+  /* ============================================================
+     MINDUS FORGE · SYSTÈME NOIR + BORDURES DASHBOARD
+     (valeurs identiques à templates/dashboard.html)
+  ============================================================ */
+  :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --text-muted: #666666;
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    --mf-surface-raised: #101512;
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-mint: #a9cbb9;
+    --mf-radius: 3px;
+  }
+  html, body { background: #0a0a0a !important; color: var(--text-primary); }
+
+  /* Arrondis : 4px comme les cartes du dashboard */
+  .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl { border-radius: 4px !important; }
+
+  /* Toute bordure sans couleur explicite prend la couleur dashboard (évite le gris clair par défaut de Tailwind) */
+  html *, html *::before, html *::after { border-color: var(--border-color); }
+  [class*="border-white/"] { border-color: var(--border-color) !important; }
+  [class*="hover:border-white/"]:hover { border-color: var(--border-hover) !important; }
+
+  /* Bordures Tailwind -> bordure dashboard */
+  .border-white\/5, .border-white\/10, .border-white\/20,
+  .border-gray-700, .border-gray-800, .border-slate-700, .border-slate-800,
+  .border-neutral-800, .border-zinc-800 { border-color: var(--border-color) !important; }
+  .hover\:border-white\/20:hover, .hover\:border-white\/30:hover,
+  .hover\:border-gray-600:hover { border-color: var(--border-hover) !important; }
+
+  /* Barre du bas, footer, menu mobile : même trait que .sidebar-footer */
+  .footer-dark { background: #050505 !important; border-top: 1px solid var(--border-color) !important; }
+  #mobile-menu { background: var(--bg-card) !important; border: 1px solid var(--border-color) !important; border-radius: 4px !important; }
+  .mega-menu { border: 1px solid var(--border-color) !important; border-radius: 4px !important; }
+  .mega-menu-item { border-radius: 3px !important; }
+
+  /* Champs de formulaire */
+  input:not([type=checkbox]):not([type=radio]), textarea, select { border-color: var(--border-color); }
+  input:focus, textarea:focus, select:focus { border-color: var(--border-hover) !important; }
+
+  </style>
+</head>
+<body class="antialiased min-h-screen w-full">
+
+<!-- BACKGROUND ANIMATION -->
+<canvas id="branchCanvas"></canvas>
+
+<!-- ============================================================
+     NAVIGATION - IDENTIQUE À INDEX
+============================================================ -->
+<nav class="fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full">
+    
+    <a href="/" class="flex items-center space-x-2.5 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto">
+      <span class="font-bold text-lg tracking-tight text-white whitespace-nowrap">Mindus Forge</span>
+    </a>
+
+    <div class="hidden lg:flex items-center space-x-8">
+      <div class="mega-menu-wrapper" data-menu="forge">
+        <a href="/#features" class="nav-link inline-flex items-center">
+          {{ _("Forge") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="forge">
+          <div class="mega-menu-grid">
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Autonomous Agent") }}</div><div class="menu-desc">{{ _("Generates, tests, fixes without supervision") }}</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Prompt Enhancer") }}</div><div class="menu-desc">{{ _("Turn vague ideas into precise specs") }}</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Git Sync") }}</div><div class="menu-desc">{{ _("Automatic push and PR creation") }}</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Resume Button") }}</div><div class="menu-desc">{{ _("Pick up exactly where you left off") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mega-menu-wrapper" data-menu="solutions">
+        <a href="/#how_it_works" class="nav-link inline-flex items-center">
+          {{ _("Solutions") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="solutions">
+          <div class="mega-menu-grid">
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Developers") }}</div><div class="menu-desc">{{ _("Ship code 10x faster with AI") }}</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="users" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Teams") }}</div><div class="menu-desc">{{ _("Collaborative AI code generation") }}</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="building" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Enterprise") }}</div><div class="menu-desc">{{ _("Dedicated infrastructure & support") }}</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Case Studies") }}</div><div class="menu-desc">{{ _("See how teams use Mindus Forge") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mega-menu-wrapper" data-menu="resources">
+        <a href="/#faq" class="nav-link inline-flex items-center">
+          {{ _("Resources") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="resources">
+          <div class="mega-menu-grid">
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="book-open" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Documentation") }}</div><div class="menu-desc">{{ _("Complete API & guides reference") }}</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("API Reference") }}</div><div class="menu-desc">{{ _("REST endpoints & SDKs") }}</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="newspaper" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Blog") }}</div><div class="menu-desc">{{ _("Latest updates and tutorials") }}</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Community") }}</div><div class="menu-desc">{{ _("Join 10k+ developers") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/explore" class="nav-link">{{ _("Explore") }}</a>
+      <a href="/pricing" class="nav-link">{{ _("Pricing") }}</a>
+      <a href="/about" class="nav-link">{{ _("About") }}</a>
+      <a href="/contact" class="nav-contact-link">{{ _("Contact") }}</a>
+    </div>
+
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <a href="/connect" class="hidden md:inline-flex items-center space-x-2 btn-outline px-4 py-2 rounded-xl text-sm">
+        <i data-lucide="github" class="w-4 h-4"></i>
+        <span>{{ _("Sign in") }}</span>
+      </a>
+      <div class="lang-switch notranslate" data-dir="down" translate="no">
+        <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+          <i data-lucide="globe" class="w-5 h-5"></i>
+        </button>
+        <div class="lang-card"></div>
+      </div>
+      <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-4 p-4 rounded-2xl shadow-2xl">
+    <div class="flex flex-col space-y-1">
+      <a href="/" class="py-3 px-3 rounded-lg text-white">{{ _("Home") }}</a>
+      <a href="/#features" class="py-3 px-3 rounded-lg">{{ _("Forge") }}</a>
+      <a href="/#how_it_works" class="py-3 px-3 rounded-lg">{{ _("How it works") }}</a>
+      <a href="/#faq" class="py-3 px-3 rounded-lg">FAQ</a>
+      <a href="/explore" class="py-3 px-3 rounded-lg">{{ _("Explore Hub") }}</a>
+      <a href="/pricing" class="py-3 px-3 rounded-lg">{{ _("Pricing") }}</a>
+      <a href="/about" class="py-3 px-3 rounded-lg">{{ _("About") }}</a>
+      <a href="/contact" class="py-3 px-3 rounded-lg text-emerald-400">{{ _("Contact Support") }}</a>
+      <a href="/connect" class="flex items-center justify-center space-x-2 btn-primary px-4 py-3 rounded-xl mt-3">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span>{{ _("Sign in") }}</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<main class="pt-32 pb-0 relative z-10 w-full overflow-x-hidden">
+
+  <!-- HEADER -->
+  <section class="max-w-4xl mx-auto px-4 md:px-6 py-12 md:py-16 text-center">
+    <div class="section-badge">
+      <i data-lucide="scale"></i>
+      <span>LEGAL_FRAMEWORK</span>
+    </div>
+    <h1 class="section-heading">{{ _("Terms of") }} <span class="text-gradient-modern">{{ _("Service") }}</span></h1>
+    <p class="section-description">
+      {{ _("Last updated:") }} <span class="text-white font-semibold">{{ _("May 24, 2026") }}</span>
+    </p>
+    <div class="w-24 h-1 bg-white mx-auto mt-8"></div>
+  </section>
+
+  <!-- ============================================================
+       LEGAL CONTENT
+  ============================================================ -->
+  <div class="max-w-4xl mx-auto px-4 md:px-6 legal-text pb-12">
+    
+    <!-- Preamble -->
+    <p>
+      <strong>Mindus Forge</strong> {{ _("(hereinafter \"the Platform\") is a SaaS code generation solution powered by artificial intelligence, published by Mindus SAS, a company registered with the Paris Trade and Companies Register under number 912 345 678. These terms govern access to and use of the Platform, its APIs, web interfaces, and associated tools. By using Mindus Forge, you acknowledge that you have read and agree to be bound by all of the following clauses.") }}
+    </p>
+
+    <hr />
+
+    <h2>{{ _("1. Definitions") }}</h2>
+    <p><strong>{{ _("User:") }}</strong> {{ _("any natural or legal person accessing the Platform, whether through a free or paid account.") }}<br/>
+    <strong>{{ _("Generated Code:") }}</strong> {{ _("any file, fragment, script, configuration, or documentation produced by the Mindus Forge AI at the User's request.") }}<br/>
+    <strong>{{ _("Repository:") }}</strong> {{ _("source code storage space (GitHub, GitLab, etc.) that the User chooses to connect to the Platform.") }}<br/>
+    <strong>{{ _("Resilience:") }}</strong> {{ _("functionality that allows operations to continue in offline mode with subsequent synchronization.") }}</p>
+
+    <h2>{{ _("2. Acceptance of Terms") }}</h2>
+    <p>{{ _("Using Mindus Forge implies full and complete acceptance of these Terms of Service. If you use the Platform on behalf of a legal entity, you represent that you have the authority to bind that entity. Mindus SAS reserves the right to modify these terms at any time; Users will be notified via the Platform or by email. The applicable version is the one in effect at the time of use.") }}</p>
+
+    <h2>{{ _("3. Account Creation and Security") }}</h2>
+    <p>{{ _("Access to the Platform requires registration via GitHub OAuth or email. The User is responsible for maintaining the confidentiality of their credentials. Any activity occurring from their account is deemed to be their own. In the event of loss, unauthorized use, or security breach, the User must immediately contact support@mindusforge.dev. Mindus SAS cannot be held liable for damages resulting from identity theft.") }}</p>
+
+    <h2>{{ _("4. Subscriptions, Billing, and Pricing") }}</h2>
+    <p>{{ _("Mindus Forge offers free plans (limited in generation volume) and paid plans (monthly or annual). Prices are shown on the /pricing page, in euros excluding taxes. Payment is due in advance, by credit card or wire transfer. In the event of payment failure, access may be suspended. The User may cancel at any time from their account; cancellation takes effect at the end of the current period. No partial refunds are granted for early cancellation, except as required by mandatory law.") }}</p>
+
+    <h3>{{ _("4.1 Scale and Enterprise Plans") }}</h3>
+    <p>{{ _("Scale and Enterprise plans allow the use of a personal Gemini API key. The User is solely responsible for the use of this key and compliance with Google's terms. Mindus SAS does not have access to the key in clear text after configuration. Enterprise plan billing is established by quote and is subject to a separate contract.") }}</p>
+
+    <h2>{{ _("5. Platform Access and Resilience") }}</h2>
+    <p>{{ _("Mindus Forge is accessible 24/7, subject to maintenance operations. The resilience feature allows the User to continue generating code even when disconnected: data is stored locally (secure cache) and automatically synchronized when back online. Mindus SAS implements encrypted backups but cannot guarantee complete absence of loss in the event of extreme hardware failure. The User is encouraged to keep copies of their work via Git.") }}</p>
+
+    <h2>{{ _("6. AI Usage – Code Generation") }}</h2>
+    <p>{{ _("The Platform uses artificial intelligence models (including Google's Gemini) to produce code based on the User's instructions. The User acknowledges that generated code may contain errors, inconsistencies, or vulnerabilities. It is their responsibility to verify, test, and validate any code before deploying it to production. Mindus SAS shall not be held liable for direct or indirect damages resulting from the use of generated code.") }}</p>
+
+    <h3>{{ _("6.1 Analysis of Existing Repositories") }}</h3>
+    <p>{{ _("When the User authorizes Mindus Forge to analyze a repository (GitHub, GitLab, etc.), the Platform reads files to understand the architecture, conventions, and dependencies. This data is used solely to improve the relevance of generated code and is not reused for other purposes. The User warrants that they have the necessary rights to authorize this analysis.") }}</p>
+
+    <h3>{{ _("6.2 /forge/ Subfolders") }}</h3>
+    <p>{{ _("By default, Mindus Forge generates code in a") }} <code>/forge/</code> {{ _("or") }} <code>/forge-[feature]/</code> {{ _("subfolder at the root of the repository or workspace. This convention prevents accidental overwriting of existing code. The User may modify this behavior via advanced settings, at their own risk.") }}</p>
+
+    <h2>{{ _("7. Intellectual Property") }}</h2>
+    <p><strong>{{ _("7.1 Generated Code:") }}</strong> {{ _("Mindus SAS assigns to the User all proprietary rights to the generated code, except for generic code snippets or reusable templates (MIT license included in the Platform). The User is free to use this code as they wish.") }}</p>
+    <p><strong>{{ _("7.2 Platform and AI:") }}</strong> {{ _("The software, algorithms, models, interfaces, and trademarks of Mindus Forge remain the exclusive property of Mindus SAS. These terms do not imply any transfer of rights to these elements.") }}</p>
+
+    <h2>{{ _("8. Personal Data and Privacy") }}</h2>
+    <p>{{ _("The processing of personal data is governed by our Privacy Policy, accessible on the site. In accordance with GDPR, the User has the right to access, rectify, and delete their data. Code data (repositories, files) is not considered personal data, but is treated with the same rigor: encryption in transit, restricted access, no use for model training without prior anonymization.") }}</p>
+
+    <h2>{{ _("9. User Obligations and Conduct") }}</h2>
+    <p>{{ _("The User agrees not to use Mindus Forge to:") }}</p>
+    <ul>
+      <li>{{ _("Generate malicious, illegal, or offensive code;") }}</li>
+      <li>{{ _("Attempt to bypass technical limits, conduct brute force attacks, or reverse engineer the models;") }}</li>
+      <li>{{ _("Infringe upon the intellectual property rights of third parties;") }}</li>
+      <li>{{ _("Host or share code containing sensitive information (passwords, private keys) without precautions;") }}</li>
+      <li>{{ _("Use the Platform for development activities related to weapons, mass surveillance, or human rights violations.") }}</li>
+    </ul>
+    <p>{{ _("Any violation may result in immediate suspension of the account without notice or refund.") }}</p>
+
+    <h2>{{ _("10. Warranties and Liability") }}</h2>
+    <p>{{ _("Mindus Forge is provided \"as is,\" without express or implied warranty of fitness for a particular purpose. We strive to maintain a quality service but do not guarantee the complete absence of errors, interruptions, or bugs. To the extent permitted by law, Mindus SAS's liability is limited to the amount paid by the User in the twelve months preceding the incident.") }}</p>
+
+    <h3>{{ _("10.1 Critical Generations") }}</h3>
+    <p>{{ _("The User acknowledges that generated code may serve as a basis for critical applications (healthcare, finance, infrastructure). It is their responsibility to implement all necessary tests. Mindus SAS cannot be held liable for malfunctions, data loss, business interruption, or commercial damages.") }}</p>
+
+    <h2>{{ _("11. Force Majeure") }}</h2>
+    <p>{{ _("Mindus SAS shall not be liable for any failure or delay in performance due to a force majeure event as defined by French case law (unpredictable, unavoidable, and external event).") }}</p>
+
+    <h2>{{ _("12. Term and Termination") }}</h2>
+    <p>{{ _("These terms are effective for an indefinite period from the User's acceptance. The User may terminate their account at any time from the interface. Mindus SAS may terminate a User's account in the event of a material breach after unsuccessful notice. Termination results in the deletion of the User's data within 30 days, except as required by law.") }}</p>
+
+    <h2>{{ _("13. Support and Assistance") }}</h2>
+    <p>{{ _("Support is provided by email at support@mindusforge.dev, with response times varying by plan (48h for free accounts, 12h for paid accounts, priority for Enterprise). A help center and documentation are available online.") }}</p>
+
+    <h2>{{ _("14. Miscellaneous Provisions") }}</h2>
+    <p><strong>{{ _("Language:") }}</strong> {{ _("These Terms are written in English. In case of translation, the English version shall prevail.") }}<br/>
+    <strong>{{ _("Partial Invalidity:") }}</strong> {{ _("If any clause is held invalid, the remaining clauses remain fully enforceable.") }}<br/>
+    <strong>{{ _("No Waiver:") }}</strong> {{ _("Mindus SAS's failure to enforce a breach does not constitute a waiver of its right to enforce it later.") }}</p>
+
+    <h2>{{ _("15. Governing Law and Jurisdiction") }}</h2>
+    <p>{{ _("These Terms are governed by French law. In the event of a dispute, the courts of Paris shall have jurisdiction, unless otherwise required by mandatory law. For any dispute with a professional, this jurisdiction clause is fully applicable.") }}</p>
+
+    <hr />
+
+    <!-- Contact Block -->
+    <div class="cta-card">
+      <div style="position:relative;z-index:1;">
+        <i data-lucide="mail" class="w-12 h-12 text-white mx-auto mb-4"></i>
+        <h2 style="font-size:clamp(22px,3vw,32px);font-weight:900;color:#ffffff;margin-bottom:16px;letter-spacing:-1px;text-transform:uppercase;">
+          {{ _("Legal Questions?") }}
+        </h2>
+        <p style="color:#a0a0a0;margin-bottom:24px;max-width:600px;margin-left:auto;margin-right:auto;">
+          {{ _("Our legal team can be reached at") }}
+        </p>
+        <div style="display:inline-block;background:rgba(255,255,255,0.06);border:1px solid var(--border-color);padding:8px 20px;font-family:'Roboto Mono',monospace;font-size:14px;color:#ffffff;">
+          legal@mindusforge.dev
+        </div>
+        <p style="color:#666;font-size:13px;margin-top:16px;">{{ _("We will respond within 48 business hours.") }}</p>
+      </div>
+    </div>
+
+    <!-- Legal Info -->
+    <div class="mt-12 text-sm text-gray-600 text-center border-t border-white/5 pt-8">
+      <p>{{ _("Mindus SAS – 12 rue de la Fonderie, 75011 Paris – RCS Paris 912 345 678 – VAT FR23912345678") }}</p>
+      <p class="mt-2">{{ _("Publication Director: Claire Delacroix, President") }}</p>
+    </div>
+
+  </div>
+
+  <!-- Back link -->
+  <div class="max-w-4xl mx-auto px-4 md:px-6 mt-8 mb-16">
+    <div class="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+      <div>
+        <span class="text-gray-500 text-sm">{{ _("Consolidated version as of May 24, 2026") }}</span>
+        <p class="text-gray-400 mt-1">{{ _("Also see our") }} <a href="/privacy" class="text-white underline">{{ _("Privacy Policy") }}</a>.</p>
+      </div>
+      <a href="/" class="btn-outline px-6 py-3 inline-flex items-center gap-2">
+        <i data-lucide="arrow-left" class="w-5 h-5"></i> {{ _("Back to Home") }}
+      </a>
+    </div>
+  </div>
+
+</main>
+
+<!-- ============================================================
+     FOOTER - IDENTIQUE À INDEX
+============================================================ -->
+<footer class="footer-dark">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+      
+      <div class="lg:col-span-2">
+        <div class="flex items-center space-x-3 mb-6">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-9 w-auto">
+          <span class="font-bold text-xl text-white">Mindus Forge</span>
+        </div>
+        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
+          {{ _("The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.") }}
+        </p>
+        <div class="flex space-x-4">
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="github" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="twitter" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="linkedin" class="w-5 h-5"></i>
+          </a>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Platform") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/" class="text-gray-500 hover:text-white text-sm">{{ _("Home") }}</a></li>
+          <li><a href="/explore" class="text-gray-500 hover:text-white text-sm">{{ _("Explore Hub") }}</a></li>
+          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">{{ _("Pricing") }}</a></li>
+          <li><a href="/about" class="text-gray-500 hover:text-white text-sm">{{ _("About") }}</a></li>
+          <li><a href="/mindus_forge" class="text-gray-500 hover:text-white text-sm">Mindus Forge</a></li>
+          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">{{ _("Contact Support") }}</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Product") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/dashboard" class="text-gray-500 hover:text-white text-sm">{{ _("Dashboard") }}</a></li>
+          <li><a href="/all_project" class="text-gray-500 hover:text-white text-sm">{{ _("All Projects") }}</a></li>
+          <li><a href="/credits" class="text-gray-500 hover:text-white text-sm">{{ _("Credits") }}</a></li>
+          <li><a href="/parametre" class="text-gray-500 hover:text-white text-sm">{{ _("Settings") }}</a></li>
+          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">{{ _("API Keys") }}</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Legal") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">{{ _("Privacy Policy") }}</a></li>
+          <li><a href="/terme" class="text-white font-medium text-sm">{{ _("Terms of Service") }}</a></li>
+          <li><a href="/notice" class="text-gray-500 hover:text-white text-sm">{{ _("Legal Notice") }}</a></li>
+          <li><a href="/generation-levels" class="text-gray-500 hover:text-white text-sm">{{ _("Generation Levels") }}</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <p class="text-gray-600 text-sm">{{ _("© 2026 Mindus Forge. All rights reserved.") }}</p>
+        <div class="lang-switch notranslate" data-dir="up" translate="no">
+          <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+            <i data-lucide="globe" class="w-5 h-5"></i>
+          </button>
+          <div class="lang-card"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+          <span class="text-emerald-400 font-mono">{{ _("All systems operational") }}</span>
+        </div>
+        <div class="flex space-x-5">
+          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">{{ _("Privacy") }}</a>
+          <a href="/terme" class="text-gray-600 hover:text-white text-xs">{{ _("Terms") }}</a>
+          <a href="/notice" class="text-gray-600 hover:text-white text-xs">{{ _("Legal") }}</a>
+          <a href="/explore" class="text-gray-600 hover:text-white text-xs">{{ _("Explore") }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ============================================================
+// ABSTRACT WOOD BRANCHES
+// ============================================================
+(function() {
+  const canvas = document.getElementById('branchCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  let width, height;
+  let branches = [];
+  let particles = [];
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+
+  class Branch {
+    constructor(x, y, angle, length, width, depth, life) {
+      this.x = x; this.y = y; this.angle = angle; this.length = length;
+      this.width = width; this.depth = depth; this.life = life;
+      this.grown = 0;
+      this.growthSpeed = 0.003 + Math.random() * 0.004;
+      this.children = [];
+      this.sway = Math.random() * Math.PI * 2;
+      this.swaySpeed = 0.0005 + Math.random() * 0.001;
+    }
+
+    update() {
+      if (this.grown < 1) { this.grown += this.growthSpeed; if (this.grown > 1) this.grown = 1; }
+      this.sway += this.swaySpeed;
+      if (this.grown > 0.5 && this.children.length === 0 && this.depth > 0) {
+        const childCount = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < childCount; i++) {
+          const spread = (Math.random() - 0.5) * 1.2;
+          const newAngle = this.angle + spread;
+          const newLength = this.length * (0.6 + Math.random() * 0.3);
+          const newWidth = this.width * 0.55;
+          const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+          const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+          this.children.push(new Branch(endX, endY, newAngle, newLength, newWidth, this.depth - 1, this.life * 0.85));
+        }
+      }
+      for (const c of this.children) c.update();
+    }
+
+    draw(ctx) {
+      const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+      const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+      const swayX = Math.sin(this.sway) * 2 * this.depth;
+      const swayY = Math.cos(this.sway) * 2 * this.depth;
+      const alpha = Math.max(0, this.life) * 0.5;
+      
+      ctx.beginPath();
+      ctx.moveTo(this.x + swayX, this.y + swayY);
+      const midX = (this.x + endX) / 2 + Math.sin(this.sway + this.depth) * 8;
+      const midY = (this.y + endY) / 2 + Math.cos(this.sway + this.depth) * 8;
+      ctx.quadraticCurveTo(midX + swayX, midY + swayY, endX + swayX, endY + swayY);
+      
+      const gradient = ctx.createLinearGradient(this.x, this.y, endX, endY);
+      gradient.addColorStop(0, `rgba(120, 100, 80, ${alpha * 0.6})`);
+      gradient.addColorStop(1, `rgba(255, 255, 255, ${alpha * 0.3})`);
+      
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = Math.max(0.5, this.width * this.grown);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      
+      if (this.grown >= 1 && this.depth === 0) {
+        ctx.beginPath();
+        ctx.arc(endX + swayX, endY + swayY, 1.5 + Math.random(), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.6})`;
+        ctx.fill();
+      }
+      for (const c of this.children) c.draw(ctx);
+    }
+  }
+
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * height; }
+    reset() {
+      this.x = Math.random() * width;
+      this.y = height + 10;
+      this.size = 0.5 + Math.random() * 2;
+      this.speed = 0.2 + Math.random() * 0.5;
+      this.opacity = 0.1 + Math.random() * 0.4;
+      this.wobble = Math.random() * Math.PI * 2;
+      this.wobbleSpeed = 0.01 + Math.random() * 0.02;
+    }
+    update() {
+      this.y -= this.speed;
+      this.wobble += this.wobbleSpeed;
+      this.x += Math.sin(this.wobble) * 0.3;
+      if (this.y < -10) this.reset();
+    }
+    draw(ctx) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  function initBranches() {
+    branches = [];
+    const rootX = width * 0.08;
+    const rootY = height * 1.05;
+    for (let i = 0; i < 3; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+      branches.push(new Branch(rootX + (Math.random() - 0.5) * 100, rootY, angle, 180 + Math.random() * 100, 8 + Math.random() * 4, 5, 1));
+    }
+    const rootX2 = width * 0.92;
+    for (let i = 0; i < 2; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6 + Math.PI * 0.15;
+      branches.push(new Branch(rootX2 + (Math.random() - 0.5) * 100, rootY, angle, 150 + Math.random() * 100, 6 + Math.random() * 4, 4, 1));
+    }
+  }
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < 40; i++) particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+    for (const b of branches) { b.update(); b.draw(ctx); }
+    for (const p of particles) { p.update(); p.draw(ctx); }
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  initBranches();
+  initParticles();
+  animate();
+
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => { resize(); initBranches(); initParticles(); }, 300);
+  });
+})();
+
+// ============================================================
+// NAVBAR & MEGA MENU
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.lucide) lucide.createIcons();
+  
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
+  
+  const megaWrappers = document.querySelectorAll('.mega-menu-wrapper');
+  let closeTimer = null;
+  
+  megaWrappers.forEach(wrapper => {
+    const menuName = wrapper.getAttribute('data-menu');
+    const menu = document.querySelector(`[data-menu-content="${menuName}"]`);
+    if (!menu) return;
+    
+    function openMenu() {
+      clearTimeout(closeTimer);
+      document.querySelectorAll('.mega-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
+      menu.classList.add('open');
+    }
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => menu.classList.remove('open'), 200);
+    }
+    
+    wrapper.addEventListener('mouseenter', openMenu);
+    wrapper.addEventListener('mouseleave', scheduleClose);
+    menu.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    menu.addEventListener('mouseleave', scheduleClose);
+  });
+  
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+});
+
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+window.addEventListener('load', () => { initLucide(); });
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
+setTimeout(initLucide, 500);
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  // 20 languages: [code, native name]. The backend maps each code to the matching DeepL code.
+  var LANGS = [
+    ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+    ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+    ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+    ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+    ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+  ];
+  var ENDPOINT = '/api/translate/set-language';
+  var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+  var CHECK = '<svg class="lang-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch'));
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option')); }
+
+  function openCard(sw) {
+    switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+    sw.classList.add('open');
+    sw.querySelector('.lang-btn').setAttribute('aria-expanded', 'true');
+    var selected = sw.querySelector('.lang-option[aria-selected="true"]') || options(sw)[0];
+    if (selected) {
+      selected.scrollIntoView({ block: 'nearest' });
+      selected.focus({ preventScroll: true });
+    }
+  }
+
+  function closeCard(sw, returnFocus) {
+    if (!sw.classList.contains('open')) return;
+    sw.classList.remove('open');
+    var btn = sw.querySelector('.lang-btn');
+    btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) btn.focus();
+  }
+
+  function choose(code, sw) {
+    if (!code) return;
+    if (code === current) { closeCard(sw, true); return; }
+    var status = sw.querySelector('.lang-status');
+    status.hidden = true;
+    sw.classList.add('is-busy');
+    fetch(ENDPOINT, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: code })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      window.location.reload();
+    }).catch(function () {
+      sw.classList.remove('is-busy');
+      status.textContent = 'Could not change the language. Try again.';
+      status.hidden = false;
+    });
+  }
+
+  switches.forEach(function (sw) {
+    var btn = sw.querySelector('.lang-btn');
+    var card = sw.querySelector('.lang-card');
+
+    card.innerHTML =
+      '<p class="lang-status" role="status" aria-live="polite" hidden></p>' +
+      '<div role="listbox" aria-label="Language">' +
+      LANGS.map(function (l) {
+        return '<button type="button" role="option" class="lang-option" data-lang="' + l[0] +
+               '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+               '<span>' + esc(l[1]) + '</span>' + CHECK + '</button>';
+      }).join('') +
+      '</div>';
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+    });
+
+    card.addEventListener('click', function (e) {
+      var opt = e.target.closest('.lang-option');
+      if (opt) choose(opt.getAttribute('data-lang'), sw);
+    });
+
+    sw.addEventListener('keydown', function (e) {
+      var isOpen = sw.classList.contains('open');
+      if (e.key === 'Escape' && isOpen) { e.preventDefault(); closeCard(sw, true); return; }
+      if (e.key === 'ArrowDown' && !isOpen && document.activeElement === btn) { e.preventDefault(); openCard(sw); return; }
+      if (!isOpen) return;
+      var opts = options(sw);
+      var i = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(i + 1, opts.length - 1)].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); opts[Math.max(i - 1, 0)].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); opts[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1].focus(); }
+      else if (e.key === 'Tab') { closeCard(sw, false); }
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+  });
+})();
+</script>
+</body>
+</html>
