@@ -1,0 +1,3027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  {#- Thème d'interface : sombre par défaut. Valeur Neon injectée par theme_routes.py (si connecté). -#}
+  {% set _mf_logged = (mf_logged_in() if mf_logged_in is defined else false) %}
+  {% set _mf_server_theme = (mf_ui_theme() if (mf_ui_theme is defined and _mf_logged) else none) %}
+  <script>
+  /* Thème : appliqué AVANT le premier rendu (aucun flash). Priorité : choix en attente > base Neon (connecté) > localStorage > sombre. */
+  (function () {
+    var KEY = 'mindus_theme', PEND = 'mindus_theme_pending';
+    var logged = {{ 'true' if _mf_logged else 'false' }};
+    var server = {{ (_mf_server_theme or '')|tojson }};
+    var t = 'dark', local = null, pend = null;
+    function ok(v) { return v === 'dark' || v === 'light'; }
+    try {
+      local = localStorage.getItem(KEY);
+      pend = localStorage.getItem(PEND);
+      if (logged && ok(pend)) t = pend;
+      else if (logged && ok(server)) t = server;
+      else if (ok(local)) t = local;
+      if (local !== t) localStorage.setItem(KEY, t);
+    } catch (e) { if (ok(server)) t = server; }
+    var r = document.documentElement;
+    r.setAttribute('data-theme', t);
+    r.style.colorScheme = t;
+    window.__MF_THEME_BOOT = { logged: logged, server: server };
+  })();
+  </script>
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>{{ _("Mindus Forge | AI Code, Recruiting and Deployment Platform") }}</title>
+  <meta name="description" content="{{ _('Generate complete, resilient projects with Mindus Forge. Deep Git integration and advanced AI monitoring.') }}">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
+  <style>
+  :root {
+    --mf-blue-electric: #2979FF;
+    --accent-blue: #2979FF;
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --bg-light-section: #f5f5f0;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --text-muted: #666666;
+  }
+
+  /* ============================================================
+     BACKGROUND ANIMATION
+  ============================================================ */
+  #branchCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.35;
+  }
+
+  /* ============================================================
+     RESET & BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    position: relative;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+    width: 100%;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background: var(--bg-dark);
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
+
+  main, footer, nav { position: relative; z-index: 1; }
+
+  /* ============================================================
+     SECTION CLAIRE
+  ============================================================ */
+  .section-light {
+    background: var(--bg-light-section);
+    color: #111111;
+    position: relative;
+    z-index: 2;
+  }
+
+  .section-light .section-heading,
+  .section-light h2,
+  .section-light h3,
+  .section-light h4 {
+    color: #111111 !important;
+  }
+
+  .section-light p,
+  .section-light .section-description {
+    color: #555555 !important;
+  }
+
+  .section-light .section-badge {
+    background: #111111;
+    color: #ffffff;
+    border: none;
+  }
+
+  .section-light .section-badge i { color: #ffffff; }
+
+  .section-light .bento-item,
+  .section-light .pillar-card {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  .section-light .bento-item:hover,
+  .section-light .pillar-card:hover {
+    border-color: rgba(0, 0, 0, 0.15);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+  }
+
+  .section-light .bento-item h3,
+  .section-light .pillar-card h3 { color: #111111 !important; }
+
+  .section-light .bento-item p,
+  .section-light .pillar-card p { color: #666666 !important; }
+
+  .section-light .stat-number { color: #111111 !important; }
+
+  .section-light .bento-icon {
+    background: #111111 !important;
+    border: none !important;
+    color: #ffffff !important;
+  }
+
+  .section-light .bento-icon i { color: #ffffff !important; }
+
+  /* ============================================================
+     NAVBAR
+  ============================================================ */
+  nav {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background 0.3s ease, backdrop-filter 0.3s ease;
+  }
+  
+  nav.scrolled {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-link {
+    color: #a1a1a1;
+    transition: color 0.2s ease;
+    font-weight: 500;
+    font-size: 14px;
+    position: relative;
+    padding: 6px 0;
+  }
+  .nav-link:hover { color: #ffffff; }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0;
+    height: 1px;
+    background: #ffffff;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover::after { width: 100%; }
+
+  .nav-contact-link {
+    color: #10b981 !important;
+    font-weight: 600 !important;
+  }
+  .nav-contact-link:hover { color: #34d399 !important; }
+
+  /* ============================================================
+     MEGA MENU
+  ============================================================ */
+  .mega-menu-wrapper { position: relative; }
+
+  .mega-menu {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    width: min(720px, 90vw);
+    background: rgba(17, 17, 17, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .mega-menu.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+
+  .mega-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .mega-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .mega-menu-item:hover { background: rgba(255, 255, 255, 0.04); }
+
+  .mega-menu-item .menu-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #ffffff;
+  }
+
+  .mega-menu-item .menu-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #ffffff;
+    margin-bottom: 2px;
+  }
+
+  .mega-menu-item .menu-desc {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.4;
+  }
+
+  /* ============================================================
+     CONTAINERS
+  ============================================================ */
+  .max-w-7xl {
+    max-width: 1280px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  img, video, iframe, canvas, svg, i, .lucide { max-width: 100%; }
+  h1, h2, h3, h4 { word-break: break-word; overflow-wrap: break-word; }
+
+  /* ============================================================
+     BUTTONS
+  ============================================================ */
+  .btn-primary {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    transition: all 0.3s ease;
+    font-weight: 600;
+  }
+  .btn-primary:hover {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-weight: 500;
+  }
+  .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
+
+  .section-light .btn-outline {
+    border-color: rgba(0, 0, 0, 0.15);
+    color: #111111;
+  }
+  .section-light .btn-outline:hover {
+    background: rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.3);
+  }
+
+  .section-light .btn-primary {
+    background: #111111;
+    color: #ffffff;
+  }
+  .section-light .btn-primary:hover {
+    background: #000000;
+  }
+
+  /* ============================================================
+     SECTION HEADERS
+  ============================================================ */
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    color: #a1a1a1;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-weight: 500;
+  }
+
+  .section-badge i {
+    margin-right: 8px;
+    width: 13px;
+    height: 13px;
+    color: #ffffff;
+  }
+
+  .section-heading {
+    font-family: 'Inter', 'Inter Tight', sans-serif;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 0.95;
+    color: #ffffff;
+    margin-top: 0;
+    margin-bottom: 20px;
+    letter-spacing: -2px;
+  }
+
+  .section-description {
+    font-size: 17px;
+    line-height: 1.6;
+    max-width: 620px;
+    margin: 0 auto;
+    color: var(--text-secondary);
+  }
+
+  h1, h2, h3, h4 { color: #ffffff; }
+
+  /* ============================================================
+     HERO TYPING ANIMATION
+  ============================================================ */
+  .typing-cursor {
+    display: inline-block;
+    width: 4px;
+    height: 0.9em;
+    background: #ffffff;
+    margin-left: 6px;
+    vertical-align: baseline;
+    animation: cursorBlink 0.8s step-end infinite;
+  }
+
+  @keyframes cursorBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* ============================================================
+     BENTO GRID
+  ============================================================ */
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 16px;
+    margin-top: 40px;
+    grid-auto-rows: minmax(160px, auto);
+  }
+
+  .bento-item {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 20px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+
+  .bento-item:hover {
+    border-color: rgba(255, 255, 255, 0.12);
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+    background: var(--bg-card-hover);
+  }
+
+  .bento-large { grid-column: span 4; grid-row: span 2; }
+  .bento-tall { grid-column: span 2; grid-row: span 2; }
+  .bento-wide { grid-column: span 6; }
+  .bento-1-3 { grid-column: span 2; }
+  .bento-1-2 { grid-column: span 3; }
+
+  @media (max-width: 1024px) {
+    .bento-grid { grid-template-columns: repeat(4, 1fr); }
+    .bento-large { grid-column: span 4; grid-row: span 2; }
+    .bento-tall { grid-column: span 2; }
+    .bento-wide { grid-column: span 4; }
+    .bento-1-3 { grid-column: span 2; }
+    .bento-1-2 { grid-column: span 2; }
+  }
+
+  @media (max-width: 640px) {
+    .bento-grid { grid-template-columns: 1fr; grid-auto-rows: auto; }
+    .bento-large, .bento-tall, .bento-wide, .bento-1-3, .bento-1-2 {
+      grid-column: span 1;
+      grid-row: auto;
+    }
+  }
+
+  /* ============================================================
+     TERMINAL
+  ============================================================ */
+  .terminal-box {
+    background: #0d0d0d;
+    border-radius: 20px;
+    padding: 32px 24px;
+    color: #ededed;
+    font-family: 'Roboto Mono', monospace;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
+  }
+
+  .terminal-header {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-red { background: #ff5f56; }
+  .dot-yellow { background: #ffbd2e; }
+  .dot-green { background: #27c93f; }
+
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 1em;
+    background: #ffffff;
+    animation: blink 1s step-end infinite;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ============================================================
+     CARDS
+  ============================================================ */
+  .premium-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 20px;
+    padding: 28px;
+    transition: all 0.3s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+
+  .premium-card:hover {
+    border-color: rgba(255, 255, 255, 0.12);
+    transform: translateY(-4px);
+    background: var(--bg-card-hover);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .premium-card .card-icon {
+    width: 48px;
+    height: 48px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    color: #ffffff;
+  }
+
+  .premium-card h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #ffffff;
+    letter-spacing: -0.3px;
+  }
+
+  .premium-card p {
+    color: var(--text-secondary);
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  /* ============================================================
+     PILLAR CARDS
+  ============================================================ */
+  .pillar-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 20px;
+    padding: 28px;
+    transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+
+  .pillar-card:hover {
+    transform: translateY(-8px);
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+    background: var(--bg-card-hover);
+  }
+
+  .pillar-card h3 { color: #ffffff !important; }
+  .pillar-card p { color: var(--text-secondary) !important; }
+
+  .pillar-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    background: #1a1a1a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+
+  /* ============================================================
+     WORKFLOW STEPS
+  ============================================================ */
+  .workflow-step {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: all 0.3s ease;
+  }
+
+  .workflow-step:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    transform: translateX(8px);
+    background: var(--bg-card-hover);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .workflow-step h3 { color: #ffffff !important; }
+  .workflow-step p { color: var(--text-secondary) !important; }
+
+  .step-number {
+    background: #1a1a1a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .section-light .workflow-step {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+  .section-light .workflow-step h3 { color: #111111 !important; }
+  .section-light .workflow-step p { color: #666666 !important; }
+  .section-light .step-number {
+    background: #111111;
+    border: none;
+  }
+  .section-light .step-number i { color: #ffffff; }
+
+  /* ============================================================
+     FAQ
+  ============================================================ */
+  .faq-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: all 0.3s ease;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .faq-card:hover {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: var(--bg-card-hover);
+  }
+
+  .faq-question { color: #ffffff !important; }
+  .faq-question:hover { background: rgba(255, 255, 255, 0.02) !important; }
+  .faq-icon { background: rgba(255, 255, 255, 0.05) !important; }
+  .faq-icon i { color: #a1a1a1 !important; }
+  .faq-answer {
+    color: var(--text-secondary) !important;
+    background: rgba(0, 0, 0, 0.2) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+
+  /* ============================================================
+     EXPLORE CARD - CARRÉE
+  ============================================================ */
+  .explore-card {
+    background: linear-gradient(135deg, #0d1425 0%, #131a2e 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    transition: all 0.3s ease;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .explore-card:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+  }
+
+  /* ============================================================
+     SHOWCASE SECTION - IMAGES
+  ============================================================ */
+  .showcase-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+  }
+
+  .showcase-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, 0.6) 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .showcase-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-6px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  }
+
+  .showcase-image {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    background: #0d0d0d;
+  }
+
+  .showcase-card:hover .showcase-image {
+    transform: scale(1.03);
+  }
+
+  .showcase-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 24px;
+    z-index: 2;
+  }
+
+  .showcase-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #ffffff;
+    margin-bottom: 10px;
+  }
+
+  .showcase-tag .dot-live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+
+  .showcase-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 4px;
+    letter-spacing: -0.3px;
+  }
+
+  .showcase-desc {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.7);
+    line-height: 1.5;
+  }
+
+  .showcase-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  @media (min-width: 768px) {
+    .showcase-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* ============================================================
+     CODE BLOCK PREMIUM
+  ============================================================ */
+  .code-block-premium {
+    background: linear-gradient(145deg, #0d0d0d, #0a0a0a);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .code-line {
+    display: flex;
+    align-items: center;
+    color: #e2e8f0;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    font-family: 'Roboto Mono', monospace;
+  }
+
+  .code-prompt {
+    color: #ffffff;
+    margin-right: 12px;
+    font-weight: 600;
+  }
+
+  /* ============================================================
+     ANIMATIONS
+  ============================================================ */
+  .animate-enter { animation: fadeInUp 0.6s ease-out; }
+  
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal.in-view {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .stat-number {
+    font-family: 'Inter', sans-serif;
+    font-weight: 900;
+    letter-spacing: -2px;
+  }
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  .footer-dark {
+    background: #050505;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .footer-dark a { transition: color 0.2s ease; }
+  .footer-dark h4 { color: #ffffff; }
+
+  /* ============================================================
+     MOBILE MENU
+  ============================================================ */
+  #mobile-menu {
+    background: rgba(17, 17, 17, 0.98) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  #mobile-menu a { color: #a1a1a1 !important; }
+  #mobile-menu a:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .section-heading { letter-spacing: -1px; }
+    .max-w-7xl { padding-left: 20px; padding-right: 20px; }
+    .mega-menu-grid { grid-template-columns: 1fr; }
+    .showcase-overlay { padding: 16px; }
+    .showcase-title { font-size: 17px; }
+    .showcase-desc { font-size: 12px; }
+  }
+
+  @media (max-width: 480px) {
+    .max-w-7xl { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* ============================================================
+     AI LOADER
+  ============================================================ */
+  .ai-loader {
+    width: 100%;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.05);
+    margin: 20px 0;
+    overflow: hidden;
+    border-radius: 3px;
+  }
+  .ai-loader-bar {
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, #ffffff, transparent);
+    animation: loadingIA 2s infinite;
+    border-radius: 3px;
+  }
+  @keyframes loadingIA { 
+    from { transform: translateX(-100%); } 
+    to { transform: translateX(200%); } 
+  }
+
+  /* ============================================================
+     COMMAND BLOCK
+  ============================================================ */
+  .command-block {
+    background: #0d0d0d;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .command-block .command-prompt { color: #00E676; }
+  .command-block .command-flag { color: #c084fc; }
+  .command-block .command-value { color: #38bdf8; }
+
+  /* ============================================================
+     BENTO CONTENT STYLES
+  ============================================================ */
+  .bento-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+
+  .bento-item h3 {
+    font-family: 'Inter', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 10px;
+    color: #ffffff;
+    letter-spacing: -0.3px;
+  }
+
+  .bento-item p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .bento-large h3 { font-size: 26px; }
+  .bento-large p { font-size: 15px; }
+
+
+  /* ============================================================
+     MINDUS FORGE 2026 VISUAL SYSTEM — NEON-INSPIRED, NOT A CLONE
+     Centralized refinements for all existing sections/components.
+  ============================================================ */
+  :root {
+    --mf-ink: #050706;
+    --mf-surface: #0a0e0c;
+    --mf-surface-raised: #101512;
+    --mf-line: rgba(202, 222, 211, 0.16);
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-paper: #dce9e1;
+    --mf-mint: #a9cbb9;
+    --mf-muted: #8d9992;
+    --mf-radius: 3px;
+  }
+
+  html { scroll-padding-top: 90px; }
+  body { background: var(--mf-ink); }
+  ::selection { background: rgba(132, 190, 160, .3); color: #fff; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--mf-mint); outline-offset: 4px; }
+
+  nav {
+    background: rgba(5, 7, 6, .88) !important;
+    border-bottom: 1px solid var(--mf-line) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  nav.scrolled { box-shadow: 0 12px 35px rgba(0,0,0,.28); }
+  .nav-link { font-family: 'Roboto Mono', monospace; font-size: 11px; letter-spacing: .045em; text-transform: uppercase; }
+
+  .section-header { max-width: 820px; margin-left: auto; margin-right: auto; margin-bottom: 48px; }
+  .section-badge {
+    border: 1px solid var(--mf-line) !important; border-radius: var(--mf-radius) !important;
+    background: rgba(154, 194, 171, .055) !important; color: var(--mf-mint) !important;
+    font-family: 'Roboto Mono', monospace; letter-spacing: .1em; font-size: 10px;
+  }
+  .section-heading { letter-spacing: -.055em !important; line-height: .98 !important; }
+  .section-description { max-width: 620px; margin-left: auto; margin-right: auto; line-height: 1.8; }
+
+  .btn-primary, .btn-outline {
+    border-radius: var(--mf-radius) !important; transition: transform .22s ease, background .22s ease, border-color .22s ease, color .22s ease !important;
+    font-weight: 600; min-height: 44px;
+  }
+  .btn-primary { background: #dce9e1 !important; color: #08100b !important; border: 1px solid #dce9e1 !important; box-shadow: none !important; }
+  .btn-primary:hover { background: #b9d3c4 !important; border-color: #b9d3c4 !important; transform: translateY(-2px); }
+  .btn-outline { background: rgba(255,255,255,.015) !important; border: 1px solid var(--mf-line-strong) !important; color: #e6eee9 !important; }
+  .btn-outline:hover { background: rgba(173,211,190,.08) !important; border-color: var(--mf-mint) !important; transform: translateY(-2px); }
+
+  .bento-grid { gap: 12px !important; }
+  .bento-item, .premium-card, .pillar-card, .workflow-step, .faq-card, .terminal-box, .showcase-card {
+    border-radius: var(--mf-radius) !important;
+    box-shadow: none;
+  }
+  .bento-item, .premium-card, .pillar-card, .workflow-step {
+    border-color: var(--mf-line) !important;
+    background: linear-gradient(145deg, rgba(18,24,20,.96), rgba(8,11,9,.98)) !important;
+  }
+  .bento-item:hover, .premium-card:hover, .pillar-card:hover, .workflow-step:hover {
+    border-color: var(--mf-line-strong) !important;
+    box-shadow: 0 18px 42px rgba(0,0,0,.24) !important;
+    transform: translateY(-3px);
+  }
+  .bento-icon, .pillar-icon, .premium-card .card-icon { border-radius: var(--mf-radius) !important; }
+  .terminal-box { border: 1px solid var(--mf-line-strong) !important; background: #070908 !important; }
+  .terminal-header { border-bottom: 1px solid var(--mf-line) !important; }
+  .showcase-grid { gap: 14px !important; }
+  .showcase-card { border-color: var(--mf-line-strong) !important; }
+  .showcase-overlay { padding: clamp(18px, 3vw, 28px) !important; }
+  .showcase-tag { border-radius: var(--mf-radius) !important; font-family: 'Roboto Mono', monospace; }
+  .faq-card { border-color: var(--mf-line) !important; }
+  .faq-icon { border-radius: var(--mf-radius) !important; }
+  .workflow-step:hover { transform: translateX(4px); }
+
+  .section-light {
+    background: #e9eee9 !important; color: #101612 !important;
+    border-top: 1px solid rgba(0,0,0,.12); border-bottom: 1px solid rgba(0,0,0,.12);
+  }
+  .section-light .section-badge { background: #101612 !important; color: #dce9e1 !important; border-color: #101612 !important; }
+  .section-light .bento-item, .section-light .pillar-card, .section-light .workflow-step {
+    background: #f5f7f4 !important; border-color: rgba(13,25,17,.18) !important;
+  }
+  .section-light .bento-item:hover, .section-light .pillar-card:hover { background: #fff !important; border-color: rgba(13,25,17,.35) !important; }
+
+  /* Community showcase: layered panels, fine borders and editorial typography. */
+  .community-section { isolation: isolate; }
+  .community-frame {
+    position: relative; overflow: hidden; border: 1px solid var(--mf-line-strong);
+    background: linear-gradient(135deg, #080b09 0%, #0c110e 60%, #080a09 100%);
+    box-shadow: 0 28px 80px rgba(0,0,0,.26);
+  }
+  .community-frame::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .16;
+    background-image: linear-gradient(rgba(185,211,196,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(185,211,196,.07) 1px, transparent 1px);
+    background-size: 32px 32px; mask-image: linear-gradient(90deg, black, transparent 90%);
+  }
+  .community-framebar {
+    position: relative; z-index: 1; min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 18px; border-bottom: 1px solid var(--mf-line); background: rgba(255,255,255,.018);
+  }
+  .community-window-dots { display: flex; gap: 5px; flex: 0 0 auto; }
+  .community-window-dots span { width: 7px; height: 7px; border: 1px solid #78867d; border-radius: 50%; }
+  .community-frame-label, .community-live, .community-kicker, .community-panel-top, .community-stats-heading, .community-stat-label, .community-stat-foot {
+    font-family: 'Roboto Mono', monospace; text-transform: uppercase; letter-spacing: .08em;
+  }
+  .community-frame-label { color: #aebdb4; font-size: 10px; flex: 1; text-align: center; }
+  .community-frame-label span { color: #5e7466; padding: 0 5px; }
+  .community-live { color: #9dc8ac; font-size: 9px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .community-live span { width: 6px; height: 6px; border-radius: 50%; background: #8ec5a0; box-shadow: 0 0 12px rgba(142,197,160,.6); }
+  .community-layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: clamp(22px, 4vw, 56px); padding: clamp(24px, 5vw, 58px); align-items: center; }
+  .community-intro { min-width: 0; }
+  .community-intro .section-badge { margin-bottom: 26px; }
+  .community-kicker { color: #8eab99; font-size: 10px; margin-bottom: 15px; }
+  .community-intro h2 { color: #edf4ef; font-size: clamp(34px, 4.6vw, 62px); font-weight: 600; letter-spacing: -.065em; line-height: .98; margin-bottom: 22px; }
+  .community-intro h2 span { display: block; color: #94a39a; }
+  .community-lead { max-width: 470px; color: #9aa69e; font-size: clamp(14px, 1.2vw, 17px); line-height: 1.85; margin-bottom: 28px; }
+  .community-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .community-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+  .community-mini-panel { min-width: 0; display: flex; flex-direction: column; position: relative; padding: clamp(15px, 2vw, 23px); min-height: 235px; background: rgba(15,21,17,.88); border: 1px solid var(--mf-line); color: #e6eee8; text-decoration: none; transition: border-color .22s ease, background .22s ease, transform .22s ease; }
+  .community-mini-panel:hover { border-color: rgba(180,216,195,.48); background: #111914; transform: translateY(-3px); }
+  .community-mini-featured { background: linear-gradient(145deg, rgba(27,39,31,.96), rgba(10,14,11,.98)); }
+  .community-panel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #82968a; font-size: 9px; }
+  .community-panel-top i { width: 15px; height: 15px; }
+  .community-panel-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 25px 0 18px; border: 1px solid var(--mf-line-strong); color: #d2e4d8; background: rgba(185,211,196,.045); }
+  .community-panel-icon i { width: 20px; height: 20px; }
+  .community-mini-panel h3 { font-size: clamp(17px, 1.5vw, 21px); font-weight: 600; letter-spacing: -.035em; color: #edf4ef; margin-bottom: 9px; }
+  .community-mini-panel p { color: #929e96; font-size: 12px; line-height: 1.75; margin-bottom: 20px; }
+  .community-panel-link { display: inline-flex; align-items: center; gap: 8px; color: #c4d8cb; font: 10px 'Roboto Mono', monospace; text-transform: uppercase; letter-spacing: .045em; margin-top: auto; }
+  .community-panel-link i { width: 13px; height: 13px; }
+  .community-stack-panel { grid-column: 1 / -1; min-height: auto; }
+  .community-stack-panel h3 { margin-top: 24px; }
+  .community-tech-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+  .community-tech-tags span { padding: 6px 8px; border: 1px solid var(--mf-line); color: #a8b9ae; font: 9px 'Roboto Mono', monospace; letter-spacing: .05em; }
+  .community-stats { position: relative; z-index: 1; display: grid; grid-template-columns: 1.15fr repeat(3, 1fr); border-top: 1px solid var(--mf-line-strong); background: rgba(0,0,0,.2); }
+  .community-stats-heading { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 22px clamp(18px, 3vw, 34px); color: #a8b9ae; font-size: 10px; border-right: 1px solid var(--mf-line); }
+  .community-stats-note { color: #64746a; font-size: 8px; }
+  .community-stat { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 20px clamp(14px, 2vw, 25px); border-right: 1px solid var(--mf-line); }
+  .community-stat:last-child { border-right: 0; }
+  .community-stat-label { color: #7f9085; font-size: 8px; line-height: 1.5; }
+  .community-stat strong { color: #edf4ef; font-size: clamp(25px, 3vw, 38px); font-weight: 500; line-height: 1.1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+  .community-stat-foot { color: #66756b; font-size: 8px; letter-spacing: .03em; }
+
+  .footer-dark { border-top: 1px solid var(--mf-line) !important; background: #050706 !important; }
+  .footer-dark h4 { font-family: 'Roboto Mono', monospace; font-size: 11px !important; text-transform: uppercase; letter-spacing: .08em; }
+  .footer-dark a { text-decoration-color: transparent; text-underline-offset: 4px; }
+  .footer-dark a:hover { text-decoration: underline; }
+
+  @media (max-width: 900px) {
+    .community-layout { grid-template-columns: 1fr; }
+    .community-intro { max-width: 680px; }
+    .community-panels { grid-template-columns: 1fr 1fr; }
+    .community-stats { grid-template-columns: repeat(3, 1fr); }
+    .community-stats-heading { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; border-right: 0; border-bottom: 1px solid var(--mf-line); }
+  }
+  @media (max-width: 560px) {
+    .community-framebar { padding: 10px; gap: 8px; }
+    .community-frame-label { font-size: 8px; }
+    .community-live { font-size: 0; gap: 0; }
+    .community-live span { width: 7px; height: 7px; }
+    .community-layout { padding: 22px 15px; gap: 26px; }
+    .community-intro h2 { font-size: clamp(34px, 10vw, 47px); }
+    .community-actions { flex-direction: column; }
+    .community-actions a { width: 100%; }
+    .community-panels { grid-template-columns: 1fr; }
+    .community-mini-panel { min-height: 205px; }
+    .community-stack-panel { grid-column: auto; }
+    .community-stats { grid-template-columns: 1fr; }
+    .community-stats-heading { padding: 16px; }
+    .community-stat { padding: 16px; border-right: 0; border-bottom: 1px solid var(--mf-line); }
+    .community-stat:last-child { border-bottom: 0; }
+    .community-stat strong { font-size: 30px; }
+    .section-heading { letter-spacing: -.04em !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+
+  
+  /* ===== Language switcher (globe icon + small scrollable card) ===== */
+  .lang-switch { position: relative; display: inline-flex; flex-shrink: 0; }
+  .lang-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0;
+    color: #e6eee9; background: transparent;
+    border: 1px solid transparent; border-radius: var(--mf-radius, 3px);
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease, color .2s ease;
+  }
+  .lang-btn:hover,
+  .lang-btn[aria-expanded="true"] {
+    background: rgba(173, 211, 190, .08);
+    border-color: var(--mf-line-strong, rgba(202, 222, 211, .28));
+    color: var(--mf-mint, #a9cbb9);
+  }
+  .lang-card {
+    position: absolute; top: calc(100% + 10px); right: 0; z-index: 70;
+    width: 232px; max-width: calc(100vw - 24px); max-height: 288px;
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(202, 222, 211, .28) transparent;
+    padding: 6px; text-align: left;
+    background: var(--mf-surface-raised, #101512);
+    border: 1px solid var(--mf-line-strong, rgba(202, 222, 211, .28));
+    border-radius: var(--mf-radius, 3px);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, .45);
+    opacity: 0; visibility: hidden; transform: translateY(-4px);
+    transition: opacity .16s ease, transform .16s ease, visibility .16s;
+  }
+  .lang-switch.open .lang-card { opacity: 1; visibility: visible; transform: none; }
+  .lang-switch[data-dir="up"] .lang-card { top: auto; bottom: calc(100% + 10px); transform: translateY(4px); }
+  .lang-switch[data-dir="up"].open .lang-card { transform: none; }
+  @media (min-width: 768px) {
+    .lang-switch[data-dir="up"] .lang-card { left: 0; right: auto; }
+  }
+  .lang-option {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; font-size: 14px; line-height: 1.2; text-align: left;
+    color: #cbd8d0; background: transparent; border: 0;
+    border-radius: var(--mf-radius, 3px); cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .lang-option:hover { background: rgba(173, 211, 190, .08); color: #ffffff; }
+  .lang-option:focus-visible { outline: 2px solid var(--mf-mint, #a9cbb9); outline-offset: -2px; }
+  .lang-option[aria-selected="true"] { color: var(--mf-mint, #a9cbb9); }
+  .lang-check { width: 14px; height: 14px; flex-shrink: 0; opacity: 0; }
+  .lang-option[aria-selected="true"] .lang-check { opacity: 1; }
+  .lang-status {
+    position: sticky; top: 0; margin: 0 0 4px; padding: 8px 12px; font-size: 12px; line-height: 1.4;
+    color: #f3b4b4; background: var(--mf-surface-raised, #101512);
+    border-bottom: 1px solid var(--mf-line, rgba(202, 222, 211, .16));
+  }
+  .lang-status[hidden] { display: none; }
+  .lang-switch.is-busy .lang-option { opacity: .5; pointer-events: none; }
+  .footer-dark .lang-btn { width: 36px; height: 36px; color: #7a857f; }
+  .footer-dark .lang-btn:hover,
+  .footer-dark .lang-btn[aria-expanded="true"] { color: var(--mf-mint, #a9cbb9); }
+  @media (prefers-reduced-motion: reduce) {
+    .lang-card, .lang-btn, .lang-option { transition: none; }
+  }
+
+
+/* ===== MINDUS PRO LAYER ===== */
+.mx{position:relative;z-index:1}
+.mx-sec{max-width:80rem;margin:0 auto;padding:5rem 1rem}
+@media(min-width:768px){.mx-sec{padding:7rem 1.5rem}}
+.mx-eye{display:inline-flex;align-items:center;gap:.5rem;font:600 .7rem 'Roboto Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#9db8ff;border:1px solid rgba(41,121,255,.35);background:rgba(41,121,255,.08);padding:.35rem .75rem;border-radius:999px;margin-bottom:1.25rem}
+.mx h2{font-weight:800;color:#fff;font-size:clamp(1.9rem,4.4vw,3rem);line-height:1.05;letter-spacing:-.03em}
+.mx h2 em{font-style:normal;color:#6b7280}
+.mx-p{color:#9ca3af;line-height:1.7;margin-top:1rem;max-width:38rem}
+.mx-two{display:grid;gap:2.5rem;align-items:center}
+@media(min-width:1024px){.mx-two{grid-template-columns:1fr 1.1fr;gap:4rem}.mx-two.rev>:first-child{order:2}}
+.mx-fig{background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0) 0 0/22px 22px,#0d0d0d;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:1rem;box-shadow:0 30px 80px -30px rgba(41,121,255,.25)}
+.mx-fig svg{display:block;width:100%;height:auto}
+.mx-list{list-style:none;margin-top:1.5rem;display:grid;gap:.75rem}
+.mx-list li{display:flex;gap:.75rem;color:#d1d5db;font-size:.95rem;line-height:1.5}
+.mx-list i{flex:none;width:18px;height:18px;margin-top:2px;color:#2979FF}
+.mx-grid{display:grid;gap:1rem;margin-top:3rem}
+@media(min-width:768px){.mx-grid.c3{grid-template-columns:repeat(3,1fr)}.mx-grid.c4{grid-template-columns:repeat(4,1fr)}}
+.mx-card{background:#0f0f0f;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:1.4rem;transition:.25s}
+.mx-card:hover{transform:translateY(-3px);border-color:rgba(41,121,255,.5);background:#121418}
+.mx-card .ic{width:40px;height:40px;border-radius:10px;background:rgba(41,121,255,.12);color:#6ea0ff;display:flex;align-items:center;justify-content:center;margin-bottom:1rem}
+.mx-card h3{color:#fff;font-weight:700;font-size:1.02rem}.mx-card p{color:#8b8b8b;font-size:.88rem;line-height:1.6;margin-top:.45rem}
+.mx-strip{display:grid;grid-template-columns:repeat(2,1fr);border:1px solid rgba(255,255,255,.08);border-radius:18px;background:#0d0d0d;overflow:hidden}
+@media(min-width:768px){.mx-strip{grid-template-columns:repeat(4,1fr)}}
+.mx-strip div{padding:1.4rem;border-right:1px solid rgba(255,255,255,.06)}
+.mx-strip b{display:block;font-size:1.9rem;font-weight:800;color:#fff;letter-spacing:-.03em}.mx-strip span{font-size:.78rem;color:#888}
+.mx-flow{display:grid;gap:.75rem;margin-top:3rem}
+@media(min-width:900px){.mx-flow{grid-template-columns:repeat(5,1fr);gap:1.6rem}}
+.mx-step{position:relative;background:#0f0f0f;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:1rem}
+.mx-step small{font:600 .68rem 'Roboto Mono',monospace;color:#2979FF}.mx-step b{display:block;color:#fff;font-size:.92rem;margin-top:.25rem}.mx-step span{display:block;color:#7c7c7c;font-size:.78rem;margin-top:.25rem;line-height:1.45}
+@media(min-width:900px){.mx-step:not(:last-child)::after{content:"";position:absolute;right:-1.3rem;top:50%;width:1rem;height:2px;background:linear-gradient(90deg,#2979FF,transparent)}}
+.mx-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.5rem}
+.mx-chip{font-size:.75rem;color:#cbd5e1;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);padding:.3rem .7rem;border-radius:999px}
+.mx-layers{display:grid;gap:.75rem;margin-top:3rem}
+@media(min-width:900px){.mx-layers{grid-template-columns:repeat(4,1fr)}}
+.mx-layer{border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:1.2rem;background:linear-gradient(180deg,#121212,#0b0b0b)}
+.mx-layer h4{color:#fff;font-weight:700;font-size:.9rem;margin-bottom:.7rem;display:flex;gap:.5rem;align-items:center}
+.mx-layer code{display:block;font:500 .75rem 'Roboto Mono',monospace;color:#9db8ff;padding:.28rem 0;border-top:1px dashed rgba(255,255,255,.08)}
+.mx-cta{text-align:center;border:1px solid rgba(41,121,255,.3);border-radius:24px;padding:3.5rem 1.5rem;background:radial-gradient(ellipse at top,rgba(41,121,255,.18),transparent 70%),#0c0c0c}
+.sv-n{fill:#111418;stroke:rgba(255,255,255,.14)}.sv-t{fill:#f1f1f1;font:600 12px Inter,sans-serif}.sv-s{fill:#8b8b8b;font:500 10px Inter,sans-serif}
+.sv-m{fill:#9db8ff;font:500 10px 'Roboto Mono',monospace}.sv-a{stroke:#2979FF;fill:none;stroke-width:1.6}
+.sv-g{fill:rgba(52,211,153,.14);stroke:#34d399}.sv-w{fill:rgba(251,191,36,.12);stroke:#fbbf24}.sv-b{fill:#2979FF}.sv-bar{fill:rgba(255,255,255,.1)}
+.sv-flow{stroke-dasharray:5 5;animation:mxd 1.1s linear infinite}@keyframes mxd{to{stroke-dashoffset:-20}}
+@media(prefers-reduced-motion:reduce){.sv-flow{animation:none}}
+a:focus-visible,button:focus-visible{outline:2px solid #2979FF;outline-offset:3px}
+a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px -10px rgba(41,121,255,.55)}
+
+
+  /* ============================================================
+     THÈME CLAIR — index  (activé par <html data-theme="light">)
+     Le thème sombre reste celui par défaut (aucune règle ci-dessous ne s'applique en sombre).
+     "Îlots sombres" conservés en mode clair : terminaux, blocs de code, cartes à image, schémas.
+  ============================================================ */
+  html[data-theme="light"] {
+    --bg-dark: #f4f7f3; --bg-card: #ffffff; --bg-card-hover: #f0f4f0; --bg-light-section: #e9eee9;
+    --text-primary: #0f1a14; --text-secondary: #4b5b51; --text-muted: #6b7a71;
+    --mf-ink: #f4f7f3; --mf-surface: #eef2ed; --mf-surface-raised: #ffffff;
+    --mf-line: rgba(15, 32, 22, .14); --mf-line-strong: rgba(15, 32, 22, .28);
+    --mf-paper: #0f1a14; --mf-mint: #2b6a4c; --mf-muted: #5a6a60;
+    color-scheme: light;
+  }
+  html[data-theme="light"] body { background: var(--mf-ink); color: var(--text-primary); }
+  html[data-theme="light"] ::selection { background: rgba(43, 106, 76, .22); color: #0f1a14; }
+  html[data-theme="light"] body::before { opacity: .02; }
+  html[data-theme="light"] #branchCanvas { opacity: .5; }
+  html[data-theme="light"] h1, html[data-theme="light"] h2, html[data-theme="light"] h3, html[data-theme="light"] h4 { color: #0f1a14; }
+
+  /* --- utilitaires Tailwind utilisés dans la page --- */
+  html[data-theme="light"] .text-white { color: #0f1a14 !important; }
+  html[data-theme="light"] [class~="hover:text-white"]:hover { color: #0f1a14 !important; }
+  html[data-theme="light"] .text-gray-300 { color: #3d4d43 !important; }
+  html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
+  html[data-theme="light"] .text-gray-500 { color: #5f6f65 !important; }
+  html[data-theme="light"] .text-gray-600 { color: #66766c !important; }
+  html[data-theme="light"] .bg-white { background-color: #0f1a14 !important; }
+  html[data-theme="light"] [class~="bg-white/5"] { background-color: rgba(15, 32, 22, .05) !important; }
+  html[data-theme="light"] [class~="border-white/10"] { border-color: rgba(15, 32, 22, .14) !important; }
+  html[data-theme="light"] [class~="border-white/5"] { border-color: rgba(15, 32, 22, .10) !important; }
+
+  /* --- îlots sombres : on garde les couleurs d'origine à l'intérieur --- */
+  html[data-theme="light"] :is(.bento-icon, .pillar-icon, .card-icon, .step-number, .code-block-premium, .terminal-box, .command-block, .showcase-card, .explore-card, .mx-fig, .bg-black, .btn-primary) .text-white,
+  html[data-theme="light"] :is(.bento-icon, .pillar-icon, .card-icon, .step-number, .code-block-premium, .terminal-box, .command-block, .showcase-card, .explore-card, .mx-fig, .bg-black, .btn-primary).text-white { color: #ffffff !important; }
+  html[data-theme="light"] :is(.code-block-premium, .terminal-box, .command-block, .showcase-card, .explore-card, .mx-fig) .text-gray-300 { color: #d1d5db !important; }
+  html[data-theme="light"] :is(.code-block-premium, .terminal-box, .command-block, .showcase-card, .explore-card, .mx-fig) .text-gray-400 { color: #9ca3af !important; }
+  html[data-theme="light"] :is(.code-block-premium, .terminal-box, .command-block, .showcase-card, .explore-card, .mx-fig) .text-gray-500 { color: #6b7280 !important; }
+  html[data-theme="light"] :is(.code-block-premium, .terminal-box, .command-block, .showcase-card, .explore-card, .mx-fig) [class~="bg-white/5"] { background-color: rgba(255, 255, 255, .05) !important; }
+  html[data-theme="light"] :is(.code-block-premium, .terminal-box, .command-block, .showcase-card, .explore-card, .mx-fig) [class~="border-white/10"] { border-color: rgba(255, 255, 255, .10) !important; }
+  html[data-theme="light"] :is(.code-block-premium, .terminal-box, .command-block, .showcase-card, .explore-card, .mx-fig, .bento-icon, .pillar-icon, .card-icon, .step-number) :is(h1, h2, h3, h4) { color: #ffffff; }
+  html[data-theme="light"] .code-block-premium, html[data-theme="light"] .terminal-box { box-shadow: 0 24px 60px -24px rgba(15, 32, 22, .45) !important; }
+  html[data-theme="light"] .showcase-card { box-shadow: 0 18px 44px -18px rgba(15, 32, 22, .45); }
+
+  /* --- navigation --- */
+  html[data-theme="light"] nav { background: rgba(244, 247, 243, .88) !important; }
+  html[data-theme="light"] nav.scrolled { box-shadow: 0 10px 30px rgba(15, 32, 22, .08); }
+  html[data-theme="light"] .nav-link { color: #4b5b51; }
+  html[data-theme="light"] .nav-link:hover { color: #0f1a14; }
+  html[data-theme="light"] .nav-link::after { background: #0f1a14; }
+  html[data-theme="light"] .nav-contact-link { color: #047857 !important; }
+  html[data-theme="light"] .nav-contact-link:hover { color: #059669 !important; }
+  html[data-theme="light"] .mega-menu { background: rgba(255, 255, 255, .98); border-color: rgba(15, 32, 22, .12); box-shadow: 0 25px 60px -15px rgba(15, 32, 22, .28); }
+  html[data-theme="light"] .mega-menu-item:hover { background: rgba(15, 32, 22, .05); }
+  html[data-theme="light"] .mega-menu-item .menu-icon { background: rgba(15, 32, 22, .05); border-color: rgba(15, 32, 22, .10); color: #0f1a14; }
+  html[data-theme="light"] .mega-menu-item .menu-title { color: #0f1a14; }
+  html[data-theme="light"] .mega-menu-item .menu-desc { color: #5a6a60; }
+  html[data-theme="light"] #mobile-menu { background: rgba(255, 255, 255, .98) !important; border: 1px solid rgba(15, 32, 22, .12) !important; }
+  html[data-theme="light"] #mobile-menu a { color: #3d4d43 !important; }
+  html[data-theme="light"] #mobile-menu a:hover { background: rgba(15, 32, 22, .05) !important; color: #0f1a14 !important; }
+  html[data-theme="light"] #mobile-menu a.btn-primary { color: #f4f7f3 !important; }
+  html[data-theme="light"] #mobile-menu a.text-emerald-400 { color: #047857 !important; }
+
+  /* --- boutons --- */
+  html[data-theme="light"] .btn-primary { background: #0f1a14 !important; color: #f4f7f3 !important; border-color: #0f1a14 !important; }
+  html[data-theme="light"] .btn-primary:hover { background: #26382d !important; border-color: #26382d !important; }
+  html[data-theme="light"] .btn-outline { background: rgba(15, 32, 22, .02) !important; border-color: var(--mf-line-strong) !important; color: #0f1a14 !important; }
+  html[data-theme="light"] .btn-outline:hover { background: rgba(15, 32, 22, .06) !important; border-color: #0f1a14 !important; }
+  html[data-theme="light"] .typing-cursor { background: #0f1a14; }
+
+  /* --- titres de section / badges --- */
+  html[data-theme="light"] .section-badge { background: rgba(43, 106, 76, .08) !important; border-color: var(--mf-line) !important; color: var(--mf-mint) !important; }
+  html[data-theme="light"] .section-badge i { color: #0f1a14; }
+  html[data-theme="light"] .section-heading { color: #0f1a14; }
+  html[data-theme="light"] .section-description { color: var(--text-secondary); }
+
+  /* --- cartes --- */
+  html[data-theme="light"] .bento-item, html[data-theme="light"] .premium-card, html[data-theme="light"] .pillar-card, html[data-theme="light"] .workflow-step {
+    background: linear-gradient(145deg, #ffffff, #f4f7f3) !important;
+    border-color: var(--mf-line) !important;
+    box-shadow: 0 1px 2px rgba(15, 32, 22, .05);
+  }
+  html[data-theme="light"] .bento-item:hover, html[data-theme="light"] .premium-card:hover, html[data-theme="light"] .pillar-card:hover, html[data-theme="light"] .workflow-step:hover {
+    border-color: var(--mf-line-strong) !important;
+    box-shadow: 0 18px 40px rgba(15, 32, 22, .12) !important;
+  }
+  html[data-theme="light"] .bento-item h3, html[data-theme="light"] .premium-card h3, html[data-theme="light"] .pillar-card h3, html[data-theme="light"] .workflow-step h3 { color: #0f1a14 !important; }
+  html[data-theme="light"] .bento-item p, html[data-theme="light"] .premium-card p, html[data-theme="light"] .pillar-card p, html[data-theme="light"] .workflow-step p { color: var(--text-secondary) !important; }
+  html[data-theme="light"] .bento-icon, html[data-theme="light"] .pillar-icon, html[data-theme="light"] .premium-card .card-icon, html[data-theme="light"] .step-number {
+    background: #0f1a14 !important; border: none !important; color: #f4f7f3 !important;
+  }
+  html[data-theme="light"] .bento-icon i, html[data-theme="light"] .pillar-icon i, html[data-theme="light"] .card-icon i, html[data-theme="light"] .step-number i { color: #f4f7f3 !important; }
+  html[data-theme="light"] .stat-number { color: #0f1a14; }
+  html[data-theme="light"] .section-light { background: #e9eee9 !important; color: #101612 !important; }
+  html[data-theme="light"] .section-light .bento-item, html[data-theme="light"] .section-light .pillar-card, html[data-theme="light"] .section-light .workflow-step { background: #ffffff !important; }
+  html[data-theme="light"] .section-light .bento-item h3, html[data-theme="light"] .section-light .pillar-card h3, html[data-theme="light"] .section-light .workflow-step h3 { color: #111111 !important; }
+  html[data-theme="light"] .section-light .bento-item p, html[data-theme="light"] .section-light .pillar-card p, html[data-theme="light"] .section-light .workflow-step p { color: #555f58 !important; }
+
+  /* --- FAQ --- */
+  html[data-theme="light"] .faq-card { background: #ffffff; border-color: var(--mf-line) !important; }
+  html[data-theme="light"] .faq-question { color: #0f1a14 !important; }
+  html[data-theme="light"] .faq-question:hover { background: rgba(15, 32, 22, .03) !important; }
+  html[data-theme="light"] .faq-icon { background: rgba(15, 32, 22, .06) !important; }
+  html[data-theme="light"] .faq-icon i { color: #4b5b51 !important; }
+  html[data-theme="light"] .faq-answer { color: var(--text-secondary) !important; background: rgba(15, 32, 22, .03) !important; border-top: 1px solid rgba(15, 32, 22, .08) !important; }
+
+  /* --- blocs avec style en ligne --- */
+  html[data-theme="light"] [style*="background: #111111"] { background: #ffffff !important; border-color: var(--mf-line) !important; }
+  html[data-theme="light"] [style*="rgba(0,0,0,0.4)"] { background: rgba(15, 32, 22, .04) !important; border-color: var(--mf-line) !important; }
+
+  /* --- section communauté --- */
+  html[data-theme="light"] .community-frame { background: linear-gradient(135deg, #ffffff 0%, #f1f5f0 60%, #ffffff 100%); box-shadow: 0 24px 60px rgba(15, 32, 22, .10); }
+  html[data-theme="light"] .community-frame::before { opacity: .5; background-image: linear-gradient(rgba(15, 32, 22, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 32, 22, .05) 1px, transparent 1px); }
+  html[data-theme="light"] .community-framebar { background: rgba(15, 32, 22, .025); }
+  html[data-theme="light"] .community-window-dots span { border-color: #8a998f; }
+  html[data-theme="light"] .community-frame-label { color: #4b5b51; }
+  html[data-theme="light"] .community-frame-label span { color: #7d8e83; }
+  html[data-theme="light"] .community-live { color: #2f7a52; }
+  html[data-theme="light"] .community-live span { background: #2f9d6a; box-shadow: 0 0 10px rgba(47, 157, 106, .45); }
+  html[data-theme="light"] .community-kicker { color: #3d6b52; }
+  html[data-theme="light"] .community-intro h2 { color: #0f1a14; }
+  html[data-theme="light"] .community-intro h2 span { color: #5a6a60; }
+  html[data-theme="light"] .community-lead { color: #4b5b51; }
+  html[data-theme="light"] .community-mini-panel { background: rgba(255, 255, 255, .92); color: #1d2b23; }
+  html[data-theme="light"] .community-mini-panel:hover { background: #f4f8f4; border-color: rgba(15, 32, 22, .38); }
+  html[data-theme="light"] .community-mini-featured { background: linear-gradient(145deg, #e8f1ea, #f8fbf8); }
+  html[data-theme="light"] .community-panel-top { color: #5a6f62; }
+  html[data-theme="light"] .community-panel-icon { color: #1f4d37; background: rgba(43, 106, 76, .07); }
+  html[data-theme="light"] .community-mini-panel h3 { color: #0f1a14; }
+  html[data-theme="light"] .community-mini-panel p { color: #4b5b51; }
+  html[data-theme="light"] .community-panel-link { color: #1f4d37; }
+  html[data-theme="light"] .community-tech-tags span { color: #3d5246; }
+  html[data-theme="light"] .community-stats { background: rgba(15, 32, 22, .03); }
+  html[data-theme="light"] .community-stats-heading { color: #3d5246; }
+  html[data-theme="light"] .community-stats-note { color: #7d8e83; }
+  html[data-theme="light"] .community-stat-label { color: #5a6f62; }
+  html[data-theme="light"] .community-stat strong { color: #0f1a14; }
+  html[data-theme="light"] .community-stat-foot { color: #7d8e83; }
+
+  /* --- sélecteur de langue --- */
+  html[data-theme="light"] .lang-btn { color: #1f2d25; }
+  html[data-theme="light"] .lang-btn:hover, html[data-theme="light"] .lang-btn[aria-expanded="true"] { background: rgba(43, 106, 76, .08); color: var(--mf-mint); }
+  html[data-theme="light"] .lang-card { background: #ffffff; box-shadow: 0 18px 42px rgba(15, 32, 22, .18); scrollbar-color: rgba(15, 32, 22, .28) transparent; }
+  html[data-theme="light"] .lang-option { color: #2d3d33; }
+  html[data-theme="light"] .lang-option:hover { background: rgba(43, 106, 76, .08); color: #0f1a14; }
+  html[data-theme="light"] .lang-status { color: #b42318; background: #ffffff; }
+  html[data-theme="light"] .footer-dark .lang-btn { color: #5a6a60; }
+
+  /* --- footer --- */
+  html[data-theme="light"] .footer-dark { background: #e9eee9 !important; }
+  html[data-theme="light"] .footer-dark h4 { color: #0f1a14; }
+
+  /* --- couche "MINDUS PRO" (sections .mx) --- */
+  html[data-theme="light"] .mx-eye { color: #1d4ed8; background: rgba(41, 121, 255, .08); border-color: rgba(41, 121, 255, .30); }
+  html[data-theme="light"] .mx h2 { color: #0f1a14; }
+  html[data-theme="light"] .mx h2 em { color: #6b7a71; }
+  html[data-theme="light"] .mx-p { color: #4b5b51; }
+  html[data-theme="light"] .mx-list li { color: #34443a; }
+  html[data-theme="light"] .mx-list i { color: #1d5fe0; }
+  html[data-theme="light"] .mx-card { background: #ffffff; border-color: var(--mf-line); box-shadow: 0 1px 2px rgba(15, 32, 22, .05); }
+  html[data-theme="light"] .mx-card:hover { background: #f7faff; border-color: rgba(41, 121, 255, .5); }
+  html[data-theme="light"] .mx-card .ic { color: #1d5fe0; }
+  html[data-theme="light"] .mx-card h3 { color: #0f1a14; }
+  html[data-theme="light"] .mx-card p { color: #55645a; }
+  html[data-theme="light"] .mx-strip { background: #ffffff; border-color: var(--mf-line); }
+  html[data-theme="light"] .mx-strip div { border-right-color: rgba(15, 32, 22, .08); }
+  html[data-theme="light"] .mx-strip b { color: #0f1a14; }
+  html[data-theme="light"] .mx-strip span { color: #5a6a60; }
+  html[data-theme="light"] .mx-step { background: #ffffff; border-color: var(--mf-line); }
+  html[data-theme="light"] .mx-step small { color: #1d5fe0; }
+  html[data-theme="light"] .mx-step b { color: #0f1a14; }
+  html[data-theme="light"] .mx-step span { color: #55645a; }
+  html[data-theme="light"] .mx-chip { color: #34443a; border-color: var(--mf-line-strong); background: rgba(15, 32, 22, .03); }
+  html[data-theme="light"] .mx-layer { background: linear-gradient(180deg, #ffffff, #f4f7f3); border-color: var(--mf-line); }
+  html[data-theme="light"] .mx-layer h4 { color: #0f1a14; }
+  html[data-theme="light"] .mx-layer code { color: #1d4ed8; border-top-color: rgba(15, 32, 22, .12); }
+  html[data-theme="light"] .mx-cta { background: radial-gradient(ellipse at top, rgba(41, 121, 255, .12), transparent 70%), #ffffff; border-color: rgba(41, 121, 255, .30); }
+  html[data-theme="light"] a:focus-visible, html[data-theme="light"] button:focus-visible { outline-color: #2979FF; }
+
+  /* ============================================================
+     BOUTON FLOTTANT THÈME SOMBRE / CLAIR
+     position: fixed => ne bouge pas au défilement, toujours visible en bas à droite
+  ============================================================ */
+  .mf-theme-fab {
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--mf-fab-offset, 0px) + 16px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    width: 48px; height: 48px; padding: 0; margin: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(202, 222, 211, .30);
+    background: rgba(16, 21, 18, .9);
+    color: #e6eee9;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    -webkit-transform: translateZ(0); transform: translateZ(0);
+    transition: background-color .25s ease, color .25s ease, border-color .25s ease, box-shadow .25s ease, scale .15s ease;
+  }
+  .mf-theme-fab:active { scale: .93; }
+  @media (hover: hover) { .mf-theme-fab:hover { scale: 1.07; border-color: rgba(202, 222, 211, .55); } }
+  .mf-theme-fab:focus-visible { outline: 2px solid #2979FF; outline-offset: 3px; }
+  .mf-theme-fab svg { width: 22px; height: 22px; display: block; pointer-events: none; }
+  .mf-theme-fab .ic-moon { display: none; }
+  html[data-theme="light"] .mf-theme-fab {
+    background: rgba(255, 255, 255, .94);
+    color: #0f1a14;
+    border-color: rgba(15, 32, 22, .22);
+    box-shadow: 0 8px 24px rgba(15, 32, 22, .18);
+  }
+  html[data-theme="light"] .mf-theme-fab .ic-sun { display: none; }
+  html[data-theme="light"] .mf-theme-fab .ic-moon { display: block; }
+  html.mf-theme-anim, html.mf-theme-anim *, html.mf-theme-anim *::before, html.mf-theme-anim *::after {
+    transition: background-color .28s ease, color .28s ease, border-color .28s ease, fill .28s ease, stroke .28s ease, box-shadow .28s ease !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mf-theme-fab { transition: none; }
+    html.mf-theme-anim, html.mf-theme-anim *, html.mf-theme-anim *::before, html.mf-theme-anim *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body class="antialiased min-h-screen w-full">
+
+<canvas id="branchCanvas"></canvas>
+
+<!-- NAVIGATION -->
+<nav class="fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full">
+    
+    <a href="/" class="flex items-center space-x-2.5 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+      <span class="font-bold text-lg tracking-tight text-white whitespace-nowrap">Mindus Forge</span>
+    </a>
+
+    <div class="hidden lg:flex items-center space-x-8">
+      <a href="#cv-analysis" class="nav-link">{{ _("Recruiting AI") }}</a>
+      <a href="#live" class="nav-link">{{ _("Chat & Calls") }}</a>
+      <div class="mega-menu-wrapper" data-menu="forge">
+        <a href="#features" class="nav-link inline-flex items-center">
+          {{ _("Forge") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="forge">
+          <div class="mega-menu-grid">
+            <a href="#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Autonomous Agent") }}</div><div class="menu-desc">{{ _("Generates, tests, fixes without supervision") }}</div></div>
+            </a>
+            <a href="#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Prompt Enhancer") }}</div><div class="menu-desc">{{ _("Turn vague ideas into precise specs") }}</div></div>
+            </a>
+            <a href="#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Git Sync") }}</div><div class="menu-desc">{{ _("Automatic push and PR creation") }}</div></div>
+            </a>
+            <a href="#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Resume Button") }}</div><div class="menu-desc">{{ _("Pick up exactly where you left off") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mega-menu-wrapper" data-menu="solutions">
+        <a href="#how_it_works" class="nav-link inline-flex items-center">
+          {{ _("Solutions") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="solutions">
+          <div class="mega-menu-grid">
+            <a href="#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Developers") }}</div><div class="menu-desc">{{ _("Ship code 10x faster with AI") }}</div></div>
+            </a>
+            <a href="#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="users" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Teams") }}</div><div class="menu-desc">{{ _("Collaborative AI code generation") }}</div></div>
+            </a>
+            <a href="#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="building" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Enterprise") }}</div><div class="menu-desc">{{ _("Dedicated infrastructure & support") }}</div></div>
+            </a>
+            <a href="#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Case Studies") }}</div><div class="menu-desc">{{ _("See how teams use Mindus Forge") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mega-menu-wrapper" data-menu="resources">
+        <a href="#faq" class="nav-link inline-flex items-center">
+          {{ _("Resources") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="resources">
+          <div class="mega-menu-grid">
+            <a href="#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="book-open" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Documentation") }}</div><div class="menu-desc">{{ _("Complete API & guides reference") }}</div></div>
+            </a>
+            <a href="#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("API Reference") }}</div><div class="menu-desc">{{ _("REST endpoints & SDKs") }}</div></div>
+            </a>
+            <a href="#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="newspaper" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Blog") }}</div><div class="menu-desc">{{ _("Latest updates and tutorials") }}</div></div>
+            </a>
+            <a href="#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Community") }}</div><div class="menu-desc">{{ _("Join 10k+ developers") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/explore" class="nav-link">{{ _("Explore") }}</a>
+      <a href="/pricing" class="nav-link">{{ _("Pricing") }}</a>
+      <a href="/about" class="nav-link">{{ _("About") }}</a>
+      <a href="/contact" class="nav-contact-link">{{ _("Contact") }}</a>
+    </div>
+
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <a href="/connect" class="hidden md:inline-flex items-center space-x-2 btn-outline px-4 py-2 rounded-xl text-sm">
+        <i data-lucide="github" class="w-4 h-4"></i>
+        <span>{{ _("Sign in") }}</span>
+      </a>
+      <div class="lang-switch notranslate" data-dir="down" translate="no">
+        <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+          <i data-lucide="globe" class="w-5 h-5"></i>
+        </button>
+        <div class="lang-card"></div>
+      </div>
+      <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-4 p-4 rounded-2xl shadow-2xl">
+    <div class="flex flex-col space-y-1">
+      <a href="/" class="py-3 px-3 rounded-lg text-white">{{ _("Home") }}</a>
+      <a href="#features" class="py-3 px-3 rounded-lg">{{ _("Forge") }}</a>
+      <a href="#how_it_works" class="py-3 px-3 rounded-lg">{{ _("How it works") }}</a>
+      <a href="#faq" class="py-3 px-3 rounded-lg">{{ _("FAQ") }}</a>
+      <a href="/explore" class="py-3 px-3 rounded-lg">{{ _("Explore Hub") }}</a>
+      <a href="/pricing" class="py-3 px-3 rounded-lg">{{ _("Pricing") }}</a>
+      <a href="/about" class="py-3 px-3 rounded-lg">{{ _("About") }}</a>
+      <a href="/contact" class="py-3 px-3 rounded-lg text-emerald-400">{{ _("Contact Support") }}</a>
+      <a href="/connect" class="flex items-center justify-center space-x-2 btn-primary px-4 py-3 rounded-xl mt-3">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span>{{ _("Sign in") }}</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<main class="pt-20 pb-0 relative z-10 w-full overflow-x-hidden">
+  
+  <!-- ============================================================
+       HERO avec TYPING ANIMATION
+  ============================================================ -->
+  <section id="hero" class="max-w-7xl mx-auto px-4 md:px-6 min-h-[90vh] flex items-center py-12 md:py-16">
+    <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center w-full">
+      <div class="animate-enter w-full reveal">
+        <div class="inline-flex items-center px-3 py-1.5 bg-white/5 rounded-full text-gray-300 text-xs font-medium mb-6 border border-white/10">
+          <span class="w-1.5 h-1.5 bg-white rounded-full mr-2 animate-pulse"></span>
+          {{ _("Next-gen generative AI") }}
+        </div>
+        
+        <h1 class="font-black text-left text-white" style="font-size: clamp(3rem, 9vw, 5.5rem); line-height: 0.9; letter-spacing: -3px; margin-bottom: 24px;">
+          {{ _("Forge your") }}<br>
+          <span class="block mt-2">
+            <span class="text-white">{{ _("code, ") }}</span><span id="typed-word" class="text-gray-500"></span><span class="typing-cursor"></span>
+          </span>
+        </h1>
+        
+        <p class="text-lg md:text-xl text-gray-400 mt-6 leading-relaxed max-w-2xl">
+          {{ _("Mindus Forge is the first autonomous and resilient code generation platform. Analyze existing repositories, generate complete projects, and never lose a line, even offline.") }}
+        </p>
+        
+        <div class="flex flex-row flex-wrap gap-4 mt-10">
+          <a href="/connect" class="btn-primary px-6 py-3 rounded-xl text-base inline-flex items-center justify-center">
+            <span>{{ _("Start for free") }}</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i>
+          </a>
+          <a href="/explore" class="btn-outline px-6 py-3 rounded-xl text-base inline-flex items-center justify-center">
+            <i data-lucide="compass" class="w-4 h-4 mr-2"></i>
+            <span>{{ _("Explore Hub") }}</span>
+          </a>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-8 mt-8 text-sm text-gray-500">
+          <div class="flex items-center">
+            <i data-lucide="check-circle" class="w-4 h-4 text-white mr-2"></i>
+            <span>{{ _("No credit card required") }}</span>
+          </div>
+          <div class="flex items-center">
+            <i data-lucide="check-circle" class="w-4 h-4 text-white mr-2"></i>
+            <span>{{ _("Cancel anytime") }}</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="relative animate-enter w-full reveal" style="animation-delay: 0.2s">
+        <div class="code-block-premium w-full relative">
+          <div class="flex items-center space-x-2 mb-5 relative z-10">
+            <div class="w-3 h-3 bg-rose-500 rounded-full"></div>
+            <div class="w-3 h-3 bg-amber-500 rounded-full"></div>
+            <div class="w-3 h-3 bg-emerald-500 rounded-full"></div>
+            <span class="text-xs text-gray-500 ml-2 font-mono">mindus_forge_cli.py</span>
+          </div>
+          
+          <div class="space-y-3 relative z-10">
+            <div class="code-line"><span class="code-prompt">$</span><span class="text-white">forge init --project nova-api</span></div>
+            <div class="code-line"><span class="code-prompt">⟫</span><span class="text-gray-400">{{ _("Context analysis...") }}</span></div>
+            <div class="code-line"><span class="code-prompt">⟫</span><span class="text-gray-300">{{ _("Repository detected · Architecture: microservices") }}</span></div>
+            <div class="code-line"><span class="code-prompt">⟫</span><span class="text-gray-300">{{ _("Generation in ./forge/auth-module/") }}</span></div>
+            <div class="code-line mt-4"><span class="code-prompt">✓</span><span class="text-white font-medium">{{ _("Resilience: 3 files in local cache") }}</span></div>
+            <div class="code-line"><span class="code-prompt">⚡</span><span class="text-gray-300">{{ _("Ready for Git sync") }}</span></div>
+          </div>
+          
+          <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between relative z-10">
+            <span class="text-xs text-gray-500 flex items-center">
+              <i data-lucide="shield" class="w-3 h-3 mr-1"></i> {{ _("Resilient mode") }}
+            </span>
+            <span class="bg-white/5 text-white text-xs px-3 py-1.5 rounded-full border border-white/10">
+              {{ _("Active · Offline") }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       🆕 SHOWCASE 1 - SEE FORGE IN ACTION (AI code generation)
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="sparkles"></i>
+        <span>{{ _("LIVE_PREVIEW") }}</span>
+      </div>
+      <h2 class="section-heading">{{ _("See Forge") }} <span class="text-gray-400">{{ _("in action") }}</span></h2>
+      <p class="section-description">{{ _("Real-time AI code generation — watch your project take shape instantly") }}</p>
+    </div>
+
+    <div class="showcase-grid">
+      <!-- Image 1: gitforge-image.png (AI generates code in real-time) -->
+      <div class="showcase-card">
+        <img 
+          src="https://i.postimg.cc/GtyyGQxV/gitforge-image.png" 
+          alt="{{ _('Mindus Forge AI generating code in real-time') }}"
+          class="showcase-image"
+          loading="lazy">
+        <div class="showcase-overlay">
+          <div class="showcase-tag">
+            <span class="dot-live"></span>
+            <span>{{ _("Real-time · Generating") }}</span>
+          </div>
+          <h3 class="showcase-title">{{ _("AI Code Generation") }}</h3>
+          <p class="showcase-desc">{{ _("Watch Mindus Forge generate production-ready code live — files, tests and documentation in seconds.") }}</p>
+        </div>
+      </div>
+
+      <!-- Image 2: mindushub.jpg (Community Hub) -->
+      <div class="showcase-card">
+        <img 
+          src="https://i.postimg.cc/qR918HRr/mindushub.jpg" 
+          alt="{{ _('Mindus Forge Community Hub - explore shared projects') }}"
+          class="showcase-image"
+          loading="lazy">
+        <div class="showcase-overlay">
+          <div class="showcase-tag">
+            <i data-lucide="users" class="w-3 h-3"></i>
+            <span>{{ _("Community Hub") }}</span>
+          </div>
+          <h3 class="showcase-title">{{ _("Explore & Share Projects") }}</h3>
+          <p class="showcase-desc">{{ _("Discover thousands of repositories shared by the Mindus Forge community. Get inspired, fork, and build.") }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA row under images -->
+    <div class="flex flex-col sm:flex-row gap-4 justify-center mt-10">
+      <a href="/mindus_forge" class="btn-primary px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
+        <i data-lucide="play" class="w-4 h-4"></i>
+        {{ _("Try Live Demo") }}
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+      <a href="/explore" class="btn-outline px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+        {{ _("Explore Hub") }}
+      </a>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       COMMUNITY PROJECTS — MULTI-PANEL EDITORIAL SHOWCASE
+       Existing routes and live statistics are intentionally preserved.
+  ============================================================ -->
+  
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="mxArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2979FF"/></marker></defs></svg>
+<div class="mx">
+<section id="platform" class="mx-sec reveal">
+  <div class="mx-strip"><div><b>0–100</b><span>{{ _("AI score per CV") }}</span></div><div><b>30+</b><span>{{ _("deploy and dev plugins") }}</span></div><div><b>3</b><span>{{ _("AI site generation levels") }}</span></div><div><b>P2P</b><span>{{ _("encrypted voice and video calls") }}</span></div></div>
+  <div style="text-align:center;margin-top:5rem"><span class="mx-eye">{{ _("One platform, end to end") }}</span><h2>{{ _("Hire, build and talk") }} <em>{{ _("in one place.") }}</em></h2><p class="mx-p" style="margin-inline:auto">{{ _("From the job post to the first conversation, Mindus Forge connects every step with AI.") }}</p></div>
+  <div class="mx-flow"><div class="mx-step"><small>01</small><b>{{ _("Describe the job") }}</b><span>{{ _("Prompt in plain language") }}</span></div><div class="mx-step"><small>02</small><b>{{ _("AI builds the site") }}</b><span>{{ _("Job page generated in seconds") }}</span></div><div class="mx-step"><small>03</small><b>{{ _("Candidates apply") }}</b><span>{{ _("CV upload and custom questions") }}</span></div><div class="mx-step"><small>04</small><b>{{ _("AI scores the CVs") }}</b><span>{{ _("Skills matched and ranked") }}</span></div><div class="mx-step"><small>05</small><b>{{ _("Chat or call") }}</b><span>{{ _("Live, inside the platform") }}</span></div></div>
+</section>
+
+<section id="cv-analysis" class="mx-sec reveal"><div class="mx-two">
+  <div><span class="mx-eye">{{ _("AI CV analysis") }}</span><h2>{{ _("Read 100 CVs") }} <em>{{ _("in the time of one.") }}</em></h2>
+  <p class="mx-p">{{ _("Every application is parsed and scored against the job offer. Recruiters see who fits, why, and what is missing, without opening a single PDF.") }}</p>
+  <ul class="mx-list"><li><i data-lucide="check-circle-2"></i><span>{{ _("Text extracted from PDF and DOCX resumes") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Match score from 0 to 100 for each candidate") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Matched and missing skills listed clearly") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Short AI summary to decide faster") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Reserved to the recruiter who owns the offer") }}</span></li></ul>
+  <div class="mx-chips"><a href="/connect" class="btn-primary px-6 py-3 rounded-xl text-sm inline-flex items-center">{{ _("Analyze my first CV") }}<i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i></a></div></div>
+  <div class="mx-fig"><svg viewBox="0 0 520 400" role="img" aria-label="{{ _("AI CV analysis dashboard") }}"><rect x="8" y="8" width="504" height="384" rx="16" class="sv-n"/><circle cx="28" cy="30" r="4" fill="#f43f5e"/><circle cx="42" cy="30" r="4" fill="#f59e0b"/><circle cx="56" cy="30" r="4" fill="#10b981"/>
+<text x="130" y="34" class="sv-m">cv_analysis · senior_backend.pdf</text><line x1="8" y1="48" x2="512" y2="48" stroke="rgba(255,255,255,.08)"/>
+<circle cx="100" cy="140" r="52" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/>
+<circle cx="100" cy="140" r="52" fill="none" stroke="#2979FF" stroke-width="10" stroke-linecap="round" stroke-dasharray="284 327" transform="rotate(-90 100 140)"/>
+<text x="100" y="146" text-anchor="middle" style="fill:#fff;font:800 30px Inter">87</text><text x="100" y="164" text-anchor="middle" class="sv-s">/ 100 {{ _("match") }}</text>
+<text x="190" y="84" class="sv-t">Sarah M. · Backend Engineer</text><text x="190" y="102" class="sv-s">{{ _("Applied 2h ago · 6 yrs experience") }}</text>
+<text x="190" y="128" class="sv-s">{{ _("MATCHED SKILLS") }}</text><rect x="190" y="136" width="62" height="22" rx="11" class="sv-g"/><text x="221.0" y="151" text-anchor="middle" class="sv-t" style="font-size:10px">Python</text><rect x="258" y="136" width="56" height="22" rx="11" class="sv-g"/><text x="286.0" y="151" text-anchor="middle" class="sv-t" style="font-size:10px">Flask</text><rect x="320" y="136" width="48" height="22" rx="11" class="sv-g"/><text x="344.0" y="151" text-anchor="middle" class="sv-t" style="font-size:10px">SQL</text><rect x="374" y="136" width="66" height="22" rx="11" class="sv-g"/><text x="407.0" y="151" text-anchor="middle" class="sv-t" style="font-size:10px">Docker</text>
+<text x="190" y="180" class="sv-s">{{ _("MISSING SKILLS") }}</text><rect x="190" y="188" width="84" height="22" rx="11" class="sv-w"/><text x="232.0" y="203" text-anchor="middle" class="sv-t" style="font-size:10px">Kubernetes</text><rect x="280" y="188" width="76" height="22" rx="11" class="sv-w"/><text x="318.0" y="203" text-anchor="middle" class="sv-t" style="font-size:10px">GraphQL</text>
+<text x="28" y="250" class="sv-t">{{ _("Score breakdown") }}</text>
+<text x="28" y="276" class="sv-s">{{ _("Skills") }}</text><rect x="100" y="268" width="260" height="8" rx="4" class="sv-bar"/><rect x="100" y="268" width="221" height="8" rx="4" class="sv-b"/>
+<text x="28" y="300" class="sv-s">{{ _("Experience") }}</text><rect x="100" y="292" width="260" height="8" rx="4" class="sv-bar"/><rect x="100" y="292" width="234" height="8" rx="4" class="sv-b"/>
+<text x="28" y="324" class="sv-s">{{ _("Education") }}</text><rect x="100" y="316" width="260" height="8" rx="4" class="sv-bar"/><rect x="100" y="316" width="182" height="8" rx="4" class="sv-b"/>
+<rect x="380" y="258" width="116" height="70" rx="12" class="sv-g"/><text x="438" y="288" text-anchor="middle" class="sv-t">{{ _("Shortlist") }}</text><text x="438" y="306" text-anchor="middle" class="sv-s">{{ _("Strong fit") }}</text>
+<rect x="28" y="344" width="468" height="30" rx="10" fill="rgba(41,121,255,.1)" stroke="rgba(41,121,255,.35)"/><text x="42" y="363" class="sv-s" style="fill:#c7d7ff">{{ _("AI summary: solid API design, strong Python. Gap: container orchestration.") }}</text></svg></div></div></section>
+
+<section id="ai-jobs" class="mx-sec reveal"><div class="mx-two rev">
+  <div><span class="mx-eye">{{ _("AI jobs and mini-sites") }}</span><h2>{{ _("Every job becomes") }} <em>{{ _("its own website.") }}</em></h2>
+  <p class="mx-p">{{ _("Describe the role and your style. The AI writes the job post and generates a unique branded page, ready to share and to receive applications.") }}</p>
+  <ul class="mx-list"><li><i data-lucide="check-circle-2"></i><span>{{ _("Job offer written and structured by AI") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Custom HTML and CSS mini-site, no code needed") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Fast, Pro and Advanced generation levels") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Presets and premium templates to start from") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Application form with CV upload built in") }}</span></li></ul>
+  <div class="mx-chips"><span class="mx-chip">{{ _("No-code") }}</span><span class="mx-chip">{{ _("One-click publish") }}</span><span class="mx-chip">{{ _("Custom domain on higher plans") }}</span></div></div>
+  <div class="mx-fig"><svg viewBox="0 0 560 370" role="img" aria-label="{{ _("Prompt to generated job site") }}"><defs><linearGradient id="mxG" x1="0" x2="1"><stop offset="0" stop-color="#2979FF"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+<rect x="8" y="50" width="190" height="170" rx="14" class="sv-n"/><text x="24" y="76" class="sv-m">prompt.txt</text>
+<text x="24" y="102" class="sv-s">{{ _("Dark, bold, startup vibe.") }}</text><text x="24" y="118" class="sv-s">{{ _("Show team photos, perks") }}</text><text x="24" y="134" class="sv-s">{{ _("and a one-click apply form.") }}</text>
+<rect x="24" y="160" width="158" height="30" rx="9" class="sv-b"/><text x="103" y="180" text-anchor="middle" class="sv-t">✦ {{ _("Generate site") }}</text>
+<line x1="204" y1="135" x2="250" y2="135" class="sv-a sv-flow" marker-end="url(#mxArr)"/>
+<rect x="256" y="10" width="296" height="300" rx="14" class="sv-n"/><circle cx="274" cy="30" r="4" fill="#f43f5e"/><circle cx="288" cy="30" r="4" fill="#f59e0b"/><circle cx="302" cy="30" r="4" fill="#10b981"/><rect x="330" y="21" width="200" height="18" rx="9" fill="rgba(255,255,255,.06)"/><text x="430" y="34" text-anchor="middle" class="sv-m">acme.mindus.site/jobs/42</text>
+<rect x="272" y="52" width="264" height="100" rx="10" fill="url(#mxG)" opacity=".9"/><rect x="288" y="72" width="150" height="10" rx="5" fill="#fff"/><rect x="288" y="92" width="110" height="7" rx="3.5" fill="rgba(255,255,255,.65)"/><rect x="288" y="118" width="74" height="22" rx="11" fill="#fff"/>
+<rect x="272" y="166" width="82" height="62" rx="9" class="sv-bar"/><rect x="364" y="166" width="82" height="62" rx="9" class="sv-bar"/><rect x="456" y="166" width="80" height="62" rx="9" class="sv-bar"/>
+<rect x="272" y="242" width="264" height="52" rx="10" fill="rgba(52,211,153,.1)" stroke="#34d399"/><text x="288" y="264" class="sv-t">{{ _("Apply with your CV") }}</text><text x="288" y="280" class="sv-s">{{ _("PDF / DOCX · scored by AI instantly") }}</text>
+<rect x="256" y="328" width="64" height="22" rx="11" class="sv-n"/><text x="288.0" y="343" text-anchor="middle" class="sv-t" style="font-size:10px">Fast</text><rect x="328" y="328" width="64" height="22" rx="11" class="sv-g"/><text x="360.0" y="343" text-anchor="middle" class="sv-t" style="font-size:10px">Pro</text><rect x="400" y="328" width="92" height="22" rx="11" class="sv-n"/><text x="446.0" y="343" text-anchor="middle" class="sv-t" style="font-size:10px">Advanced</text>
+<text x="8" y="30" class="sv-t">{{ _("1 · Describe") }}</text><text x="270" y="354" class="sv-s" style="display:none"></text></svg></div></div></section>
+
+<section id="plugins" class="mx-sec reveal"><div class="mx-two">
+  <div><span class="mx-eye">{{ _("Plugins and deployment") }}</span><h2>{{ _("From chat to") }} <em>{{ _("live URL.") }}</em></h2>
+  <p class="mx-p">{{ _("Connect your accounts once, then ship generated sites and apps to your favorite platform straight from the conversation.") }}</p>
+  <ul class="mx-list"><li><i data-lucide="check-circle-2"></i><span>{{ _("OAuth, API key or token connection per plugin") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Deploy a generated project in one request") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Deploy directly from the AI chat") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Hosting, Git, CI, databases and AI providers") }}</span></li></ul>
+  <div class="mx-chips"><span class="mx-chip">GitHub</span><span class="mx-chip">GitLab</span><span class="mx-chip">Bitbucket</span><span class="mx-chip">Docker</span><span class="mx-chip">Supabase</span><span class="mx-chip">Stripe</span><span class="mx-chip">Slack</span><span class="mx-chip">OpenAI</span></div>
+  <div class="mx-chips"><a href="/plugins" class="btn-outline px-6 py-3 rounded-xl text-sm inline-flex items-center">{{ _("Browse plugins") }}</a></div></div>
+  <div class="mx-fig"><svg viewBox="0 0 560 440" role="img" aria-label="{{ _("One-click deployment to hosting plugins") }}"><line x1="280" y1="220" x2="280" y2="55" class="sv-a sv-flow" opacity=".55"/><line x1="280" y1="220" x2="432" y2="103" class="sv-a sv-flow" opacity=".55"/><line x1="280" y1="220" x2="495" y2="220" class="sv-a sv-flow" opacity=".55"/><line x1="280" y1="220" x2="432" y2="337" class="sv-a sv-flow" opacity=".55"/><line x1="280" y1="220" x2="280" y2="385" class="sv-a sv-flow" opacity=".55"/><line x1="280" y1="220" x2="128" y2="337" class="sv-a sv-flow" opacity=".55"/><line x1="280" y1="220" x2="65" y2="220" class="sv-a sv-flow" opacity=".55"/><line x1="280" y1="220" x2="128" y2="103" class="sv-a sv-flow" opacity=".55"/><circle cx="280" cy="220" r="58" fill="#0f1a33" stroke="#2979FF" stroke-width="2"/>
+<text x="280" y="216" text-anchor="middle" style="fill:#fff;font:800 14px Inter">Mindus</text><text x="280" y="234" text-anchor="middle" class="sv-s">{{ _("Forge · Deploy") }}</text><rect x="228" y="38" width="104" height="34" rx="10" class="sv-n"/><text x="280" y="59" text-anchor="middle" class="sv-t">Vercel</text><rect x="380" y="86" width="104" height="34" rx="10" class="sv-n"/><text x="432" y="107" text-anchor="middle" class="sv-t">Netlify</text><rect x="443" y="203" width="104" height="34" rx="10" class="sv-n"/><text x="495" y="224" text-anchor="middle" class="sv-t">Cloudflare</text><rect x="380" y="320" width="104" height="34" rx="10" class="sv-n"/><text x="432" y="341" text-anchor="middle" class="sv-t">Render</text><rect x="228" y="368" width="104" height="34" rx="10" class="sv-n"/><text x="280" y="389" text-anchor="middle" class="sv-t">Railway</text><rect x="76" y="320" width="104" height="34" rx="10" class="sv-n"/><text x="128" y="341" text-anchor="middle" class="sv-t">Fly.io</text><rect x="13" y="203" width="104" height="34" rx="10" class="sv-n"/><text x="65" y="224" text-anchor="middle" class="sv-t">Firebase</text><rect x="76" y="86" width="104" height="34" rx="10" class="sv-n"/><text x="128" y="107" text-anchor="middle" class="sv-t">GitHub Pages</text></svg></div></div></section>
+
+<section id="live" class="mx-sec reveal">
+  <div class="mx-two rev"><div><span class="mx-eye">{{ _("Live chat and calls") }}</span><h2>{{ _("Talk to candidates") }} <em>{{ _("right where they apply.") }}</em></h2>
+  <p class="mx-p">{{ _("Direct messages with presence and read receipts, plus voice and video calls that run peer-to-peer in the browser. Nothing to install.") }}</p>
+  <ul class="mx-list"><li><i data-lucide="check-circle-2"></i><span>{{ _("Real-time conversations between any two users") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Unread counters and online presence") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Voice and video calls with accept or decline") }}</span></li><li><i data-lucide="check-circle-2"></i><span>{{ _("Encrypted media, direct between browsers") }}</span></li></ul></div>
+  <div class="mx-fig" style="max-width:430px;margin-inline:auto"><svg viewBox="0 0 380 400" role="img" aria-label="{{ _("Live chat between two users") }}"><rect x="8" y="8" width="364" height="384" rx="18" class="sv-n"/>
+<circle cx="42" cy="44" r="16" fill="url(#mxG)"/><circle cx="55" cy="57" r="5" fill="#34d399" stroke="#111418" stroke-width="2"/><text x="68" y="42" class="sv-t">Alex · Recruiter</text><text x="68" y="57" class="sv-s">{{ _("Online now") }}</text>
+<circle cx="300" cy="44" r="15" class="sv-g"/><path d="M294 49l3-1 2 2c2-1 3-2 4-4l-2-2 1-3-3-1c-4 1-6 5-5 9z" fill="#34d399" transform="translate(-2 -2)"/><circle cx="337" cy="44" r="15" fill="rgba(41,121,255,.15)" stroke="#2979FF"/><rect x="329" y="39" width="12" height="10" rx="2" fill="#6ea0ff"/><path d="M341 42l5-3v10l-5-3z" fill="#6ea0ff"/>
+<line x1="8" y1="76" x2="372" y2="76" stroke="rgba(255,255,255,.08)"/>
+<rect x="24" y="92" width="210" height="44" rx="14" class="sv-bar"/><text x="38" y="112" class="sv-t" style="font-weight:500">{{ _("Hi Sarah, loved your profile.") }}</text><text x="38" y="127" class="sv-t" style="font-weight:500">{{ _("Free for a quick call?") }}</text>
+<rect x="150" y="152" width="206" height="44" rx="14" class="sv-b"/><text x="164" y="172" class="sv-t">{{ _("Sure! Starting the call now.") }}</text><text x="164" y="187" class="sv-t" style="font-size:9px;opacity:.8">✓✓ {{ _("Seen") }}</text>
+<rect x="24" y="214" width="236" height="62" rx="14" fill="rgba(52,211,153,.1)" stroke="#34d399"/><text x="40" y="238" class="sv-t">📞 {{ _("Incoming video call") }}</text><rect x="40" y="248" width="70" height="20" rx="10" fill="#34d399"/><text x="75" y="262" text-anchor="middle" class="sv-t" style="fill:#042f1f;font-size:10px">{{ _("Accept") }}</text><rect x="118" y="248" width="70" height="20" rx="10" fill="rgba(244,63,94,.2)" stroke="#f43f5e"/><text x="153" y="262" text-anchor="middle" class="sv-t" style="font-size:10px">{{ _("Decline") }}</text>
+<rect x="24" y="292" width="64" height="30" rx="14" class="sv-bar"/><circle cx="42" cy="307" r="3" fill="#9ca3af"/><circle cx="56" cy="307" r="3" fill="#9ca3af"/><circle cx="70" cy="307" r="3" fill="#9ca3af"/>
+<rect x="24" y="340" width="332" height="38" rx="19" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.12)"/><text x="44" y="363" class="sv-s">{{ _("Write a message…") }}</text><circle cx="336" cy="359" r="13" class="sv-b"/></svg></div></div>
+  <div class="mx-fig" style="margin-top:3rem"><svg viewBox="0 0 600 280" role="img" aria-label="{{ _("WebRTC call architecture") }}">
+<rect x="16" y="104" width="130" height="72" rx="14" class="sv-n"/><text x="81" y="136" text-anchor="middle" class="sv-t">{{ _("User A") }}</text><text x="81" y="154" text-anchor="middle" class="sv-s">{{ _("Browser · camera / mic") }}</text>
+<rect x="454" y="104" width="130" height="72" rx="14" class="sv-n"/><text x="519" y="136" text-anchor="middle" class="sv-t">{{ _("User B") }}</text><text x="519" y="154" text-anchor="middle" class="sv-s">{{ _("Browser · camera / mic") }}</text>
+<rect x="220" y="14" width="160" height="58" rx="14" fill="#0f1a33" stroke="#2979FF"/><text x="300" y="38" text-anchor="middle" class="sv-t">{{ _("Mindus signaling API") }}</text><text x="300" y="55" text-anchor="middle" class="sv-m">/calls/&lt;id&gt;/signal</text>
+<line x1="110" y1="104" x2="226" y2="62" class="sv-a sv-flow"/><line x1="490" y1="104" x2="374" y2="62" class="sv-a sv-flow"/>
+<text x="120" y="76" class="sv-s">SDP · ICE</text><text x="440" y="76" class="sv-s">SDP · ICE</text>
+<line x1="150" y1="140" x2="450" y2="140" stroke="#34d399" stroke-width="3" marker-end="url(#mxArr)"/><line x1="450" y1="150" x2="150" y2="150" stroke="#34d399" stroke-width="3" marker-end="url(#mxArr)"/>
+<text x="300" y="132" text-anchor="middle" style="fill:#6ee7b7;font:600 11px Inter">{{ _("Peer-to-peer · DTLS-SRTP encrypted") }}</text>
+<rect x="230" y="206" width="140" height="48" rx="12" class="sv-n"/><text x="300" y="228" text-anchor="middle" class="sv-t">STUN / TURN</text><text x="300" y="243" text-anchor="middle" class="sv-s">{{ _("NAT traversal") }}</text>
+<line x1="300" y1="206" x2="300" y2="156" stroke="rgba(255,255,255,.3)" stroke-dasharray="3 4"/></svg></div>
+</section>
+
+<section id="architecture" class="mx-sec reveal">
+  <div style="text-align:center"><span class="mx-eye">{{ _("Under the hood") }}</span><h2>{{ _("Built on a") }} <em>{{ _("modular backend.") }}</em></h2></div>
+  <div class="mx-layers"><div class="mx-layer"><h4><i data-lucide="monitor" class="w-4 h-4"></i>{{ _("Client") }}</h4><code>Web app</code><code>Live chat UI</code><code>WebRTC calls</code><code>Dashboard</code></div><div class="mx-layer"><h4><i data-lucide="server" class="w-4 h-4"></i>{{ _("Flask API") }}</h4><code>/api/jobs</code><code>/api/plugins</code><code>/api/calls</code><code>/api/dm</code><code>/api/forge</code></div><div class="mx-layer"><h4><i data-lucide="brain" class="w-4 h-4"></i>{{ _("AI engines") }}</h4><code>CV analysis</code><code>Job and site generation</code><code>Agent engine</code><code>Multi-model catalog</code></div><div class="mx-layer"><h4><i data-lucide="database" class="w-4 h-4"></i>{{ _("Data and services") }}</h4><code>SQL database</code><code>Credits and quotas</code><code>Stripe payments</code><code>Hosting plugins</code></div></div>
+  <div class="mx-grid c3"><div class="mx-card"><div class="ic"><i data-lucide="file-search" class="w-5 h-5"></i></div><h3>{{ _("CV analysis") }}</h3><p>{{ _("Scores, skills and summaries for every applicant.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="wand-2" class="w-5 h-5"></i></div><h3>{{ _("Job creation by AI") }}</h3><p>{{ _("From a short brief to a complete job offer.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="rocket" class="w-5 h-5"></i></div><h3>{{ _("One-click deployment") }}</h3><p>{{ _("Publish sites and apps to connected platforms.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="messages-square" class="w-5 h-5"></i></div><h3>{{ _("Live messaging") }}</h3><p>{{ _("Presence, unread counters and read receipts.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="video" class="w-5 h-5"></i></div><h3>{{ _("Voice and video") }}</h3><p>{{ _("Private peer-to-peer calls in the browser.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="shield-check" class="w-5 h-5"></i></div><h3>{{ _("Plans and quotas") }}</h3><p>{{ _("Monthly quotas plus one-time credit packs.") }}</p></div></div>
+</section>
+
+<section class="mx-sec reveal"><div class="mx-cta"><h2>{{ _("Ready to forge") }} <em>{{ _("your next hire?") }}</em></h2><p class="mx-p" style="margin-inline:auto">{{ _("Create your account and publish your first AI job site today.") }}</p>
+<div class="mx-chips" style="justify-content:center"><a href="/connect" class="btn-primary px-6 py-3 rounded-xl text-base inline-flex items-center">{{ _("Start for free") }}<i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i></a><a href="/pricing" class="btn-outline px-6 py-3 rounded-xl text-base inline-flex items-center">{{ _("See pricing") }}</a></div></div></section>
+</div>
+
+  <section id="community-projects" class="community-section max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24 reveal">
+    <div class="community-frame">
+      <div class="community-framebar">
+        <div class="community-window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span class="community-frame-label">MINDUS FORGE <span>/</span> {{ _("COMMUNITY INDEX") }}</span>
+        <span class="community-live"><span></span> {{ _("OPEN NETWORK") }}</span>
+      </div>
+
+      <div class="community-layout">
+        <div class="community-intro">
+          <div class="section-badge"><i data-lucide="orbit"></i><span>{{ _("DISCOVER / LEARN / BUILD") }}</span></div>
+          <p class="community-kicker">{{ _("THE COMMUNITY LAYER") }}</p>
+          <h2>{{ _("Discover Community") }} <span>{{ _("Projects.") }}</span></h2>
+          <p class="community-lead">{{ _("Explore public repositories, study real implementations, and find the next idea worth building. A curated entry point into the work shared by developers.") }}</p>
+          <div class="community-actions">
+            <a href="/explore" class="btn-primary px-6 py-3 inline-flex items-center justify-center gap-2"><i data-lucide="compass" class="w-5 h-5"></i>{{ _("Explore Projects") }}<i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+            <a href="/connect" class="btn-outline px-6 py-3 inline-flex items-center justify-center gap-2"><i data-lucide="git-pull-request" class="w-5 h-5"></i>{{ _("Share Your Repos") }}</a>
+          </div>
+        </div>
+
+        <div class="community-panels" aria-label="{{ _('Community features') }}">
+          <a class="community-mini-panel community-mini-featured" href="/explore">
+            <div class="community-panel-top"><span>01 / {{ _("EXPLORE") }}</span><i data-lucide="arrow-up-right"></i></div>
+            <div class="community-panel-icon"><i data-lucide="search-code"></i></div>
+            <h3>{{ _("Public repositories") }}</h3>
+            <p>{{ _("Find useful code, discover implementation patterns, and learn from projects beyond your own workspace.") }}</p>
+            <span class="community-panel-link">{{ _("Browse the index") }} <i data-lucide="arrow-right"></i></span>
+          </a>
+          <a class="community-mini-panel" href="/connect">
+            <div class="community-panel-top"><span>02 / {{ _("CONTRIBUTE") }}</span><i data-lucide="arrow-up-right"></i></div>
+            <div class="community-panel-icon"><i data-lucide="git-branch"></i></div>
+            <h3>{{ _("Your work, shared") }}</h3>
+            <p>{{ _("Connect your GitHub account and bring your projects into the community workflow.") }}</p>
+            <span class="community-panel-link">{{ _("Connect GitHub") }} <i data-lucide="arrow-right"></i></span>
+          </a>
+          <div class="community-mini-panel community-stack-panel">
+            <div class="community-panel-top"><span>03 / {{ _("TECHNOLOGY MAP") }}</span><i data-lucide="layers-3"></i></div>
+            <h3>{{ _("Built across stacks.") }}</h3>
+            <p>{{ _("Explore the languages and tools represented in the public project index.") }}</p>
+            <div class="community-tech-tags"><span>PYTHON</span><span>JS / TS</span><span>API</span><span>WEB</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="community-stats" aria-label="{{ _('Live community statistics') }}">
+        <div class="community-stats-heading"><span>{{ _("NETWORK SNAPSHOT") }}</span><span class="community-stats-note">{{ _("LIVE DATA WHEN AVAILABLE") }}</span></div>
+        <div class="community-stat"><span class="community-stat-label">{{ _("TOTAL REPOSITORIES") }}</span><strong id="explore-total" class="stat-number">0</strong><span class="community-stat-foot">{{ _("Across the index") }}</span></div>
+        <div class="community-stat"><span class="community-stat-label">{{ _("GITHUB PROJECTS") }}</span><strong id="explore-github" class="stat-number">0</strong><span class="community-stat-foot">{{ _("Connected source") }}</span></div>
+        <div class="community-stat"><span class="community-stat-label">{{ _("TECH STACKS") }}</span><strong id="explore-tech" class="stat-number">0</strong><span class="community-stat-foot">{{ _("Technologies detected") }}</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION CLAIRE 1 - DESIGNED FOR EXPERTS
+  ============================================================ -->
+  <section class="section-light py-20 md:py-28 reveal">
+    <div class="max-w-7xl mx-auto px-4 md:px-6">
+      <div class="section-header">
+        <div class="section-badge">
+          <i data-lucide="cpu"></i>
+          <span>{{ _("SYSTEM_ARCHITECTURE") }}</span>
+        </div>
+        <h2 class="section-heading">{{ _("Designed for") }} <br>{{ _("Experts") }}</h2>
+        <p class="section-description">{{ _("Enterprise-grade architecture built for performance and reliability") }}</p>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-item bento-large">
+          <div class="bento-icon">
+            <i data-lucide="brain" class="w-6 h-6"></i>
+          </div>
+          <h3>{{ _("Contextual Intelligence") }}</h3>
+          <p>{{ _("Mindus Forge analyzes your entire file structure for 100% consistent suggestions and deep code understanding. Every generated line respects your architecture, your naming conventions, and your project's DNA.") }}</p>
+          <div class="mt-6 pt-4 border-t border-black/5 flex items-center gap-3">
+            <span class="text-xs px-2.5 py-1 bg-black text-white rounded-full font-mono">v2.0</span>
+            <span class="text-xs text-gray-500">{{ _("Real-time analysis") }}</span>
+          </div>
+        </div>
+
+        <div class="bento-item bento-tall">
+          <div class="bento-icon">
+            <i data-lucide="globe" class="w-6 h-6"></i>
+          </div>
+          <h3>{{ _("99.9% Uptime") }}</h3>
+          <p>{{ _("Globally distributed cloud infrastructure ensuring maximum availability for your critical tasks.") }}</p>
+          <div class="mt-auto pt-6">
+            <div class="flex items-center gap-2 text-xs text-gray-700">
+              <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+              <span class="font-mono">{{ _("All systems operational") }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-item bento-1-3">
+          <div class="bento-icon">
+            <i data-lucide="zap" class="w-5 h-5"></i>
+          </div>
+          <h3>{{ _("Edge Latency") }}</h3>
+          <p>{{ _("AI response in under 200ms with our optimized edge network.") }}</p>
+        </div>
+
+        <div class="bento-item bento-1-3">
+          <div class="bento-icon">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+          </div>
+          <h3>{{ _("Ready to scale") }}</h3>
+          <p>{{ _("Enterprise solutions with dedicated infrastructure and priority support.") }}</p>
+        </div>
+
+        <div class="bento-item bento-wide" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 240px;">
+            <h3 style="margin-bottom: 6px;">{{ _("Trusted by developers worldwide") }}</h3>
+            <p>{{ _("Join thousands of engineers shipping production code faster.") }}</p>
+          </div>
+          <div class="flex gap-6 flex-wrap">
+            <div class="text-center">
+              <div class="text-2xl font-bold text-black stat-number">10k+</div>
+              <div class="text-xs text-gray-500 mt-1">{{ _("Developers") }}</div>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl font-bold text-black stat-number">500k+</div>
+              <div class="text-xs text-gray-500 mt-1">{{ _("Projects") }}</div>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl font-bold text-black stat-number">99.9%</div>
+              <div class="text-xs text-gray-500 mt-1">{{ _("Uptime") }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TERMINAL -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 reveal">
+    <div class="terminal-box">
+      <div class="terminal-header">
+        <div class="dot dot-red"></div>
+        <div class="dot dot-yellow"></div>
+        <div class="dot dot-green"></div>
+        <span class="text-xs text-gray-500 ml-3 font-mono">mindus@forge:~/workspace</span>
+      </div>
+      <div style="font-size: 14px; line-height: 1.7;">
+        <div style="color: #666;">// {{ _("Initializing Mindus kernel...") }}</div>
+        <div><span style="color: #00E676;">$</span> <span style="color: #ededed;">forge deploy --target production</span></div>
+        <div style="color: #a1a1a1;">[OK] {{ _("Dependency analysis completed.") }}</div>
+        <div><span style="color: #00E676;">$</span> <span style="color: #ededed;">forge generate --api-rest</span></div>
+        <div><span style="color: #a1a1a1;">[BUILD] {{ _("Creating endpoints...") }} 92%</span> <span class="cursor"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION CLAIRE 2 - HOW IT WORKS
+  ============================================================ -->
+  <section id="how_it_works" class="section-light py-20 md:py-28 reveal">
+    <div class="max-w-7xl mx-auto px-4 md:px-6">
+      <div class="section-header">
+        <div class="section-badge">
+          <i data-lucide="workflow"></i>
+          <span>{{ _("INTELLIGENT_WORKFLOW") }}</span>
+        </div>
+        <h2 class="section-heading">{{ _("From") }} <span class="text-gradient-modern">{{ _("Idea") }}</span> {{ _("to Push") }}</h2>
+        <p class="section-description">{{ _("A frictionless workflow, just 4 steps") }}</p>
+      </div>
+      
+      <div class="max-w-4xl mx-auto space-y-4">
+        <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
+          <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="lightbulb" class="w-7 h-7 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold mb-2">{{ _("You have an idea") }}</h3>
+            <p>{{ _("A feature, a fix, a new module. Express it in natural language.") }}</p>
+          </div>
+        </div>
+        
+        <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
+          <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="search" class="w-7 h-7 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold mb-2">{{ _("Forge analyzes your repository") }}</h3>
+            <p>{{ _("Complete reading of existing code, context understanding, architecture detection.") }}</p>
+          </div>
+        </div>
+        
+        <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
+          <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="folder-git" class="w-7 h-7 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold mb-2">{{ _("Generation in subfolder") }}</h3>
+            <p>{{ _("Creation of ./forge/[feature]/ with production-ready code, tests, and documentation.") }}</p>
+          </div>
+        </div>
+        
+        <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
+          <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="git-pull-request" class="w-7 h-7 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold mb-2">{{ _("Review and push") }}</h3>
+            <p>{{ _("Quick review, automatic commit, optional pull request. Continuous integration ready.") }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION SOMBRE - ARMORED FORGE
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="shield"></i>
+        <span>{{ _("SECURITY_PROTOCOL") }}</span>
+      </div>
+      <h2 class="section-heading">{{ _("Armored") }} <br>{{ _("Forge") }}</h2>
+      <p class="section-description">{{ _("Your code, your data, your control") }}</p>
+    </div>
+    
+    <div class="bento-grid">
+      <div class="bento-item bento-1-2">
+        <div class="bento-icon">
+          <i data-lucide="lock" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3>{{ _("End-to-End Encryption") }}</h3>
+        <p>{{ _("Your repositories are encrypted before leaving your local environment. AES-256 standard. No one else sees your code.") }}</p>
+        <div class="command-block mt-4">
+          <span class="command-prompt">$</span> verify <span class="command-flag">--encryption</span> <span class="command-value">aes-256</span>
+        </div>
+      </div>
+
+      <div class="bento-item bento-1-2">
+        <div class="bento-icon">
+          <i data-lucide="scan" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3>{{ _("AI Security Audit") }}</h3>
+        <p>{{ _("AI scans potential vulnerabilities in generated projects in real-time before any commit reaches production.") }}</p>
+        <div class="command-block mt-4">
+          <span class="command-prompt">$</span> auth <span class="command-flag">--multi-layer</span>
+        </div>
+      </div>
+
+      <div class="bento-item bento-wide" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 240px;">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+            <span class="text-xs font-mono text-gray-400">SOC2 · GDPR · ISO 27001</span>
+          </div>
+          <h3 style="margin-bottom: 6px;">{{ _("Enterprise-grade compliance") }}</h3>
+          <p>{{ _("All data encrypted at rest and in transit. Full audit logs. Zero-knowledge architecture.") }}</p>
+        </div>
+        <div class="flex gap-3">
+          <a href="#faq" class="btn-outline px-5 py-2.5 rounded-xl text-sm">{{ _("Security details") }}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION SOMBRE - 4 PILLARS
+  ============================================================ -->
+  <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="crown"></i>
+        <span>{{ _("UNIQUE_ARCHITECTURE") }}</span>
+      </div>
+      <h2 class="section-heading">{{ _("The") }} <span class="text-gray-400">{{ _("4 Pillars") }}</span> {{ _("of Forge") }}</h2>
+      <p class="section-description">{{ _("An architecture built for autonomy and resilience") }}</p>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <i data-lucide="bot" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3">{{ _("Autonomous Agent") }}</h3>
+        <p class="leading-relaxed">{{ _("Generates, tests, and fixes without human supervision. Complete architecture and unit tests included.") }}</p>
+      </div>
+      
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <i data-lucide="sparkles" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3">{{ _("Prompt Enhancer") }}</h3>
+        <p class="leading-relaxed">{{ _("Amplifies your requests with contextual AI. Turn vague ideas into precise technical specs.") }}</p>
+      </div>
+      
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <i data-lucide="git-branch" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3">{{ _("Git Sync") }}</h3>
+        <p class="leading-relaxed">{{ _("Automatic push to existing or new repositories. Dedicated branch creation and automated PRs.") }}</p>
+      </div>
+      
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <i data-lucide="refresh-cw" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3">{{ _("Resume Button") }}</h3>
+        <p class="leading-relaxed">{{ _("Pick up exactly where you left off. Complete history and restore points.") }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION SOMBRE - AI MODELS
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="cpu"></i>
+        <span>{{ _("EXTREME_PERFORMANCE") }}</span>
+      </div>
+      <h2 class="section-heading">{{ _("Cutting-edge") }}<br>{{ _("AI Models") }}</h2>
+      <p class="section-description">{{ _("Instant access to world-class computing infrastructure") }}</p>
+    </div>
+
+    <div class="bento-grid">
+      <div class="bento-item bento-large">
+        <div class="bento-icon">
+          <i data-lucide="cpu" class="w-6 h-6 text-white"></i>
+        </div>
+        <h3>{{ _("Accelerated Code Generation") }}</h3>
+        <p>{{ _("Train and run your models on the latest AMD, Intel, and Nvidia processors for latency-free generation, even offline. Access a global fleet of CPUs, GPUs, TPUs, and NPUs on demand.") }}</p>
+        <div class="mt-6 w-full">
+          <svg viewBox="0 0 560 200" class="w-full h-auto" preserveAspectRatio="xMidYMid meet">
+            <rect x="40" y="140" width="60" height="40" fill="#ffffff" rx="4" opacity="0.6"/>
+            <rect x="120" y="100" width="60" height="80" fill="#ffffff" rx="4" opacity="0.7"/>
+            <rect x="200" y="60" width="60" height="120" fill="#ffffff" rx="4" opacity="0.8"/>
+            <rect x="280" y="80" width="60" height="100" fill="#ffffff" rx="4" opacity="0.8"/>
+            <rect x="360" y="40" width="60" height="140" fill="#ffffff" rx="4" opacity="0.9"/>
+            <rect x="440" y="110" width="60" height="70" fill="#ffffff" rx="4" opacity="0.6"/>
+            <text x="60" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">CPU</text>
+            <text x="140" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">GPU</text>
+            <text x="220" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">TPU</text>
+            <text x="300" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">NPU</text>
+            <text x="380" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">H100</text>
+            <text x="460" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">A100</text>
+            <line x1="40" y1="185" x2="500" y2="185" stroke="#333" stroke-width="1"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="bento-item bento-tall">
+        <div class="bento-icon">
+          <i data-lucide="zap" class="w-6 h-6 text-white"></i>
+        </div>
+        <h3>{{ _("Instant Access") }}</h3>
+        <p>{{ _("No servers to manage. No setup. Just code. Pick a model, describe your idea, and Forge handles the rest.") }}</p>
+        <div class="mt-auto pt-6 space-y-2">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-2 h-2 bg-white rounded-full"></span>
+            <span class="text-gray-400 font-mono">GPT-5</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-2 h-2 bg-white rounded-full"></span>
+            <span class="text-gray-400 font-mono">Claude Opus 4</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-2 h-2 bg-white rounded-full"></span>
+            <span class="text-gray-400 font-mono">Gemini 2.5 Pro</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bento-item bento-1-2">
+        <div class="bento-icon">
+          <i data-lucide="infinity" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3>{{ _("Unlimited Generation") }}</h3>
+        <p>{{ _("From a single line to hundreds of simultaneous projects in seconds.") }}</p>
+      </div>
+
+      <div class="bento-item bento-1-2">
+        <div class="bento-icon">
+          <i data-lucide="globe" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3>{{ _("Global Network") }}</h3>
+        <p>{{ _("Deploy in Paris, Tokyo, San Francisco. Ultra-low latency worldwide.") }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION SOMBRE - RESILIENCE
+  ============================================================ -->
+  <section id="resilience" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="bento-item bento-wide" style="padding: 40px;">
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-10 w-full">
+        <div class="max-w-xl">
+          <div class="flex items-center space-x-2 text-white font-bold mb-4">
+            <i data-lucide="shield" class="w-5 h-5"></i> 
+            <span class="text-xs uppercase tracking-widest font-mono">{{ _("Active Resilience") }}</span>
+          </div>
+          <h2 class="text-3xl md:text-4xl font-bold mb-4 text-white" style="letter-spacing: -1px;">{{ _("Instant backup, even offline") }}</h2>
+          <p class="text-gray-400 text-lg">{{ _("Disconnected? Forge switches to local mode and syncs as soon as the network returns. Zero data loss.") }}</p>
+        </div>
+        <div class="p-6 rounded-2xl w-full lg:w-80" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);">
+          <div class="flex justify-between items-center mb-4 text-xs font-bold text-gray-500 uppercase tracking-wider">{{ _("Status") }}</div>
+          <div class="space-y-3">
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-400 truncate font-mono text-xs">auth-module/index.js</span> 
+              <span class="text-emerald-400 text-xs">✓ {{ _("Backed up") }}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-400 truncate font-mono text-xs">auth-module/tests.js</span> 
+              <span class="text-amber-400 text-xs">● {{ _("Pending") }}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-400 truncate font-mono text-xs">api/endpoints.py</span> 
+              <span class="text-emerald-400 text-xs">✓ {{ _("Backed up") }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FAQ
+  ============================================================ -->
+  <section id="faq" class="max-w-4xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="help-circle"></i>
+        <span>{{ _("FREQUENTLY_ASKED_QUESTIONS") }}</span>
+      </div>
+      <h2 class="section-heading">{{ _("Technical") }} <span class="text-gray-400">{{ _("Questions") }}</span></h2>
+      <p class="section-description">{{ _("Everything you need to know") }}</p>
+    </div>
+    
+    <div class="space-y-4 w-full">
+      <div class="faq-card">
+        <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left" data-index="0">
+          <span class="font-semibold text-base md:text-lg pr-4">{{ _("Can Mindus Forge read my existing repository?") }}</span>
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 faq-icon">
+            <i data-lucide="chevron-down" class="w-5 h-5 faq-chevron"></i>
+          </div>
+        </button>
+        <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 leading-relaxed text-base" data-index="0">
+          {{ _("Yes, Mindus Forge analyzes your existing GitHub/GitLab repository structure and generates contextual code in appropriate subfolders without overwriting your files. Our AI understands your architecture and adapts to it.") }}
+        </div>
+      </div>
+      
+      <div class="faq-card">
+        <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left" data-index="1">
+          <span class="font-semibold text-base md:text-lg pr-4">{{ _("How does offline resilience work?") }}</span>
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 faq-icon">
+            <i data-lucide="chevron-down" class="w-5 h-5 faq-chevron"></i>
+          </div>
+        </button>
+        <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 leading-relaxed text-base" data-index="1">
+          {{ _("In case of disconnection, Forge switches to local mode, saves your progress, and automatically syncs upon reconnection. Zero data loss. All your changes are versioned locally.") }}
+        </div>
+      </div>
+      
+      <div class="faq-card">
+        <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left" data-index="2">
+          <span class="font-semibold text-base md:text-lg pr-4">{{ _("What's the difference from GitHub Copilot?") }}</span>
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 faq-icon">
+            <i data-lucide="chevron-down" class="w-5 h-5 faq-chevron"></i>
+          </div>
+        </button>
+        <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 leading-relaxed text-base" data-index="2">
+          {{ _("Forge doesn't just complete code. It generates entire projects, manages architecture, analyzes your existing codebase, and integrates with your Git workflow autonomously. It's a software architect, not an autocomplete.") }}
+        </div>
+      </div>
+      
+      <div class="faq-card">
+        <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left" data-index="3">
+          <span class="font-semibold text-base md:text-lg pr-4">{{ _("Can I use my own Gemini model?") }}</span>
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 faq-icon">
+            <i data-lucide="chevron-down" class="w-5 h-5 faq-chevron"></i>
+          </div>
+        </button>
+        <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 leading-relaxed text-base" data-index="3">
+          {{ _("Yes, Scale and Enterprise plans allow you to connect your personal Gemini API key for full control. You benefit from your own quotas and maximum privacy.") }}
+        </div>
+      </div>
+      
+      <div class="faq-card">
+        <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left" data-index="4">
+          <span class="font-semibold text-base md:text-lg pr-4">{{ _("Which languages are supported?") }}</span>
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 faq-icon">
+            <i data-lucide="chevron-down" class="w-5 h-5 faq-chevron"></i>
+          </div>
+        </button>
+        <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 leading-relaxed text-base" data-index="4">
+          {{ _("Mindus Forge natively supports JavaScript/TypeScript, Python, Java, Go, Rust, PHP, Ruby, and C#. Our context adapter is continuously growing.") }}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FINAL CTA
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="p-10 md:p-16 text-center relative overflow-hidden" style="background: #111111; border: 1px solid rgba(255,255,255,0.08);">
+      <div class="relative z-10">
+        <h2 class="text-4xl md:text-6xl font-black text-white mb-6" style="letter-spacing: -2px;">
+          {{ _("Ready to") }} <span class="text-gray-400">{{ _("forge") }}</span>?
+        </h2>
+        <p class="text-gray-400 text-lg max-w-2xl mx-auto mb-10">
+          {{ _("Start generating production-ready code in seconds. No credit card required. Cancel anytime.") }}
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <a href="/connect" class="btn-primary px-8 py-4 rounded-xl text-base inline-flex items-center justify-center font-semibold">
+            <i data-lucide="github" class="w-5 h-5 mr-2"></i>
+            {{ _("Start for free") }}
+            <i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i>
+          </a>
+          <a href="/pricing" class="btn-outline px-8 py-4 rounded-xl text-base inline-flex items-center justify-center font-semibold">
+            {{ _("View pricing") }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="footer-dark">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+      
+      <div class="lg:col-span-2">
+        <div class="flex items-center space-x-3 mb-6">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-9 w-auto">
+          <span class="font-bold text-xl text-white">Mindus Forge</span>
+        </div>
+        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
+          {{ _("The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.") }}
+        </p>
+        <div class="flex space-x-4">
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="github" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="twitter" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="linkedin" class="w-5 h-5"></i>
+          </a>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Platform") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/" class="text-gray-500 hover:text-white text-sm">{{ _("Home") }}</a></li>
+          <li><a href="/explore" class="text-gray-500 hover:text-white text-sm">{{ _("Explore Hub") }}</a></li>
+          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">{{ _("Pricing") }}</a></li>
+          <li><a href="/about" class="text-gray-500 hover:text-white text-sm">{{ _("About") }}</a></li>
+          <li><a href="/mindus_forge" class="text-gray-500 hover:text-white text-sm">{{ _("Mindus Forge") }}</a></li>
+          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">{{ _("Contact Support") }}</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Product") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/dashboard" class="text-gray-500 hover:text-white text-sm">{{ _("Dashboard") }}</a></li>
+          <li><a href="/all_project" class="text-gray-500 hover:text-white text-sm">{{ _("All Projects") }}</a></li>
+          <li><a href="/credits" class="text-gray-500 hover:text-white text-sm">{{ _("Credits") }}</a></li>
+          <li><a href="/parametre" class="text-gray-500 hover:text-white text-sm">{{ _("Settings") }}</a></li>
+          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">{{ _("API Keys") }}</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Legal") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">{{ _("Privacy Policy") }}</a></li>
+          <li><a href="/terme" class="text-gray-500 hover:text-white text-sm">{{ _("Terms of Service") }}</a></li>
+          <li><a href="/notice" class="text-gray-500 hover:text-white text-sm">{{ _("Legal Notice") }}</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <p class="text-gray-600 text-sm">© 2026 Mindus Forge. {{ _("All rights reserved.") }}</p>
+        <div class="lang-switch notranslate" data-dir="up" translate="no">
+        <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+          <i data-lucide="globe" class="w-5 h-5"></i>
+        </button>
+        <div class="lang-card"></div>
+      </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+          <span class="text-emerald-400 font-mono">{{ _("All systems operational") }}</span>
+        </div>
+        <div class="flex space-x-5">
+          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">{{ _("Privacy") }}</a>
+          <a href="/terme" class="text-gray-600 hover:text-white text-xs">{{ _("Terms") }}</a>
+          <a href="/notice" class="text-gray-600 hover:text-white text-xs">{{ _("Legal") }}</a>
+          <a href="/explore" class="text-gray-600 hover:text-white text-xs">{{ _("Explore") }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ============================================================
+// TYPING ANIMATION FOR HERO TITLE
+// ============================================================
+(function() {
+  const words = ['limitless', 'autonomous', 'resilient', 'infinite', 'unstoppable'];
+  const typedEl = document.getElementById('typed-word');
+  if (!typedEl) return;
+  
+  let wordIndex = 0;
+  let charIndex = 0;
+  let isDeleting = false;
+  let typingSpeed = 80;
+  let deletingSpeed = 40;
+  let pauseAfterComplete = 1200;
+  let pauseAfterDelete = 300;
+  
+  function type() {
+    const currentWord = words[wordIndex];
+    
+    if (isDeleting) {
+      charIndex--;
+      typedEl.textContent = currentWord.substring(0, charIndex);
+      
+      if (charIndex === 0) {
+        isDeleting = false;
+        wordIndex = (wordIndex + 1) % words.length;
+        setTimeout(type, pauseAfterDelete);
+      } else {
+        setTimeout(type, deletingSpeed);
+      }
+    } else {
+      charIndex++;
+      typedEl.textContent = currentWord.substring(0, charIndex);
+      
+      if (charIndex === currentWord.length) {
+        isDeleting = true;
+        setTimeout(type, pauseAfterComplete);
+      } else {
+        setTimeout(type, typingSpeed);
+      }
+    }
+  }
+  
+  setTimeout(type, 800);
+})();
+
+// ============================================================
+// ABSTRACT WOOD BRANCHES
+// ============================================================
+(function() {
+  const canvas = document.getElementById('branchCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  let width, height;
+  let branches = [];
+  let particles = [];
+
+  // Couleurs du fond animé selon le thème (sombre : traits clairs / clair : traits foncés)
+  function ink() {
+    return document.documentElement.getAttribute('data-theme') === 'light'
+      ? { a: '70, 90, 75', b: '25, 55, 40' }
+      : { a: '120, 100, 80', b: '255, 255, 255' };
+  }
+  let C = ink();
+  window.addEventListener('mindus:themechange', function () { C = ink(); });
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+
+  class Branch {
+    constructor(x, y, angle, length, width, depth, life) {
+      this.x = x;
+      this.y = y;
+      this.angle = angle;
+      this.length = length;
+      this.width = width;
+      this.depth = depth;
+      this.life = life;
+      this.grown = 0;
+      this.growthSpeed = 0.003 + Math.random() * 0.004;
+      this.children = [];
+      this.sway = Math.random() * Math.PI * 2;
+      this.swaySpeed = 0.0005 + Math.random() * 0.001;
+    }
+
+    update() {
+      if (this.grown < 1) {
+        this.grown += this.growthSpeed;
+        if (this.grown > 1) this.grown = 1;
+      }
+      this.sway += this.swaySpeed;
+      
+      if (this.grown > 0.5 && this.children.length === 0 && this.depth > 0) {
+        const childCount = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < childCount; i++) {
+          const spread = (Math.random() - 0.5) * 1.2;
+          const newAngle = this.angle + spread;
+          const newLength = this.length * (0.6 + Math.random() * 0.3);
+          const newWidth = this.width * 0.55;
+          const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+          const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+          this.children.push(new Branch(endX, endY, newAngle, newLength, newWidth, this.depth - 1, this.life * 0.85));
+        }
+      }
+      
+      for (const c of this.children) c.update();
+    }
+
+    draw(ctx) {
+      const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+      const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+      
+      const swayX = Math.sin(this.sway) * 2 * this.depth;
+      const swayY = Math.cos(this.sway) * 2 * this.depth;
+      
+      const alpha = Math.max(0, this.life) * 0.5;
+      
+      ctx.beginPath();
+      ctx.moveTo(this.x + swayX, this.y + swayY);
+      
+      const midX = (this.x + endX) / 2 + Math.sin(this.sway + this.depth) * 8;
+      const midY = (this.y + endY) / 2 + Math.cos(this.sway + this.depth) * 8;
+      
+      ctx.quadraticCurveTo(midX + swayX, midY + swayY, endX + swayX, endY + swayY);
+      
+      const gradient = ctx.createLinearGradient(this.x, this.y, endX, endY);
+      gradient.addColorStop(0, `rgba(${C.a}, ${alpha * 0.6})`);
+      gradient.addColorStop(1, `rgba(${C.b}, ${alpha * 0.3})`);
+      
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = Math.max(0.5, this.width * this.grown);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      
+      if (this.grown >= 1 && this.depth === 0) {
+        ctx.beginPath();
+        ctx.arc(endX + swayX, endY + swayY, 1.5 + Math.random(), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${C.b}, ${alpha * 0.6})`;
+        ctx.fill();
+      }
+      
+      for (const c of this.children) c.draw(ctx);
+    }
+  }
+
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * height; }
+    reset() {
+      this.x = Math.random() * width;
+      this.y = height + 10;
+      this.size = 0.5 + Math.random() * 2;
+      this.speed = 0.2 + Math.random() * 0.5;
+      this.opacity = 0.1 + Math.random() * 0.4;
+      this.wobble = Math.random() * Math.PI * 2;
+      this.wobbleSpeed = 0.01 + Math.random() * 0.02;
+    }
+    update() {
+      this.y -= this.speed;
+      this.wobble += this.wobbleSpeed;
+      this.x += Math.sin(this.wobble) * 0.3;
+      if (this.y < -10) this.reset();
+    }
+    draw(ctx) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${C.b}, ${this.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  function initBranches() {
+    branches = [];
+    const rootX = width * 0.08;
+    const rootY = height * 1.05;
+    
+    for (let i = 0; i < 3; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+      branches.push(new Branch(rootX + (Math.random() - 0.5) * 100, rootY, angle, 180 + Math.random() * 100, 8 + Math.random() * 4, 5, 1));
+    }
+    
+    const rootX2 = width * 0.92;
+    for (let i = 0; i < 2; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6 + Math.PI * 0.15;
+      branches.push(new Branch(rootX2 + (Math.random() - 0.5) * 100, rootY, angle, 150 + Math.random() * 100, 6 + Math.random() * 4, 4, 1));
+    }
+  }
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < 40; i++) particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+    for (const b of branches) { b.update(); b.draw(ctx); }
+    for (const p of particles) { p.update(); p.draw(ctx); }
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  initBranches();
+  initParticles();
+  animate();
+
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => { resize(); initBranches(); initParticles(); }, 300);
+  });
+})();
+
+// ============================================================
+// NAVBAR & INTERACTIONS
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.lucide) lucide.createIcons();
+  
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
+  
+  // MEGA MENU
+  const megaWrappers = document.querySelectorAll('.mega-menu-wrapper');
+  let closeTimer = null;
+  
+  megaWrappers.forEach(wrapper => {
+    const menuName = wrapper.getAttribute('data-menu');
+    const menu = document.querySelector(`[data-menu-content="${menuName}"]`);
+    if (!menu) return;
+    
+    function openMenu() {
+      clearTimeout(closeTimer);
+      document.querySelectorAll('.mega-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
+      menu.classList.add('open');
+    }
+    
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => menu.classList.remove('open'), 200);
+    }
+    
+    wrapper.addEventListener('mouseenter', openMenu);
+    wrapper.addEventListener('mouseleave', scheduleClose);
+    menu.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    menu.addEventListener('mouseleave', scheduleClose);
+  });
+  
+  // MOBILE MENU
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+  
+  // FAQ
+  document.querySelectorAll('.faq-question').forEach(question => {
+    question.addEventListener('click', function() {
+      const index = this.getAttribute('data-index');
+      const answer = document.querySelector(`.faq-answer[data-index="${index}"]`);
+      const chevron = this.querySelector('.faq-chevron');
+      if (answer) {
+        answer.classList.toggle('hidden');
+        if (chevron) {
+          chevron.style.transform = answer.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          chevron.style.transition = 'transform 0.3s ease';
+        }
+      }
+    });
+  });
+  
+  // SMOOTH SCROLL
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      const targetId = this.getAttribute('href');
+      if (targetId === '#') return;
+      const targetElement = document.querySelector(targetId);
+      if (targetElement) {
+        e.preventDefault();
+        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+  
+  // SCROLL REVEAL
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in-view');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+  
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+  
+  // COUNTERS
+  const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const target = parseFloat(el.getAttribute('data-count'));
+        const suffix = el.getAttribute('data-suffix') || '';
+        const duration = 1500;
+        const start = performance.now();
+        const isDecimal = target % 1 !== 0;
+        
+        function update(now) {
+          const elapsed = now - start;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const value = target * eased;
+          el.textContent = (isDecimal ? value.toFixed(1) : Math.floor(value)) + suffix;
+          if (progress < 1) requestAnimationFrame(update);
+          else el.textContent = (isDecimal ? target.toFixed(1) : target) + suffix;
+        }
+        requestAnimationFrame(update);
+        counterObserver.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+  
+  document.querySelectorAll('[data-count]').forEach(el => counterObserver.observe(el));
+});
+
+async function loadExploreStats() {
+  try {
+    const response = await axios.get('/explore/api/stats');
+    if (response.data.success) {
+      animateNumber('explore-total', response.data.total_repositories || 0);
+      animateNumber('explore-github', response.data.by_platform?.github || 0);
+      animateNumber('explore-tech', response.data.top_tech_stacks?.length || 0);
+    }
+  } catch (error) {
+    animateNumber('explore-total', 1284);
+    animateNumber('explore-github', 892);
+    animateNumber('explore-tech', 42);
+  }
+}
+
+function animateNumber(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const duration = 1500;
+  const start = performance.now();
+  function update(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.floor(target * eased);
+    if (progress < 1) requestAnimationFrame(update);
+    else el.textContent = target;
+  }
+  requestAnimationFrame(update);
+}
+
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+window.addEventListener('load', () => { initLucide(); loadExploreStats(); });
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
+setTimeout(initLucide, 500);
+</script>
+
+
+<script>
+(function () {
+  'use strict';
+
+  // 20 languages: [code, native name]. The backend maps each code to the matching DeepL code.
+  var LANGS = [
+    ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+    ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+    ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+    ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+    ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+  ];
+  var ENDPOINT = '/api/translate/set-language';
+  var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+  var CHECK = '<svg class="lang-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch'));
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option')); }
+
+  function openCard(sw) {
+    switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+    sw.classList.add('open');
+    sw.querySelector('.lang-btn').setAttribute('aria-expanded', 'true');
+    var selected = sw.querySelector('.lang-option[aria-selected="true"]') || options(sw)[0];
+    if (selected) {
+      selected.scrollIntoView({ block: 'nearest' });
+      selected.focus({ preventScroll: true });
+    }
+  }
+
+  function closeCard(sw, returnFocus) {
+    if (!sw.classList.contains('open')) return;
+    sw.classList.remove('open');
+    var btn = sw.querySelector('.lang-btn');
+    btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) btn.focus();
+  }
+
+  function choose(code, sw) {
+    if (!code) return;
+    if (code === current) { closeCard(sw, true); return; }
+    var status = sw.querySelector('.lang-status');
+    status.hidden = true;
+    sw.classList.add('is-busy');
+    fetch(ENDPOINT, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: code })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      window.location.reload();
+    }).catch(function () {
+      sw.classList.remove('is-busy');
+      status.textContent = 'Could not change the language. Try again.';
+      status.hidden = false;
+    });
+  }
+
+  switches.forEach(function (sw) {
+    var btn = sw.querySelector('.lang-btn');
+    var card = sw.querySelector('.lang-card');
+
+    card.innerHTML =
+      '<p class="lang-status" role="status" aria-live="polite" hidden></p>' +
+      '<div role="listbox" aria-label="Language">' +
+      LANGS.map(function (l) {
+        return '<button type="button" role="option" class="lang-option" data-lang="' + l[0] +
+               '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+               '<span>' + esc(l[1]) + '</span>' + CHECK + '</button>';
+      }).join('') +
+      '</div>';
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+    });
+
+    card.addEventListener('click', function (e) {
+      var opt = e.target.closest('.lang-option');
+      if (opt) choose(opt.getAttribute('data-lang'), sw);
+    });
+
+    sw.addEventListener('keydown', function (e) {
+      var isOpen = sw.classList.contains('open');
+      if (e.key === 'Escape' && isOpen) { e.preventDefault(); closeCard(sw, true); return; }
+      if (e.key === 'ArrowDown' && !isOpen && document.activeElement === btn) { e.preventDefault(); openCard(sw); return; }
+      if (!isOpen) return;
+      var opts = options(sw);
+      var i = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(i + 1, opts.length - 1)].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); opts[Math.max(i - 1, 0)].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); opts[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1].focus(); }
+      else if (e.key === 'Tab') { closeCard(sw, false); }
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+  });
+})();
+</script>
+
+<!-- BOUTON FLOTTANT THÈME SOMBRE / CLAIR (fixe, en bas à droite) -->
+<button type="button" id="mfThemeFab" class="mf-theme-fab notranslate" translate="no"
+        aria-pressed="false"
+        data-label-to-light="{{ _('Switch to light mode') }}"
+        data-label-to-dark="{{ _('Switch to dark mode') }}"
+        aria-label="{{ _('Switch to light mode') }}" title="{{ _('Switch to light mode') }}">
+  <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+  <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+</button>
+
+<script>
+/* ============================================================
+   THÈME SOMBRE / CLAIR
+   - défaut : sombre
+   - stockage : localStorage ('mindus_theme') sur l'appareil
+   - utilisateur connecté : synchronisé aussi dans la base Neon (PUT /api/user/ui-theme)
+   ============================================================ */
+(function () {
+  var KEY = 'mindus_theme', PEND = 'mindus_theme_pending', API = '/api/user/ui-theme';
+  var root = document.documentElement;
+  var boot = window.__MF_THEME_BOOT || { logged: false, server: '' };
+  var btn = document.getElementById('mfThemeFab');
+  var animTimer = null;
+
+  function ok(v) { return v === 'dark' || v === 'light'; }
+  function current() { return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function paint(t) {
+    root.setAttribute('data-theme', t);
+    root.style.colorScheme = t;
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', t === 'light' ? '#f4f7f3' : '#0a0a0a');
+    if (btn) {
+      var toLight = t === 'dark';
+      var label = btn.getAttribute(toLight ? 'data-label-to-light' : 'data-label-to-dark') || '';
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+    }
+    try { window.dispatchEvent(new CustomEvent('mindus:themechange', { detail: { theme: t } })); } catch (e) {}
+  }
+
+  /* Enregistre dans Neon (si connecté). En cas d'échec réseau : on garde le choix "en attente" et on réessaie au prochain chargement. */
+  function push(t) {
+    if (!boot.logged) return;
+    try {
+      fetch(API, {
+        method: 'PUT', credentials: 'same-origin', keepalive: true,
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ theme: t })
+      }).then(function (r) {
+        if (r.ok) { if (lsGet(PEND) === t) lsDel(PEND); }
+        else if (r.status === 401) { boot.logged = false; lsDel(PEND); }
+        else { lsSet(PEND, t); }
+      }).catch(function () { lsSet(PEND, t); });
+    } catch (e) { lsSet(PEND, t); }
+  }
+
+  function toggle() {
+    var next = current() === 'dark' ? 'light' : 'dark';
+    root.classList.add('mf-theme-anim');
+    clearTimeout(animTimer);
+    animTimer = setTimeout(function () { root.classList.remove('mf-theme-anim'); }, 380);
+    paint(next);
+    lsSet(KEY, next);
+    if (boot.logged) { lsSet(PEND, next); push(next); }
+  }
+
+  paint(current());
+  if (btn) btn.addEventListener('click', toggle);
+
+  /* Synchronisation initiale avec la base (connecté) */
+  if (boot.logged) {
+    var pend = lsGet(PEND), local = lsGet(KEY);
+    if (ok(pend)) push(pend);                                   /* un choix n'avait pas pu être enregistré */
+    else if (!ok(boot.server) && ok(local)) push(local);        /* 1re connexion : on envoie le choix local vers Neon */
+  }
+
+  /* Autres onglets / retour via le cache arrière-avant (bfcache) */
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY && ok(e.newValue) && e.newValue !== current()) paint(e.newValue);
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var v = lsGet(KEY);
+    if (ok(v) && v !== current()) paint(v);
+  });
+})();
+</script>
+
+</body>
+</html>
