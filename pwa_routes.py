@@ -21,7 +21,7 @@ THEME_COLOR = '#0a0a0a'
 
 
 def _pwa_version():
-    return os.environ.get('PWA_VERSION', '2').strip() or '1'
+    return os.environ.get('PWA_VERSION', '3').strip() or '1'
 
 
 @pwa_bp.route('/manifest.webmanifest')
