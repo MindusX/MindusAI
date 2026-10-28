@@ -112,7 +112,7 @@ COPY file_namer_integration.py .
 COPY twofa_models.py .
 COPY twofa_handlers.py .
 COPY twofa_routes.py .
-
+COPY pwa_routes.py .
 # Configuration Gunicorn
 COPY gunicorn.conf.py .
 COPY routes_translation.py .
