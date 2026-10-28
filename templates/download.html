@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>{{ _("Download the app | Mindus Forge") }}</title>
+  <meta name="description" content="{{ _('Install Mindus Forge on your phone or computer in a few seconds.') }}">
+  {% include '_pwa_head.html' %}
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    html, body { background: #0a0a0a; color: #ededed; font-family: 'Inter', system-ui, sans-serif; min-height: 100%; }
+    body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .dl-btn { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; text-align: left;
+      background: #111; border: 1px solid rgba(255,255,255,.08); color: #ededed; cursor: pointer;
+      transition: background .15s, border-color .15s, transform .05s; }
+    .dl-btn:hover { background: #161616; border-color: rgba(255,255,255,.2); }
+    .dl-btn:active { transform: scale(.99); }
+    .dl-btn.is-primary { background: #fff; color: #0a0a0a; border-color: #fff; }
+    .dl-btn.is-primary:hover { background: #e9e9e9; }
+    .dl-btn .ico { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; flex: none;
+      background: rgba(255,255,255,.06); }
+    .dl-btn.is-primary .ico { background: rgba(0,0,0,.08); }
+    .dl-btn .sub { font-size: 12px; opacity: .6; margin-top: 2px; }
+    .steps li { margin-bottom: 8px; }
+    .back-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+      color: #9ca3af; transition: background .15s, color .15s; }
+    .back-btn:hover { background: rgba(255,255,255,.06); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="px-4 md:px-6 py-3">
+    <a href="/dashboard" id="backBtn" class="back-btn" aria-label="{{ _('Back') }}" title="{{ _('Back') }}">
+      <i data-lucide="arrow-left" class="w-5 h-5"></i>
+    </a>
+  </header>
+
+  <main class="max-w-md mx-auto px-5 pt-4 pb-16">
+    <div class="text-center mb-8">
+      <img src="/static/pwa/icon-192.png" alt="Mindus Forge" class="w-20 h-20 mx-auto mb-5">
+      <h1 class="text-2xl font-bold mb-3">{{ _("Get the Mindus Forge app") }}</h1>
+      <p class="text-gray-400 text-sm leading-relaxed">
+        {{ _("Install Mindus Forge on your phone or computer to open it in one tap, in full screen, just like a regular app. It is free and takes a few seconds.") }}
+      </p>
+    </div>
+
+    <div id="installedNote" class="hidden mb-5 p-4 border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-sm">
+      {{ _("Mindus Forge is already installed on this device.") }}
+    </div>
+
+    <div class="space-y-3" id="btnList">
+      <button type="button" class="dl-btn" data-platform="android" data-store="{{ android_store_url }}">
+        <span class="ico"><i data-lucide="smartphone" class="w-6 h-6"></i></span>
+        <span class="flex-1">
+          <span class="block font-semibold">{{ _("Android") }}</span>
+          <span class="block sub">{{ _("Phone and tablet") }}</span>
+        </span>
+        <i data-lucide="download" class="w-5 h-5 opacity-70"></i>
+      </button>
+
+      <button type="button" class="dl-btn" data-platform="ios" data-store="{{ ios_store_url }}">
+        <span class="ico"><i data-lucide="apple" class="w-6 h-6"></i></span>
+        <span class="flex-1">
+          <span class="block font-semibold">{{ _("iPhone") }}</span>
+          <span class="block sub">{{ _("iPhone and iPad") }}</span>
+        </span>
+        <i data-lucide="download" class="w-5 h-5 opacity-70"></i>
+      </button>
+
+      <button type="button" class="dl-btn" data-platform="desktop" data-store="">
+        <span class="ico"><i data-lucide="monitor" class="w-6 h-6"></i></span>
+        <span class="flex-1">
+          <span class="block font-semibold">{{ _("Computer") }}</span>
+          <span class="block sub">{{ _("Windows, Mac and Linux") }}</span>
+        </span>
+        <i data-lucide="download" class="w-5 h-5 opacity-70"></i>
+      </button>
+    </div>
+
+    <section id="stepsBox" class="hidden mt-6 p-5 border border-white/10 bg-[#111]" aria-live="polite">
+      <h2 id="stepsTitle" class="font-semibold mb-3"></h2>
+      <ol id="stepsList" class="steps list-decimal pl-5 text-sm text-gray-300"></ol>
+      <p id="stepsNote" class="hidden mt-3 text-xs text-gray-500"></p>
+    </section>
+
+    <ul class="mt-10 space-y-3 text-sm text-gray-400">
+      <li class="flex items-start gap-3"><i data-lucide="zap" class="w-4 h-4 mt-0.5 text-gray-300 flex-none"></i><span>{{ _("Opens instantly from your home screen or desktop.") }}</span></li>
+      <li class="flex items-start gap-3"><i data-lucide="maximize" class="w-4 h-4 mt-0.5 text-gray-300 flex-none"></i><span>{{ _("Full-screen experience, without the browser bar.") }}</span></li>
+      <li class="flex items-start gap-3"><i data-lucide="refresh-cw" class="w-4 h-4 mt-0.5 text-gray-300 flex-none"></i><span>{{ _("Always up to date, with nothing to download again.") }}</span></li>
+    </ul>
+  </main>
+
+  {# Textes utilisés par le JavaScript (passent par le système de traduction) #}
+  <div id="i18n" class="hidden"
+       data-android-title="{{ _('Install on Android') }}"
+       data-ios-title="{{ _('Install on iPhone or iPad') }}"
+       data-desktop-title="{{ _('Install on your computer') }}"
+       data-other-device="{{ _('This button is for another device. Open this page on that device to install the app there.') }}"
+       data-ios-safari="{{ _('On iPhone and iPad, installation only works from the Safari browser.') }}"
+       data-desktop-safari="{{ _('On Mac with Safari: open the File menu, then choose Add to Dock.') }}">
+    <ol id="steps-android">
+      <li>{{ _("Open this page in Chrome.") }}</li>
+      <li>{{ _("Tap the menu (three dots) at the top right.") }}</li>
+      <li>{{ _("Tap “Install app” or “Add to Home screen”.") }}</li>
+      <li>{{ _("Confirm. The Mindus Forge icon appears on your home screen.") }}</li>
+    </ol>
+    <ol id="steps-ios">
+      <li>{{ _("Open this page in Safari.") }}</li>
+      <li>{{ _("Tap the Share button (the square with an arrow).") }}</li>
+      <li>{{ _("Scroll down and tap “Add to Home Screen”.") }}</li>
+      <li>{{ _("Tap “Add”. The Mindus Forge icon appears on your home screen.") }}</li>
+    </ol>
+    <ol id="steps-desktop">
+      <li>{{ _("Use Google Chrome or Microsoft Edge.") }}</li>
+      <li>{{ _("Click the install icon at the right of the address bar.") }}</li>
+      <li>{{ _("Click “Install”. Mindus Forge opens in its own window.") }}</li>
+    </ol>
+  </div>
+
+  <script>
+  (function () {
+    if (window.lucide) lucide.createIcons();
+
+    // ---- Flèche retour : page précédente (ou dashboard si on arrive directement) ----
+    var back = document.getElementById('backBtn');
+    back.addEventListener('click', function (e) {
+      var sameOrigin = false;
+      try { sameOrigin = document.referrer && new URL(document.referrer).origin === location.origin; } catch (_) {}
+      if (sameOrigin && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+
+    // ---- Détection de l'appareil ----
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/.test(ua);
+    var current = isIOS ? 'ios' : (isAndroid ? 'android' : 'desktop');
+
+    var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (standalone) document.getElementById('installedNote').classList.remove('hidden');
+
+    // Met en avant le bouton de l'appareil actuel
+    var buttons = document.querySelectorAll('.dl-btn');
+    buttons.forEach(function (b) {
+      if (b.dataset.platform === current) b.classList.add('is-primary');
+    });
+
+    // ---- Invite d'installation native (Chrome / Edge / Android) ----
+    var deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      document.getElementById('installedNote').classList.remove('hidden');
+    });
+
+    // ---- Instructions ----
+    var i18n = document.getElementById('i18n').dataset;
+    var box = document.getElementById('stepsBox');
+    var titleEl = document.getElementById('stepsTitle');
+    var listEl = document.getElementById('stepsList');
+    var noteEl = document.getElementById('stepsNote');
+
+    function showSteps(platform) {
+      titleEl.textContent = i18n[platform + 'Title'];
+      listEl.innerHTML = document.getElementById('steps-' + platform).innerHTML;
+      var note = '';
+      if (platform !== current) note = i18n.otherDevice;
+      else if (platform === 'ios') note = i18n.iosSafari;
+      else if (platform === 'desktop' && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Edg/.test(ua)) note = i18n.desktopSafari;
+      noteEl.textContent = note;
+      noteEl.classList.toggle('hidden', !note);
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var platform = b.dataset.platform;
+        var store = (b.dataset.store || '').trim();
+
+        // 1) Lien du store si disponible
+        if (store) { window.open(store, '_blank', 'noopener'); return; }
+
+        // 2) Installation en un clic si le navigateur la propose pour cet appareil
+        if (platform === current && deferredPrompt) {
+          var p = deferredPrompt;
+          deferredPrompt = null;
+          p.prompt();
+          p.userChoice.finally(function () {});
+          return;
+        }
+
+        // 3) Sinon, étapes à suivre
+        showSteps(platform);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
