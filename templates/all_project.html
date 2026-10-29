@@ -831,8 +831,26 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                         {{ _("My Repositories") }}
                     </h1>
                     <p class="text-gray-400 text-sm mt-1">
-                        {{ _("All your repositories synchronized from") }} {{ user.platform|capitalize if user and user.platform else 'your account' }}
+                        {{ _("All your repositories synchronized from") }}
+                        {% if repo_sources %}{% for p in repo_sources %}{{ p|capitalize }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ user.platform|capitalize if user and user.platform else 'your account' }}{% endif %}
                     </p>
+                    {% if failed_platforms %}
+                    <div class="mt-4 p-4 bg-[#111111] border border-white/5 text-xs text-gray-400 flex items-start gap-3">
+                        <i data-lucide="key-round" class="w-4 h-4 mt-0.5 text-amber-400 flex-shrink-0"></i>
+                        <div>
+                            <p class="text-white font-medium mb-1">{{ _("Some private repositories could not be loaded") }}</p>
+                            <p>
+                                {{ _("The access token for") }}
+                                {% for p in failed_platforms %}<strong class="text-white">{{ p|capitalize }}</strong>{% if not loop.last %}, {% endif %}{% endfor %}
+                                {{ _("is missing or was refused. Add a valid token with the repository scope in") }}
+                                <a href="/parametre" class="text-white underline">{{ _("Settings") }}</a>
+                                {{ _("or in") }}
+                                <a href="/plugins" class="text-white underline">{{ _("Plugins") }}</a>
+                                — {{ _("it will be used everywhere automatically.") }}
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
 
                 <!-- Statistics Cards -->
