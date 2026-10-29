@@ -610,6 +610,18 @@ def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '
         
         db.session.commit()
         logger.info(f"PAT {platform} sauvegardé pour user {user_id}")
+
+        # 🔗 Le même token devient automatiquement la connexion du plugin (GitHub / GitLab / Bitbucket)
+        try:
+            import git_tokens
+            if git_tokens.is_git_platform(platform) and token:
+                git_tokens.sync_token_to_plugin(
+                    user_id, platform, token, scopes=scopes or '',
+                    account_name=git_tokens.fetch_account_name(platform, token),
+                    reactivate=True
+                )
+        except Exception as sync_err:
+            logger.warning(f"Synchronisation Plugins ignorée ({platform}): {sync_err}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -618,7 +630,12 @@ def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '
 
 
 def get_user_pat_token(user_id: int, platform: str) -> str:
-    """Récupère le token personnel depuis la table dédiée."""
+    """
+    Récupère le token Git de l'utilisateur.
+    1) token personnel (Paramètres / Mindus Forge)
+    2) à défaut, token de la connexion Plugin (GitHub / GitLab / Bitbucket) — recopié automatiquement
+       dans les tokens personnels pour que les deux pages partagent le même token.
+    """
     try:
         token_record = UserPersonalToken.query.filter_by(
             user_id=user_id, platform=platform
@@ -628,6 +645,15 @@ def get_user_pat_token(user_id: int, platform: str) -> str:
             token_record.last_used = datetime.utcnow()
             db.session.commit()
             return token_record.token
+
+        # Pas de token personnel : on regarde dans les Plugins
+        import git_tokens
+        if git_tokens.is_git_platform(platform):
+            plugin_token = git_tokens.get_plugin_token(user_id, platform)
+            if plugin_token:
+                git_tokens.sync_token_to_personal(user_id, platform, plugin_token)
+                logger.info(f"🔗 Token {platform} du plugin utilisé pour user {user_id}")
+                return plugin_token
         return ''
     except Exception as e:
         logger.error(f"Erreur get_user_pat_token: {e}")
@@ -645,6 +671,14 @@ def delete_user_pat_token(user_id: int, platform: str) -> bool:
             db.session.delete(token_record)
             db.session.commit()
             logger.info(f"PAT {platform} supprimé pour user {user_id}")
+
+        # 🔗 Supprimé ici = déconnecté dans Plugins (sinon il serait recopié automatiquement)
+        try:
+            import git_tokens
+            if git_tokens.is_git_platform(platform):
+                git_tokens.deactivate_plugin(user_id, platform)
+        except Exception as sync_err:
+            logger.warning(f"Synchronisation Plugins ignorée ({platform}): {sync_err}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -653,8 +687,14 @@ def delete_user_pat_token(user_id: int, platform: str) -> bool:
 
 
 def get_user_pat_info(user_id: int, platform: str) -> dict:
-    """Récupère les informations sur le PAT (sans le token)."""
+    """Récupère les informations sur le PAT (sans le token). Inclut les tokens venant des Plugins."""
     try:
+        try:
+            import git_tokens
+            if git_tokens.is_git_platform(platform):
+                git_tokens.sync_user_git_tokens(user_id)
+        except Exception as sync_err:
+            logger.warning(f"Synchronisation tokens ignorée: {sync_err}")
         token_record = UserPersonalToken.query.filter_by(
             user_id=user_id, platform=platform
         ).first()
@@ -958,122 +998,222 @@ def get_user_full_profile(app, user_id):
         return None
 
 
-def get_user_repositories(platform, access_token, username):
-    """Récupère la liste des dépôts de l'utilisateur."""
+_MAX_REPO_PAGES = 10   # 10 pages x 100 = 1000 dépôts max par plateforme
+
+
+def fetch_user_repositories_ex(platform, token):
+    """
+    Liste TOUS les dépôts (publics ET privés, personnels, collaborateur, organisations) d'un compte Git.
+    Retourne (repositories, http_status). http_status == 200 si la liste a bien été obtenue ;
+    401/403/... si le token est refusé ; 0 en cas d'erreur réseau.
+    """
+    import git_tokens
+    repositories = []
+    status = 0
+    if not token or platform not in git_tokens.GIT_PLATFORMS:
+        return repositories, status
+    headers = git_tokens.git_auth_headers(platform, token)
+
     try:
-        repositories = []
-        
         if platform == 'github':
-            repos_url = 'https://api.github.com/user/repos'
-            headers = {
-                'Authorization': f'Bearer {access_token}',
-                'Accept': 'application/vnd.github.v3+json'
-            }
+            url = 'https://api.github.com/user/repos'
             params = {
-                'sort': 'updated',
-                'per_page': 100,
+                'sort': 'updated', 'per_page': 100, 'visibility': 'all',
                 'affiliation': 'owner,collaborator,organization_member'
             }
-            
-            response = requests.get(repos_url, headers=headers, params=params, timeout=30)
-            if response.status_code == 200:
-                repos = response.json()
-                for repo in repos:
+            pages = 0
+            while url and pages < _MAX_REPO_PAGES:
+                response = requests.get(url, headers=headers, params=params, timeout=30)
+                status = response.status_code
+                if status != 200:
+                    break
+                for repo in response.json():
                     repositories.append({
                         'id': repo['id'],
                         'name': repo['name'],
                         'full_name': repo['full_name'],
-                        'description': repo['description'],
+                        'description': repo.get('description'),
                         'url': repo['html_url'],
-                        'private': repo['private'],
-                        'fork': repo['fork'],
-                        'language': repo['language'],
-                        'stars': repo['stargazers_count'],
-                        'forks': repo['forks_count'],
-                        'updated_at': repo['updated_at'],
-                        'created_at': repo['created_at'],
-                        'default_branch': repo['default_branch'],
-                        'size': repo['size'],
+                        'private': bool(repo.get('private')),
+                        'fork': bool(repo.get('fork')),
+                        'language': repo.get('language'),
+                        'stars': repo.get('stargazers_count', 0) or 0,
+                        'forks': repo.get('forks_count', 0) or 0,
+                        'updated_at': repo.get('updated_at'),
+                        'created_at': repo.get('created_at'),
+                        'default_branch': repo.get('default_branch', 'main'),
+                        'size': repo.get('size', 0),
                         'platform': 'github',
-                        'avatar_url': repo.get('owner', {}).get('avatar_url', '')
+                        'avatar_url': (repo.get('owner') or {}).get('avatar_url', '')
                     })
-                    
+                url = response.links.get('next', {}).get('url')
+                params = None
+                pages += 1
+
         elif platform == 'gitlab':
-            repos_url = 'https://gitlab.com/api/v4/projects'
-            headers = {'Authorization': f'Bearer {access_token}'}
+            url = 'https://gitlab.com/api/v4/projects'
             params = {
-                'membership': True,
-                'per_page': 100,
-                'order_by': 'updated_at',
-                'sort': 'desc'
+                'membership': True, 'per_page': 100, 'order_by': 'updated_at', 'sort': 'desc',
+                'simple': False
             }
-            
-            response = requests.get(repos_url, headers=headers, params=params, timeout=30)
-            if response.status_code == 200:
-                repos = response.json()
-                for repo in repos:
+            pages = 0
+            while url and pages < _MAX_REPO_PAGES:
+                response = requests.get(url, headers=headers, params=params, timeout=30)
+                status = response.status_code
+                if status == 401 and pages == 0 and 'PRIVATE-TOKEN' not in headers:
+                    # certains PAT GitLab ne passent qu'avec l'en-tête PRIVATE-TOKEN
+                    headers = {'PRIVATE-TOKEN': token}
+                    continue
+                if status != 200:
+                    break
+                for repo in response.json():
                     repositories.append({
                         'id': repo['id'],
                         'name': repo['name'],
                         'full_name': repo['path_with_namespace'],
-                        'description': repo['description'],
+                        'description': repo.get('description'),
                         'url': repo['web_url'],
-                        'private': repo['visibility'] == 'private',
-                        'fork': repo.get('forked_from_project', False),
-                        'language': repo.get('primary_language', 'N/A'),
-                        'stars': repo['star_count'],
-                        'forks': repo['forks_count'],
-                        'updated_at': repo['last_activity_at'],
-                        'created_at': repo['created_at'],
-                        'default_branch': repo.get('default_branch', 'main'),
-                        'size': repo.get('statistics', {}).get('repository_size', 0),
+                        'private': repo.get('visibility', 'private') != 'public',
+                        'fork': bool(repo.get('forked_from_project')),
+                        'language': repo.get('primary_language') or 'N/A',
+                        'stars': repo.get('star_count', 0) or 0,
+                        'forks': repo.get('forks_count', 0) or 0,
+                        'updated_at': repo.get('last_activity_at'),
+                        'created_at': repo.get('created_at'),
+                        'default_branch': repo.get('default_branch') or 'main',
+                        'size': (repo.get('statistics') or {}).get('repository_size', 0),
                         'platform': 'gitlab',
-                        'avatar_url': repo.get('avatar_url', '')
+                        'avatar_url': repo.get('avatar_url') or ''
                     })
-                    
+                next_url = response.links.get('next', {}).get('url')
+                url = next_url
+                params = None
+                pages += 1
+
         elif platform == 'bitbucket':
-            repos_url = 'https://api.bitbucket.org/2.0/repositories'
-            params = {
-                'role': 'member',
-                'pagelen': 100,
-                'sort': '-updated_on'
-            }
-            headers = {'Authorization': f'Bearer {access_token}'}
-            
-            response = requests.get(repos_url, headers=headers, params=params, timeout=30)
-            if response.status_code == 200:
+            url = 'https://api.bitbucket.org/2.0/repositories'
+            params = {'role': 'member', 'pagelen': 100, 'sort': '-updated_on'}
+            pages = 0
+            while url and pages < _MAX_REPO_PAGES:
+                response = requests.get(url, headers=headers, params=params, timeout=30)
+                status = response.status_code
+                if status != 200:
+                    break
                 data = response.json()
                 for repo in data.get('values', []):
-                    main_language = 'N/A'
-                    if repo.get('language'):
-                        main_language = repo['language']
-                    elif repo.get('mainbranch', {}).get('name'):
-                        main_language = repo['mainbranch']['name']
-                    
+                    links = repo.get('links', {}) or {}
                     repositories.append({
                         'id': repo['uuid'],
                         'name': repo['name'],
-                        'full_name': repo['full_name'],
+                        'full_name': repo.get('full_name') or repo.get('slug', repo['name']),
                         'description': repo.get('description', ''),
-                        'url': repo['links']['html']['href'],
-                        'private': repo.get('is_private', False),
+                        'url': (links.get('html') or {}).get('href', ''),
+                        'private': repo.get('is_private', True),
                         'fork': False,
-                        'language': main_language,
+                        'language': repo.get('language') or 'N/A',
                         'stars': 0,
                         'forks': 0,
                         'updated_at': repo.get('updated_on'),
                         'created_at': repo.get('created_on'),
-                        'default_branch': repo.get('mainbranch', {}).get('name', 'main'),
+                        'default_branch': (repo.get('mainbranch') or {}).get('name', 'main'),
                         'size': repo.get('size', 0),
                         'platform': 'bitbucket',
-                        'avatar_url': repo.get('owner', {}).get('links', {}).get('avatar', {}).get('href', '')
+                        'avatar_url': ((repo.get('owner') or {}).get('links', {}).get('avatar') or {}).get('href', '')
                     })
-        
-        return repositories
-        
+                url = data.get('next')
+                params = None
+                pages += 1
+
     except Exception as e:
         logger.error(f"Erreur récupération dépôts {platform}: {str(e)}")
-        return []
+        return repositories, 0
+
+    return repositories, status
+
+
+def get_user_repositories(platform, access_token, username):
+    """Récupère la liste des dépôts (publics + privés) avec UN token donné (compatibilité)."""
+    repos, _status = fetch_user_repositories_ex(platform, access_token)
+    return repos
+
+
+def get_user_repositories_for_user(user_id, platform, oauth_token=None):
+    """
+    Liste les dépôts d'une plateforme en essayant, dans l'ordre :
+    token personnel (Paramètres/Forge) -> token du plugin -> token OAuth de connexion.
+    Retourne (repositories, source_utilisée, statut) ; statut = dernier code HTTP obtenu.
+    """
+    import git_tokens
+    try:
+        git_tokens.sync_user_git_tokens(user_id)
+    except Exception as e:
+        logger.warning(f"sync tokens ignorée: {e}")
+
+    last_status, best = 0, ([], '')
+    for token, source in git_tokens.get_token_candidates(user_id, platform, oauth_token):
+        repos, status = fetch_user_repositories_ex(platform, token)
+        last_status = status
+        if status == 200:
+            if repos:
+                return repos, source, 200
+            if not best[1]:
+                best = ([], source)      # 200 mais vide : on essaie quand même les autres tokens
+        else:
+            logger.info(f"Token {source} refusé pour {platform} (HTTP {status}) -> token suivant")
+    if best[1]:
+        return best[0], best[1], 200
+    return [], '', last_status
+
+
+def get_user_repositories_multi(user_id, session_platform, oauth_token=None):
+    """
+    Dépôts de TOUTES les plateformes Git de l'utilisateur :
+    la plateforme de connexion + toute plateforme dont il a un token (Paramètres, Forge ou Plugins).
+    Retourne (repositories, meta) ; meta[platform] = {'source', 'count', 'status'}.
+    """
+    import git_tokens
+    from concurrent.futures import ThreadPoolExecutor
+
+    try:
+        git_tokens.sync_user_git_tokens(user_id)
+    except Exception as e:
+        logger.warning(f"sync tokens ignorée: {e}")
+
+    platforms = []
+    if session_platform in git_tokens.GIT_PLATFORMS:
+        platforms.append(session_platform)
+    for p in git_tokens.platforms_with_token(user_id):
+        if p not in platforms:
+            platforms.append(p)
+
+    # Les tokens sont lus ICI (contexte Flask/DB) ; les appels réseau partent ensuite en parallèle.
+    plans = {}
+    for p in platforms:
+        plans[p] = git_tokens.get_token_candidates(user_id, p, oauth_token if p == session_platform else None)
+
+    def work(platform):
+        last_status, empty_ok = 0, None
+        for token, source in plans[platform]:
+            repos, status = fetch_user_repositories_ex(platform, token)
+            last_status = status
+            if status == 200:
+                if repos:
+                    return platform, repos, source, 200
+                if empty_ok is None:
+                    empty_ok = source
+        if empty_ok is not None:
+            return platform, [], empty_ok, 200
+        return platform, [], '', last_status
+
+    all_repos, meta = [], {}
+    if platforms:
+        with ThreadPoolExecutor(max_workers=len(platforms)) as pool:
+            for platform, repos, source, status in pool.map(work, platforms):
+                meta[platform] = {'source': source, 'count': len(repos), 'status': status}
+                all_repos.extend(repos)
+
+    all_repos.sort(key=lambda r: r.get('updated_at') or '', reverse=True)
+    return all_repos, meta
 
 
 def get_user_repos(platform, access_token, limit=6):

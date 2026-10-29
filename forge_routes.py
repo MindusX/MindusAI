@@ -239,14 +239,12 @@ def push_direct():
         user_pat_token = None
         if user_id:
             try:
-                token_record = UserPersonalToken.query.filter_by(
-                    user_id=user_id, platform=platform
-                ).first()
-                if token_record and token_record.token:
-                    user_pat_token = token_record.token
-                    logger.info(f"📦 PAT {platform} personnel trouvé pour user {user_id}")
+                # token personnel (Paramètres/Forge) OU token du plugin GitHub/GitLab/Bitbucket
+                user_pat_token = get_user_pat_token(user_id, platform) or None
+                if user_pat_token:
+                    logger.info(f"📦 Token {platform} (personnel/plugin) trouvé pour user {user_id}")
                 else:
-                    logger.info(f"ℹ️ Aucun PAT {platform} pour user {user_id}, utilisation OAuth")
+                    logger.info(f"ℹ️ Aucun token {platform} pour user {user_id}, utilisation OAuth")
             except Exception as e:
                 logger.warning(f"Impossible de recuperer le PAT: {e}")
         
@@ -392,98 +390,42 @@ def push_direct():
 @forge_bp.route('/repositories', methods=['GET'])
 @login_required
 def get_user_repositories():
-    """Récupère la liste des dépôts Git de l'utilisateur."""
+    """Récupère la liste des dépôts Git de l'utilisateur (publics ET privés)."""
     try:
+        from handlers import get_user_repositories_for_user
         user_id = session.get('user_id')
         access_token = session.get('access_token')
         platform = request.args.get('platform', 'github').lower()
         
-        if not user_id or not access_token:
+        if not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
         if platform not in ['github', 'gitlab', 'bitbucket']:
             return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
         
-        repositories = []
+        # Le token OAuth de connexion n'est utilisable que pour la plateforme de connexion ;
+        # les tokens personnels / plugins fonctionnent pour toutes les plateformes.
+        oauth_token = access_token if platform == session.get('user_platform') else None
+        raw_repos, source, status = get_user_repositories_for_user(user_id, platform, oauth_token)
         
-        if platform == 'github':
-            headers = {"Authorization": f"token {access_token}", "Accept": "application/vnd.github.v3+json"}
-            
-            try:
-                response = requests.get(
-                    "https://api.github.com/user/repos",
-                    headers=headers,
-                    params={'per_page': 100, 'sort': 'updated', 'affiliation': 'owner,collaborator,organization_member'},
-                    timeout=15
-                )
-                if response.status_code == 200:
-                    for repo in response.json():
-                        repositories.append({
-                            'id': repo['id'],
-                            'name': repo['name'],
-                            'full_name': repo['full_name'],
-                            'private': repo['private'],
-                            'default_branch': repo.get('default_branch', 'main'),
-                            'url': repo['html_url']
-                        })
-                else:
-                    logger.warning(f"Erreur GitHub API: {response.status_code}")
-            except Exception as e:
-                logger.warning(f"Erreur récupération repos GitHub: {e}")
+        repositories = [{
+            'id': r['id'],
+            'name': r['name'],
+            'full_name': r['full_name'],
+            'private': r.get('private', True),
+            'default_branch': r.get('default_branch', 'main'),
+            'url': r.get('url', '')
+        } for r in raw_repos]
         
-        elif platform == 'gitlab':
-            headers = {"Authorization": f"Bearer {access_token}"}
-            try:
-                response = requests.get(
-                    "https://gitlab.com/api/v4/projects",
-                    headers=headers,
-                    params={'membership': True, 'per_page': 100, 'order_by': 'updated_at'},
-                    timeout=15
-                )
-                if response.status_code == 200:
-                    for project in response.json():
-                        repositories.append({
-                            'id': project['id'],
-                            'name': project['name'],
-                            'full_name': project['path_with_namespace'],
-                            'private': not project.get('public', False),
-                            'default_branch': project.get('default_branch', 'main'),
-                            'url': project['web_url']
-                        })
-            except Exception as e:
-                logger.warning(f"Erreur récupération repos GitLab: {e}")
-                
-        elif platform == 'bitbucket':
-            headers = {"Authorization": f"Bearer {access_token}"}
-            try:
-                response = requests.get(
-                    "https://api.bitbucket.org/2.0/repositories",
-                    headers=headers,
-                    params={'pagelen': 100},
-                    timeout=15
-                )
-                if response.status_code == 200:
-                    data = response.json()
-                    for repo in data.get('values', []):
-                        workspace_slug = repo.get('workspace', {}).get('slug', '')
-                        repositories.append({
-                            'id': repo['uuid'],
-                            'name': repo['name'],
-                            'full_name': f"{workspace_slug}/{repo['slug']}",
-                            'private': not repo.get('is_private', False),
-                            'default_branch': repo.get('mainbranch', {}).get('name', 'main'),
-                            'url': repo['links']['html']['href']
-                        })
-            except Exception as e:
-                logger.warning(f"Erreur récupération repos Bitbucket: {e}")
-        
-        logger.info(f"📁 Récupération de {len(repositories)} dépôts pour user {user_id} sur {platform}")
+        logger.info(f"📁 {len(repositories)} dépôts pour user {user_id} sur {platform} (token: {source or 'aucun'})")
         
         return jsonify({
             'success': True,
             'repositories': repositories,
             'platform': platform,
-            'count': len(repositories)
+            'count': len(repositories),
+            'token_source': source,
+            'has_token': bool(source)
         }), 200
         
     except Exception as e:
@@ -618,12 +560,9 @@ def retry_task(task_id):
         # Recuperer le PAT utilisateur depuis la table séparée
         user_pat_token = None
         try:
-            token_record = UserPersonalToken.query.filter_by(
-                user_id=user_id, platform=task.platform
-            ).first()
-            if token_record and token_record.token:
-                user_pat_token = token_record.token
-                logger.info(f"📦 PAT {task.platform} trouvé pour retry user {user_id}")
+            user_pat_token = get_user_pat_token(user_id, task.platform) or None
+            if user_pat_token:
+                logger.info(f"📦 Token {task.platform} (personnel/plugin) trouvé pour retry user {user_id}")
         except Exception as e:
             logger.warning(f"Impossible de recuperer PAT pour retry: {e}")
         

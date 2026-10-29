@@ -62,6 +62,7 @@ from urllib.parse import urlencode
 from handlers import (
     login_required, get_oauth_config, generate_state_token, validate_state_token,
     create_or_update_user, get_user_email, get_user_repos, get_user_repositories,
+    get_user_repositories_multi, get_user_repositories_for_user,
     init_engines, get_forge_engine, get_chat_engine, update_oauth_config,
     save_chat_message, get_conversation_history, get_conversation_messages_for_ai,
     get_user_conversations, delete_conversation, delete_all_user_conversations,
@@ -1539,14 +1540,16 @@ def init_routes(app):
                 if user:
                     access_token = user.access_token
             
-            if access_token and user_info.get('platform') and user_info['platform'] != 'indpns':
-                repositories = get_user_repositories(
-                    user_info['platform'], 
-                    access_token,
-                    user_info.get('username')
+            # Dépôts publics ET privés de TOUS les comptes Git de l'utilisateur :
+            # plateforme de connexion + tout token enregistré dans Paramètres, Mindus Forge ou Plugins.
+            repositories, repo_sources = [], {}
+            if user_id:
+                session_platform = user_info.get('platform')
+                if session_platform == 'indpns':
+                    session_platform = None
+                repositories, repo_sources = get_user_repositories_multi(
+                    user_id, session_platform, access_token
                 )
-            else:
-                repositories = []
             
             stats = {
                 'total': len(repositories),
@@ -1561,16 +1564,21 @@ def init_routes(app):
                     stats['languages'][lang] = 0
                 stats['languages'][lang] += 1
             
+            # Plateformes dont le token est refusé / absent (pour afficher un message clair)
+            failed_platforms = [p for p, m in repo_sources.items() if m.get('status') != 200]
+            
             return render_template(
                 'all_project.html', 
                 user=user_info,
                 repositories=repositories,
-                stats=stats
+                stats=stats,
+                repo_sources=repo_sources,
+                failed_platforms=failed_platforms
             )
             
         except Exception as e:
             logger.error(f"Erreur dans all_project: {str(e)}")
-            return render_template('all_project.html', user=user_info, repositories=[], stats={'total': 0, 'public': 0, 'private': 0, 'languages': {}})
+            return render_template('all_project.html', user=user_info, repositories=[], stats={'total': 0, 'public': 0, 'private': 0, 'languages': {}}, repo_sources={}, failed_platforms=[])
     
     @app.route('/documentation')
     @login_required
@@ -3220,7 +3228,10 @@ def init_routes(app):
                     'repositories': []
                 }), 200
             
-            repositories = get_user_repositories(platform, access_token, session.get('user_name'))
+            # token personnel (Paramètres/Forge) -> token du plugin -> token OAuth de connexion
+            repositories, _token_source, _status = get_user_repositories_for_user(
+                session.get('user_id'), platform, access_token
+            )
             
             formatted_repos = []
             for repo in repositories:

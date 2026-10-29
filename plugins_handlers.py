@@ -122,6 +122,12 @@ def list_plugins(category: Optional[str] = None) -> list:
 def list_user_connections(user_id: int) -> list:
     """Retourne les connexions actives d'un utilisateur."""
     try:
+        # 🔗 Un token Git déjà enregistré dans Paramètres/Forge apparaît automatiquement comme connecté
+        try:
+            import git_tokens
+            git_tokens.sync_user_git_tokens(user_id)
+        except Exception as sync_err:
+            logger.warning(f"Synchronisation tokens Git ignorée: {sync_err}")
         connections = UserPluginConnection.query.filter_by(
             user_id=user_id, is_active=True
         ).order_by(UserPluginConnection.connected_at.desc()).all()
@@ -139,9 +145,18 @@ def get_user_connection(user_id: int, slug: str) -> Optional[UserPluginConnectio
         UserPluginConnection ou None
     """
     try:
-        return UserPluginConnection.query.filter_by(
+        conn = UserPluginConnection.query.filter_by(
             user_id=user_id, plugin_slug=slug, is_active=True
         ).first()
+        if conn is None:
+            # 🔗 GitHub / GitLab / Bitbucket : reprise automatique du token enregistré dans Paramètres/Forge
+            import git_tokens
+            if git_tokens.is_git_platform(slug):
+                git_tokens.sync_user_git_tokens(user_id)
+                conn = UserPluginConnection.query.filter_by(
+                    user_id=user_id, plugin_slug=slug, is_active=True
+                ).first()
+        return conn
     except Exception as e:
         logger.error(f"❌ Erreur get_user_connection: {e}")
         return None
@@ -239,6 +254,14 @@ def connect_plugin_with_token(
             f"✅ Plugin '{slug}' connecté pour user {user_id} "
             f"(account: {account_name or 'unknown'})"
         )
+
+        # 🔗 Même token utilisé par Paramètres / Mindus Forge (envoi de fichiers, dépôts, Mes projets)
+        try:
+            import git_tokens
+            if git_tokens.is_git_platform(slug):
+                git_tokens.sync_token_to_personal(user_id, slug, token, scopes=scopes or '')
+        except Exception as sync_err:
+            logger.warning(f"Synchronisation vers tokens personnels ignorée ({slug}): {sync_err}")
 
         return {
             'success': True,
@@ -347,6 +370,14 @@ def disconnect_plugin(user_id: int, slug: str) -> bool:
         db.session.commit()
 
         logger.info(f"🔌 Plugin '{slug}' déconnecté pour user {user_id}")
+
+        # 🔗 Déconnecté ici = retiré aussi des Paramètres/Forge (sinon il serait recopié automatiquement)
+        try:
+            import git_tokens
+            if git_tokens.is_git_platform(slug):
+                git_tokens.delete_personal(user_id, slug)
+        except Exception as sync_err:
+            logger.warning(f"Synchronisation suppression ignorée ({slug}): {sync_err}")
         return True
 
     except Exception as e:

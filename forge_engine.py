@@ -761,12 +761,10 @@ class ForgeEngine:
                 
                 if user_id:
                     try:
-                        token_record = UserPersonalToken.query.filter_by(
-                            user_id=user_id, platform=platform
-                        ).first()
-                        if token_record and token_record.token:
-                            user_pat_token = token_record.token
-                            logger.info(f"📦 PAT {platform} trouve")
+                        from handlers import get_user_pat_token
+                        user_pat_token = get_user_pat_token(user_id, platform) or user_pat_token
+                        if user_pat_token:
+                            logger.info(f"📦 Token {platform} (personnel/plugin) trouve")
                     except Exception as e:
                         logger.warning(f"Impossible PAT: {e}")
                 
