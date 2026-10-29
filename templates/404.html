@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>{{ _("404 - Repository Lost in the Forge | Mindus Forge") }}</title>
+  <meta name="description" content="{{ _('The page you are looking for has been moved or doesn\'t exist in our branch.') }}">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    :root {
+      --accent-blue: #2979FF;
+      --mf-border: rgba(0, 0, 0, 0.08);
+    }
+
+    /* Grain texture overlay */
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #161616, #1e1e1e);
+      min-height: 100vh;
+      position: relative;
+      margin: 0;
+      padding: 0;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .error-card {
+      background: #111111;
+      backdrop-filter: blur(2px);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.15), 0 2px 5px -1px rgba(0, 0, 0, 0.02);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .error-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 30px 50px -15px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border: none;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+      transition: all 0.3s;
+    }
+    
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8, #4338ca);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+      transform: translateY(-2px);
+    }
+    
+    .btn-secondary {
+      background: #111111;
+      border: 1px solid var(--border-color);
+      color: #ededed;
+      transition: all 0.3s;
+      backdrop-filter: blur(4px);
+    }
+    
+    .btn-secondary:hover {
+      background: #111111;
+      border-color: #3b82f6;
+      color: #2563eb;
+      transform: translateY(-2px);
+    }
+
+    .logo-img {
+      height: 36px;
+      width: auto;
+      display: block;
+    }
+
+    /* Custom link style */
+    .link-subtle {
+      color: #a1a1a1;
+      transition: color 0.2s;
+    }
+    .link-subtle:hover {
+      color: var(--accent-blue);
+    }
+
+    @media (max-width: 640px) {
+      .error-card {
+        margin: 1rem;
+        padding: 1.5rem !important;
+      }
+      .logo-img {
+        height: 28px;
+      }
+    }
+  </style>
+    {% include '_pwa_head.html' %}
+    <style id="mf-dashboard-shared">
+        /* MF — jetons du dashboard (thème noir + bordures) */
+        :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --bg-light-section: #f5f5f0;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --text-muted: #666666;
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    --mf-surface-raised: #101512;
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-mint: #a9cbb9;
+    --mf-radius: 3px;
+        }
+        html, body { background: var(--bg-dark); color: var(--text-primary); }
+    </style>
+    <style id="mf-dark-fix">
+        /* ----- Thème noir : suppression du bruit/quadrillage clair, boutons pleins comme le dashboard ----- */
+        body::before, body::after { display: none !important; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-color: #333 transparent; }
+    </style>
+</head>
+<body class="antialiased flex flex-col items-center justify-center min-h-screen w-full px-4">
+
+  <!-- Simple navigation with logo (consistent with home) -->
+  <div class="fixed top-0 left-0 right-0 z-50 py-5 w-full">
+    <div class="max-w-7xl mx-auto px-4 md:px-6">
+      <div class="flex items-center">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="logo-img">
+        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent ml-3">
+          Mindus Forge
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Error Card -->
+  <div class="relative z-10 w-full max-w-lg mx-auto my-8">
+    <div class="error-card rounded p-6 md:p-10 text-center">
+      
+      <!-- Icon Section -->
+      <div class="flex justify-center mb-6">
+        <div class="w-20 h-20 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/30">
+          <i data-lucide="search" class="w-10 h-10 text-blue-400"></i>
+        </div>
+      </div>
+      
+      <!-- Error Code & Title -->
+      <div class="mb-2">
+        <span class="text-sm font-mono text-blue-400 font-semibold tracking-wider bg-blue-500/10 px-3 py-1 rounded-full">{{ _("ERROR 404") }}</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-black tracking-tight text-white mt-4 mb-3">
+        {{ _("404 - Repository Lost in the Forge") }}
+      </h1>
+      
+      <!-- Message -->
+      <p class="text-gray-300 text-base md:text-lg leading-relaxed max-w-sm mx-auto mb-8">
+        {{ _("The page you are looking for has been moved or doesn't exist in our branch.") }}
+      </p>
+      
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-3 justify-center items-center mt-2">
+        <a href="/" class="btn-primary px-6 py-3 rounded font-semibold text-base inline-flex items-center justify-center w-full sm:w-auto transition-all">
+          <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i>
+          {{ _("Back to Dashboard") }}
+        </a>
+        <a href="#" class="btn-secondary px-6 py-3 rounded font-semibold text-base inline-flex items-center justify-center w-full sm:w-auto transition-all border border-[color:var(--border-color)]">
+          <i data-lucide="bug" class="w-4 h-4 mr-2"></i>
+          {{ _("Report a bug") }}
+        </a>
+      </div>
+      
+      <!-- Secondary subtle link -->
+      <div class="mt-8 pt-2 text-sm">
+        <a href="/support" class="link-subtle inline-flex items-center gap-1">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+          {{ _("Need help? Contact support") }}
+        </a>
+      </div>
+    </div>
+    
+    <!-- Small decorative element -->
+    <div class="text-center mt-6 text-xs text-slate-400 font-mono">
+      <span>{{ _("mindus/forge · resilient infrastructure") }}</span>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    });
+    // Fallback for icons
+    setTimeout(() => {
+      if (window.lucide) lucide.createIcons();
+    }, 200);
+  </script>
+</body>
+</html>

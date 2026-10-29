@@ -1,0 +1,913 @@
+<!-- ============================================================
+     PANEL DE NOTIFICATIONS - Mindus Forge
+     VERSION CORRIGÉE - Gestion correcte de la classe "hidden"
+     ============================================================ -->
+
+<!-- Structure HTML du Panneau de Notifications -->
+<div id="notifications-panel" class="notifications-panel hidden">
+    <div class="notifications-overlay" id="notifications-overlay"></div>
+    <div class="notifications-drawer">
+        <!-- En-tête -->
+        <div class="notifications-header">
+            <div class="notifications-title">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <h3>{{ _("Notifications") }}</h3>
+                <span id="notif-badge-header" class="notif-badge">0</span>
+            </div>
+            <div class="notifications-actions">
+                <button id="mark-all-read-btn" class="notif-action-btn" title="{{ _('Mark all as read') }}">
+                    <i data-lucide="check-double" class="w-4 h-4"></i>
+                    <span>{{ _("Mark all read") }}</span>
+                </button>
+                <button id="close-notifications-btn" class="notif-close-btn">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Liste des notifications -->
+        <div id="notifications-list" class="notifications-list">
+            <div class="notif-loading">
+                <div class="loading-spinner"></div>
+                <p>{{ _("Loading notifications...") }}</p>
+            </div>
+        </div>
+
+        <!-- Pied de page -->
+        <div class="notifications-footer">
+            <button id="load-more-btn" class="notif-load-more-btn hidden">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                {{ _("Load more") }}
+            </button>
+            <button id="delete-all-btn" class="notif-delete-all-btn">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                {{ _("Delete all") }}
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     STYLES CSS DU PANEL
+     ============================================================ -->
+<style>
+    /* ============================================================
+       STYLES DU PANNEAU DE NOTIFICATIONS
+       ============================================================ */
+
+    /* Overlay (fond sombre) */
+    .notifications-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 999;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .notifications-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    /* Le tiroir latéral */
+    .notifications-drawer {
+        position: fixed;
+        top: 0;
+        right: -420px;
+        width: 400px;
+        max-width: 90vw;
+        height: 100vh;
+        background: #111111;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-left: 1px solid var(--border-color);
+        box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
+        z-index: 1000;
+        transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        font-family: 'Inter', sans-serif;
+    }
+    
+    /* Quand le panneau est actif, le tiroir glisse */
+    .notifications-panel:not(.hidden) .notifications-drawer {
+        right: 0;
+    }
+    
+    /* Alternative: si on utilise la classe .active */
+    .notifications-panel.active .notifications-drawer {
+        right: 0;
+    }
+
+    /* En-tête du panneau */
+    .notifications-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        flex-shrink: 0;
+        background: #111111;
+        border-radius: 0 0 0 0;
+    }
+    
+    .notifications-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .notifications-title h3 {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: #ededed;
+        margin: 0;
+    }
+    
+    .notif-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        background: #ef4444;
+        color: white;
+        font-size: 0.7rem;
+        font-weight: 600;
+        border-radius: 9999px;
+        line-height: 1;
+    }
+    
+    .notifications-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .notif-action-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.8rem;
+        border: none;
+        background: transparent;
+        color: #a1a1a1;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.2s;
+        font-family: 'Inter', sans-serif;
+    }
+    
+    .notif-action-btn:hover {
+        background: #1e1e1e;
+        color: #ededed;
+    }
+    
+    .notif-close-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border: none;
+        background: transparent;
+        color: #a1a1a1;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.2s;
+    }
+    
+    .notif-close-btn:hover {
+        background: #1e1e1e;
+        color: #ededed;
+    }
+
+    /* Liste des notifications */
+    .notifications-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.5rem 0;
+    }
+    
+    .notifications-list::-webkit-scrollbar {
+        width: 4px;
+    }
+    
+    .notifications-list::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    
+    .notifications-list::-webkit-scrollbar-thumb {
+        background: #2a2a2a;
+        border-radius: 10px;
+    }
+
+    /* Élément de notification */
+    .notif-item {
+        display: flex;
+        gap: 0.75rem;
+        padding: 0.75rem 1.5rem;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        border-left: 3px solid transparent;
+        position: relative;
+    }
+    
+    .notif-item:hover {
+        background: #161616;
+    }
+    
+    .notif-item.unread {
+        background: #161616;
+        border-left-color: #3b82f6;
+    }
+    
+    .notif-item.unread:hover {
+        background: rgba(224, 242, 254, 0.14);
+    }
+    
+    .notif-icon {
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 2px;
+    }
+    
+    .notif-icon.success { background: rgba(209, 250, 229, 0.14); color: #059669; }
+    .notif-icon.error { background: #1e1e1e; color: #dc2626; }
+    .notif-icon.info { background: rgba(219, 234, 254, 0.14); color: #2563eb; }
+    .notif-icon.warning { background: rgba(254, 243, 199, 0.14); color: #d97706; }
+    .notif-icon.system { background: #1e1e1e; color: #d4d4d4; }
+    
+    .notif-content {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .notif-title {
+        font-weight: 600;
+        color: #ededed;
+        font-size: 0.875rem;
+        margin-bottom: 2px;
+    }
+    
+    .notif-message {
+        color: #d4d4d4;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .notif-time {
+        color: #94a3b8;
+        font-size: 0.7rem;
+        margin-top: 4px;
+    }
+    
+    .notif-actions {
+        display: flex;
+        gap: 0.25rem;
+        flex-shrink: 0;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    
+    .notif-item:hover .notif-actions {
+        opacity: 1;
+    }
+    
+    .notif-action-icon {
+        width: 28px;
+        height: 28px;
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        cursor: pointer;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+    
+    .notif-action-icon:hover {
+        background: #1e1e1e;
+        color: #ededed;
+    }
+    
+    .notif-action-icon.delete:hover {
+        background: #1e1e1e;
+        color: #dc2626;
+    }
+    
+    .notif-action-icon.read:hover {
+        background: rgba(209, 250, 229, 0.14);
+        color: #059669;
+    }
+
+    /* États vides et chargement */
+    .notif-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1.5rem;
+        color: #94a3b8;
+        text-align: center;
+    }
+    
+    .notif-empty i {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 1rem;
+        color: #cbd5e1;
+    }
+    
+    .notif-empty p {
+        font-size: 0.875rem;
+    }
+    
+    .notif-empty .sub {
+        font-size: 0.75rem;
+        color: #cbd5e1;
+        margin-top: 0.25rem;
+    }
+
+    .notif-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1.5rem;
+        color: #94a3b8;
+    }
+    
+    .notif-loading .loading-spinner {
+        width: 32px;
+        height: 32px;
+        border: 3px solid var(--border-color);
+        border-top-color: #3b82f6;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-bottom: 0.75rem;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Pied de page */
+    .notifications-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1.5rem;
+        border-top: 1px solid var(--border-color);
+        flex-shrink: 0;
+        background: #111111;
+        border-radius: 0 0 0 0;
+    }
+    
+    .notif-load-more-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 1rem;
+        border: none;
+        background: transparent;
+        color: #3b82f6;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.2s;
+        font-family: 'Inter', sans-serif;
+    }
+    
+    .notif-load-more-btn:hover {
+        background: #1e1e1e;
+    }
+    
+    .notif-load-more-btn.hidden {
+        display: none;
+    }
+    
+    .notif-delete-all-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.8rem;
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 0.7rem;
+        font-weight: 500;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.2s;
+        font-family: 'Inter', sans-serif;
+    }
+    
+    .notif-delete-all-btn:hover {
+        background: #1e1e1e;
+        color: #dc2626;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+        .notifications-drawer {
+            width: 100%;
+            max-width: 100%;
+            right: -100%;
+            border-left: none;
+            border-radius: 0;
+        }
+        
+        .notifications-panel:not(.hidden) .notifications-drawer {
+            right: 0;
+        }
+        
+        .notifications-panel.active .notifications-drawer {
+            right: 0;
+        }
+        
+        .notifications-header {
+            padding: 1rem 1rem;
+        }
+        
+        .notif-item {
+            padding: 0.75rem 1rem;
+        }
+        
+        .notifications-footer {
+            padding: 0.75rem 1rem;
+        }
+        
+        .notif-action-btn span {
+            display: none;
+        }
+    }
+</style>
+
+<!-- ============================================================
+     JAVASCRIPT - GESTION DES NOTIFICATIONS
+     VERSION CORRIGÉE - Gestion correcte de la classe "hidden"
+     ============================================================ -->
+<script>
+    const NotificationSystem = {
+        config: {
+            apiBase: '/api/notifications',
+            pollingInterval: 30000,
+            limit: 20
+        },
+        
+        state: {
+            notifications: [],
+            unreadCount: 0,
+            offset: 0,
+            hasMore: false,
+            isLoading: false,
+            isOpen: false
+        },
+        
+        elements: {},
+        
+        init() {
+            this.elements = {
+                panel: document.getElementById('notifications-panel'),
+                overlay: document.getElementById('notifications-overlay'),
+                list: document.getElementById('notifications-list'),
+                badge: document.getElementById('notif-badge-header'),
+                closeBtn: document.getElementById('close-notifications-btn'),
+                markAllReadBtn: document.getElementById('mark-all-read-btn'),
+                loadMoreBtn: document.getElementById('load-more-btn'),
+                deleteAllBtn: document.getElementById('delete-all-btn'),
+                bellIcon: document.querySelector('[data-notif-bell]') || document.querySelector('#notification-bell')
+            };
+            
+            if (!this.elements.panel) {
+                console.warn('⚠️ Panneau de notifications non trouvé');
+                return;
+            }
+            
+            this.setupEventListeners();
+            this.loadNotifications();
+            this.startPolling();
+            this.updateNavbarBadge();
+            
+            console.log('🔔 Système de notifications initialisé');
+        },
+        
+        setupEventListeners() {
+            if (this.elements.bellIcon) {
+                this.elements.bellIcon.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.togglePanel();
+                });
+            }
+            
+            if (this.elements.closeBtn) {
+                this.elements.closeBtn.addEventListener('click', () => {
+                    this.closePanel();
+                });
+            }
+            
+            if (this.elements.overlay) {
+                this.elements.overlay.addEventListener('click', () => {
+                    this.closePanel();
+                });
+            }
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && this.state.isOpen) {
+                    this.closePanel();
+                }
+            });
+            
+            if (this.elements.markAllReadBtn) {
+                this.elements.markAllReadBtn.addEventListener('click', () => {
+                    this.markAllAsRead();
+                });
+            }
+            
+            if (this.elements.loadMoreBtn) {
+                this.elements.loadMoreBtn.addEventListener('click', () => {
+                    this.loadMoreNotifications();
+                });
+            }
+            
+            if (this.elements.deleteAllBtn) {
+                this.elements.deleteAllBtn.addEventListener('click', () => {
+                    this.deleteAllNotifications();
+                });
+            }
+        },
+        
+        togglePanel() {
+            if (this.state.isOpen) {
+                this.closePanel();
+            } else {
+                this.openPanel();
+            }
+        },
+        
+        /**
+         * OUVERTURE DU PANNEAU
+         * CORRECTION : On retire la classe "hidden" pour que le panneau devienne visible
+         */
+        openPanel() {
+            this.state.isOpen = true;
+            
+            // 🔥 CORRECTION CRITIQUE : Retirer la classe "hidden"
+            this.elements.panel.classList.remove('hidden');
+            this.elements.panel.classList.add('active');
+            
+            this.elements.overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            // Marquer toutes les notifications comme lues à l'ouverture
+            if (this.state.unreadCount > 0) {
+                this.markAllAsRead();
+            }
+            
+            console.log('🔔 Panneau ouvert');
+        },
+        
+        /**
+         * FERMETURE DU PANNEAU
+         * CORRECTION : On ajoute la classe "hidden" pour masquer le panneau
+         */
+        closePanel() {
+            this.state.isOpen = false;
+            
+            // 🔥 CORRECTION CRITIQUE : Ajouter la classe "hidden"
+            this.elements.panel.classList.remove('active');
+            this.elements.panel.classList.add('hidden');
+            
+            this.elements.overlay.classList.remove('active');
+            document.body.style.overflow = '';
+            
+            console.log('🔔 Panneau fermé');
+        },
+        
+        async loadNotifications(reset = true) {
+            if (this.state.isLoading) return;
+            
+            this.state.isLoading = true;
+            
+            if (reset) {
+                this.state.offset = 0;
+                this.state.notifications = [];
+                this.showLoading();
+            }
+            
+            try {
+                const url = `${this.config.apiBase}?limit=${this.config.limit}&offset=${this.state.offset}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (reset) {
+                        this.state.notifications = data.notifications;
+                    } else {
+                        this.state.notifications = [...this.state.notifications, ...data.notifications];
+                    }
+                    
+                    this.state.hasMore = data.pagination.has_more;
+                    this.state.offset += data.notifications.length;
+                    
+                    this.renderNotifications();
+                    this.updateBadge();
+                    this.updateNavbarBadge();
+                } else {
+                    console.error('Erreur:', data.error);
+                    this.showError({{ _("Could not load notifications")|tojson }});
+                }
+            } catch (error) {
+                console.error('Erreur réseau:', error);
+                this.showError({{ _("Network error, please try again")|tojson }});
+            } finally {
+                this.state.isLoading = false;
+            }
+        },
+        
+        loadMoreNotifications() {
+            if (this.state.hasMore && !this.state.isLoading) {
+                this.loadNotifications(false);
+            }
+        },
+        
+        async fetchUnreadCount() {
+            try {
+                const response = await fetch(`${this.config.apiBase}/unread-count`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.state.unreadCount = data.count;
+                    this.updateBadge();
+                    this.updateNavbarBadge();
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        },
+        
+        async markAsRead(notificationId) {
+            try {
+                const response = await fetch(`${this.config.apiBase}/${notificationId}/read`, {
+                    method: 'PUT'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const notif = this.state.notifications.find(n => n.id === notificationId);
+                    if (notif) {
+                        notif.is_read = true;
+                    }
+                    
+                    this.state.unreadCount = data.unread_count;
+                    this.renderNotifications();
+                    this.updateBadge();
+                    this.updateNavbarBadge();
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        },
+        
+        async markAllAsRead() {
+            try {
+                const response = await fetch(`${this.config.apiBase}/read-all`, {
+                    method: 'PUT'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.state.notifications.forEach(n => n.is_read = true);
+                    this.state.unreadCount = 0;
+                    this.renderNotifications();
+                    this.updateBadge();
+                    this.updateNavbarBadge();
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        },
+        
+        async deleteNotification(notificationId) {
+            if (!confirm({{ _("Delete this notification?")|tojson }})) return;
+            
+            try {
+                const response = await fetch(`${this.config.apiBase}/${notificationId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.state.notifications = this.state.notifications.filter(n => n.id !== notificationId);
+                    this.state.unreadCount = data.unread_count;
+                    this.renderNotifications();
+                    this.updateBadge();
+                    this.updateNavbarBadge();
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        },
+        
+        async deleteAllNotifications() {
+            if (!confirm({{ _("Delete all notifications? This action cannot be undone.")|tojson }})) return;
+            
+            try {
+                const response = await fetch(`${this.config.apiBase}/delete-all`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.state.notifications = [];
+                    this.state.unreadCount = 0;
+                    this.renderNotifications();
+                    this.updateBadge();
+                    this.updateNavbarBadge();
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        },
+        
+        renderNotifications() {
+            const list = this.elements.list;
+            
+            if (this.state.notifications.length === 0) {
+                list.innerHTML = `
+                    <div class="notif-empty">
+                        <i data-lucide="bell-off" class="w-12 h-12"></i>
+                        <p>{{ _("No notifications") }}</p>
+                        <p class="sub">{{ _("You will be notified of important events here.") }}</p>
+                    </div>
+                `;
+            } else {
+                list.innerHTML = this.state.notifications.map(notif => {
+                    const iconType = this.getIconType(notif.type);
+                    const isUnread = !notif.is_read;
+                    
+                    return `
+                        <div class="notif-item ${isUnread ? 'unread' : ''}" data-id="${notif.id}">
+                            <div class="notif-icon ${iconType}">
+                                <i data-lucide="${this.getIconName(notif.type)}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="notif-content" onclick="NotificationSystem.onNotificationClick(${notif.id})">
+                                <div class="notif-title">${this.escapeHtml(notif.title)}</div>
+                                <div class="notif-message">${this.escapeHtml(notif.message)}</div>
+                                <div class="notif-time">${notif.time_ago || {{ _("Just now")|tojson }}}</div>
+                            </div>
+                            <div class="notif-actions">
+                                ${!isUnread ? `
+                                    <button class="notif-action-icon read" onclick="NotificationSystem.markAsRead(${notif.id})" title="{{ _('Mark as unread') }}">
+                                        <i data-lucide="circle" class="w-3 h-3"></i>
+                                    </button>
+                                ` : `
+                                    <button class="notif-action-icon read" onclick="NotificationSystem.markAsRead(${notif.id})" title="{{ _('Mark as read') }}">
+                                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                    </button>
+                                `}
+                                <button class="notif-action-icon delete" onclick="NotificationSystem.deleteNotification(${notif.id})" title="{{ _('Delete') }}">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                if (this.state.hasMore) {
+                    this.elements.loadMoreBtn.classList.remove('hidden');
+                } else {
+                    this.elements.loadMoreBtn.classList.add('hidden');
+                }
+            }
+            
+            this.updateBadge();
+            
+            setTimeout(() => {
+                if (window.lucide) lucide.createIcons();
+            }, 50);
+        },
+        
+        updateBadge() {
+            const count = this.state.unreadCount || this.state.notifications.filter(n => !n.is_read).length;
+            const badge = this.elements.badge;
+            
+            if (badge) {
+                badge.textContent = count > 0 ? count : '0';
+                badge.style.display = count > 0 ? 'inline-flex' : 'inline-flex';
+            }
+        },
+        
+        updateNavbarBadge() {
+            const navbarBadge = document.querySelector('#notification-count');
+            if (navbarBadge) {
+                const count = this.state.unreadCount || this.state.notifications.filter(n => !n.is_read).length;
+                navbarBadge.textContent = count > 0 ? count : '0';
+                navbarBadge.style.display = count > 0 ? 'inline-flex' : 'none';
+            }
+        },
+        
+        showLoading() {
+            this.elements.list.innerHTML = `
+                <div class="notif-loading">
+                    <div class="loading-spinner"></div>
+                    <p>{{ _("Loading notifications...") }}</p>
+                </div>
+            `;
+        },
+        
+        showError(message) {
+            this.elements.list.innerHTML = `
+                <div class="notif-empty">
+                    <i data-lucide="alert-circle" class="w-12 h-12 text-red-400"></i>
+                    <p class="text-red-500">${this.escapeHtml(message)}</p>
+                </div>
+            `;
+            setTimeout(() => {
+                if (window.lucide) lucide.createIcons();
+            }, 50);
+        },
+        
+        startPolling() {
+            setInterval(() => {
+                this.fetchUnreadCount();
+            }, this.config.pollingInterval);
+        },
+        
+        onNotificationClick(notificationId) {
+            const notif = this.state.notifications.find(n => n.id === notificationId);
+            
+            if (notif) {
+                if (!notif.is_read) {
+                    this.markAsRead(notificationId);
+                }
+                this.closePanel();
+                if (notif.link) {
+                    window.location.href = notif.link;
+                }
+            }
+        },
+        
+        getIconType(type) {
+            const types = {
+                'forge_success': 'success',
+                'forge_failed': 'error',
+                'new_contact_message': 'info',
+                'system': 'system',
+                'chat_message': 'info'
+            };
+            return types[type] || 'system';
+        },
+        
+        getIconName(type) {
+            const icons = {
+                'forge_success': 'check-circle',
+                'forge_failed': 'alert-circle',
+                'new_contact_message': 'mail',
+                'system': 'bell',
+                'chat_message': 'message-circle'
+            };
+            return icons[type] || 'bell';
+        },
+        
+        escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    };
+    
+    // Initialisation automatique au chargement du DOM
+    document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+            NotificationSystem.init();
+        }, 100);
+    });
+    
+    // Exposer l'objet globalement pour un accès depuis la console
+    window.NotificationSystem = NotificationSystem;
+</script>

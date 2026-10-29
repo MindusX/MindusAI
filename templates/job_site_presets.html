@@ -1,0 +1,1320 @@
+{% if not session.get('user_id') %}<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta http-equiv="refresh" content="0;url={{ url_for('connect') }}">
+    <title>Mindus Forge</title>
+    <style>html,body{background:#0a0a0a;margin:0}</style>
+</head>
+<body>
+    <script>window.location.replace({{ url_for('connect')|tojson }});</script>
+</body>
+</html>
+{% else %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <title>{{ _("Site Presets Gallery · Mindus Forge") }}</title>
+    <meta name="description" content="{{ _('Browse and apply ready-to-use website presets for your job offers') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #1e1e1e 0%, #1e1e1e 100%);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0.35; pointer-events: none; z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .sidebar, main { position: relative; z-index: 1; }
+        header { z-index: 10; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 10px; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        /* Hubs */
+        .hub-group { margin-bottom: 0.25rem; }
+        .hub-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 0.75rem; border-radius: 4px; cursor: pointer;
+            transition: all 0.2s; font-weight: 600; font-size: 0.8125rem;
+            color: #ededed; user-select: none;
+        }
+        .hub-header:hover { background: #1e1e1e; }
+        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #a1a1a1; }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+        .hub-header .hub-chevron.open { transform: rotate(180deg); }
+        .hub-body {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hub-body.open { max-height: 800px; }
+        .hub-body .hub-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius: 4px; transition: all 0.15s;
+            color: #d4d4d4; text-decoration: none;
+            font-size: 0.8125rem; font-weight: 400;
+        }
+        .hub-body .hub-link:hover { background: #1e1e1e; color: #0a66c2; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
+        .hub-body .hub-link.active-link {
+            background: #1e1e1e; color: #0a66c2; font-weight: 500;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.75rem; margin-top: 0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 4px;
+            transition: all 0.2s; color: #dc2626;
+            text-decoration: none; font-weight: 500; font-size: 0.875rem;
+        }
+        .sidebar-footer .sidebar-link:hover { background: #1e1e1e; color: #b91c1c; }
+        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+        .sidebar-user {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem; background: #161616;
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
+        }
+        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .sidebar-user .placeholder-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #2a2a2a; display: flex; align-items: center;
+            justify-content: center; font-weight: 700;
+            font-size: 16px; color: #a1a1a1;
+        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info .name {
+            font-weight: 600; font-size: 0.875rem; color: #ededed;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size: 0.75rem; color: #a1a1a1;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* Hero */
+        .hero-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 4px;
+            padding: 2.5rem 2rem;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-card::before {
+            content: "";
+            position: absolute;
+            top: -50%; right: -20%;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.3), transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .hero-card::after {
+            content: "";
+            position: absolute;
+            bottom: -30%; left: -10%;
+            width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.25), transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .hero-card > * { position: relative; z-index: 1; }
+
+        /* Preset Card Grid */
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .preset-card {
+            background: #111111;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            transition: all 0.25s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+        .preset-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.15);
+            border-color: #0a66c2;
+        }
+
+        .preset-preview {
+            height: 180px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preset-preview.modern-dark {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1e1e2e 100%);
+        }
+        .preset-preview.corporate-blue {
+            background: linear-gradient(135deg, #0a66c2 0%, #1e40af 100%);
+        }
+        .preset-preview.minimal-light {
+            background: linear-gradient(135deg, #161616 0%, #2a2a2a 100%);
+        }
+        .preset-preview.creative-gradient {
+            background: linear-gradient(135deg, #ec4899 0%, #667eea 50%, #764ba2 100%);
+        }
+        .preset-preview.elegant-serif {
+            background: linear-gradient(135deg, #8b5a3c 0%, #1e1e1e 100%);
+        }
+        .preset-preview.default {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+        }
+
+        .preset-preview .mockup {
+            width: 75%;
+            height: 70%;
+            background: rgba(17, 17, 17, 0.15);
+            backdrop-filter: blur(8px);
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            gap: 6px;
+        }
+        .preset-preview .mockup .bar {
+            height: 8px;
+            background: rgba(17, 17, 17, 0.3);
+            border-radius: 4px;
+        }
+        .preset-preview .mockup .bar.short { width: 40%; }
+        .preset-preview .mockup .bar.medium { width: 70%; }
+        .preset-preview .mockup .blocks {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        .preset-preview .mockup .blocks .block {
+            background: rgba(17, 17, 17, 0.2);
+            border-radius: 4px;
+        }
+
+        .preset-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-free { background: rgba(209, 250, 229, 0.14); color: #7bf4d2; }
+        .badge-premium { background: rgba(254, 243, 199, 0.14); color: #f3a97d; }
+
+        .preset-body {
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preset-name {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #ededed;
+            margin-bottom: 4px;
+        }
+
+        .preset-description {
+            font-size: 0.8125rem;
+            color: #a1a1a1;
+            line-height: 1.5;
+            margin-bottom: 12px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            flex: 1;
+        }
+
+        .preset-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 11px;
+            color: #94a3b8;
+            margin-bottom: 12px;
+        }
+
+        .preset-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .preset-btn {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            border: none;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .preset-btn.primary {
+            background: #0a66c2;
+            color: white;
+        }
+        .preset-btn.primary:hover {
+            background: #0952a3;
+            transform: translateY(-1px);
+        }
+
+        .preset-btn.secondary {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: 1px solid var(--border-color);
+        }
+        .preset-btn.secondary:hover {
+            background: #2a2a2a;
+        }
+
+        .preset-btn.locked {
+            background: rgba(254, 243, 199, 0.14);
+            color: #f3a97d;
+            cursor: not-allowed;
+        }
+
+        /* Filter buttons */
+        .filter-btn {
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+            background: #111111;
+            border: 1px solid var(--border-color);
+            color: #d4d4d4;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .filter-btn:hover {
+            border-color: var(--border-color);
+            background: #161616;
+        }
+        .filter-btn.active {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: white;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 14px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 1000;
+            animation: slideInRight 0.3s ease-out;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            max-width: 400px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast.success { background: #10b981; color: white; }
+        .toast.error { background: #ef4444; color: white; }
+        .toast.info { background: #3b82f6; color: white; }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 1rem;
+        }
+        .modal-overlay.show { display: flex; }
+
+        .modal-container {
+            background: #111111;
+            border-radius: 4px;
+            max-width: 500px;
+            width: 100%;
+            padding: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            animation: slideUp 0.25s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: #111111;
+            border: 2px dashed var(--border-color);
+            border-radius: 4px;
+        }
+
+        @media (max-width: 640px) {
+            .presets-grid { grid-template-columns: 1fr; }
+            .hero-card { padding: 1.75rem 1.25rem; }
+            .hero-card h1 { font-size: 1.5rem !important; }
+        }
+    </style>
+    {% include '_pwa_head.html' %}
+    <style id="mf-dashboard-shared">
+        /* ============================================================
+           MF — STYLE PARTAGÉ AVEC LE DASHBOARD
+           (thème sombre, bordures, barre latérale, sélecteur de langue, bouton Télécharger)
+        ============================================================ */
+        :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --bg-light-section: #f5f5f0;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --text-muted: #666666;
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    --mf-surface-raised: #101512;
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-mint: #a9cbb9;
+    --mf-radius: 3px;
+        }
+        html, body { background: var(--bg-dark); color: var(--text-primary); }
+
+        /* SIDEBAR HUBS */
+        .hub-group { margin-bottom: 0.25rem; }
+        .hub-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 0.75rem; border-radius: 4px;
+            cursor: pointer; transition: all 0.2s;
+            font-weight: 600; font-size: 0.8125rem;
+            color: #ededed; user-select: none;
+        }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
+        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #888; }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #666; }
+        .hub-header .hub-chevron.open { transform: rotate(180deg); }
+        .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hub-body.open { max-height: 800px; }
+        .hub-body .hub-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius: 3px; transition: all 0.15s;
+            color: #a1a1a1; text-decoration: none;
+            font-size: 0.8125rem; font-weight: 400;
+        }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #666; }
+        .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.75rem; margin-top: 0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444;
+            text-decoration: none; font-weight: 500; font-size: 0.875rem;
+        }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+        /* SIDEBAR USER CARD (avec bouton langue) */
+        .sidebar-user {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .sidebar-user .placeholder-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #333; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px; color: #aaa; flex-shrink: 0;
+        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; /* Place pour l'icône */ }
+        .sidebar-user .user-info .name {
+            font-weight: 600; font-size: 0.875rem; color: #ededed;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size: 0.75rem; color: #888;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 100%; /* Permet le tronquage */
+        }
+
+        /* BOUTON LANGUE (dans la sidebar) */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
+
+        /* Bouton Télécharger dans la barre latérale */
+        .sidebar-footer .sidebar-link.sidebar-download { color: #ededed; }
+        .sidebar-footer .sidebar-link.sidebar-download i { color: #888; }
+        .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #ffffff; }
+    </style>
+    <style id="mf-dark-fix">
+        /* ----- Thème noir : suppression du bruit/quadrillage clair, boutons pleins comme le dashboard ----- */
+        body::before, body::after { display: none !important; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-color: #333 transparent; }
+
+        .preset-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: none; }
+        .preset-card:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+        .filter-btn { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 4px; }
+        .filter-btn:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; border-color: var(--border-hover); }
+        .filter-btn.active { background: #ffffff; color: #0a0a0a; border-color: #ffffff; }
+        .preset-btn { border-radius: 4px; }
+    </style>
+</head>
+<body class="h-dvh flex overflow-hidden">
+
+    <!-- Overlay mobile -->
+    <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
+         class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
+         style="display: none;"></div>
+
+    <!-- SIDEBAR -->
+    <aside
+        id="sidebar"
+        class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-none w-0 -translate-x-full lg:translate-x-[-100%]"
+    >
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
+            <div class="flex items-center gap-2">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-8 w-auto">
+                <span class="font-bold text-white text-xl">{{ _("Dashboard") }}</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-[#111111]/5 rounded-none text-gray-400 lg:hidden">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- SIDEBAR USER CARD (avec bouton langue intégré) -->
+        <div class="px-4 mb-4 min-w-[320px]">
+            <div class="sidebar-user">
+                <img id="sidebar-avatar" src="" alt="{{ _('Avatar') }}" style="display:none;">
+                <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
+                <div class="user-info">
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else _('User') }}</div>
+                    <!-- L'email sera tronqué sur mobile via JS -->
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else _('Loading...') }}</div>
+                </div>
+
+                <!-- SÉLECTEUR DE LANGUE (en haut à droite de la carte) -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                    <a href="/my-jobs" class="hub-link active-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
+                </div>
+                <div class="hub-body">
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+            <a href="/download" id="download-app-btn-sidebar" class="sidebar-link sidebar-download" title="{{ _('Download the app') }}">
+                <i data-lucide="download"></i>
+                <span>{{ _("Download") }}</span>
+            </a>
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out"></i>
+                <span>{{ _("Logout") }}</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+        <!-- HEADER -->
+        <header class="flex-none bg-[#111111]/70 backdrop-blur-md border-b border-white/5 z-20">
+            <div class="flex items-center justify-between px-4 md:px-6 py-3">
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-[#161616]/5 rounded text-gray-200 transition-all">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <a href="/my-jobs" class="p-2 hover:bg-[#161616]/5 rounded text-gray-200 transition-all" title="{{ _('Back to my jobs') }}">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </a>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Logo') }}" class="h-7 w-auto ml-1">
+                </div>
+            </div>
+        </header>
+
+        <!-- SCROLLABLE CONTENT -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
+
+                <!-- HERO -->
+                <div class="hero-card mb-6">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-[#111111]/10 backdrop-blur-sm border border-[color:var(--border-color)] rounded-full text-xs font-semibold mb-4">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        {{ _("FREE PRESETS") }}
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-extrabold mb-3 tracking-tight">
+                        {{ _("Ready-to-use designs for your jobs") }}
+                    </h1>
+                    <p class="text-white/80 text-sm md:text-base max-w-2xl leading-relaxed">
+                        {{ _("Browse our collection of professionally crafted mini-site designs. Apply them to any of your job offers in a single click — no AI credit required.") }}
+                    </p>
+                </div>
+
+                <!-- FILTERS -->
+                <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button class="filter-btn active" data-filter="all" onclick="filterPresets('all')">
+                            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            {{ _("All") }}
+                            <span id="countAll" class="text-xs opacity-70">(0)</span>
+                        </button>
+                        <button class="filter-btn" data-filter="free" onclick="filterPresets('free')">
+                            <i data-lucide="gift" class="w-4 h-4"></i>
+                            {{ _("Free") }}
+                            <span id="countFree" class="text-xs opacity-70">(0)</span>
+                        </button>
+                        <button class="filter-btn" data-filter="premium" onclick="filterPresets('premium')">
+                            <i data-lucide="crown" class="w-4 h-4"></i>
+                            {{ _("Premium") }}
+                            <span id="countPremium" class="text-xs opacity-70">(0)</span>
+                        </button>
+                    </div>
+                    
+                    <div id="premiumBanner" class="hidden items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-xs font-medium text-emerald-300">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                        {{ _("Premium access unlocked") }}
+                    </div>
+                </div>
+
+                <!-- PRESETS GRID -->
+                <div id="presetsGrid" class="presets-grid">
+                    <!-- Loading skeleton -->
+                    <div class="preset-card" style="pointer-events:none;">
+                        <div class="preset-preview default" style="opacity:0.5;"></div>
+                        <div class="preset-body">
+                            <div class="h-5 bg-[#1e1e1e] rounded mb-2" style="width:60%;"></div>
+                            <div class="h-3 bg-[#161616] rounded mb-1"></div>
+                            <div class="h-3 bg-[#161616] rounded" style="width:80%;"></div>
+                        </div>
+                    </div>
+                    <div class="preset-card" style="pointer-events:none;">
+                        <div class="preset-preview corporate-blue" style="opacity:0.5;"></div>
+                        <div class="preset-body">
+                            <div class="h-5 bg-[#1e1e1e] rounded mb-2" style="width:60%;"></div>
+                            <div class="h-3 bg-[#161616] rounded mb-1"></div>
+                            <div class="h-3 bg-[#161616] rounded" style="width:80%;"></div>
+                        </div>
+                    </div>
+                    <div class="preset-card" style="pointer-events:none;">
+                        <div class="preset-preview minimal-light" style="opacity:0.5;"></div>
+                        <div class="preset-body">
+                            <div class="h-5 bg-[#1e1e1e] rounded mb-2" style="width:60%;"></div>
+                            <div class="h-3 bg-[#161616] rounded mb-1"></div>
+                            <div class="h-3 bg-[#161616] rounded" style="width:80%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- CONFIRMATION MODAL -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-500/10 rounded flex items-center justify-center">
+                        <i data-lucide="palette" class="w-5 h-5 text-blue-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white">{{ _("Apply this preset?") }}</h3>
+                        <p class="text-xs text-gray-500">{{ _("This will replace your current design") }}</p>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="p-1.5 hover:bg-[#161616] rounded">
+                    <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+                </button>
+            </div>
+            
+            <div id="modalPresetInfo" class="bg-[#111111] rounded p-3 mb-4">
+                <!-- filled dynamically -->
+            </div>
+
+            <div class="bg-amber-500/10 border border-amber-500/30 rounded p-3 mb-4 text-xs text-amber-300 flex gap-2">
+                <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+                <div>
+                    <strong>{{ _("Important:") }}</strong> {{ _("You must select a job offer to apply this preset to. If you have no active jobs, create one first.") }}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-white mb-2">{{ _("Select the job to apply this preset to") }}</label>
+                <select id="jobSelect" class="w-full px-3 py-2.5 border border-[color:var(--border-color)] rounded text-sm focus:ring-2 focus:ring-blue-400/30 focus:border-blue-500 outline-none">
+                    <option value="">{{ _("Loading your jobs...") }}</option>
+                </select>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-5">
+                <button class="px-4 py-2 text-sm font-semibold text-gray-300 hover:bg-[#161616] rounded transition-colors" onclick="closeModal()">
+                    {{ _("Cancel") }}
+                </button>
+                <button id="btnConfirmApply" class="px-5 py-2 text-sm font-semibold bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:opacity-50" onclick="confirmApplyPreset()">
+                    <i data-lucide="check" class="w-4 h-4 inline mr-1"></i>
+                    {{ _("Apply Preset") }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer"></div>
+
+    <script>
+        // ============================================================
+        // STATE
+        // ============================================================
+        let allPresets = [];
+        let filteredPresets = [];
+        let currentFilter = 'all';
+        let selectedPreset = null;
+        let userJobs = [];
+        let hasPremiumAccess = false;
+
+        // ============================================================
+        // SIDEBAR
+        // ============================================================
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            const isOpen = sidebar.classList.contains('w-80');
+            
+            if (isOpen) {
+                sidebar.classList.remove('w-80', 'translate-x-0');
+                sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                overlay.style.display = 'none';
+            } else {
+                sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                sidebar.classList.add('w-80', 'translate-x-0');
+                if (window.innerWidth < 1024) overlay.style.display = 'block';
+            }
+            setTimeout(() => lucide.createIcons(), 100);
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            sidebar.classList.remove('w-80', 'translate-x-0');
+            sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+            overlay.style.display = 'none';
+        }
+
+        function toggleHub(header) {
+            const body = header.nextElementSibling;
+            const chevron = header.querySelector('.hub-chevron');
+            if (body) body.classList.toggle('open');
+            if (chevron) chevron.classList.toggle('open');
+        }
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: 'check-circle', error: 'x-circle', info: 'info' };
+            toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-5 h-5"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============================================================
+        // LOAD PRESETS
+        // ============================================================
+        async function loadPresets() {
+            try {
+                const res = await fetch('/api/jobs/site-presets');
+                const data = await res.json();
+                
+                if (!data.success) {
+                    showToast('Failed to load presets', 'error');
+                    return;
+                }
+                
+                allPresets = data.presets || [];
+                hasPremiumAccess = data.has_premium_access || false;
+                
+                updateCounters();
+                renderPresets();
+                
+                if (hasPremiumAccess) {
+                    const banner = document.getElementById('premiumBanner');
+                    banner.classList.remove('hidden');
+                    banner.classList.add('flex');
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+            }
+        }
+
+        function updateCounters() {
+            const free = allPresets.filter(p => p.is_free).length;
+            const premium = allPresets.filter(p => !p.is_free).length;
+            
+            document.getElementById('countAll').textContent = `(${allPresets.length})`;
+            document.getElementById('countFree').textContent = `(${free})`;
+            document.getElementById('countPremium').textContent = `(${premium})`;
+        }
+
+        // ============================================================
+        // RENDER PRESETS
+        // ============================================================
+        function renderPresets() {
+            const grid = document.getElementById('presetsGrid');
+            
+            filteredPresets = allPresets.filter(p => {
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'free') return p.is_free;
+                if (currentFilter === 'premium') return !p.is_free;
+                return true;
+            });
+            
+            if (filteredPresets.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full empty-state">
+                        <div class="w-16 h-16 bg-[#161616] rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="search-x" class="w-8 h-8 text-gray-400"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-white mb-1">No presets found</h3>
+                        <p class="text-sm text-gray-500">Try a different filter</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+            
+            grid.innerHTML = filteredPresets.map(preset => {
+                const isAccessible = preset.is_accessible !== undefined ? preset.is_accessible : (preset.is_free || hasPremiumAccess);
+                const themeClass = getThemeClass(preset.slug);
+                
+                return `
+                    <div class="preset-card" onclick="openPresetModal(${JSON.stringify(preset).replace(/"/g, '&quot;')}, ${isAccessible})">
+                        <div class="preset-preview ${themeClass}">
+                            <div class="mockup">
+                                <div class="bar medium"></div>
+                                <div class="bar short"></div>
+                                <div class="blocks">
+                                    <div class="block"></div>
+                                    <div class="block"></div>
+                                </div>
+                            </div>
+                            <span class="preset-badge ${preset.is_free ? 'badge-free' : 'badge-premium'}">
+                                ${preset.is_free ? '<i data-lucide="gift" class="w-3 h-3"></i> Free' : '<i data-lucide="crown" class="w-3 h-3"></i> Premium'}
+                            </span>
+                            ${!isAccessible ? `
+                                <div class="absolute inset-0 bg-black/50 flex flex-col items-center justify-center backdrop-blur-sm">
+                                    <i data-lucide="lock" class="w-8 h-8 text-white mb-2"></i>
+                                    <span class="text-white text-xs font-semibold">Upgrade required</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="preset-body">
+                            <div class="preset-name">${preset.name}</div>
+                            <div class="preset-description">${preset.description || 'A beautiful preset for your job offers.'}</div>
+                            <div class="preset-meta">
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="users" class="w-3 h-3"></i>
+                                    ${preset.usage_count || 0} uses
+                                </span>
+                                ${preset.is_free 
+                                    ? '<span class="flex items-center gap-1 text-emerald-400"><i data-lucide="zap" class="w-3 h-3"></i> 0 credits</span>'
+                                    : '<span class="flex items-center gap-1 text-amber-400"><i data-lucide="crown" class="w-3 h-3"></i> Premium plan</span>'}
+                            </div>
+                            <div class="preset-actions">
+                                ${isAccessible 
+                                    ? `<button class="preset-btn primary" onclick="event.stopPropagation(); openPresetModal(${JSON.stringify(preset).replace(/"/g, '&quot;')}, true)">
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                        Apply
+                                    </button>` 
+                                    : `<button class="preset-btn locked" onclick="event.stopPropagation(); goToUpgrade()">
+                                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                        Upgrade
+                                    </button>`}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            lucide.createIcons();
+        }
+
+        function getThemeClass(slug) {
+            const themes = {
+                'modern-dark': 'modern-dark',
+                'corporate-blue': 'corporate-blue',
+                'minimal-light': 'minimal-light',
+                'creative-gradient': 'creative-gradient',
+                'elegant-serif': 'elegant-serif'
+            };
+            return themes[slug] || 'default';
+        }
+
+        // ============================================================
+        // FILTERS
+        // ============================================================
+        function filterPresets(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            renderPresets();
+        }
+
+        // ============================================================
+        // MODAL
+        // ============================================================
+        function openPresetModal(preset, isAccessible) {
+            if (!isAccessible) {
+                goToUpgrade();
+                return;
+            }
+            
+            selectedPreset = preset;
+            
+            // Fill modal info
+            document.getElementById('modalPresetInfo').innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded preset-preview ${getThemeClass(preset.slug)}" style="width:48px;height:48px;border-radius:8px;"></div>
+                    <div>
+                        <div class="font-semibold text-white">${preset.name}</div>
+                        <div class="text-xs text-gray-500">${preset.is_free ? 'Free' : 'Premium'}</div>
+                    </div>
+                </div>
+            `;
+            
+            // Load jobs
+            loadUserJobsIntoSelect();
+            
+            document.getElementById('confirmModal').classList.add('show');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('confirmModal').classList.remove('show');
+            selectedPreset = null;
+        }
+
+        // ============================================================
+        // LOAD USER JOBS
+        // ============================================================
+        async function loadUserJobsIntoSelect() {
+            const select = document.getElementById('jobSelect');
+            select.innerHTML = '<option value="">Loading your jobs...</option>';
+            
+            try {
+                const res = await fetch('/api/jobs/my-offers?per_page=100');
+                const data = await res.json();
+                
+                if (data.success && data.job_offers) {
+                    userJobs = data.job_offers;
+                    
+                    if (userJobs.length === 0) {
+                        select.innerHTML = '<option value="">No job offers yet</option>';
+                        document.getElementById('btnConfirmApply').disabled = true;
+                        return;
+                    }
+                    
+                    select.innerHTML = '<option value="">-- Select a job offer --</option>' + 
+                        userJobs.map(j => `<option value="${j.id}">${escapeHtml(j.title)} @ ${escapeHtml(j.company_name)}</option>`).join('');
+                    
+                    document.getElementById('btnConfirmApply').disabled = false;
+                } else {
+                    select.innerHTML = '<option value="">Failed to load jobs</option>';
+                }
+            } catch (e) {
+                select.innerHTML = '<option value="">Network error</option>';
+            }
+        }
+
+        // ============================================================
+        // CONFIRM APPLY
+        // ============================================================
+        async function confirmApplyPreset() {
+            const jobId = document.getElementById('jobSelect').value;
+            
+            if (!jobId) {
+                showToast('Please select a job offer', 'error');
+                return;
+            }
+            
+            if (!selectedPreset) return;
+            
+            const btn = document.getElementById('btnConfirmApply');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span> Applying...';
+            
+            try {
+                const res = await fetch(`/api/jobs/${jobId}/ai-site/apply-preset`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ preset_slug: selectedPreset.slug })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast(`✨ Preset "${data.preset_name}" applied successfully!`, 'success');
+                    closeModal();
+                    
+                    // Redirect to AI builder after 1.5s
+                    setTimeout(() => {
+                        window.location.href = `/jobs/${jobId}/ai-builder`;
+                    }, 1500);
+                } else {
+                    showToast(data.error || 'Failed to apply preset', 'error');
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+            }
+        }
+
+        function goToUpgrade() {
+            showToast('This preset requires a premium plan. Redirecting to pricing...', 'info');
+            setTimeout(() => window.location.href = '/pricing', 1000);
+        }
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadPresets();
+        });
+    </script>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- SÉLECTEUR DE LANGUE (Script pour la sidebar) -->
+    <script>
+    (function () {
+      'use strict';
+
+      var LANGS = [
+        ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+        ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+        ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+        ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+        ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+      ];
+      var ENDPOINT = '/api/translate/set-language';
+      var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+      var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      
+      var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+      function esc(s) {
+        return s.replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+
+      function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+      function openCard(sw) {
+        switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+        sw.classList.add('open');
+        sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+        var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+        if (selected) {
+          selected.scrollIntoView({ block: 'nearest' });
+          selected.focus({ preventScroll: true });
+        }
+      }
+
+      function closeCard(sw, returnFocus) {
+        if (!sw.classList.contains('open')) return;
+        sw.classList.remove('open');
+        var btn = sw.querySelector('.lang-btn-mini');
+        btn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) btn.focus();
+      }
+
+      function choose(code, sw) {
+        if (!code) return;
+        if (code === current) { closeCard(sw, true); return; }
+        sw.classList.add('is-busy');
+        fetch(ENDPOINT, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language: code })
+        }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          window.location.reload();
+        }).catch(function () {
+          sw.classList.remove('is-busy');
+          alert('Could not change the language. Try again.');
+        });
+      }
+
+      switches.forEach(function (sw) {
+        var btn = sw.querySelector('.lang-btn-mini');
+        var card = sw.querySelector('.lang-card-mini');
+
+        card.innerHTML =
+          '<div role="listbox" aria-label="Language">' +
+          LANGS.map(function (l) {
+            return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                   '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                   '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+          }).join('') +
+          '</div>';
+
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+        });
+
+        card.addEventListener('click', function (e) {
+          var opt = e.target.closest('.lang-option-mini');
+          if (opt) choose(opt.getAttribute('data-lang'), sw);
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+      });
+    })();
+    </script>
+
+    <!-- Bouton Télécharger : masqué quand l'app est déjà installée (identique au dashboard) -->
+    <script>
+        (function () {
+            var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+            if (standalone) {
+                ['download-app-btn', 'download-app-btn-sidebar'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.style.display = 'none';
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
+{% endif %}

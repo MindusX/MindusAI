@@ -1,0 +1,1144 @@
+{% if not session.get('user_id') %}<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta http-equiv="refresh" content="0;url={{ url_for('connect') }}">
+    <title>Mindus Forge</title>
+    <style>html,body{background:#0a0a0a;margin:0}</style>
+</head>
+<body>
+    <script>window.location.replace({{ url_for('connect')|tojson }});</script>
+</body>
+</html>
+{% else %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>{{ _("Admin Login · Mindus Forge") }}</title>
+  <meta name="description" content="{{ _('Secure admin authentication with access code') }}">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+  /* ============================================================
+     BASE — THÈME SOMBRE
+  ============================================================ */
+  :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --bg-input: #161616;
+    --text-primary: #ededed;
+    --text-secondary: #a1a1a1;
+    --text-muted: #666666;
+    --border-color: var(--border-color);
+    --border-hover: rgba(255, 255, 255, 0.15);
+    --accent: #2979FF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-dark);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    color: var(--text-primary);
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03; pointer-events: none; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
+
+  .sidebar, main, header {
+    position: relative;
+    z-index: 1;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+  .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+
+  /* ============================================================
+     SIDEBAR TRANSITION
+  ============================================================ */
+  .sidebar-transition {
+    transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
+  }
+
+  /* ============================================================
+     SIDEBAR HUBS
+  ============================================================ */
+  .hub-group { margin-bottom: 0.25rem; }
+  .hub-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.6rem 0.75rem; border-radius: 0;
+    cursor: pointer; transition: all 0.2s;
+    font-weight: 600; font-size: 0.8125rem; color: var(--text-primary);
+    user-select: none;
+  }
+  .hub-header:hover { background: rgba(255,255,255,0.05); }
+  .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+  .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
+  .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
+  .hub-header .hub-chevron.open { transform: rotate(180deg); }
+  .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+  .hub-body.open { max-height: 800px; }
+  .hub-body .hub-link {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.45rem 0.75rem 0.45rem 2.5rem; border-radius: 0;
+    transition: all 0.15s; color: var(--text-secondary); text-decoration: none;
+    font-size: 0.8125rem; font-weight: 400;
+  }
+  .hub-body .hub-link:hover { background: rgba(255,255,255,0.05); color: #ffffff; }
+  .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
+  .hub-body .hub-link.active-link { background: rgba(255,255,255,0.08); color: #ffffff; font-weight: 500; }
+
+  /* ============================================================
+     SIDEBAR FOOTER
+  ============================================================ */
+  .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.5rem; }
+  .sidebar-footer .sidebar-link {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 0.75rem; border-radius: 0;
+    transition: all 0.2s; color: #ef4444; text-decoration: none;
+    font-weight: 500; font-size: 0.875rem;
+  }
+  .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+  .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+  /* ============================================================
+     SIDEBAR USER
+  ============================================================ */
+  .sidebar-user {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.75rem; background: rgba(255,255,255,0.03);
+    border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+    border: 1px solid var(--border-color);
+  }
+  .sidebar-user .placeholder-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #333;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #ededed;
+    border: 1px solid var(--border-color);
+  }
+  .sidebar-user .user-info { flex: 1; min-width: 0; }
+  .sidebar-user .user-info .name {
+    font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sidebar-user .user-info .email {
+    font-size: 0.75rem; color: var(--text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ============================================================
+     LOGIN CARD — Thème sombre
+  ============================================================ */
+  .login-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    padding: 40px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #ededed, #666, #ededed);
+  }
+
+  /* ============================================================
+     FORM INPUTS — Thème sombre
+  ============================================================ */
+  .form-input {
+    width: 100%;
+    padding: 14px 16px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    font-size: 15px;
+    transition: all 0.2s ease;
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+    outline: none;
+  }
+
+  .form-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
+    background: #1a1a1a;
+  }
+
+  .form-input::placeholder {
+    color: #555;
+  }
+
+  /* Password input with padding for eye icon */
+  .password-input {
+    padding-right: 52px;
+  }
+
+  /* Eye toggle button */
+  .password-toggle-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    padding: 8px;
+    border-radius: 0;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .password-toggle-btn:hover {
+    background: rgba(255,255,255,0.05);
+    color: var(--text-primary);
+  }
+
+  .password-toggle-btn.active {
+    color: #ffffff;
+  }
+
+  /* ============================================================
+     BUTTONS — Thème sombre
+  ============================================================ */
+  .btn-primary {
+    background: #ffffff;
+    color: #0a0a0a;
+    padding: 14px 24px;
+    border-radius: 0;
+    font-weight: 700;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+    width: 100%;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-primary .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0, 0, 0, 0.2);
+    border-top-color: #0a0a0a;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============================================================
+     MESSAGES — Thème sombre
+  ============================================================ */
+  .error-message {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-left: 4px solid #ef4444;
+    color: #fca5a5;
+    padding: 14px 16px;
+    border-radius: 0;
+    margin-bottom: 20px;
+    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    animation: fadeSlide 0.3s ease;
+  }
+
+  .info-banner {
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-left: 4px solid #3b82f6;
+    color: #93c5fd;
+    padding: 14px 16px;
+    border-radius: 0;
+    margin-bottom: 24px;
+    font-size: 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.5;
+  }
+
+  /* ============================================================
+     SECURITY FEATURES SECTION — Thème sombre
+  ============================================================ */
+  .security-features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .security-feature {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 8px;
+    border-radius: 0;
+    transition: all 0.2s ease;
+  }
+
+  .security-feature:hover {
+    background: rgba(255,255,255,0.03);
+  }
+
+  .security-feature .icon-wrap {
+    width: 40px;
+    height: 40px;
+    border-radius: 0;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .security-feature .icon-wrap i {
+    width: 18px;
+    height: 18px;
+  }
+
+  .security-feature .label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    line-height: 1.3;
+  }
+
+  /* ============================================================
+     TOAST
+  ============================================================ */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    padding: 14px 20px;
+    border-radius: 0;
+    font-weight: 500;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+    animation: slideIn 0.3s ease;
+    max-width: 90vw;
+    border: 1px solid var(--border-color);
+  }
+
+  .toast.success { background: #16a34a; color: white; }
+  .toast.error { background: #dc2626; color: white; }
+  .toast.info { background: #2563eb; color: white; }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @keyframes fadeSlide {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-content {
+    animation: fadeSlide 0.5s ease-out;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .login-card {
+      padding: 28px 24px;
+    }
+    .security-features {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .login-card {
+      padding: 24px 20px;
+    }
+  }
+  </style>
+    {% include '_pwa_head.html' %}
+    <style id="mf-dashboard-shared">
+        /* ============================================================
+           MF — STYLE PARTAGÉ AVEC LE DASHBOARD
+           (thème sombre, bordures, barre latérale, sélecteur de langue, bouton Télécharger)
+        ============================================================ */
+        :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --bg-light-section: #f5f5f0;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --text-muted: #666666;
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    --mf-surface-raised: #101512;
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-mint: #a9cbb9;
+    --mf-radius: 3px;
+        }
+        html, body { background: var(--bg-dark); color: var(--text-primary); }
+
+        /* SIDEBAR HUBS */
+        .hub-group { margin-bottom: 0.25rem; }
+        .hub-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 0.75rem; border-radius: 4px;
+            cursor: pointer; transition: all 0.2s;
+            font-weight: 600; font-size: 0.8125rem;
+            color: #ededed; user-select: none;
+        }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
+        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #888; }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #666; }
+        .hub-header .hub-chevron.open { transform: rotate(180deg); }
+        .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hub-body.open { max-height: 800px; }
+        .hub-body .hub-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius: 3px; transition: all 0.15s;
+            color: #a1a1a1; text-decoration: none;
+            font-size: 0.8125rem; font-weight: 400;
+        }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #666; }
+        .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.75rem; margin-top: 0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444;
+            text-decoration: none; font-weight: 500; font-size: 0.875rem;
+        }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+        /* SIDEBAR USER CARD (avec bouton langue) */
+        .sidebar-user {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .sidebar-user .placeholder-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #333; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px; color: #aaa; flex-shrink: 0;
+        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; /* Place pour l'icône */ }
+        .sidebar-user .user-info .name {
+            font-weight: 600; font-size: 0.875rem; color: #ededed;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size: 0.75rem; color: #888;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 100%; /* Permet le tronquage */
+        }
+
+        /* BOUTON LANGUE (dans la sidebar) */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
+
+        /* Bouton Télécharger dans la barre latérale */
+        .sidebar-footer .sidebar-link.sidebar-download { color: #ededed; }
+        .sidebar-footer .sidebar-link.sidebar-download i { color: #888; }
+        .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #ffffff; }
+    </style>
+</head>
+<body class="h-dvh flex overflow-hidden">
+
+<!-- ============================================================
+     OVERLAY MOBILE
+============================================================ -->
+<div id="sidebarOverlayMobile" onclick="closeSidebar()" 
+     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300" 
+     style="display: none;">
+</div>
+
+<!-- ============================================================
+     SIDEBAR GAUCHE (thème sombre)
+============================================================ -->
+<aside
+        id="sidebar"
+        class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
+    >
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
+            <div class="flex items-center gap-2">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-8 w-auto">
+                <span class="font-bold text-white text-xl">{{ _("Menu") }}</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- SIDEBAR USER CARD (avec bouton langue intégré) -->
+        <div class="px-4 mb-4 min-w-[320px]">
+            <div class="sidebar-user">
+                <img id="sidebar-avatar" src="" alt="{{ _('Avatar') }}" style="display:none;">
+                <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
+                <div class="user-info">
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else _('User') }}</div>
+                    <!-- L'email sera tronqué sur mobile via JS -->
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else _('Loading...') }}</div>
+                </div>
+
+                <!-- SÉLECTEUR DE LANGUE (en haut à droite de la carte) -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
+                </div>
+                <div class="hub-body">
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+            <a href="/download" id="download-app-btn-sidebar" class="sidebar-link sidebar-download" title="{{ _('Download the app') }}">
+                <i data-lucide="download"></i>
+                <span>{{ _("Download") }}</span>
+            </a>
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out"></i>
+                <span>{{ _("Logout") }}</span>
+            </a>
+        </div>
+    </aside>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+    <!-- TOP NAVBAR (thème sombre) -->
+    <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
+        <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto ml-1">
+                <span class="hidden sm:inline-flex items-center gap-1.5 ml-3 px-3 py-1 bg-red-500/10 border border-red-500/30 rounded-none">
+                    <i data-lucide="shield-alert" class="w-3 h-3 text-red-400"></i>
+                    <span class="text-xs font-semibold text-red-400">{{ _("ADMIN AREA") }}</span>
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <a href="/dashboard" class="hidden md:inline-flex items-center gap-2 px-4 py-2 hover:bg-white/5 rounded-none text-sm text-gray-300 font-medium transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>{{ _("Dashboard") }}</span>
+                </a>
+                <a href="/auth/logout" class="inline-flex items-center gap-2 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 rounded-none text-sm text-red-400 font-medium transition-all">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">{{ _("Logout") }}</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================
+         SCROLLABLE CONTENT
+    ============================================================ -->
+    <div class="flex-1 overflow-y-auto custom-scrollbar">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
+
+            <!-- ==========================================================
+            LOGIN CARD CENTERED
+            ========================================================== -->
+            <div class="flex items-center justify-center min-h-[calc(100vh-200px)]">
+                <div class="w-full max-w-md animate-content">
+                    
+                    <!-- LOGIN CARD -->
+                    <div class="login-card">
+                        <!-- Header -->
+                        <div class="text-center mb-8">
+                            <div class="inline-flex items-center justify-center w-20 h-20 bg-white rounded-none shadow-xl mb-4 mx-auto" style="border-radius: 0;">
+                                <i data-lucide="shield-check" class="w-10 h-10 text-black"></i>
+                            </div>
+                            <h1 class="text-3xl font-black text-white tracking-tight mb-2">{{ _("Admin Access") }}</h1>
+                            <p class="text-gray-400 text-sm max-w-xs mx-auto leading-relaxed">
+                                {{ _("Enter your secure access code to unlock the admin dashboard") }}
+                            </p>
+                            <div class="w-16 h-1 bg-white mx-auto mt-4"></div>
+                        </div>
+
+                        <!-- Info Banner -->
+                        <div class="info-banner">
+                            <i data-lucide="shield-alert" class="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5"></i>
+                            <div class="text-xs leading-relaxed">
+                                <strong class="font-semibold">{{ _("Restricted area.") }}</strong> {{ _("This section is only accessible to authorized administrators. Your session will automatically expire after") }} <strong>{{ _("60 minutes") }}</strong> {{ _("of inactivity for security reasons.") }}
+                            </div>
+                        </div>
+
+                        <!-- Error Message -->
+                        {% if error %}
+                        <div class="error-message" id="error-message">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                            <span>{{ error }}</span>
+                        </div>
+                        {% endif %}
+
+                        <!-- Login Form -->
+                        <form method="POST" action="/admin/login" id="loginForm" autocomplete="on">
+                            <div class="space-y-5">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-300 mb-2 flex items-center gap-2">
+                                        <i data-lucide="key-round" class="w-4 h-4 text-gray-500"></i>
+                                        {{ _("Admin Access Code") }}
+                                    </label>
+                                    <div class="relative">
+                                        <input 
+                                            type="password" 
+                                            name="access_code" 
+                                            id="access_code" 
+                                            class="form-input password-input" 
+                                            required 
+                                            autofocus 
+                                            placeholder="{{ _('Enter your admin access code') }}"
+                                            autocomplete="current-password"
+                                        >
+                                        <button 
+                                            type="button" 
+                                            id="togglePassword" 
+                                            class="password-toggle-btn" 
+                                            onclick="togglePasswordVisibility()" 
+                                            title="{{ _('Show password') }}"
+                                            aria-label="{{ _('Toggle password visibility') }}"
+                                        >
+                                            <i data-lucide="eye" class="w-5 h-5" id="eye-icon"></i>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-2 flex items-start gap-1.5">
+                                        <i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"></i>
+                                        <span>{{ _("Contact your system administrator if you don't have the access code.") }}</span>
+                                    </p>
+                                </div>
+
+                                <button type="submit" class="btn-primary" id="submitBtn">
+                                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                    <span id="btnText">{{ _("Access Admin Dashboard") }}</span>
+                                    <div class="spinner hidden" id="btnSpinner"></div>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Security Features -->
+                        <div class="security-features">
+                            <div class="security-feature">
+                                <div class="icon-wrap">
+                                    <i data-lucide="lock"></i>
+                                </div>
+                                <span class="label">{{ _("AES-256") }}<br>{{ _("Encrypted") }}</span>
+                            </div>
+                            <div class="security-feature">
+                                <div class="icon-wrap">
+                                    <i data-lucide="shield"></i>
+                                </div>
+                                <span class="label">{{ _("CSRF") }}<br>{{ _("Protected") }}</span>
+                            </div>
+                            <div class="security-feature">
+                                <div class="icon-wrap">
+                                    <i data-lucide="clock"></i>
+                                </div>
+                                <span class="label">{{ _("Session") }}<br>{{ _("Timeout") }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Help links -->
+                        <div class="text-center mt-8 pt-6 border-t border-white/5">
+                            <a href="/dashboard" class="text-xs text-gray-500 hover:text-white transition-colors inline-flex items-center gap-1.5 font-medium">
+                                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                {{ _("Back to Dashboard") }}
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================================
+                    SECURITY INFO SECTION — Thème sombre
+                    ========================================================== -->
+                    <div class="mt-6 p-5 bg-[#111111] border border-white/5" style="border-radius: 0;">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 bg-white/5 border border-[color:var(--border-color)] rounded-none flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="lock-keyhole" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-white mb-1">{{ _("Enterprise-grade security") }}</h3>
+                                <p class="text-xs text-gray-400 leading-relaxed">
+                                    {{ _("Your access code is transmitted over TLS 1.3 and validated against hashed credentials. All admin actions are logged and audited for compliance.") }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================================
+                    TRUST BADGES — Thème sombre
+                    ========================================================== -->
+                    <div class="mt-4 flex items-center justify-center gap-3 flex-wrap">
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-[#111111] border border-white/5 rounded-none text-xs text-gray-400">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>{{ _("SOC 2 Compliant") }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-[#111111] border border-white/5 rounded-none text-xs text-gray-400">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>{{ _("GDPR Ready") }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-[#111111] border border-white/5 rounded-none text-xs text-gray-400">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>{{ _("ISO 27001") }}</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</main>
+
+<!-- ============================================================
+     TOAST CONTAINER
+============================================================ -->
+<div id="toast-container" class="fixed bottom-24 right-6 z-50 pointer-events-none"></div>
+
+<script>
+// ============================================================
+// SIDEBAR
+// ============================================================
+let sidebarOpen = false;
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlayMobile');
+    sidebarOpen = !sidebarOpen;
+    if (sidebarOpen) {
+        sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+        sidebar.classList.add('w-80', 'translate-x-0');
+        if (window.innerWidth < 1024 && overlay) overlay.style.display = 'block';
+    } else {
+        sidebar.classList.remove('w-80', 'translate-x-0');
+        sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+        if (overlay) overlay.style.display = 'none';
+    }
+    setTimeout(reinitLucide, 100);
+}
+
+function closeSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlayMobile');
+    sidebarOpen = false;
+    sidebar.classList.remove('w-80', 'translate-x-0');
+    sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+    if (overlay) overlay.style.display = 'none';
+}
+
+function toggleHub(header) {
+    const body = header.nextElementSibling;
+    const chevron = header.querySelector('.hub-chevron');
+    if (body) {
+        body.classList.toggle('open');
+        if (chevron) chevron.classList.toggle('open');
+    }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+// ============================================================
+// LUCIDE
+// ============================================================
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        <i data-lucide="${type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info'}" class="w-5 h-5"></i>
+        <span>${message}</span>
+    `;
+    container.appendChild(toast);
+    setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 10);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+    }, 4000);
+}
+
+// ============================================================
+// PASSWORD VISIBILITY TOGGLE (ICON ŒIL)
+// ============================================================
+function togglePasswordVisibility() {
+    const input = document.getElementById('access_code');
+    const icon = document.getElementById('eye-icon');
+    const btn = document.getElementById('togglePassword');
+    
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+        btn.classList.add('active');
+        btn.setAttribute('title', 'Hide password');
+    } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+        btn.classList.remove('active');
+        btn.setAttribute('title', 'Show password');
+    }
+    
+    if (window.lucide) lucide.createIcons();
+    input.focus();
+}
+
+// ============================================================
+// FORM SUBMISSION
+// ============================================================
+document.getElementById('loginForm')?.addEventListener('submit', function(e) {
+    const input = document.getElementById('access_code');
+    const value = input.value.trim();
+    
+    if (!value) {
+        e.preventDefault();
+        showToast('Please enter your access code', 'error');
+        input.focus();
+        return;
+    }
+    
+    const btn = document.getElementById('submitBtn');
+    const btnText = document.getElementById('btnText');
+    const btnSpinner = document.getElementById('btnSpinner');
+    
+    btn.disabled = true;
+    btnText.textContent = 'Verifying...';
+    btnSpinner.classList.remove('hidden');
+});
+
+// ============================================================
+// ENTER KEY SUBMIT
+// ============================================================
+document.getElementById('access_code')?.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        document.getElementById('loginForm').submit();
+    }
+});
+
+// ============================================================
+// AUTO-HIDE ERROR
+// ============================================================
+const errorMessage = document.getElementById('error-message');
+if (errorMessage) {
+    setTimeout(() => {
+        errorMessage.style.opacity = '0';
+        errorMessage.style.transition = 'opacity 0.5s ease';
+        setTimeout(() => { errorMessage.style.display = 'none'; }, 500);
+    }, 8000);
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+window.addEventListener('load', function() {
+    initLucide();
+    setTimeout(() => {
+        const input = document.getElementById('access_code');
+        if (input) input.focus();
+    }, 200);
+});
+
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
+</script>
+
+
+    <!-- SÉLECTEUR DE LANGUE (Script pour la sidebar) -->
+    <script>
+    (function () {
+      'use strict';
+
+      var LANGS = [
+        ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+        ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+        ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+        ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+        ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+      ];
+      var ENDPOINT = '/api/translate/set-language';
+      var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+      var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      
+      var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+      function esc(s) {
+        return s.replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+
+      function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+      function openCard(sw) {
+        switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+        sw.classList.add('open');
+        sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+        var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+        if (selected) {
+          selected.scrollIntoView({ block: 'nearest' });
+          selected.focus({ preventScroll: true });
+        }
+      }
+
+      function closeCard(sw, returnFocus) {
+        if (!sw.classList.contains('open')) return;
+        sw.classList.remove('open');
+        var btn = sw.querySelector('.lang-btn-mini');
+        btn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) btn.focus();
+      }
+
+      function choose(code, sw) {
+        if (!code) return;
+        if (code === current) { closeCard(sw, true); return; }
+        sw.classList.add('is-busy');
+        fetch(ENDPOINT, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language: code })
+        }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          window.location.reload();
+        }).catch(function () {
+          sw.classList.remove('is-busy');
+          alert('Could not change the language. Try again.');
+        });
+      }
+
+      switches.forEach(function (sw) {
+        var btn = sw.querySelector('.lang-btn-mini');
+        var card = sw.querySelector('.lang-card-mini');
+
+        card.innerHTML =
+          '<div role="listbox" aria-label="Language">' +
+          LANGS.map(function (l) {
+            return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                   '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                   '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+          }).join('') +
+          '</div>';
+
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+        });
+
+        card.addEventListener('click', function (e) {
+          var opt = e.target.closest('.lang-option-mini');
+          if (opt) choose(opt.getAttribute('data-lang'), sw);
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+      });
+    })();
+    </script>
+
+    <!-- Bouton Télécharger : masqué quand l'app est déjà installée (identique au dashboard) -->
+    <script>
+        (function () {
+            var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+            if (standalone) {
+                ['download-app-btn', 'download-app-btn-sidebar'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.style.display = 'none';
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
+{% endif %}

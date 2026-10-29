@@ -1,0 +1,1725 @@
+{% if not session.get('user_id') %}<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta http-equiv="refresh" content="0;url={{ url_for('connect') }}">
+    <title>Mindus Forge</title>
+    <style>html,body{background:#0a0a0a;margin:0}</style>
+</head>
+<body>
+    <script>window.location.replace({{ url_for('connect')|tojson }});</script>
+</body>
+</html>
+{% else %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>{{ _("Explore Hub · Mindus Forge") }}</title>
+  <meta name="description" content="{{ _('Discover public repositories from the Mindus Forge community. Explore projects, see tech stacks, and get inspired.') }}">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
+  <style>
+  :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+  }
+
+  /* ============================================================
+     BACKGROUND ANIMATION
+  ============================================================ */
+  #branchCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.35;
+  }
+
+  /* ============================================================
+     RESET & BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    position: relative;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+    width: 100%;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background: var(--bg-dark);
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
+
+  main, footer, nav { position: relative; z-index: 1; }
+
+  /* ============================================================
+     NAVBAR
+  ============================================================ */
+  nav {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background 0.3s ease, backdrop-filter 0.3s ease;
+  }
+  
+  nav.scrolled {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .nav-link {
+    color: #a1a1a1;
+    transition: color 0.2s ease;
+    font-weight: 500;
+    font-size: 14px;
+    position: relative;
+    padding: 6px 0;
+  }
+  .nav-link:hover { color: #ffffff; }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0;
+    height: 1px;
+    background: #ffffff;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover::after { width: 100%; }
+
+  .nav-contact-link {
+    color: #10b981 !important;
+    font-weight: 600 !important;
+  }
+  .nav-contact-link:hover { color: #34d399 !important; }
+
+  /* ============================================================
+     MEGA MENU
+  ============================================================ */
+  .mega-menu-wrapper { position: relative; }
+
+  .mega-menu {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    width: min(720px, 90vw);
+    background: rgba(17, 17, 17, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 24px;
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .mega-menu.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+
+  .mega-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .mega-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .mega-menu-item:hover { background: rgba(255, 255, 255, 0.04); }
+
+  .mega-menu-item .menu-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #ffffff;
+  }
+
+  .mega-menu-item .menu-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #ffffff;
+    margin-bottom: 2px;
+  }
+
+  .mega-menu-item .menu-desc {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.4;
+  }
+
+  /* ============================================================
+     CONTAINERS
+  ============================================================ */
+  .max-w-7xl {
+    max-width: 1280px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  /* ============================================================
+     BUTTONS
+  ============================================================ */
+  .btn-primary {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-primary:hover {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-weight: 500;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
+
+  /* ============================================================
+     TYPOGRAPHY
+  ============================================================ */
+  h1, h2, h3, h4 { color: #ffffff; }
+
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    color: #a1a1a1;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border-color);
+    font-weight: 500;
+  }
+  .section-badge i {
+    margin-right: 8px;
+    width: 13px;
+    height: 13px;
+    color: #ffffff;
+  }
+
+  .section-heading {
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 0.95;
+    color: #ffffff;
+    margin-top: 0;
+    margin-bottom: 20px;
+    letter-spacing: -2px;
+  }
+
+  .section-description {
+    font-size: 17px;
+    line-height: 1.6;
+    max-width: 620px;
+    margin: 0 auto;
+    color: var(--text-secondary);
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .text-gradient-modern {
+    background: linear-gradient(135deg, #ffffff 0%, #888888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ============================================================
+     STATS CARDS - BORDURE CARRÉE
+  ============================================================ */
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    padding: 20px 24px;
+    transition: all 0.3s ease;
+    text-align: center;
+  }
+  .stat-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-3px);
+    background: var(--bg-card-hover);
+  }
+
+  .stat-card .stat-value {
+    font-size: 28px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .stat-card .stat-label {
+    font-size: 11px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'Roboto Mono', monospace;
+    margin-top: 8px;
+    font-weight: 600;
+  }
+
+  /* ============================================================
+     FILTER CHIPS
+  ============================================================ */
+  .filter-chip {
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: #a1a1a1;
+    font-family: 'Inter', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  
+  .filter-chip.active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+  }
+  
+  .filter-chip:hover:not(.active) {
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+  }
+
+  /* ============================================================
+     REPO CARDS - BORDURE CARRÉE
+  ============================================================ */
+  .repo-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    padding: 24px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+  
+  .repo-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.6);
+    transform: translateY(-4px);
+    background: var(--bg-card-hover);
+  }
+
+  .platform-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: 4px;
+  }
+  .platform-github { background: #ffffff; color: #000000; }
+  .platform-gitlab { background: #fc6d26; color: #ffffff; }
+  .platform-bitbucket { background: #0052cc; color: #ffffff; }
+  
+  .tech-stack-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #ffffff;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* ============================================================
+     SEARCH INPUT
+  ============================================================ */
+  .search-input-pro {
+    width: 100%;
+    padding: 16px 20px 16px 52px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 15px;
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .search-input-pro::placeholder {
+    color: #666;
+  }
+
+  .search-input-pro:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
+    background: var(--bg-card-hover);
+  }
+
+  /* ============================================================
+     SYNC SECTION
+  ============================================================ */
+  .sync-card {
+    background: linear-gradient(135deg, #0d1425 0%, #131a2e 100%);
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sync-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ============================================================
+     EMPTY STATE
+  ============================================================ */
+  .empty-state-icon {
+    width: 96px;
+    height: 96px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    color: #666;
+  }
+
+  /* ============================================================
+     LOADING SPINNER
+  ============================================================ */
+  .loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border-color);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  .footer-dark {
+    background: #050505;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .footer-dark a { transition: color 0.2s ease; }
+  .footer-dark h4 { color: #ffffff; }
+
+  /* ============================================================
+     MOBILE MENU
+  ============================================================ */
+  #mobile-menu {
+    background: rgba(17, 17, 17, 0.98) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color) !important;
+  }
+
+  #mobile-menu a { color: #a1a1a1 !important; }
+  #mobile-menu a:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+
+  /* ============================================================
+     TOAST
+  ============================================================ */
+  .toast-message {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    padding: 14px 20px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+    animation: slideIn 0.3s ease;
+    max-width: 90vw;
+  }
+
+  .toast-message.success { background: #10b981; color: white; }
+  .toast-message.error { background: #ef4444; color: white; }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .section-heading { letter-spacing: -1px; }
+    .max-w-7xl { padding-left: 20px; padding-right: 20px; }
+    .mega-menu-grid { grid-template-columns: 1fr; }
+    .filter-chip { padding: 8px 14px; font-size: 12px; }
+    .repo-card { padding: 20px; }
+    .sync-card { padding: 28px 24px; }
+  }
+
+  @media (max-width: 480px) {
+    .max-w-7xl { padding-left: 16px; padding-right: 16px; }
+    .filter-chip { padding: 6px 12px; font-size: 11px; }
+  }
+  </style>
+    {% include '_pwa_head.html' %}
+    <style id="mf-dashboard-shared">
+        /* ============================================================
+           MF — STYLE PARTAGÉ AVEC LE DASHBOARD
+           (thème sombre, bordures, barre latérale, sélecteur de langue, bouton Télécharger)
+        ============================================================ */
+        :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --bg-light-section: #f5f5f0;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --text-muted: #666666;
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    --mf-surface-raised: #101512;
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-mint: #a9cbb9;
+    --mf-radius: 3px;
+        }
+        html, body { background: var(--bg-dark); color: var(--text-primary); }
+
+        /* SIDEBAR HUBS */
+        .hub-group { margin-bottom: 0.25rem; }
+        .hub-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 0.75rem; border-radius: 4px;
+            cursor: pointer; transition: all 0.2s;
+            font-weight: 600; font-size: 0.8125rem;
+            color: #ededed; user-select: none;
+        }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
+        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #888; }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #666; }
+        .hub-header .hub-chevron.open { transform: rotate(180deg); }
+        .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hub-body.open { max-height: 800px; }
+        .hub-body .hub-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius: 3px; transition: all 0.15s;
+            color: #a1a1a1; text-decoration: none;
+            font-size: 0.8125rem; font-weight: 400;
+        }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #666; }
+        .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.75rem; margin-top: 0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444;
+            text-decoration: none; font-weight: 500; font-size: 0.875rem;
+        }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+        /* SIDEBAR USER CARD (avec bouton langue) */
+        .sidebar-user {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .sidebar-user .placeholder-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #333; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px; color: #aaa; flex-shrink: 0;
+        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; /* Place pour l'icône */ }
+        .sidebar-user .user-info .name {
+            font-weight: 600; font-size: 0.875rem; color: #ededed;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size: 0.75rem; color: #888;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 100%; /* Permet le tronquage */
+        }
+
+        /* BOUTON LANGUE (dans la sidebar) */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
+
+        /* Bouton Télécharger dans la barre latérale */
+        .sidebar-footer .sidebar-link.sidebar-download { color: #ededed; }
+        .sidebar-footer .sidebar-link.sidebar-download i { color: #888; }
+        .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #ffffff; }
+    </style>
+</head>
+<body class="antialiased min-h-screen w-full">
+
+<!-- BACKGROUND ANIMATION -->
+<canvas id="branchCanvas"></canvas>
+
+<!-- ============================================================
+     NAVIGATION - IDENTIQUE À INDEX
+============================================================ -->
+<nav class="fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full">
+    
+    <a href="/" class="flex items-center space-x-2.5 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto">
+      <span class="font-bold text-lg tracking-tight text-white whitespace-nowrap">Mindus Forge</span>
+    </a>
+
+    <div class="hidden lg:flex items-center space-x-8">
+      <div class="mega-menu-wrapper" data-menu="forge">
+        <a href="/#features" class="nav-link inline-flex items-center">
+          {{ _("Forge") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="forge">
+          <div class="mega-menu-grid">
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Autonomous Agent") }}</div><div class="menu-desc">{{ _("Generates, tests, fixes without supervision") }}</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Prompt Enhancer") }}</div><div class="menu-desc">{{ _("Turn vague ideas into precise specs") }}</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Git Sync") }}</div><div class="menu-desc">{{ _("Automatic push and PR creation") }}</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Resume Button") }}</div><div class="menu-desc">{{ _("Pick up exactly where you left off") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mega-menu-wrapper" data-menu="solutions">
+        <a href="/#how_it_works" class="nav-link inline-flex items-center">
+          {{ _("Solutions") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="solutions">
+          <div class="mega-menu-grid">
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Developers") }}</div><div class="menu-desc">{{ _("Ship code 10x faster with AI") }}</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="users" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Teams") }}</div><div class="menu-desc">{{ _("Collaborative AI code generation") }}</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="building" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("For Enterprise") }}</div><div class="menu-desc">{{ _("Dedicated infrastructure & support") }}</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Case Studies") }}</div><div class="menu-desc">{{ _("See how teams use Mindus Forge") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mega-menu-wrapper" data-menu="resources">
+        <a href="/#faq" class="nav-link inline-flex items-center">
+          {{ _("Resources") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="resources">
+          <div class="mega-menu-grid">
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="book-open" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Documentation") }}</div><div class="menu-desc">{{ _("Complete API & guides reference") }}</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("API Reference") }}</div><div class="menu-desc">{{ _("REST endpoints & SDKs") }}</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="newspaper" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Blog") }}</div><div class="menu-desc">{{ _("Latest updates and tutorials") }}</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">{{ _("Community") }}</div><div class="menu-desc">{{ _("Join 10k+ developers") }}</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/explore" class="nav-link" style="color:#ffffff;">{{ _("Explore") }}</a>
+      <a href="/pricing" class="nav-link">{{ _("Pricing") }}</a>
+      <a href="/about" class="nav-link">{{ _("About") }}</a>
+      <a href="/contact" class="nav-contact-link">{{ _("Contact") }}</a>
+    </div>
+
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <!-- CREDITS DISPLAY -->
+      <div id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;border:1px solid rgba(255,255,255,0.08);">
+        <i data-lucide="coins" class="w-4 h-4 text-white"></i>
+        <div class="hidden sm:block">
+          <span id="nav-credits-amount" style="font-weight:700;font-size:0.9rem;color:#ffffff;">--</span>
+          <span style="font-size:0.7rem;color:#888888;"> {{ _("credits") }}</span>
+        </div>
+        <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
+      </div>
+
+      <a href="/download" id="download-app-btn" class="hidden md:inline-flex items-center space-x-2 btn-outline px-4 py-2 rounded text-sm" title="{{ _('Download the app') }}">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>{{ _("Download") }}</span>
+      </a>
+
+      <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no" style="position:relative;top:auto;right:auto;">
+        <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+          <i data-lucide="globe" class="w-4 h-4"></i>
+        </button>
+        <div class="lang-card-mini"></div>
+      </div>
+
+      <a href="/connect" class="hidden md:inline-flex items-center space-x-2 btn-outline px-4 py-2 rounded text-sm">
+        <i data-lucide="github" class="w-4 h-4"></i>
+        <span>{{ _("Sign in") }}</span>
+      </a>
+
+      <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-4 p-4 rounded shadow-2xl">
+    <div class="flex flex-col space-y-1">
+      <a href="/" class="py-3 px-3 rounded text-white">{{ _("Home") }}</a>
+      <a href="/#features" class="py-3 px-3 rounded">{{ _("Forge") }}</a>
+      <a href="/#how_it_works" class="py-3 px-3 rounded">{{ _("How it works") }}</a>
+      <a href="/#faq" class="py-3 px-3 rounded">{{ _("FAQ") }}</a>
+      <a href="/explore" class="py-3 px-3 rounded">{{ _("Explore Hub") }}</a>
+      <a href="/pricing" class="py-3 px-3 rounded">{{ _("Pricing") }}</a>
+      <a href="/about" class="py-3 px-3 rounded">{{ _("About") }}</a>
+      <a href="/contact" class="py-3 px-3 rounded text-emerald-400">{{ _("Contact Support") }}</a>
+      <a href="/download" id="download-app-btn-sidebar" class="flex items-center space-x-2 py-3 px-3 rounded">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>{{ _("Download") }}</span>
+      </a>
+      <a href="/connect" class="flex items-center justify-center space-x-2 btn-primary px-4 py-3 rounded mt-3">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span>{{ _("Sign in") }}</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- CREDIT POPUP -->
+<div id="credit-popup" style="position:fixed;top:70px;right:80px;background:#111111;border-radius:16px;box-shadow:0 20px 35px -10px rgba(0,0,0,0.7);width:280px;z-index:200;opacity:0;visibility:hidden;transition:opacity 0.2s ease, visibility 0.2s ease;border:1px solid rgba(255,255,255,0.08);">
+  <div style="padding:1rem;background:#1a1a1a;border-radius:16px 16px 0 0;color:white;border-bottom:1px solid rgba(255,255,255,0.06);">
+    <div class="flex justify-between items-center">
+      <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
+      <button onclick="closeCreditPopup()" style="color:rgba(255,255,255,0.5);background:none;border:none;cursor:pointer;">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div style="font-size:2rem;font-weight:800;margin-top:0.5rem;" id="popup-credits-amount">0</div>
+    <div>
+      <span style="display:inline-block;background:rgba(255,255,255,0.1);border-radius:40px;padding:0.2rem 0.7rem;font-size:0.7rem;margin-top:0.5rem;" id="popup-plan-badge">{{ _("Free Plan") }}</span>
+    </div>
+  </div>
+  <div style="padding:0.75rem;">
+    <button onclick="closeCreditPopup(); window.location.href='/credits'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
+      <i data-lucide="coins" class="w-5 h-5" style="color:#888;"></i>
+      <span>{{ _("Credits Management") }}</span>
+    </button>
+    <button onclick="closeCreditPopup(); window.location.href='/pricing'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
+      <i data-lucide="credit-card" class="w-5 h-5" style="color:#888;"></i>
+      <span>{{ _("View Pricing Plans") }}</span>
+    </button>
+    <button onclick="closeCreditPopup(); window.location.href='/vip'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
+      <i data-lucide="crown" class="w-5 h-5" style="color:#f59e0b;"></i>
+      <span>{{ _("VIP Access") }}</span>
+    </button>
+    <div style="height:1px;background:rgba(255,255,255,0.06);margin:0.5rem 1rem;"></div>
+    <button onclick="closeCreditPopup()" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#666;text-align:left;font-family:'Inter',sans-serif;">
+      <i data-lucide="chevron-down" class="w-5 h-5"></i>
+      <span>{{ _("Close") }}</span>
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<main class="pt-32 pb-0 relative z-10 w-full overflow-x-hidden">
+
+  <!-- HEADER -->
+  <section class="max-w-4xl mx-auto px-4 md:px-6 py-12 md:py-16 text-center">
+    <div class="section-badge">
+      <i data-lucide="compass"></i>
+      <span>EXPLORE_HUB</span>
+    </div>
+    <h1 class="section-heading">{{ _("Discover") }} <span class="text-gradient-modern">{{ _("community") }}</span> {{ _("projects") }}</h1>
+    <p class="section-description">
+      {{ _("Explore public repositories shared by the Mindus Forge community. Get inspired and see what others are building.") }}
+    </p>
+    <div class="w-24 h-1 bg-white mx-auto mt-8"></div>
+  </section>
+
+  <!-- STATS BAR -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 mb-12">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="stat-card">
+        <p class="stat-value" id="total-repos">0</p>
+        <p class="stat-label">{{ _("Total Repos") }}</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-value" id="github-count">0</p>
+        <p class="stat-label">GitHub</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-value" id="gitlab-count">0</p>
+        <p class="stat-label">GitLab</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-value" id="bitbucket-count">0</p>
+        <p class="stat-label">Bitbucket</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FILTERS & SEARCH -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 mb-8">
+    <div class="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center">
+      <!-- Search -->
+      <div class="flex-1 relative">
+        <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500"></i>
+        <input type="text" id="search-input" 
+               placeholder="{{ _('Search by name, description, or tech stack...') }}" 
+               class="search-input-pro">
+      </div>
+      <!-- Filter chips -->
+      <div class="flex flex-wrap gap-2">
+        <button class="filter-chip active" data-platform="all">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i> {{ _("All") }}
+        </button>
+        <button class="filter-chip" data-platform="github">
+          <i data-lucide="github" class="w-3.5 h-3.5"></i> GitHub
+        </button>
+        <button class="filter-chip" data-platform="gitlab">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> GitLab
+        </button>
+        <button class="filter-chip" data-platform="bitbucket">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i> Bitbucket
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPOSITORIES GRID -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 pb-16">
+    <div id="repos-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="col-span-full flex justify-center py-16">
+        <div class="loading-spinner"></div>
+      </div>
+    </div>
+
+    <!-- PAGINATION -->
+    <div id="pagination-container" class="flex justify-center gap-2 mt-12 flex-wrap"></div>
+
+    <!-- EMPTY STATE -->
+    <div id="empty-state" class="hidden text-center py-20">
+      <div class="empty-state-icon">
+        <i data-lucide="folder-search" class="w-10 h-10"></i>
+      </div>
+      <h3 class="text-2xl font-bold text-white mb-2">{{ _("No repositories found") }}</h3>
+      <p class="text-gray-500">{{ _("Try adjusting your search or filter criteria.") }}</p>
+    </div>
+  </section>
+
+  <!-- SYNC SECTION -->
+  <section id="sync-section" class="max-w-7xl mx-auto px-4 md:px-6 mb-16 hidden">
+    <div class="sync-card">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+        <div>
+          <h3 class="text-xl font-bold text-white flex items-center gap-3 mb-2">
+            <i data-lucide="refresh-cw" class="w-6 h-6"></i>
+            {{ _("Share your repositories") }}
+          </h3>
+          <p class="text-gray-400 text-sm max-w-xl">
+            {{ _("Sync your public repositories to appear in the Explore Hub and inspire the community. Only public repositories are indexed.") }}
+          </p>
+        </div>
+        <button id="sync-btn" class="btn-primary px-6 py-3 inline-flex items-center gap-2 whitespace-nowrap">
+          <i data-lucide="cloud-upload" class="w-5 h-5"></i>
+          {{ _("Sync my public repos") }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BACK LINK -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 pb-16 text-center">
+    <a href="/dashboard" class="btn-outline px-6 py-3 inline-flex items-center gap-2">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i>
+      {{ _("Back to Dashboard") }}
+    </a>
+  </section>
+
+</main>
+
+<!-- ============================================================
+     FOOTER - IDENTIQUE À INDEX
+============================================================ -->
+<footer class="footer-dark">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+      
+      <div class="lg:col-span-2">
+        <div class="flex items-center space-x-3 mb-6">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-9 w-auto">
+          <span class="font-bold text-xl text-white">Mindus Forge</span>
+        </div>
+        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
+          {{ _("The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.") }}
+        </p>
+        <div class="flex space-x-4">
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="github" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="twitter" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="linkedin" class="w-5 h-5"></i>
+          </a>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Platform") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/" class="text-gray-500 hover:text-white text-sm">{{ _("Home") }}</a></li>
+          <li><a href="/explore" class="text-white font-medium text-sm">{{ _("Explore Hub") }}</a></li>
+          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">{{ _("Pricing") }}</a></li>
+          <li><a href="/about" class="text-gray-500 hover:text-white text-sm">{{ _("About") }}</a></li>
+          <li><a href="/mindus_forge" class="text-gray-500 hover:text-white text-sm">Mindus Forge</a></li>
+          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">{{ _("Contact Support") }}</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Product") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/dashboard" class="text-gray-500 hover:text-white text-sm">{{ _("Dashboard") }}</a></li>
+          <li><a href="/all_project" class="text-gray-500 hover:text-white text-sm">{{ _("All Projects") }}</a></li>
+          <li><a href="/credits" class="text-gray-500 hover:text-white text-sm">{{ _("Credits") }}</a></li>
+          <li><a href="/parametre" class="text-gray-500 hover:text-white text-sm">{{ _("Settings") }}</a></li>
+          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">{{ _("API Keys") }}</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">{{ _("Legal") }}</h4>
+        <ul class="space-y-3">
+          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">{{ _("Privacy Policy") }}</a></li>
+          <li><a href="/terme" class="text-gray-500 hover:text-white text-sm">{{ _("Terms of Service") }}</a></li>
+          <li><a href="/notice" class="text-gray-500 hover:text-white text-sm">{{ _("Legal Notice") }}</a></li>
+          <li><a href="/generation-levels" class="text-gray-500 hover:text-white text-sm">{{ _("Generation Levels") }}</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+      <p class="text-gray-600 text-sm">{{ _("© 2026 Mindus Forge. All rights reserved.") }}</p>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+          <span class="text-emerald-400 font-mono">{{ _("All systems operational") }}</span>
+        </div>
+        <div class="flex space-x-5">
+          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">{{ _("Privacy") }}</a>
+          <a href="/terme" class="text-gray-600 hover:text-white text-xs">{{ _("Terms") }}</a>
+          <a href="/notice" class="text-gray-600 hover:text-white text-xs">{{ _("Legal") }}</a>
+          <a href="/explore" class="text-gray-600 hover:text-white text-xs">{{ _("Explore") }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ============================================================
+// ABSTRACT WOOD BRANCHES
+// ============================================================
+(function() {
+  const canvas = document.getElementById('branchCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  let width, height;
+  let branches = [];
+  let particles = [];
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+
+  class Branch {
+    constructor(x, y, angle, length, width, depth, life) {
+      this.x = x; this.y = y; this.angle = angle; this.length = length;
+      this.width = width; this.depth = depth; this.life = life;
+      this.grown = 0;
+      this.growthSpeed = 0.003 + Math.random() * 0.004;
+      this.children = [];
+      this.sway = Math.random() * Math.PI * 2;
+      this.swaySpeed = 0.0005 + Math.random() * 0.001;
+    }
+
+    update() {
+      if (this.grown < 1) { this.grown += this.growthSpeed; if (this.grown > 1) this.grown = 1; }
+      this.sway += this.swaySpeed;
+      if (this.grown > 0.5 && this.children.length === 0 && this.depth > 0) {
+        const childCount = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < childCount; i++) {
+          const spread = (Math.random() - 0.5) * 1.2;
+          const newAngle = this.angle + spread;
+          const newLength = this.length * (0.6 + Math.random() * 0.3);
+          const newWidth = this.width * 0.55;
+          const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+          const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+          this.children.push(new Branch(endX, endY, newAngle, newLength, newWidth, this.depth - 1, this.life * 0.85));
+        }
+      }
+      for (const c of this.children) c.update();
+    }
+
+    draw(ctx) {
+      const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+      const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+      const swayX = Math.sin(this.sway) * 2 * this.depth;
+      const swayY = Math.cos(this.sway) * 2 * this.depth;
+      const alpha = Math.max(0, this.life) * 0.5;
+      
+      ctx.beginPath();
+      ctx.moveTo(this.x + swayX, this.y + swayY);
+      const midX = (this.x + endX) / 2 + Math.sin(this.sway + this.depth) * 8;
+      const midY = (this.y + endY) / 2 + Math.cos(this.sway + this.depth) * 8;
+      ctx.quadraticCurveTo(midX + swayX, midY + swayY, endX + swayX, endY + swayY);
+      
+      const gradient = ctx.createLinearGradient(this.x, this.y, endX, endY);
+      gradient.addColorStop(0, `rgba(120, 100, 80, ${alpha * 0.6})`);
+      gradient.addColorStop(1, `rgba(255, 255, 255, ${alpha * 0.3})`);
+      
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = Math.max(0.5, this.width * this.grown);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      
+      if (this.grown >= 1 && this.depth === 0) {
+        ctx.beginPath();
+        ctx.arc(endX + swayX, endY + swayY, 1.5 + Math.random(), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.6})`;
+        ctx.fill();
+      }
+      for (const c of this.children) c.draw(ctx);
+    }
+  }
+
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * height; }
+    reset() {
+      this.x = Math.random() * width;
+      this.y = height + 10;
+      this.size = 0.5 + Math.random() * 2;
+      this.speed = 0.2 + Math.random() * 0.5;
+      this.opacity = 0.1 + Math.random() * 0.4;
+      this.wobble = Math.random() * Math.PI * 2;
+      this.wobbleSpeed = 0.01 + Math.random() * 0.02;
+    }
+    update() {
+      this.y -= this.speed;
+      this.wobble += this.wobbleSpeed;
+      this.x += Math.sin(this.wobble) * 0.3;
+      if (this.y < -10) this.reset();
+    }
+    draw(ctx) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  function initBranches() {
+    branches = [];
+    const rootX = width * 0.08;
+    const rootY = height * 1.05;
+    for (let i = 0; i < 3; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+      branches.push(new Branch(rootX + (Math.random() - 0.5) * 100, rootY, angle, 180 + Math.random() * 100, 8 + Math.random() * 4, 5, 1));
+    }
+    const rootX2 = width * 0.92;
+    for (let i = 0; i < 2; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6 + Math.PI * 0.15;
+      branches.push(new Branch(rootX2 + (Math.random() - 0.5) * 100, rootY, angle, 150 + Math.random() * 100, 6 + Math.random() * 4, 4, 1));
+    }
+  }
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < 40; i++) particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+    for (const b of branches) { b.update(); b.draw(ctx); }
+    for (const p of particles) { p.update(); p.draw(ctx); }
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  initBranches();
+  initParticles();
+  animate();
+
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => { resize(); initBranches(); initParticles(); }, 300);
+  });
+})();
+
+// ============================================================
+// STATE
+// ============================================================
+let currentPage = 1;
+let currentPlatform = 'all';
+let currentSearch = '';
+let isLoggedIn = false;
+let currentUser = null;
+let currentPlanType = 'free_tier';
+let isVip = false;
+let searchTimeout = null;
+
+// ============================================================
+// NAVBAR & MEGA MENU
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.lucide) lucide.createIcons();
+  
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
+  
+  const megaWrappers = document.querySelectorAll('.mega-menu-wrapper');
+  let closeTimer = null;
+  
+  megaWrappers.forEach(wrapper => {
+    const menuName = wrapper.getAttribute('data-menu');
+    const menu = document.querySelector(`[data-menu-content="${menuName}"]`);
+    if (!menu) return;
+    
+    function openMenu() {
+      clearTimeout(closeTimer);
+      document.querySelectorAll('.mega-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
+      menu.classList.add('open');
+    }
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => menu.classList.remove('open'), 200);
+    }
+    
+    wrapper.addEventListener('mouseenter', openMenu);
+    wrapper.addEventListener('mouseleave', scheduleClose);
+    menu.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    menu.addEventListener('mouseleave', scheduleClose);
+  });
+  
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+});
+
+// ============================================================
+// CREDIT POPUP
+// ============================================================
+function openCreditPopup() {
+  const popup = document.getElementById('credit-popup');
+  if (popup) {
+    popup.style.opacity = '1';
+    popup.style.visibility = 'visible';
+  }
+  setTimeout(initLucide, 50);
+}
+
+function closeCreditPopup() {
+  const popup = document.getElementById('credit-popup');
+  if (popup) {
+    popup.style.opacity = '0';
+    popup.style.visibility = 'hidden';
+  }
+}
+
+document.addEventListener('click', function(event) {
+  const popup = document.getElementById('credit-popup');
+  const trigger = document.getElementById('credits-nav-trigger');
+  if (popup && popup.style.visibility === 'visible' && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+    closeCreditPopup();
+  }
+});
+
+document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openCreditPopup();
+});
+
+// ============================================================
+// CREDITS
+// ============================================================
+async function loadCredits() {
+  try {
+    const response = await fetch('/payments/credits');
+    const data = await response.json();
+    if (data.success) {
+      const navAmount = document.getElementById('nav-credits-amount');
+      const navVip = document.getElementById('nav-vip-indicator');
+      if (navAmount) navAmount.textContent = data.forge_credits;
+      const popupAmount = document.getElementById('popup-credits-amount');
+      if (popupAmount) popupAmount.textContent = data.forge_credits;
+      const popupPlan = document.getElementById('popup-plan-badge');
+      if (popupPlan) {
+        if (data.is_vip) {
+          popupPlan.textContent = (data.plan_name || 'VIP').toUpperCase();
+          popupPlan.style.background = 'rgba(245, 158, 11, 0.3)';
+          if (navVip) navVip.style.display = 'inline-block';
+          isVip = true;
+        } else {
+          popupPlan.textContent = (data.plan_name || 'Free').toUpperCase();
+          popupPlan.style.background = 'rgba(255,255,255,0.1)';
+          if (navVip) navVip.style.display = 'none';
+          isVip = false;
+        }
+      }
+      currentPlanType = data.plan_type || 'free_tier';
+    }
+  } catch (error) { console.error('Error loading credits:', error); }
+}
+
+// ============================================================
+// LUCIDE
+// ============================================================
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+// ============================================================
+// STATS
+// ============================================================
+async function loadStats() {
+  try {
+    const response = await axios.get('/explore/api/stats');
+    if (response.data.success) {
+      document.getElementById('total-repos').textContent = response.data.total_repositories || 0;
+      document.getElementById('github-count').textContent = response.data.by_platform?.github || 0;
+      document.getElementById('gitlab-count').textContent = response.data.by_platform?.gitlab || 0;
+      document.getElementById('bitbucket-count').textContent = response.data.by_platform?.bitbucket || 0;
+    }
+  } catch (error) { console.error('Error loading stats:', error); }
+}
+
+// ============================================================
+// LOAD REPOSITORIES
+// ============================================================
+async function loadRepositories() {
+  const container = document.getElementById('repos-container');
+  container.innerHTML = '<div class="col-span-full flex justify-center py-16"><div class="loading-spinner"></div></div>';
+  
+  try {
+    let url = `/explore/api/repos?page=${currentPage}&per_page=12`;
+    if (currentSearch) url += `&search=${encodeURIComponent(currentSearch)}`;
+    if (currentPlatform !== 'all') url += `&platform=${currentPlatform}`;
+    
+    const response = await axios.get(url);
+    const data = response.data;
+    
+    if (data.success && data.repositories.length > 0) {
+      displayRepositories(data.repositories);
+      displayPagination(data.pagination);
+      document.getElementById('empty-state').classList.add('hidden');
+    } else {
+      container.innerHTML = '';
+      document.getElementById('empty-state').classList.remove('hidden');
+      document.getElementById('pagination-container').innerHTML = '';
+    }
+  } catch (error) {
+    console.error('Error loading repositories:', error);
+    container.innerHTML = '<div class="col-span-full text-center text-red-400 py-16">Error loading repositories. Please try again.</div>';
+  }
+  
+  initLucide();
+}
+
+// ============================================================
+// DISPLAY REPOSITORIES
+// ============================================================
+function displayRepositories(repos) {
+  const container = document.getElementById('repos-container');
+  container.innerHTML = repos.map(repo => `
+    <div class="repo-card">
+      <div class="flex justify-between items-start mb-4 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <span class="platform-badge platform-${repo.platform}">
+            ${repo.platform === 'github' ? '<i data-lucide="github" class="w-3 h-3"></i>' : repo.platform === 'gitlab' ? '<i data-lucide="git-branch" class="w-3 h-3"></i>' : '<i data-lucide="cloud" class="w-3 h-3"></i>'}
+            ${repo.platform}
+          </span>
+          <span class="tech-stack-badge">${escapeHtml(repo.tech_stack || 'Unknown')}</span>
+        </div>
+        <span class="text-xs text-gray-500 font-mono">${repo.files_count || 0} files</span>
+      </div>
+      
+      <h3 class="text-lg font-bold text-white mb-2 truncate">${escapeHtml(repo.repo_name)}</h3>
+      
+      <p class="text-sm text-gray-400 mb-4 line-clamp-2" style="min-height:42px;">
+        ${escapeHtml(repo.description || 'No description provided')}
+      </p>
+      
+      <div class="flex items-center gap-2 mb-5">
+        <img src="${repo.user_avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(repo.user_name || 'U') + '&background=random'}" 
+             class="w-6 h-6 rounded-full border border-[color:var(--border-color)]" alt="avatar">
+        <span class="text-xs text-gray-500 font-mono">@${escapeHtml(repo.user_username || repo.user_name || 'anonymous')}</span>
+      </div>
+      
+      <div class="flex gap-2 mt-auto">
+        <a href="${repo.html_url}" target="_blank" class="flex-1 btn-outline px-3 py-2 text-sm">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          View
+        </a>
+        <button onclick="openInMindus('${repo.clone_url}', '${escapeHtml(repo.repo_name)}')" class="flex-1 btn-primary px-3 py-2 text-sm inline-flex items-center justify-center gap-1">
+          <i data-lucide="hammer" class="w-3.5 h-3.5"></i>
+          Open in Forge
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// PAGINATION
+// ============================================================
+function displayPagination(pagination) {
+  const container = document.getElementById('pagination-container');
+  if (!pagination || pagination.total_pages <= 1) {
+    container.innerHTML = '';
+    return;
+  }
+  
+  let buttons = '';
+  
+  if (pagination.has_prev) {
+    buttons += `<button onclick="goToPage(${pagination.current_page - 1})" class="btn-outline px-4 py-2 text-sm">← Previous</button>`;
+  }
+  
+  buttons += `<span class="px-4 py-2 bg-white text-black text-sm font-bold rounded">${pagination.current_page} / ${pagination.total_pages}</span>`;
+  
+  if (pagination.has_next) {
+    buttons += `<button onclick="goToPage(${pagination.current_page + 1})" class="btn-outline px-4 py-2 text-sm">Next →</button>`;
+  }
+  
+  container.innerHTML = buttons;
+}
+
+function goToPage(page) {
+  currentPage = page;
+  loadRepositories();
+  window.scrollTo({ top: 400, behavior: 'smooth' });
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function openInMindus(cloneUrl, repoName) {
+  if (isLoggedIn) {
+    window.location.href = `/mindus_forge?repo=${encodeURIComponent(cloneUrl)}&name=${encodeURIComponent(repoName)}`;
+  } else {
+    sessionStorage.setItem('pending_repo', cloneUrl);
+    sessionStorage.setItem('pending_repo_name', repoName);
+    window.location.href = '/connect';
+  }
+}
+
+// ============================================================
+// CHECK AUTH
+// ============================================================
+async function checkAuth() {
+  try {
+    const response = await axios.get('/api/session-status');
+    if (response.data.logged_in) {
+      isLoggedIn = true;
+      currentUser = response.data.user;
+      document.getElementById('sync-section').classList.remove('hidden');
+    }
+  } catch (error) { console.error('Auth check failed:', error); }
+}
+
+// ============================================================
+// SYNC REPOSITORIES
+// ============================================================
+async function syncRepositories() {
+  const syncBtn = document.getElementById('sync-btn');
+  const originalText = syncBtn.innerHTML;
+  syncBtn.disabled = true;
+  syncBtn.innerHTML = '<div class="loading-spinner" style="width:16px;height:16px;border-width:2px;border-top-color:#000;"></div> Syncing...';
+  
+  try {
+    const response = await axios.post('/explore/api/sync');
+    if (response.data.success) {
+      showToast(`Synced: ${response.data.stats?.inserted || 0} new, ${response.data.stats?.updated || 0} updated`, 'success');
+      loadStats();
+      loadRepositories();
+    } else {
+      showToast(response.data.error || 'Sync failed', 'error');
+    }
+  } catch (error) {
+    console.error('Sync error:', error);
+    showToast('Error syncing repositories', 'error');
+  } finally {
+    syncBtn.disabled = false;
+    syncBtn.innerHTML = originalText;
+    initLucide();
+  }
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(message, type = 'success') {
+  const existingToast = document.querySelector('.toast-message');
+  if (existingToast) existingToast.remove();
+  
+  const toast = document.createElement('div');
+  toast.className = `toast-message ${type}`;
+  toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-5 h-5"></i><span>${message}</span>`;
+  document.body.appendChild(toast);
+  setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 10);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+// ============================================================
+// EVENT LISTENERS
+// ============================================================
+document.getElementById('search-input')?.addEventListener('input', (e) => {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    currentSearch = e.target.value;
+    currentPage = 1;
+    loadRepositories();
+  }, 250);
+});
+
+document.querySelectorAll('.filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentPlatform = chip.dataset.platform;
+    currentPage = 1;
+    loadRepositories();
+  });
+});
+
+document.getElementById('sync-btn')?.addEventListener('click', syncRepositories);
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+window.addEventListener('load', () => {
+  checkAuth();
+  loadStats();
+  loadRepositories();
+  loadCredits();
+  initLucide();
+});
+
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
+setTimeout(initLucide, 500);
+</script>
+
+
+    <!-- SÉLECTEUR DE LANGUE (Script pour la sidebar) -->
+    <script>
+    (function () {
+      'use strict';
+
+      var LANGS = [
+        ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+        ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+        ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+        ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+        ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+      ];
+      var ENDPOINT = '/api/translate/set-language';
+      var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+      var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      
+      var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+      function esc(s) {
+        return s.replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+
+      function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+      function openCard(sw) {
+        switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+        sw.classList.add('open');
+        sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+        var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+        if (selected) {
+          selected.scrollIntoView({ block: 'nearest' });
+          selected.focus({ preventScroll: true });
+        }
+      }
+
+      function closeCard(sw, returnFocus) {
+        if (!sw.classList.contains('open')) return;
+        sw.classList.remove('open');
+        var btn = sw.querySelector('.lang-btn-mini');
+        btn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) btn.focus();
+      }
+
+      function choose(code, sw) {
+        if (!code) return;
+        if (code === current) { closeCard(sw, true); return; }
+        sw.classList.add('is-busy');
+        fetch(ENDPOINT, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language: code })
+        }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          window.location.reload();
+        }).catch(function () {
+          sw.classList.remove('is-busy');
+          alert('Could not change the language. Try again.');
+        });
+      }
+
+      switches.forEach(function (sw) {
+        var btn = sw.querySelector('.lang-btn-mini');
+        var card = sw.querySelector('.lang-card-mini');
+
+        card.innerHTML =
+          '<div role="listbox" aria-label="Language">' +
+          LANGS.map(function (l) {
+            return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                   '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                   '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+          }).join('') +
+          '</div>';
+
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+        });
+
+        card.addEventListener('click', function (e) {
+          var opt = e.target.closest('.lang-option-mini');
+          if (opt) choose(opt.getAttribute('data-lang'), sw);
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+      });
+    })();
+    </script>
+
+    <!-- Bouton Télécharger : masqué quand l'app est déjà installée (identique au dashboard) -->
+    <script>
+        (function () {
+            var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+            if (standalone) {
+                ['download-app-btn', 'download-app-btn-sidebar'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.style.display = 'none';
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
+{% endif %}

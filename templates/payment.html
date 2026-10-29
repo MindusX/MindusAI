@@ -1,0 +1,713 @@
+{% if not session.get('user_id') %}<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta http-equiv="refresh" content="0;url={{ url_for('connect') }}">
+    <title>Mindus Forge</title>
+    <style>html,body{background:#0a0a0a;margin:0}</style>
+</head>
+<body>
+    <script>window.location.replace({{ url_for('connect')|tojson }});</script>
+</body>
+</html>
+{% else %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>{{ _("Mindus Forge | Secure Payment") }}</title>
+  <meta name="description" content="{{ _('Complete your subscription payment securely with Stripe') }}">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Stripe JS -->
+  <script src="https://js.stripe.com/v3/"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #1e1e1e 0%, #1e1e1e 100%);
+      min-height: 100vh;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    .payment-card {
+      background: #111111;
+      border-radius: 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.02);
+      transition: all 0.3s ease;
+    }
+
+    .plan-badge {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      border-radius: 100px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: white;
+      display: inline-block;
+    }
+
+    .price-amount {
+      font-size: 48px;
+      font-weight: 800;
+      color: #ededed;
+    }
+
+    .price-period {
+      font-size: 16px;
+      font-weight: 500;
+      color: #a1a1a1;
+    }
+
+    .credit-card-icon {
+      transition: transform 0.2s ease;
+    }
+
+    .credit-card-icon:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-pay {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 16px 24px;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+      width: 100%;
+    }
+
+    .btn-pay:hover:not(:disabled) {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-pay:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: var(--border-color);
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .secure-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e1e1e;
+      padding: 6px 12px;
+      border-radius: 100px;
+      font-size: 12px;
+      color: #d4d4d4;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .feature-list li:last-child {
+      border-bottom: none;
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-enter {
+      animation: fadeInUp 0.5s ease-out;
+    }
+
+    .toast-message {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 1000;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .payment-card {
+        border-radius: 4px;
+      }
+      .price-amount {
+        font-size: 36px;
+      }
+      .btn-pay {
+        padding: 14px 20px;
+      }
+    }
+  </style>
+    {% include '_pwa_head.html' %}
+    <style id="mf-dashboard-shared">
+        /* MF — jetons du dashboard (thème noir + bordures) */
+        :root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --bg-light-section: #f5f5f0;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --text-muted: #666666;
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    --mf-surface-raised: #101512;
+    --mf-line-strong: rgba(202, 222, 211, 0.28);
+    --mf-mint: #a9cbb9;
+    --mf-radius: 3px;
+        }
+        html, body { background: var(--bg-dark); color: var(--text-primary); }
+    </style>
+    <style id="mf-dark-fix">
+        /* ----- Thème noir : suppression du bruit/quadrillage clair, boutons pleins comme le dashboard ----- */
+        body::before, body::after { display: none !important; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-color: #333 transparent; }
+    </style>
+</head>
+<body>
+
+<div class="content-wrapper">
+  
+  <!-- Simple Navigation -->
+  <nav class="py-6 px-4 md:px-8">
+    <div class="max-w-6xl mx-auto flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="logo-img">
+        <span class="font-bold text-xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent">
+          Mindus Forge
+        </span>
+      </div>
+      <div class="flex items-center space-x-4">
+        <a href="/pricing" class="text-gray-300 hover:text-blue-400 transition-colors text-sm font-medium">{{ _("← Back to plans") }}</a>
+        <div class="secure-badge">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>{{ _("Secure SSL") }}</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="py-8 pb-20 px-4">
+    <div class="max-w-5xl mx-auto animate-enter">
+      
+      <!-- Header -->
+      <div class="text-center mb-10">
+        <h1 class="text-3xl md:text-4xl font-bold text-white mb-3">
+          {{ _("Complete your") }} <span class="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">{{ _("subscription") }}</span>
+        </h1>
+        <p class="text-gray-400 text-lg">{{ _("Secure payment powered by Stripe") }}</p>
+      </div>
+
+      <div class="grid md:grid-cols-5 gap-6">
+        
+        <!-- Plan Summary Column -->
+        <div class="md:col-span-2">
+          <div class="payment-card p-6 sticky top-24">
+            <div class="mb-4">
+              <span class="plan-badge" id="plan-badge">{{ _("Loading...") }}</span>
+            </div>
+            <h2 class="text-2xl font-bold text-white mb-2" id="plan-name">{{ _("Plan Name") }}</h2>
+            <div class="mb-4">
+              <span class="price-amount" id="plan-price">€0</span>
+              <span class="price-period">/month</span>
+            </div>
+            <p class="text-gray-400 text-sm mb-6" id="plan-description">{{ _("Loading plan details...") }}</p>
+            
+            <div class="border-t border-[color:var(--border-color)] pt-4 mb-4">
+              <h3 class="font-semibold text-white mb-3 text-sm">{{ _("What's included:") }}</h3>
+              <ul class="feature-list text-sm" id="plan-features">
+                <li><i data-lucide="loader" class="w-4 h-4 text-slate-400"></i><span>{{ _("Loading features...") }}</span></li>
+              </ul>
+            </div>
+            
+            <div class="bg-[#111111] rounded p-4 mt-4">
+              <div class="flex justify-between text-sm mb-2">
+                <span class="text-gray-300">{{ _("Subtotal") }}</span>
+                <span class="font-semibold text-white" id="subtotal">€0</span>
+              </div>
+              <div class="flex justify-between text-sm mb-2">
+                <span class="text-gray-300">{{ _("VAT (if applicable)") }}</span>
+                <span class="font-semibold text-white">{{ _("Calculated at checkout") }}</span>
+              </div>
+              <div class="border-t border-[color:var(--border-color)] pt-2 mt-2">
+                <div class="flex justify-between">
+                  <span class="font-bold text-white">{{ _("Total due today") }}</span>
+                  <span class="font-bold text-white" id="total">€0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Payment Form Column -->
+        <div class="md:col-span-3">
+          <div class="payment-card p-6 md:p-8">
+            <h2 class="text-xl font-bold text-white mb-6 flex items-center">
+              <i data-lucide="credit-card" class="w-6 h-6 mr-2 text-blue-500"></i>
+              {{ _("Payment details") }}
+            </h2>
+            
+            <!-- Credit Card Icons -->
+            <div class="flex space-x-3 mb-6 pb-4 border-b border-[color:var(--border-color)]">
+              <div class="credit-card-icon">
+                <svg width="40" height="28" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="40" height="28" rx="4" fill="#F5F5F5"/>
+                  <circle cx="20" cy="14" r="6" fill="#ED1C24" fill-opacity="0.8"/>
+                  <circle cx="28" cy="14" r="6" fill="#F9A825" fill-opacity="0.8"/>
+                </svg>
+              </div>
+              <div class="credit-card-icon">
+                <svg width="40" height="28" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="40" height="28" rx="4" fill="#F5F5F5"/>
+                  <rect x="6" y="8" width="28" height="12" rx="2" fill="#00579F"/>
+                  <rect x="10" y="12" width="20" height="4" fill="white"/>
+                </svg>
+              </div>
+              <div class="credit-card-icon">
+                <svg width="40" height="28" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="40" height="28" rx="4" fill="#F5F5F5"/>
+                  <text x="20" y="18" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="12" fill="#006FCF">Amex</text>
+                </svg>
+              </div>
+              <div class="credit-card-icon">
+                <svg width="40" height="28" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="40" height="28" rx="4" fill="#F5F5F5"/>
+                  <text x="20" y="18" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="10" fill="#2A2A2A">Apple Pay</text>
+                </svg>
+              </div>
+              <div class="credit-card-icon">
+                <svg width="40" height="28" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="40" height="28" rx="4" fill="#F5F5F5"/>
+                  <text x="20" y="18" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="10" fill="#000000">Google Pay</text>
+                </svg>
+              </div>
+            </div>
+            
+            <!-- Card Element Container -->
+            <div class="mb-6">
+              <label class="block text-sm font-medium text-gray-200 mb-2">{{ _("Card information") }}</label>
+              <div id="card-element" class="border border-[color:var(--border-color)] rounded p-4 bg-[#111111] transition-all focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100"></div>
+              <div id="card-errors" class="text-red-500 text-sm mt-2 hidden"></div>
+            </div>
+            
+            <!-- Email Field -->
+            <div class="mb-6">
+              <label class="block text-sm font-medium text-gray-200 mb-2">{{ _("Email address") }}</label>
+              <input type="email" id="email" placeholder="you@example.com" class="w-full border border-[color:var(--border-color)] rounded px-4 py-3 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all">
+              <p class="text-xs text-gray-400 mt-1">{{ _("Receipt will be sent to this email") }}</p>
+            </div>
+            
+            <!-- Name on Card -->
+            <div class="mb-8">
+              <label class="block text-sm font-medium text-gray-200 mb-2">{{ _("Name on card") }}</label>
+              <input type="text" id="cardholder-name" placeholder="{{ _('John Doe') }}" class="w-full border border-[color:var(--border-color)] rounded px-4 py-3 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all">
+            </div>
+            
+            <!-- Pay Button -->
+            <button id="pay-button" class="btn-pay">
+              <i data-lucide="lock" class="w-5 h-5 inline mr-2"></i>
+              {{ _("Pay now") }}
+            </button>
+            
+            <!-- Security Notice -->
+            <div class="mt-6 text-center">
+              <div class="flex items-center justify-center space-x-4 text-xs text-gray-400">
+                <span class="flex items-center"><i data-lucide="shield" class="w-3 h-3 mr-1"></i> {{ _("PCI DSS compliant") }}</span>
+                <span class="flex items-center"><i data-lucide="lock" class="w-3 h-3 mr-1"></i> {{ _("256-bit SSL encryption") }}</span>
+                <span class="flex items-center"><i data-lucide="credit-card" class="w-3 h-3 mr-1"></i> {{ _("No storage of card data") }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Money Back Guarantee -->
+          <div class="mt-6 text-center">
+            <p class="text-sm text-gray-400">
+              <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i>
+              {{ _("30-day money-back guarantee · Cancel anytime") }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  
+  <!-- Footer -->
+  <footer class="border-t border-[color:var(--border-color)] mt-12 py-8 text-center">
+    <p class="text-sm text-gray-400">{{ _("© 2024 Mindus Forge. All rights reserved.") }}</p>
+  </footer>
+</div>
+
+<script>
+  // Plan mapping with details
+  const PLANS = {
+    'solo_web': {
+      name: 'Indie',
+      price: 29,
+      description: 'Perfect for freelancers and personal projects',
+      features: [
+        '100 generations/month',
+        'Basic Git Sync',
+        'Community support',
+        '1 active repository',
+        '7-day history'
+      ]
+    },
+    'pro_web': {
+      name: 'Startup',
+      price: 79,
+      description: 'For growing teams and startups',
+      features: [
+        '500 generations/month',
+        'Gemini Prompt Enhancer',
+        'Advanced Git Sync',
+        'Priority support',
+        '5 active repositories',
+        '30-day history',
+        'Usage metrics'
+      ]
+    },
+    'api_dev': {
+      name: 'Scale',
+      price: 199,
+      description: 'For scale-ups and SMEs',
+      features: [
+        '2000 generations/month',
+        'Unlimited repositories',
+        'Advanced resilience',
+        'Dedicated API',
+        'SSO',
+        '90-day history',
+        'Custom code analysis'
+      ]
+    }
+  };
+  
+  // Get plan from URL parameter
+  const urlParams = new URLSearchParams(window.location.search);
+  let selectedPlan = urlParams.get('plan') || sessionStorage.getItem('selected_plan') || 'solo_web';
+  
+  // Save to session storage
+  sessionStorage.setItem('selected_plan', selectedPlan);
+  
+  // Plan details
+  const plan = PLANS[selectedPlan] || PLANS['solo_web'];
+  
+  // Update UI with plan details
+  document.getElementById('plan-badge').innerText = plan.name;
+  document.getElementById('plan-name').innerText = plan.name;
+  document.getElementById('plan-price').innerHTML = `€${plan.price}`;
+  document.getElementById('plan-description').innerText = plan.description;
+  document.getElementById('subtotal').innerHTML = `€${plan.price}`;
+  document.getElementById('total').innerHTML = `€${plan.price}`;
+  
+  // Update features list
+  const featuresList = document.getElementById('plan-features');
+  featuresList.innerHTML = '';
+  plan.features.forEach(feature => {
+    const li = document.createElement('li');
+    li.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i><span class="text-gray-300">${feature}</span>`;
+    featuresList.appendChild(li);
+  });
+  
+  // Initialize Lucide icons
+  function initLucide() {
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  }
+  
+  // Initialize Stripe
+  const stripePublicKey = document.getElementById('stripe-key')?.value || 'pk_test_placeholder';
+  let stripe = null;
+  let elements = null;
+  let cardElement = null;
+  
+  // Show toast notification
+  function showToast(message, type = 'error') {
+    const existingToast = document.querySelector('.toast-message');
+    if (existingToast) existingToast.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = `toast-message ${type === 'error' ? 'bg-red-500' : 'bg-green-500'} text-white px-6 py-3 rounded shadow-none flex items-center space-x-2`;
+    toast.innerHTML = `
+      <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-5 h-5"></i>
+      <span>${message}</span>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => { lucide.createIcons(); }, 10);
+    setTimeout(() => { toast.remove(); }, 5000);
+  }
+  
+  // Get Stripe publishable key from backend
+  async function initializeStripe() {
+    try {
+      const response = await axios.get('/api/stripe/config');
+      if (response.data.publishable_key) {
+        stripe = Stripe(response.data.publishable_key);
+        elements = stripe.elements();
+        
+        // Create card element
+        cardElement = elements.create('card', {
+          style: {
+            base: {
+              fontSize: '16px',
+              fontFamily: 'Inter, sans-serif',
+              color: '#1e293b',
+              '::placeholder': {
+                color: '#94a3b8'
+              }
+            }
+          }
+        });
+        
+        cardElement.mount('#card-element');
+        
+        // Handle real-time validation errors
+        cardElement.on('change', function(event) {
+          const displayError = document.getElementById('card-errors');
+          if (event.error) {
+            displayError.textContent = event.error.message;
+            displayError.classList.remove('hidden');
+          } else {
+            displayError.textContent = '';
+            displayError.classList.add('hidden');
+          }
+        });
+        
+        return true;
+      }
+    } catch (error) {
+      console.error('Failed to initialize Stripe:', error);
+      showToast('Failed to initialize payment system. Please refresh the page.', 'error');
+      return false;
+    }
+    return false;
+  }
+  
+  // Process payment
+  async function processPayment() {
+    const email = document.getElementById('email').value.trim();
+    const cardholderName = document.getElementById('cardholder-name').value.trim();
+    const payButton = document.getElementById('pay-button');
+    const originalButtonText = payButton.innerHTML;
+    
+    // Validate email
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast('Please enter a valid email address', 'error');
+      return;
+    }
+    
+    // Validate cardholder name
+    if (!cardholderName) {
+      showToast('Please enter the name on card', 'error');
+      return;
+    }
+    
+    // Disable button and show loading state
+    payButton.disabled = true;
+    payButton.innerHTML = '<span class="loading-spinner"></span> Processing...';
+    
+    try {
+      // First, create a payment intent or checkout session via backend
+      const response = await axios.post('/payments/create-payment-intent', {
+        plan_type: selectedPlan,
+        email: email,
+        name: cardholderName
+      });
+      
+      if (response.data.success && response.data.client_secret) {
+        // Confirm the payment with Stripe
+        const result = await stripe.confirmCardPayment(response.data.client_secret, {
+          payment_method: {
+            card: cardElement,
+            billing_details: {
+              name: cardholderName,
+              email: email
+            }
+          }
+        });
+        
+        if (result.error) {
+          // Show error to customer
+          showToast(result.error.message, 'error');
+          payButton.disabled = false;
+          payButton.innerHTML = originalButtonText;
+        } else {
+          // The payment succeeded!
+          if (result.paymentIntent.status === 'succeeded') {
+            showToast('Payment successful! Redirecting to dashboard...', 'success');
+            // Clear session storage
+            sessionStorage.removeItem('selected_plan');
+            // Redirect to success page or dashboard
+            setTimeout(() => {
+              window.location.href = '/dashboard?payment_success=true&plan=' + selectedPlan;
+            }, 2000);
+          }
+        }
+      } else {
+        throw new Error(response.data.error || 'Failed to create payment intent');
+      }
+      
+    } catch (error) {
+      console.error('Payment error:', error);
+      let errorMessage = 'Payment failed. Please try again.';
+      if (error.response && error.response.data) {
+        errorMessage = error.response.data.error || errorMessage;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      showToast(errorMessage, 'error');
+      payButton.disabled = false;
+      payButton.innerHTML = originalButtonText;
+    }
+  }
+  
+  // Alternative: Redirect to Stripe Checkout (simpler approach)
+  async function redirectToCheckout() {
+    const email = document.getElementById('email').value.trim();
+    const cardholderName = document.getElementById('cardholder-name').value.trim();
+    const payButton = document.getElementById('pay-button');
+    
+    if (!email) {
+      showToast('Please enter your email address', 'error');
+      return;
+    }
+    
+    payButton.disabled = true;
+    payButton.innerHTML = '<span class="loading-spinner"></span> Redirecting...';
+    
+    try {
+      const response = await axios.post('/payments/checkout', {
+        plan_type: selectedPlan,
+        success_url: window.location.origin + '/dashboard?payment_success=true&plan=' + selectedPlan,
+        cancel_url: window.location.origin + '/pricing?payment_canceled=true'
+      });
+      
+      if (response.data.success && response.data.url) {
+        window.location.href = response.data.url;
+      } else {
+        throw new Error(response.data.error || 'Failed to create checkout session');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      showToast('Unable to initiate payment. Please try again.', 'error');
+      payButton.disabled = false;
+      payButton.innerHTML = '<i data-lucide="lock" class="w-5 h-5 inline mr-2"></i> Pay now';
+      lucide.createIcons();
+    }
+  }
+  
+  // Use Checkout method (simpler, more reliable)
+  const payButton = document.getElementById('pay-button');
+  if (payButton) {
+    payButton.addEventListener('click', redirectToCheckout);
+  }
+  
+  // Initialize
+  window.addEventListener('load', () => {
+    initLucide();
+    // initializeStripe(); // Uncomment if using Payment Element instead of Checkout
+  });
+  
+  setTimeout(initLucide, 100);
+</script>
+
+</body>
+</html>
+{% endif %}
