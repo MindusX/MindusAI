@@ -1034,6 +1034,8 @@ def fetch_user_repositories_ex(platform, token):
                         'full_name': repo['full_name'],
                         'description': repo.get('description'),
                         'url': repo['html_url'],
+                        'clone_url': repo.get('clone_url', ''),
+                        'empty': repo.get('size', 0) == 0,
                         'private': bool(repo.get('private')),
                         'fork': bool(repo.get('fork')),
                         'language': repo.get('language'),
@@ -1073,6 +1075,8 @@ def fetch_user_repositories_ex(platform, token):
                         'full_name': repo['path_with_namespace'],
                         'description': repo.get('description'),
                         'url': repo['web_url'],
+                        'clone_url': repo.get('http_url_to_repo', ''),
+                        'empty': repo.get('last_activity_at') is None,
                         'private': repo.get('visibility', 'private') != 'public',
                         'fork': bool(repo.get('forked_from_project')),
                         'language': repo.get('primary_language') or 'N/A',
@@ -1108,6 +1112,8 @@ def fetch_user_repositories_ex(platform, token):
                         'full_name': repo.get('full_name') or repo.get('slug', repo['name']),
                         'description': repo.get('description', ''),
                         'url': (links.get('html') or {}).get('href', ''),
+                        'clone_url': ((links.get('clone') or [{}])[0] or {}).get('href', ''),
+                        'empty': repo.get('size', 0) == 0,
                         'private': repo.get('is_private', True),
                         'fork': False,
                         'language': repo.get('language') or 'N/A',
@@ -1137,32 +1143,45 @@ def get_user_repositories(platform, access_token, username):
     return repos
 
 
+def _fetch_merged(platform, candidates):
+    """
+    Interroge TOUS les tokens utilisables (personnel, plugin, puis OAuth si aucun autre n'a marché)
+    et FUSIONNE les dépôts : un token peut voir des dépôts privés que l'autre ne voit pas.
+    Retourne (repositories, sources, http_status).
+    """
+    merged, sources, last_status = {}, [], 0
+    for token, source in candidates:
+        if source == 'oauth' and sources:
+            continue          # un token personnel/plugin fonctionne déjà : l'OAuth (souvent public seul) est inutile
+        repos, status = fetch_user_repositories_ex(platform, token)
+        last_status = status
+        if status == 200:
+            sources.append(source)
+            for r in repos:
+                key = (r.get('full_name') or r.get('name') or str(r.get('id'))).lower()
+                if key not in merged:
+                    merged[key] = r
+                elif r.get('private') and not merged[key].get('private'):
+                    merged[key] = r      # le token qui voit le dépôt comme privé fait foi
+        else:
+            logger.info(f"Token {source} refusé pour {platform} (HTTP {status})")
+    repos = sorted(merged.values(), key=lambda r: r.get('updated_at') or '', reverse=True)
+    return repos, sources, (200 if sources else last_status)
+
+
 def get_user_repositories_for_user(user_id, platform, oauth_token=None):
     """
-    Liste les dépôts d'une plateforme en essayant, dans l'ordre :
-    token personnel (Paramètres/Forge) -> token du plugin -> token OAuth de connexion.
-    Retourne (repositories, source_utilisée, statut) ; statut = dernier code HTTP obtenu.
+    Liste les dépôts (publics + privés) d'une plateforme avec tous les tokens de l'utilisateur
+    (Paramètres/Forge, Plugins, OAuth de connexion), fusionnés.
+    Retourne (repositories, sources 'personal,plugin', statut HTTP).
     """
     import git_tokens
     try:
         git_tokens.sync_user_git_tokens(user_id)
     except Exception as e:
         logger.warning(f"sync tokens ignorée: {e}")
-
-    last_status, best = 0, ([], '')
-    for token, source in git_tokens.get_token_candidates(user_id, platform, oauth_token):
-        repos, status = fetch_user_repositories_ex(platform, token)
-        last_status = status
-        if status == 200:
-            if repos:
-                return repos, source, 200
-            if not best[1]:
-                best = ([], source)      # 200 mais vide : on essaie quand même les autres tokens
-        else:
-            logger.info(f"Token {source} refusé pour {platform} (HTTP {status}) -> token suivant")
-    if best[1]:
-        return best[0], best[1], 200
-    return [], '', last_status
+    repos, sources, status = _fetch_merged(platform, git_tokens.get_token_candidates(user_id, platform, oauth_token))
+    return repos, ','.join(sources), status
 
 
 def get_user_repositories_multi(user_id, session_platform, oauth_token=None):
@@ -1187,23 +1206,12 @@ def get_user_repositories_multi(user_id, session_platform, oauth_token=None):
             platforms.append(p)
 
     # Les tokens sont lus ICI (contexte Flask/DB) ; les appels réseau partent ensuite en parallèle.
-    plans = {}
-    for p in platforms:
-        plans[p] = git_tokens.get_token_candidates(user_id, p, oauth_token if p == session_platform else None)
+    plans = {p: git_tokens.get_token_candidates(user_id, p, oauth_token if p == session_platform else None)
+             for p in platforms}
 
     def work(platform):
-        last_status, empty_ok = 0, None
-        for token, source in plans[platform]:
-            repos, status = fetch_user_repositories_ex(platform, token)
-            last_status = status
-            if status == 200:
-                if repos:
-                    return platform, repos, source, 200
-                if empty_ok is None:
-                    empty_ok = source
-        if empty_ok is not None:
-            return platform, [], empty_ok, 200
-        return platform, [], '', last_status
+        repos, sources, status = _fetch_merged(platform, plans[platform])
+        return platform, repos, ','.join(sources), status
 
     all_repos, meta = [], {}
     if platforms:

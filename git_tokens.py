@@ -129,17 +129,19 @@ def sync_token_to_personal(user_id: int, platform: str, token: str, scopes: str 
     db, UserPersonalToken, _ = _models()
     try:
         rec = get_personal_record(user_id, platform)
+        if rec and _clean(rec.token) == token:
+            return True
+        if not scopes and platform == 'github':
+            scopes = fetch_github_scopes(token)   # scopes RÉELS du token (en-tête X-OAuth-Scopes)
         if rec:
-            if _clean(rec.token) == token:
-                return True
             rec.token = token
-            rec.scopes = scopes or rec.scopes or DEFAULT_SCOPES.get(platform, '')
+            rec.scopes = scopes or ''
             rec.created_at = datetime.utcnow()
             rec.last_used = None
         else:
             db.session.add(UserPersonalToken(
                 user_id=user_id, platform=platform, token=token,
-                scopes=scopes or DEFAULT_SCOPES.get(platform, ''),
+                scopes=scopes or ('' if platform == 'github' else DEFAULT_SCOPES.get(platform, '')),
                 created_at=datetime.utcnow(),
             ))
         db.session.commit()
@@ -185,10 +187,12 @@ def deactivate_plugin(user_id: int, platform: str) -> bool:
 # ------------------------------------------------------------------
 def sync_user_git_tokens(user_id: Optional[int]) -> dict:
     """
-    Recopie automatiquement les tokens Git existants d'un côté vers l'autre.
-    - token personnel seul        -> connexion plugin créée
+    Recopie automatiquement un token Git existant d'un côté vers le côté VIDE de l'autre.
+    - token personnel seul          -> connexion plugin créée
     - connexion plugin active seule -> token personnel créé
-    - les deux, mais différents   -> le plus récent gagne
+    - les deux présents (même différents) -> RIEN n'est écrasé : chaque token est conservé,
+      et get_token_candidates() les essaie tous les deux (un token peut voir des dépôts privés
+      que l'autre ne voit pas).
     Une connexion plugin volontairement déconnectée n'est PAS réactivée.
     """
     result = {}
@@ -206,17 +210,8 @@ def sync_user_git_tokens(user_id: Optional[int]) -> dict:
                                         scopes=(pat_rec.scopes or ''), reactivate=False):
                     result[platform] = 'personal->plugin'
             elif plug and not pat:
-                if sync_token_to_personal(user_id, platform, plug, scopes=(plug_rec.scopes or '')):
+                if sync_token_to_personal(user_id, platform, plug):
                     result[platform] = 'plugin->personal'
-            elif pat and plug and pat != plug:
-                pat_date = pat_rec.created_at or datetime.min
-                plug_date = plug_rec.connected_at or datetime.min
-                if plug_date > pat_date:
-                    sync_token_to_personal(user_id, platform, plug, scopes=(plug_rec.scopes or ''))
-                    result[platform] = 'plugin->personal (plus récent)'
-                else:
-                    sync_token_to_plugin(user_id, platform, pat, scopes=(pat_rec.scopes or ''), reactivate=False)
-                    result[platform] = 'personal->plugin (plus récent)'
         except Exception as e:
             logger.warning(f"sync_user_git_tokens({platform}) ignoré: {e}")
     return result
@@ -305,3 +300,14 @@ def fetch_account_name(platform: str, token: str) -> Optional[str]:
     except Exception:
         pass
     return None
+
+
+def fetch_github_scopes(token: str) -> str:
+    """Scopes réels d'un token GitHub classique (vide pour un token fine-grained). 5 s max."""
+    try:
+        r = requests.get('https://api.github.com/user', headers=git_auth_headers('github', token), timeout=5)
+        if r.status_code == 200:
+            return r.headers.get('X-OAuth-Scopes', '') or ''
+    except Exception:
+        pass
+    return ''

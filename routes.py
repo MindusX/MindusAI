@@ -3302,18 +3302,19 @@ def init_routes(app):
                     'message': 'Indpns ne fournit pas de dépôts Git'
                 })
             
-            pat_token = get_user_pat_token(user_id, platform)
-            effective_token = pat_token if pat_token else access_token
+            # Tous les tokens de l'utilisateur sont essayés et fusionnés :
+            # token personnel (Paramètres/Forge) + token du plugin + OAuth -> dépôts publics ET privés
+            repositories, token_source, _status = get_user_repositories_for_user(user_id, platform, access_token)
+            pat_token = bool(token_source and token_source != 'oauth')
             
-            logger.info(f"📁 Récupération des dépôts pour user {user_id} sur {platform} (PAT: {bool(pat_token)})")
-            
-            repositories = get_user_all_repositories(platform, effective_token, session.get('user_name'))
+            logger.info(f"📁 Dépôts user {user_id} sur {platform}: {len(repositories)} (tokens: {token_source or 'aucun'})")
             
             return jsonify({
                 'success': True,
                 'platform': platform,
                 'repositories': repositories,
                 'count': len(repositories),
+                'token_source': token_source,
                 'has_pat': bool(pat_token)
             })
             
