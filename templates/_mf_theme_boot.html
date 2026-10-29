@@ -1,0 +1,33 @@
+{#- ============================================================
+   THÈME SOMBRE / CLAIR — à inclure dans le <head> de chaque page connectée :
+       {% include '_mf_theme_boot.html' %}
+   Applique le thème AVANT le premier rendu (aucun flash).
+   Priorité : choix en attente > base de données (connecté) > localStorage > sombre.
+   ============================================================ -#}
+{% set _mf_logged = (mf_logged_in() if mf_logged_in is defined else false) %}
+{% set _mf_server_theme = (mf_ui_theme() if (mf_ui_theme is defined and _mf_logged) else none) %}
+<meta name="color-scheme" content="dark light">
+<script>
+(function () {
+  var KEY = 'mindus_theme', PEND = 'mindus_theme_pending';
+  var logged = {{ 'true' if _mf_logged else 'false' }};
+  var server = {{ (_mf_server_theme or '')|tojson }};
+  var t = 'dark', local = null, pend = null;
+  function ok(v) { return v === 'dark' || v === 'light'; }
+  try {
+    local = localStorage.getItem(KEY);
+    pend = localStorage.getItem(PEND);
+    if (!ok(local)) { var legacy = localStorage.getItem('mindus_forge_theme'); if (ok(legacy)) local = legacy; }
+    if (logged && ok(pend)) t = pend;
+    else if (logged && ok(server)) t = server;
+    else if (ok(local)) t = local;
+    if (local !== t) localStorage.setItem(KEY, t);
+  } catch (e) { if (ok(server)) t = server; }
+  var r = document.documentElement;
+  r.setAttribute('data-theme', t);
+  r.style.colorScheme = t;
+  if (t === 'dark') r.classList.add('dark'); else r.classList.remove('dark');
+  window.__MF_THEME_BOOT = { logged: logged, server: server };
+})();
+</script>
+<link rel="stylesheet" href="/static/css/mf-theme.css?v=1">
