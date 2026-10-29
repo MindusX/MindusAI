@@ -1,0 +1,17 @@
+{#- ============================================================
+   THÈME SOMBRE / CLAIR + MENU DE LA CARTE PROFIL — à inclure juste avant </body> :
+       {% include '_mf_theme_tail.html' %}
+   ============================================================ -#}
+<script>
+window.MF_I18N = {
+  dark: {{ _('Dark mode')|tojson }},
+  light: {{ _('Light mode')|tojson }},
+  toLight: {{ _('Switch to light mode')|tojson }},
+  toDark: {{ _('Switch to dark mode')|tojson }},
+  viewProfile: {{ _('View profile')|tojson }},
+  download: {{ _('Download the app')|tojson }},
+  settings: {{ _('Profile settings')|tojson }},
+  account: {{ _('Account menu')|tojson }}
+};
+</script>
+<script src="/static/js/mf-theme.js?v=1"></script>
