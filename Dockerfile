@@ -36,6 +36,7 @@ COPY models_api.py .
 COPY models_social.py .
 COPY models_jobs.py .
 COPY migrations.py .
+COPY git_tokens.py .
 
 
 # Moteurs
