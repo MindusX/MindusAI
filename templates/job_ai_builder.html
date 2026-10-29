@@ -1,0 +1,2806 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    {% include '_mf_theme_boot.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <title>{{ _("AI Site Builder · Mindus Forge") }}</title>
+    <meta name="description" content="{{ _('Generate your job offer mini-site with AI') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* ============================================================
+           BASE — THÈME SOMBRE
+        ============================================================ */
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #111111;
+            --bg-card-hover: #161616;
+            --bg-input: #161616;
+            --text-primary: #ededed;
+            --text-secondary: #a1a1a1;
+            --text-muted: #666666;
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-hover: rgba(255, 255, 255, 0.18);
+            --accent: #2979FF;
+            --accent-hover: #1e5fd0;
+            
+            --mf-surface-raised: #101512;
+            --mf-line-strong: rgba(202, 222, 211, 0.28);
+            --mf-mint: #a9cbb9;
+            --mf-radius: 3px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            color: var(--text-primary);
+        }
+
+        .sidebar, main { position: relative; z-index: 1; }
+        header { z-index: 10; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        /* ============================================================
+           HUBS SIDEBAR
+        ============================================================ */
+        .hub-group { margin-bottom: 0.25rem; }
+        .hub-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 0.75rem; border-radius: 0; cursor: pointer;
+            transition: all 0.2s; font-weight: 600; font-size: 0.8125rem;
+            color: var(--text-primary); user-select: none;
+        }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
+        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
+        .hub-header .hub-chevron.open { transform: rotate(180deg); }
+        .hub-body {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hub-body.open { max-height: 800px; }
+        .hub-body .hub-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius: 0; transition: all 0.15s;
+            color: var(--text-secondary); text-decoration: none;
+            font-size: 0.8125rem; font-weight: 400;
+        }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
+        .hub-body .hub-link.active-link {
+            background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.75rem; margin-top: 0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444;
+            text-decoration: none; font-weight: 500; font-size: 0.875rem;
+        }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+        .sidebar-user {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        .sidebar-user img {
+            width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+        }
+        .sidebar-user .placeholder-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #333; display: flex; align-items: center;
+            justify-content: center; font-weight: 700;
+            font-size: 16px; color: #aaa;
+        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
+        .sidebar-user .user-info .name {
+            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size: 0.75rem; color: var(--text-secondary);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* BOUTON LANGUE */
+        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .lang-btn-mini {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; padding: 0;
+            color: #a1a1a1; background: transparent;
+            border: 1px solid transparent; border-radius: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
+        .lang-card-mini {
+            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+            width: 180px; max-height: 240px; overflow-y: auto;
+            padding: 4px; text-align: left;
+            background: var(--mf-surface-raised);
+            border: 1px solid var(--mf-line-strong);
+            border-radius: 3px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+        .lang-option-mini {
+            display: flex; width: 100%; align-items: center; justify-content: space-between;
+            padding: 6px 8px; font-size: 12px; text-align: left;
+            color: #cbd8d0; background: transparent; border: 0;
+            border-radius: 2px; cursor: pointer; transition: background 0.15s;
+        }
+        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
+        /* ============================================================
+           BUILD CARD — BORDURES IDENTIQUES AU DASHBOARD (4px)
+        ============================================================ */
+        .build-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+        .build-card:hover {
+            border-color: var(--border-hover);
+        }
+
+        /* ============================================================
+           TABS
+        ============================================================ */
+        .tab-btn {
+            padding: 0.85rem 1.35rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            font-family: inherit;
+        }
+        .tab-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.03); }
+        .tab-btn.active {
+            color: #ffffff;
+            border-bottom-color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .tab-btn.active i { color: #ffffff; }
+
+        /* ============================================================
+           LEVEL CHIPS
+        ============================================================ */
+        .level-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1.1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg-card);
+            font-family: inherit;
+        }
+        .level-chip:hover {
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+            background: var(--bg-card-hover);
+        }
+        .level-chip.active {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+        .level-chip .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+        }
+        .dot-fast { background: #10b981; }
+        .dot-pro { background: #3b82f6; }
+        .dot-advanced { background: #8b5cf6; }
+
+        /* ============================================================
+           PREVIEW FRAME
+        ============================================================ */
+        .preview-frame {
+            width: 100%;
+            height: 700px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           QUOTA BADGE
+        ============================================================ */
+        .quota-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.55rem 1.1rem;
+            border-radius: 4px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            background: rgba(41, 121, 255, 0.12);
+            color: #93c5fd;
+            border: 1px solid rgba(41, 121, 255, 0.3);
+        }
+        .quota-badge.warning {
+            background: rgba(245, 158, 11, 0.12);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .quota-badge.danger {
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        /* ============================================================
+           BUTTONS
+        ============================================================ */
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.8rem 1.6rem;
+            background: #ffffff;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            background: #e5e5e5;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.8rem 1.6rem;
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-hover);
+        }
+
+        /* ============================================================
+           TOAST
+        ============================================================ */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 14px 22px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 1000;
+            animation: slideInRight 0.3s ease-out;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            max-width: 400px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .toast.success { background: #16a34a; color: white; }
+        .toast.error { background: #dc2626; color: white; }
+        .toast.info { background: #2563eb; color: white; }
+        .toast.warning { background: #d97706; color: white; }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ============================================================
+           SPINNER
+        ============================================================ */
+        .spinner {
+            width: 20px; height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ============================================================
+           PRESET GRID
+        ============================================================ */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 1rem;
+        }
+        .preset-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .preset-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.6);
+            border-color: var(--border-hover);
+        }
+        .preset-card.selected {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .preset-card .preview {
+            height: 150px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #111111 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .preset-card .preview .badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge-free {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .badge-premium {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .preset-filter-btn {
+            font-family: inherit;
+        }
+
+        /* ============================================================
+           TEXTAREA / INPUTS
+        ============================================================ */
+        .dark-input {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.875rem;
+            font-family: inherit;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            resize: vertical;
+            line-height: 1.6;
+        }
+        .dark-input::placeholder { color: #555; }
+        .dark-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
+            background: #1a1a1a;
+        }
+        .dark-input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ============================================================
+           CHECKBOX PILLS
+        ============================================================ */
+        .optional-section-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.9rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            color: var(--text-secondary);
+        }
+        .optional-section-pill:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+        .optional-section-pill:has(input:checked) {
+            background: rgba(41, 121, 255, 0.12);
+            border-color: rgba(41, 121, 255, 0.4);
+            color: #93c5fd;
+        }
+
+        /* ============================================================
+           STATUS BANNER — DRAFT / PUBLISHED
+        ============================================================ */
+        .status-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            border-radius: 4px;
+            margin-bottom: 1.25rem;
+            border: 1px solid;
+            flex-wrap: wrap;
+        }
+        .status-banner-draft {
+            background: rgba(245, 158, 11, 0.08);
+            border-color: rgba(245, 158, 11, 0.3);
+            color: #fbbf24;
+        }
+        .status-banner-published {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #34d399;
+        }
+        .status-banner-content {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+            min-width: 200px;
+        }
+        .status-banner-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+        .status-banner-draft .status-banner-icon {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .status-banner-published .status-banner-icon {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .status-banner-title {
+            font-weight: 700;
+            font-size: 0.9375rem;
+            color: #ffffff;
+            margin-bottom: 0.15rem;
+        }
+        .status-banner-subtitle {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        .status-banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .btn-publish {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.7rem 1.35rem;
+            background: #ffffff;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        .btn-publish:hover {
+            background: #e5e5e5;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+        }
+        .btn-publish:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-unpublish {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.7rem 1.2rem;
+            background: transparent;
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            border-radius: 4px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-unpublish:hover {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.6);
+        }
+        .btn-skip {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0.35rem 0.5rem;
+            font-family: inherit;
+        }
+        .btn-skip:hover {
+            color: #ffffff;
+        }
+
+        /* ============================================================
+           LIVE GENERATION PANEL
+        ============================================================ */
+        .live-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .live-progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .live-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 0;
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.5);
+        }
+        .live-progress-fill.indeterminate {
+            width: 30% !important;
+            animation: progressSlide 1.5s ease-in-out infinite;
+        }
+        @keyframes progressSlide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(400%); }
+        }
+
+        .live-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.6875rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: 1px solid;
+        }
+        .live-status-generating {
+            background: rgba(59, 130, 246, 0.15);
+            color: #93c5fd;
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        .live-status-generating .live-pulse {
+            width: 6px;
+            height: 6px;
+            background: #60a5fa;
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        .live-status-completed {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .live-status-failed {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+
+        .live-code-viewer {
+            font-family: 'Roboto Mono', 'Courier New', monospace;
+            font-size: 0.7rem;
+            line-height: 1.5;
+            background: #0d0d0d;
+            color: #a1a1a1;
+            padding: 1rem;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            position: relative;
+        }
+        .live-code-viewer::before {
+            content: 'READ-ONLY';
+            position: sticky;
+            top: 0;
+            display: inline-block;
+            background: rgba(139, 92, 246, 0.2);
+            color: #c4b5fd;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            margin-bottom: 0.75rem;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .live-code-viewer .code-fade-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(to top, #0d0d0d, transparent);
+            pointer-events: none;
+        }
+
+        .live-preview-frame {
+            width: 100%;
+            height: 400px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .live-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .live-stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.75rem;
+        }
+        .live-stat-label {
+            font-size: 0.625rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+        .live-stat-value {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #ffffff;
+            font-family: 'Roboto Mono', monospace;
+        }
+        .live-stat-value.accent { color: #93c5fd; }
+
+        .live-heartbeat {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.65rem;
+            color: #34d399;
+            font-family: 'Roboto Mono', monospace;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .live-heartbeat-dot {
+            width: 5px;
+            height: 5px;
+            background: #34d399;
+            border-radius: 50%;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        /* ============================================================
+           MODALE DE PUBLICATION
+        ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            width: 100%;
+            max-width: 480px;
+            padding: 1.5rem;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7);
+            animation: modalSlideUp 0.25s ease-out;
+        }
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .modal-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+        .modal-icon-success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .modal-icon-warning {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.15rem;
+        }
+        .modal-subtitle {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        .modal-body {
+            margin-bottom: 1.5rem;
+        }
+        .modal-body-text {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+        .modal-btn-cancel {
+            padding: 0.65rem 1.25rem;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 4px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .modal-btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-hover);
+        }
+        .modal-btn-confirm {
+            padding: 0.65rem 1.25rem;
+            background: #ffffff;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .modal-btn-confirm:hover {
+            background: #e5e5e5;
+        }
+        .modal-btn-confirm:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+        ============================================================ */
+        @media (max-width: 640px) {
+            .preview-frame { height: 500px; }
+            .live-preview-frame { height: 280px; }
+            .preset-grid { grid-template-columns: 1fr 1fr; }
+            .live-code-viewer { font-size: 0.65rem; max-height: 250px; }
+            .status-banner { flex-direction: column; align-items: stretch; }
+            .status-banner-actions { justify-content: stretch; }
+            .btn-publish, .btn-unpublish { flex: 1; justify-content: center; }
+        }
+    </style>
+<style id="mf-light-auto">
+/* MF-LIGHT-AUTO — mode clair (job_ai_builder). Généré à partir du CSS sombre de la page. */
+html[data-theme="light"] { --bg-dark: #f4f6f3; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --bg-input: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #4c5c52; --text-muted: #617167; --border-color: rgba(15,32,22,0.102); --border-hover: rgba(15,32,22,0.153); --mf-surface-raised: #eef2ef; --mf-line-strong: rgba(15,32,22,0.238); }
+html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #dce2dc; }
+html[data-theme="light"] .custom-scrollbar { scrollbar-color: #dce2dc transparent; }
+html[data-theme="light"] .hub-header:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .hub-body .hub-link:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .hub-body .hub-link.active-link { background: rgba(15,32,22,0.068); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link { color: #d31212; }
+html[data-theme="light"] .sidebar-footer .sidebar-link:hover { color: #be0909; }
+html[data-theme="light"] .sidebar-user { background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .sidebar-user .placeholder-avatar { background: #dce2dc; color: #48584e; }
+html[data-theme="light"] .lang-btn-mini { color: #4c5c52; }
+html[data-theme="light"] .lang-btn-mini:hover { background: rgba(15,32,22,0.085); color: #0f1a14; }
+html[data-theme="light"] .lang-card-mini { box-shadow: 0 10px 25px rgba(15,32,22,0.225); }
+html[data-theme="light"] .lang-option-mini { color: #324238; }
+html[data-theme="light"] .lang-option-mini:hover { color: #0f1a14; }
+html[data-theme="light"] .build-card { box-shadow: 0 1px 3px rgba(15,32,22,0.135); }
+html[data-theme="light"] .tab-btn:hover { color: #0f1a14; background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .tab-btn.active { color: #0f1a14; border-bottom-color: #0f1a14; background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .tab-btn.active i { color: #0f1a14; }
+html[data-theme="light"] .level-chip.active { border-color: #0f1a14; background: rgba(15,32,22,0.068); color: #0f1a14; }
+html[data-theme="light"] .preview-frame { background: #0f1a14; }
+html[data-theme="light"] .quota-badge { color: #0354af; }
+html[data-theme="light"] .quota-badge.warning { color: #be8a03; }
+html[data-theme="light"] .quota-badge.danger { color: #be0909; }
+html[data-theme="light"] .btn-primary { background: #0f1a14; color: #f0f4f0; box-shadow: 0 4px 12px rgba(15,32,22,0.135); }
+html[data-theme="light"] .btn-primary:hover { background: #1f2e25; box-shadow: 0 6px 20px rgba(15,32,22,0.18); }
+html[data-theme="light"] .btn-secondary:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .toast { box-shadow: 0 8px 24px rgba(15,32,22,0.27); border: 1px solid rgba(15,32,22,0.085); }
+html[data-theme="light"] .spinner { border: 3px solid rgba(15,32,22,0.255); border-top-color: #0f1a14; }
+html[data-theme="light"] .preset-card:hover { box-shadow: 0 12px 24px -8px rgba(15,32,22,0.27); }
+html[data-theme="light"] .preset-card.selected { border-color: #0f1a14; background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .preset-card .preview { background: linear-gradient(135deg, #f0f4f0 0%, #fefefd 100%); }
+html[data-theme="light"] .badge-premium { color: #be8a03; }
+html[data-theme="light"] .dark-input::placeholder { color: #718076; }
+html[data-theme="light"] .dark-input:focus { background: #f0f4f0; }
+html[data-theme="light"] .optional-section-pill:has(input:checked) { color: #0354af; }
+html[data-theme="light"] .status-banner-draft { color: #be8a03; }
+html[data-theme="light"] .status-banner-title { color: #0f1a14; }
+html[data-theme="light"] .btn-publish { background: #0f1a14; color: #f0f4f0; box-shadow: 0 4px 12px rgba(15,32,22,0.135); }
+html[data-theme="light"] .btn-publish:hover { background: #1f2e25; box-shadow: 0 6px 16px rgba(15,32,22,0.18); }
+html[data-theme="light"] .btn-unpublish { color: #be8a03; }
+html[data-theme="light"] .btn-skip:hover { color: #0f1a14; }
+html[data-theme="light"] .live-progress-bar { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .live-status-generating { color: #0354af; }
+html[data-theme="light"] .live-status-failed { color: #be0909; }
+html[data-theme="light"] .live-code-viewer { background: #f7f8f6; color: #4c5c52; }
+html[data-theme="light"] .live-code-viewer::before { color: #24049b; }
+html[data-theme="light"] .live-code-viewer .code-fade-bottom { background: linear-gradient(to top, #f7f8f6, transparent); }
+html[data-theme="light"] .live-preview-frame { background: #0f1a14; }
+html[data-theme="light"] .live-stat-card { background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .live-stat-value { color: #0f1a14; }
+html[data-theme="light"] .live-stat-value.accent { color: #0354af; }
+html[data-theme="light"] .modal-content { box-shadow: 0 25px 50px rgba(15,32,22,0.315); }
+html[data-theme="light"] .modal-title { color: #0f1a14; }
+html[data-theme="light"] .modal-btn-cancel:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .modal-btn-confirm { background: #0f1a14; color: #f0f4f0; }
+html[data-theme="light"] .modal-btn-confirm:hover { background: #1f2e25; }
+html[data-theme="light"] body { color: #c6cec8; }
+html[data-theme="light"] .bg-\[\#0a0a0a\] { background-color: #f4f6f3 !important; }
+html[data-theme="light"] .bg-black { background-color: #f4f6f3 !important; }
+html[data-theme="light"] .bg-white { background-color: #0f1a14 !important; }
+html[data-theme="light"] .bg-white\/5 { background-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .bg-white\/\[0\.03\] { background-color: rgba(15,32,22,0.025) !important; }
+html[data-theme="light"] .border-white\/10 { border-color: rgba(15,32,22,0.085) !important; }
+html[data-theme="light"] .border-white\/5 { border-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .hover\:bg-white\/10:hover { background-color: rgba(15,32,22,0.085) !important; }
+html[data-theme="light"] .hover\:bg-white\/5:hover { background-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .hover\:bg-white\/\[0\.03\]:hover { background-color: rgba(15,32,22,0.025) !important; }
+html[data-theme="light"] .hover\:border-white\/20:hover { border-color: rgba(15,32,22,0.17) !important; }
+html[data-theme="light"] .text-amber-300 { color: #b45309 !important; }
+html[data-theme="light"] .text-amber-400 { color: #b45309 !important; }
+html[data-theme="light"] .text-black { color: #f4f7f3 !important; }
+html[data-theme="light"] .text-blue-400 { color: #1d4ed8 !important; }
+html[data-theme="light"] .text-emerald-400 { color: #047857 !important; }
+html[data-theme="light"] .text-gray-300 { color: #324238 !important; }
+html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
+html[data-theme="light"] .text-green-400 { color: #15803d !important; }
+html[data-theme="light"] .text-purple-300 { color: #7e22ce !important; }
+html[data-theme="light"] .text-red-400 { color: #b91c1c !important; }
+html[data-theme="light"] .text-white { color: #0f1a14 !important; }
+</style>
+</head>
+<body class="h-dvh flex overflow-hidden">
+
+    <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
+         class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
+         style="display: none;"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar"
+        class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
+        
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
+            <div class="flex items-center gap-2">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
+                <span class="font-bold text-white text-xl">{{ _("AI Site Builder") }}</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="px-4 mb-4 min-w-[320px]">
+            <div class="sidebar-user">
+                <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
+                <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
+                <div class="user-info">
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'No email' }}</div>
+                </div>
+
+                <!-- BOUTON LANGUE -->
+                <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                    <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </button>
+                    <div class="lang-card-mini"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+            
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="sparkles"></i> {{ _("AI Site") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="#" class="hub-link active-link"><i data-lucide="wand-2"></i> {{ _("AI Builder") }}</a>
+                    <a href="/job-site-presets" class="hub-link"><i data-lucide="palette"></i> {{ _("Presets Gallery") }}</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="package"></i> {{ _("Buy Credits") }}</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out"></i>
+                <span>{{ _("Logout") }}</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+        <!-- HEADER -->
+        <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
+            <div class="flex items-center justify-between px-4 md:px-6 py-3">
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <a href="/my-jobs" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Back to my jobs') }}">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </a>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div id="quotaBadge" class="quota-badge">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span id="quotaText">{{ _("Loading...") }}</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENT -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
+
+                <!-- STATUS BANNER -->
+                <div id="statusBanner" class="status-banner status-banner-draft" style="display:none;">
+                    <div class="status-banner-content">
+                        <div id="statusBannerIcon" class="status-banner-icon">
+                            <i id="statusBannerIconInner" data-lucide="circle-alert" class="w-5 h-5 text-amber-400"></i>
+                        </div>
+                        <div>
+                            <div id="statusBannerTitle" class="status-banner-title">{{ _("Draft — not visible to candidates") }}</div>
+                            <div id="statusBannerSubtitle" class="status-banner-subtitle">{{ _("Finish your design, then click Publish Job when ready.") }}</div>
+                        </div>
+                    </div>
+                    <div class="status-banner-actions">
+                        <button id="btnSkipPublish" class="btn-skip" onclick="skipAndPublish()">
+                            {{ _("Skip design & publish now →") }}
+                        </button>
+                        <button id="btnUnpublish" class="btn-unpublish" style="display:none;" onclick="unpublishJob()">
+                            <i data-lucide="eye-off" class="w-4 h-4"></i>
+                            {{ _("Unpublish") }}
+                        </button>
+                        <button id="btnPublish" class="btn-publish" onclick="openPublishModal()">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            {{ _("Publish Job") }}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- JOB INFO -->
+                <div class="build-card p-5 mb-6">
+                    <div class="flex items-start justify-between gap-4 flex-wrap">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-11 h-11 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-none flex items-center justify-center flex-shrink-0">
+                                    <i data-lucide="briefcase" class="w-5 h-5 text-white"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h1 class="text-xl font-bold text-white truncate" id="jobTitle">{{ _("Loading...") }}</h1>
+                                    <p class="text-sm text-gray-400 truncate" id="jobCompany">—</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 text-gray-300 rounded-none text-xs font-medium">
+                                    <i data-lucide="map-pin" class="w-3 h-3"></i>
+                                    <span id="jobLocation">—</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 text-gray-300 rounded-none text-xs font-medium">
+                                    <i data-lucide="briefcase" class="w-3 h-3"></i>
+                                    <span id="jobType">—</span>
+                                </span>
+                                <span id="jobStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400">
+                                    <i data-lucide="loader" class="w-3 h-3"></i>
+                                    <span>{{ _("Loading...") }}</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a href="/jobs/{{ job_id }}/edit" class="btn-secondary text-xs" style="padding: 0.6rem 1rem;">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                                {{ _("Edit Job") }}
+                            </a>
+                            <a id="viewJobBtn" href="/jobs/{{ job_id }}" target="_blank" class="btn-secondary text-xs" style="padding: 0.6rem 1rem; display:none;">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                                {{ _("View Job") }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIVE PANEL -->
+                <div id="livePanel" class="live-panel mb-6 hidden">
+                    <div class="p-5 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-none flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="radio" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    {{ _("Live Generation") }}
+                                    <span id="liveStatusBadge" class="live-status-badge live-status-generating">
+                                        <span class="live-pulse"></span>
+                                        <span id="liveStatusText">{{ _("Generating") }}</span>
+                                    </span>
+                                </h3>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ _("Watch your mini-site being built in real-time") }}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="liveCancelBtn" onclick="cancelLiveGeneration()" class="btn-secondary text-xs" style="padding: 0.55rem 1rem;">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                                {{ _("Cancel") }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="px-5 pt-4">
+                        <div class="flex items-center justify-between mb-2 text-xs">
+                            <span class="text-gray-400">{{ _("Progress") }}</span>
+                            <span id="liveProgressText" class="font-mono font-bold text-white">0%</span>
+                        </div>
+                        <div class="live-progress-bar">
+                            <div id="liveProgressFill" class="live-progress-fill indeterminate" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-5">
+                        <div class="live-stats-grid mb-5">
+                            <div class="live-stat-card">
+                                <div class="live-stat-label">{{ _("Chunks") }}</div>
+                                <div id="liveChunkCount" class="live-stat-value">0</div>
+                            </div>
+                            <div class="live-stat-card">
+                                <div class="live-stat-label">{{ _("Chars") }}</div>
+                                <div id="liveCharCount" class="live-stat-value">0</div>
+                            </div>
+                            <div class="live-stat-card">
+                                <div class="live-stat-label">{{ _("Elapsed") }}</div>
+                                <div id="liveElapsed" class="live-stat-value accent">0.0s</div>
+                            </div>
+                            <div class="live-stat-card">
+                                <div class="live-stat-label">{{ _("Version") }}</div>
+                                <div id="liveVersion" class="live-stat-value">v—</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ _("Live Preview") }}</span>
+                                    <span class="live-heartbeat">
+                                        <span class="live-heartbeat-dot"></span>
+                                        streaming
+                                    </span>
+                                </div>
+                                <div class="relative">
+                                    <iframe id="livePreviewFrame" class="live-preview-frame" sandbox="allow-same-origin"></iframe>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ _("Code Stream") }}</span>
+                                    <span class="text-xs text-gray-600 font-mono">read-only</span>
+                                </div>
+                                <div class="relative">
+                                    <pre id="liveCodeViewer" class="live-code-viewer custom-scrollbar"></pre>
+                                    <div class="code-fade-bottom"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABS -->
+                <div class="build-card mb-6">
+                    <div class="flex border-b border-white/5 overflow-x-auto">
+                        <button class="tab-btn active" data-tab="ai" onclick="switchTab('ai')">
+                            <i data-lucide="wand-2" class="w-4 h-4"></i>
+                            {{ _("AI Generation") }}
+                        </button>
+                        <button class="tab-btn" data-tab="presets" onclick="switchTab('presets')">
+                            <i data-lucide="palette" class="w-4 h-4"></i>
+                            {{ _("Presets") }}
+                        </button>
+                        <button class="tab-btn" data-tab="preview" onclick="switchTab('preview')">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            {{ _("Preview") }}
+                        </button>
+                    </div>
+
+                    <!-- TAB: AI -->
+                    <div id="tab-ai" class="tab-content p-5 sm:p-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            
+                            <div class="lg:col-span-2 space-y-6">
+                                
+                                <div>
+                                    <label class="block text-sm font-semibold text-white mb-2">
+                                        {{ _("Describe your dream design") }}
+                                        <span class="text-red-400">*</span>
+                                    </label>
+                                    <textarea id="userPrompt" rows="5" class="dark-input"
+                                        placeholder="{{ _('Example: I want a modern, dark-themed site with a vibrant hero section. The company is a fast-growing AI startup. Use bold typography and smooth animations.') }}"></textarea>
+                                    <p class="mt-2 text-xs text-gray-500">{{ _("Be as descriptive as possible. Mention colors, style, mood, and any specific elements you want.") }}</p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-white mb-3">{{ _("Generation Level") }}</label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button class="level-chip active" data-level="fast" onclick="selectLevel('fast')">
+                                            <span class="dot dot-fast"></span>
+                                            Fast
+                                        </button>
+                                        <button class="level-chip" data-level="pro" onclick="selectLevel('pro')">
+                                            <span class="dot dot-pro"></span>
+                                            Pro
+                                        </button>
+                                        <button class="level-chip" data-level="advanced" onclick="selectLevel('advanced')">
+                                            <span class="dot dot-advanced"></span>
+                                            Advanced
+                                        </button>
+                                    </div>
+                                    <p class="mt-2 text-xs text-gray-500" id="levelDescription">{{ _("Basic generation, fast and efficient.") }}</p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-white mb-3">{{ _("Optional Sections") }}</label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="about" class="optional-section accent-blue-500" checked>
+                                            {{ _("About Company") }}
+                                        </label>
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="team" class="optional-section accent-blue-500">
+                                            {{ _("Team") }}
+                                        </label>
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="culture" class="optional-section accent-blue-500">
+                                            {{ _("Culture") }}
+                                        </label>
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="faq" class="optional-section accent-blue-500">
+                                            {{ _("FAQ") }}
+                                        </label>
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="video" class="optional-section accent-blue-500">
+                                            {{ _("Video") }}
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap gap-3 pt-2">
+                                    <button id="btnGenerate" class="btn-primary" onclick="generateSite()">
+                                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                        <span>{{ _("Generate with AI") }}</span>
+                                    </button>
+                                    <button id="btnRegenerate" class="btn-secondary hidden" onclick="regenerateSite()">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                        <span>{{ _("Regenerate") }}</span>
+                                    </button>
+                                </div>
+
+                                <div class="bg-blue-500/10 border border-blue-500/20 rounded-none p-4 text-xs text-blue-200">
+                                    <div class="flex gap-2">
+                                        <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-400"></i>
+                                        <div>
+                                            <strong class="text-blue-100">{{ _("How it works:") }}</strong> {{ _("Each AI generation consumes 1 credit. Regenerate creates a new version (your previous version stays safe in the history). Presets below are 100% free.") }} <br>
+                                            <strong class="text-blue-100">{{ _("🆕 Live mode:") }}</strong> {{ _("You'll see your site being built in real-time. No need to wait!") }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4">
+                                
+                                <div class="bg-white/[0.03] border border-white/5 rounded-none p-4">
+                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">{{ _("Current Template") }}</h3>
+                                    <div id="templateStatus" class="text-sm text-gray-400">{{ _("No template generated yet") }}</div>
+                                </div>
+
+                                <div class="border border-white/5 rounded-none p-4">
+                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">{{ _("AI Site Status") }}</h3>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-gray-300">{{ _("Enabled on site") }}</span>
+                                        <button id="toggleEnabled" onclick="toggleAiSite()" 
+                                            class="relative inline-flex h-6 w-11 items-center rounded-none transition-colors bg-gray-700 disabled:opacity-50 border border-white/10"
+                                            disabled>
+                                            <span class="inline-block h-4 w-4 transform rounded-none bg-white transition-transform translate-x-1"></span>
+                                        </button>
+                                    </div>
+                                    <p class="mt-2.5 text-xs text-gray-500">{{ _("When enabled, your job page will use the AI-generated site instead of the default design.") }}</p>
+                                </div>
+
+                                <a href="/job-site-presets" class="block border border-white/5 rounded-none p-4 hover:bg-white/[0.03] transition-colors">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 bg-purple-500/15 border border-purple-500/30 rounded-none flex items-center justify-center">
+                                            <i data-lucide="palette" class="w-5 h-5 text-purple-300"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <div class="text-sm font-semibold text-white">{{ _("Browse Presets") }}</div>
+                                            <div class="text-xs text-gray-500">{{ _("Free, ready-to-use designs") }}</div>
+                                        </div>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500"></i>
+                                    </div>
+                                </a>
+
+                                <a href="/pricing" class="block border border-white/5 rounded-none p-4 hover:bg-white/[0.03] transition-colors">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 bg-amber-500/15 border border-amber-500/30 rounded-none flex items-center justify-center">
+                                            <i data-lucide="package" class="w-5 h-5 text-amber-300"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <div class="text-sm font-semibold text-white">{{ _("Buy Credits") }}</div>
+                                            <div class="text-xs text-gray-500">{{ _("Get more AI generations") }}</div>
+                                        </div>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500"></i>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: PRESETS -->
+                    <div id="tab-presets" class="tab-content p-5 sm:p-6 hidden">
+                        <div class="mb-5 flex items-center justify-between flex-wrap gap-3">
+                            <div>
+                                <h3 class="text-lg font-bold text-white">{{ _("Available Presets") }}</h3>
+                                <p class="text-sm text-gray-400">{{ _("Apply a preset for free — no credit consumed.") }}</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white text-black" data-filter="all" onclick="filterPresets('all')">{{ _("All") }}</button>
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10" data-filter="free" onclick="filterPresets('free')">{{ _("Free") }}</button>
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10" data-filter="premium" onclick="filterPresets('premium')">{{ _("Premium") }}</button>
+                            </div>
+                        </div>
+                        <div id="presetsGrid" class="preset-grid">
+                            <div class="col-span-full text-center py-12">
+                                <div class="spinner" style="border-color: #333; border-top-color: #ffffff; margin: 0 auto 12px;"></div>
+                                <p class="text-sm text-gray-500">{{ _("Loading presets...") }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: PREVIEW -->
+                    <div id="tab-preview" class="tab-content p-5 sm:p-6 hidden">
+                        <div id="previewEmpty" class="text-center py-16">
+                            <div class="w-16 h-16 bg-white/5 border border-white/10 rounded-none flex items-center justify-center mx-auto mb-4">
+                                <i data-lucide="eye-off" class="w-8 h-8 text-gray-500"></i>
+                            </div>
+                            <h3 class="text-lg font-semibold text-white mb-1">{{ _("No preview available") }}</h3>
+                            <p class="text-sm text-gray-500 mb-5">{{ _("Generate an AI site or apply a preset first.") }}</p>
+                            <button class="btn-primary" onclick="switchTab('ai')">
+                                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                                {{ _("Go to AI Generation") }}
+                            </button>
+                        </div>
+                        
+                        <div id="previewContent" class="hidden">
+                            <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+                                <div>
+                                    <h3 class="text-lg font-bold text-white">{{ _("Preview") }}</h3>
+                                    <p class="text-sm text-gray-400" id="previewMeta">—</p>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button class="btn-secondary text-xs" style="padding: 0.6rem 1rem;" onclick="refreshPreview()">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                        {{ _("Refresh") }}
+                                    </button>
+                                    <button class="btn-primary text-xs" style="padding: 0.6rem 1rem;" onclick="toggleAiSite(true)">
+                                        <i data-lucide="check" class="w-4 h-4"></i>
+                                        {{ _("Use this design") }}
+                                    </button>
+                                </div>
+                            </div>
+                            <iframe id="previewFrame" class="preview-frame" sandbox="allow-same-origin"></iframe>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- MODALE DE PUBLICATION -->
+    <div id="publishModal" class="modal-overlay" onclick="if(event.target===this) closePublishModal()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div id="publishModalIcon" class="modal-icon modal-icon-success">
+                    <i data-lucide="rocket" class="w-5 h-5 text-emerald-400"></i>
+                </div>
+                <div>
+                    <div class="modal-title" id="publishModalTitle">{{ _("Ready to publish?") }}</div>
+                    <div class="modal-subtitle" id="publishModalSubtitle">{{ _("Your job will be visible to candidates") }}</div>
+                </div>
+            </div>
+            <div class="modal-body">
+                <p class="modal-body-text" id="publishModalText">
+                    {{ _("Once published, your job offer becomes visible to all candidates on Mindus Forge. You can still edit or unpublish it later.") }}
+                </p>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn-cancel" onclick="closePublishModal()">{{ _("Cancel") }}</button>
+                <button id="btnConfirmPublish" class="modal-btn-confirm" onclick="confirmPublish()">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span id="btnConfirmPublishText">{{ _("Yes, publish") }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        // ============================================================
+        // STATE
+        // ============================================================
+        const JOB_ID = {{ job_id }};
+        let selectedLevel = 'fast';
+        let selectedPresetSlug = null;
+        let hasTemplate = false;
+        let aiSiteEnabled = false;
+        let currentQuota = null;
+        let currentJobIsActive = false;
+
+        let liveEventSource = null;
+        let livePollTimer = null;
+        let liveTemplateId = null;
+        let liveStartedAt = 0;
+        let liveElapsedTimer = null;
+        let liveIsActive = false;
+        let liveFallbackMode = false;
+
+        // ============================================================
+        // SIDEBAR
+        // ============================================================
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
+            const isOpen = sidebar.classList.contains('w-80');
+            
+            if (isOpen) {
+                sidebar.classList.remove('w-80', 'translate-x-0');
+                sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                overlay.style.display = 'none';
+            } else {
+                sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                sidebar.classList.add('w-80', 'translate-x-0');
+                if (window.innerWidth < 1024) overlay.style.display = 'block';
+            }
+            setTimeout(() => { try { lucide.createIcons(); } catch (e) {} }, 100);
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
+            sidebar.classList.remove('w-80', 'translate-x-0');
+            sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+            overlay.style.display = 'none';
+        }
+
+        function toggleHub(header) {
+            const body = header.nextElementSibling;
+            const chevron = header.querySelector('.hub-chevron');
+            if (body) body.classList.toggle('open');
+            if (chevron) chevron.classList.toggle('open');
+        }
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: 'check-circle', error: 'x-circle', info: 'info', warning: 'alert-triangle' };
+            toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-5 h-5"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            
+            try { lucide.createIcons(); } catch (e) {}
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============================================================
+        // TABS
+        // ============================================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+            
+            if (tabName === 'preview' && hasTemplate) {
+                loadPreview();
+            }
+            if (tabName === 'presets' && !document.querySelector('#presetsGrid .preset-card')) {
+                loadPresets();
+            }
+            setTimeout(() => { try { lucide.createIcons(); } catch (e) {} }, 50);
+        }
+
+        // ============================================================
+        // LEVEL SELECTOR
+        // ============================================================
+        function selectLevel(level) {
+            selectedLevel = level;
+            document.querySelectorAll('.level-chip').forEach(chip => {
+                chip.classList.toggle('active', chip.dataset.level === level);
+            });
+            const descriptions = {
+                'fast': window._('Basic generation, fast and efficient.'),
+                'pro': window._('Optimized with tests & docs. Recommended.'),
+                'advanced': window._('Production-grade with security & best practices.')
+            };
+            const descEl = document.getElementById('levelDescription');
+            if (descEl) descEl.textContent = descriptions[level] || '';
+        }
+
+        // ============================================================
+        // QUOTA
+        // ============================================================
+        async function loadQuota() {
+            try {
+                const res = await fetch('/payments/quota-status');
+                if (!res.ok) {
+                    console.warn('[Quota] HTTP', res.status);
+                    return;
+                }
+                const data = await res.json();
+                if (data.success && data.quotas && data.quotas.ai_site) {
+                    currentQuota = data.quotas.ai_site;
+                    updateQuotaBadge();
+                } else {
+                    console.warn('[Quota] Invalid payload:', data);
+                }
+            } catch (e) {
+                console.warn('[Quota] Fetch failed (non-blocking):', e.message);
+            }
+        }
+
+        function updateQuotaBadge() {
+            const badge = document.getElementById('quotaBadge');
+            const text = document.getElementById('quotaText');
+            
+            if (!badge || !text) return;
+            if (!currentQuota) return;
+            
+            const getIcon = () => badge.querySelector('svg, i');
+            const setIcon = (name) => {
+                const iconEl = getIcon();
+                if (!iconEl) return;
+                
+                if (iconEl.tagName.toLowerCase() === 'svg') {
+                    const newI = document.createElement('i');
+                    newI.setAttribute('data-lucide', name);
+                    newI.className = 'w-4 h-4';
+                    iconEl.replaceWith(newI);
+                } else {
+                    iconEl.setAttribute('data-lucide', name);
+                }
+            };
+            
+            if (currentQuota.is_unlimited) {
+                badge.className = 'quota-badge';
+                text.textContent = window._('Unlimited AI Sites');
+                setIcon('infinity');
+            } else {
+                const remaining = currentQuota.remaining;
+                text.textContent = `${remaining} ${window._('AI Site')}${remaining !== 1 ? 's' : ''} ${window._('left')}`;
+                
+                if (remaining === 0) {
+                    badge.className = 'quota-badge danger';
+                    setIcon('alert-circle');
+                } else if (remaining <= 2) {
+                    badge.className = 'quota-badge warning';
+                    setIcon('alert-triangle');
+                } else {
+                    badge.className = 'quota-badge';
+                    setIcon('sparkles');
+                }
+            }
+            
+            try { lucide.createIcons(); } catch (e) {}
+        }
+
+        // ============================================================
+        // LOAD JOB INFO
+        // ============================================================
+        async function loadJobInfo() {
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}`);
+                const data = await res.json();
+                if (data.success && data.job_offer) {
+                    const job = data.job_offer;
+                    const titleEl = document.getElementById('jobTitle');
+                    const companyEl = document.getElementById('jobCompany');
+                    const locationEl = document.getElementById('jobLocation');
+                    const typeEl = document.getElementById('jobType');
+                    const badge = document.getElementById('jobStatusBadge');
+                    
+                    if (titleEl) titleEl.textContent = job.title || 'Untitled Job';
+                    if (companyEl) companyEl.textContent = job.company_name || '—';
+                    if (locationEl) locationEl.textContent = job.location || '—';
+                    if (typeEl) typeEl.textContent = job.job_type || '—';
+                    
+                    if (badge) {
+                        if (job.ai_site_enabled) {
+                            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
+                            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>' + window._('AI Site Active') + '</span>';
+                        } else {
+                            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
+                            badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>' + window._('Default design') + '</span>';
+                        }
+                    }
+                    
+                    aiSiteEnabled = job.ai_site_enabled || false;
+                    currentJobIsActive = job.is_active || false;
+                    
+                    updateToggleButton();
+                    updateStatusBanner();
+                    try { lucide.createIcons(); } catch (e) {}
+                }
+            } catch (e) {
+                console.error('Failed to load job info', e);
+            }
+        }
+
+        // ============================================================
+        // STATUS BANNER
+        // ============================================================
+        function updateStatusBanner() {
+            const banner = document.getElementById('statusBanner');
+            if (!banner) return;
+            
+            const icon = document.getElementById('statusBannerIcon');
+            const iconInner = document.getElementById('statusBannerIconInner');
+            const title = document.getElementById('statusBannerTitle');
+            const subtitle = document.getElementById('statusBannerSubtitle');
+            const btnPublish = document.getElementById('btnPublish');
+            const btnUnpublish = document.getElementById('btnUnpublish');
+            const btnSkip = document.getElementById('btnSkipPublish');
+            const viewJobBtn = document.getElementById('viewJobBtn');
+            
+            banner.style.display = 'flex';
+            
+            if (currentJobIsActive) {
+                banner.className = 'status-banner status-banner-published';
+                if (iconInner) {
+                    iconInner.setAttribute('data-lucide', 'check-circle');
+                    iconInner.className = 'w-5 h-5 text-emerald-400';
+                }
+                if (title) title.textContent = window._('Published — visible to candidates');
+                if (subtitle) subtitle.textContent = window._('Your job is live. You can still edit or unpublish it anytime.');
+                if (btnPublish) btnPublish.style.display = 'none';
+                if (btnSkip) btnSkip.style.display = 'none';
+                if (btnUnpublish) btnUnpublish.style.display = 'inline-flex';
+                if (viewJobBtn) viewJobBtn.style.display = 'inline-flex';
+            } else {
+                banner.className = 'status-banner status-banner-draft';
+                if (iconInner) {
+                    iconInner.setAttribute('data-lucide', 'circle-alert');
+                    iconInner.className = 'w-5 h-5 text-amber-400';
+                }
+                if (title) title.textContent = window._('Draft — not visible to candidates');
+                if (subtitle) subtitle.textContent = window._('Finish your design, then click Publish Job when ready.');
+                if (btnPublish) btnPublish.style.display = 'inline-flex';
+                if (btnSkip) btnSkip.style.display = 'inline-block';
+                if (btnUnpublish) btnUnpublish.style.display = 'none';
+                if (viewJobBtn) viewJobBtn.style.display = 'none';
+            }
+            
+            try { lucide.createIcons(); } catch (e) {}
+        }
+
+        // ============================================================
+        // PUBLISH / UNPUBLISH
+        // ============================================================
+        function openPublishModal() {
+            const modal = document.getElementById('publishModal');
+            if (modal) modal.classList.add('show');
+        }
+
+        function closePublishModal() {
+            const modal = document.getElementById('publishModal');
+            if (modal) modal.classList.remove('show');
+        }
+
+        async function confirmPublish() {
+            const btn = document.getElementById('btnConfirmPublish');
+            const btnText = document.getElementById('btnConfirmPublishText');
+            if (!btn) return;
+            
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div><span>' + window._('Publishing...') + '</span>';
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: true })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    currentJobIsActive = true;
+                    updateStatusBanner();
+                    closePublishModal();
+                    showToast(window._('🎉 Job published! It\'s now visible to candidates.'), 'success');
+                    
+                    setTimeout(() => {
+                        window.location.href = `/jobs/${JOB_ID}`;
+                    }, 1500);
+                } else {
+                    showToast(data.error || window._('Failed to publish job'), 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            } catch (e) {
+                showToast(window._('Network error: ') + e.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function unpublishJob() {
+            if (!confirm(window._('Unpublish this job? It will no longer be visible to candidates.'))) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: false })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    currentJobIsActive = false;
+                    updateStatusBanner();
+                    showToast(window._('⏸️ Job unpublished (now a draft)'), 'info');
+                } else {
+                    showToast(data.error || window._('Failed to unpublish'), 'error');
+                }
+            } catch (e) {
+                showToast(window._('Network error: ') + e.message, 'error');
+            }
+        }
+
+        async function skipAndPublish() {
+            if (!confirm(window._('Skip the design step and publish now?\n\nYour job will be published with the default design. You can still design an AI site later.'))) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: true })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast(window._('🎉 Job published!'), 'success');
+                    setTimeout(() => {
+                        window.location.href = `/jobs/${JOB_ID}`;
+                    }, 1200);
+                } else {
+                    showToast(data.error || window._('Failed to publish'), 'error');
+                }
+            } catch (e) {
+                showToast(window._('Network error: ') + e.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // LOAD AI SITE STATUS
+        // ============================================================
+        async function loadAiSiteStatus() {
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/status`);
+                const data = await res.json();
+                if (data.success) {
+                    hasTemplate = data.has_template;
+                    aiSiteEnabled = data.ai_site_enabled;
+                    
+                    const statusDiv = document.getElementById('templateStatus');
+                    const regenBtn = document.getElementById('btnRegenerate');
+                    
+                    if (statusDiv) {
+                        if (hasTemplate) {
+                            statusDiv.innerHTML = `
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
+                                    <span class="font-semibold text-white">${window._('Version')} ${data.version}</span>
+                                </div>
+                                <p class="text-xs text-gray-500 mb-1">${window._('Level:')} <span class="font-medium text-gray-300">${data.generation_level || 'fast'}</span></p>
+                                <p class="text-xs text-gray-500">${window._('Created:')} ${data.created_at ? new Date(data.created_at).toLocaleDateString() : '—'}</p>
+                            `;
+                        } else {
+                            statusDiv.innerHTML = '<p class="text-sm text-gray-500">' + window._('No template generated yet') + '</p>';
+                        }
+                    }
+                    
+                    if (regenBtn) {
+                        if (hasTemplate) regenBtn.classList.remove('hidden');
+                        else regenBtn.classList.add('hidden');
+                    }
+                    
+                    const previewEmpty = document.getElementById('previewEmpty');
+                    const previewContent = document.getElementById('previewContent');
+                    if (previewEmpty && previewContent) {
+                        if (hasTemplate) {
+                            previewEmpty.classList.add('hidden');
+                            previewContent.classList.remove('hidden');
+                        } else {
+                            previewEmpty.classList.remove('hidden');
+                            previewContent.classList.add('hidden');
+                        }
+                    }
+                    
+                    updateToggleButton();
+                    try { lucide.createIcons(); } catch (e) {}
+                }
+            } catch (e) {
+                console.error('Failed to load AI site status', e);
+            }
+        }
+
+        function updateToggleButton() {
+            const btn = document.getElementById('toggleEnabled');
+            if (!btn) return;
+            
+            const knob = btn.querySelector('span');
+            if (!knob) return;
+            
+            btn.disabled = !hasTemplate;
+            
+            if (aiSiteEnabled) {
+                btn.classList.remove('bg-gray-700');
+                btn.classList.add('bg-white');
+                knob.classList.remove('translate-x-1', 'bg-white');
+                knob.classList.add('translate-x-6', 'bg-black');
+            } else {
+                btn.classList.add('bg-gray-700');
+                btn.classList.remove('bg-white');
+                knob.classList.add('translate-x-1', 'bg-white');
+                knob.classList.remove('translate-x-6', 'bg-black');
+            }
+        }
+
+        // ============================================================
+        // LIVE GENERATION
+        // ============================================================
+        function showLivePanel() {
+            const panel = document.getElementById('livePanel');
+            if (!panel) return;
+            panel.classList.remove('hidden');
+            setTimeout(() => {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+            try { lucide.createIcons(); } catch (e) {}
+        }
+
+        function hideLivePanel() {
+            const panel = document.getElementById('livePanel');
+            if (panel) panel.classList.add('hidden');
+        }
+
+        function resetLivePanel() {
+            const fill = document.getElementById('liveProgressFill');
+            const progressText = document.getElementById('liveProgressText');
+            const chunkCount = document.getElementById('liveChunkCount');
+            const charCount = document.getElementById('liveCharCount');
+            const elapsed = document.getElementById('liveElapsed');
+            const version = document.getElementById('liveVersion');
+            const codeViewer = document.getElementById('liveCodeViewer');
+            const previewFrame = document.getElementById('livePreviewFrame');
+            const statusBadge = document.getElementById('liveStatusBadge');
+            const cancelBtn = document.getElementById('liveCancelBtn');
+            
+            if (fill) {
+                fill.style.width = '0%';
+                fill.classList.add('indeterminate');
+            }
+            if (progressText) progressText.textContent = '0%';
+            if (chunkCount) chunkCount.textContent = '0';
+            if (charCount) charCount.textContent = '0';
+            if (elapsed) elapsed.textContent = '0.0s';
+            if (version) version.textContent = 'v—';
+            if (codeViewer) codeViewer.textContent = '';
+            if (previewFrame) previewFrame.srcdoc = '';
+            if (statusBadge) {
+                statusBadge.className = 'live-status-badge live-status-generating';
+                statusBadge.innerHTML = '<span class="live-pulse"></span><span id="liveStatusText">' + window._('Generating') + '</span>';
+            }
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+        }
+
+        function updateLiveProgress(data) {
+            const progress = data.progress || 0;
+            const chunkCount = data.chunk_count || 0;
+            const buffer = data.stream_buffer || '';
+            const elapsed = data.elapsed_seconds || 0;
+            const version = data.version;
+
+            const fill = document.getElementById('liveProgressFill');
+            const progressText = document.getElementById('liveProgressText');
+            
+            if (fill) {
+                if (progress > 0) {
+                    fill.classList.remove('indeterminate');
+                    fill.style.width = progress + '%';
+                }
+            }
+            if (progressText) progressText.textContent = progress + '%';
+
+            const chunkCountEl = document.getElementById('liveChunkCount');
+            const charCountEl = document.getElementById('liveCharCount');
+            const elapsedEl = document.getElementById('liveElapsed');
+            const versionEl = document.getElementById('liveVersion');
+            
+            if (chunkCountEl) chunkCountEl.textContent = chunkCount;
+            if (charCountEl) charCountEl.textContent = buffer.length.toLocaleString();
+            if (elapsedEl) elapsedEl.textContent = elapsed.toFixed(1) + 's';
+            if (versionEl && version) versionEl.textContent = 'v' + version;
+
+            const codeViewer = document.getElementById('liveCodeViewer');
+            if (codeViewer && buffer) {
+                const wasAtBottom = 
+                    codeViewer.scrollHeight - codeViewer.scrollTop - codeViewer.clientHeight < 60;
+                
+                codeViewer.textContent = buffer;
+                
+                if (wasAtBottom) {
+                    codeViewer.scrollTop = codeViewer.scrollHeight;
+                }
+            }
+
+            if (buffer && buffer.length > 200) {
+                updateLivePreview(buffer);
+            }
+        }
+
+        function updateLivePreview(buffer) {
+            const iframe = document.getElementById('livePreviewFrame');
+            if (!iframe) return;
+            
+            let previewHtml = buffer;
+            
+            const cssMarker = buffer.indexOf('===CSS===');
+            if (cssMarker > 0) {
+                previewHtml = buffer.substring(0, cssMarker);
+            }
+            
+            previewHtml = previewHtml.replace(/^===HTML===\s*/, '');
+            
+            const isComplete = previewHtml.includes('<!DOCTYPE') || previewHtml.includes('<html');
+            
+            if (!isComplete) {
+                previewHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Inter,sans-serif;padding:20px;color:#333;}</style></head><body>${previewHtml}</body></html>`;
+            }
+            
+            try {
+                iframe.srcdoc = previewHtml;
+            } catch (e) {
+                console.warn('Preview update failed:', e);
+            }
+        }
+
+        function startElapsedTimer() {
+            stopElapsedTimer();
+            liveStartedAt = Date.now();
+            liveElapsedTimer = setInterval(() => {
+                const elapsed = (Date.now() - liveStartedAt) / 1000;
+                const elapsedEl = document.getElementById('liveElapsed');
+                if (elapsedEl) elapsedEl.textContent = elapsed.toFixed(1) + 's';
+            }, 100);
+        }
+
+        function stopElapsedTimer() {
+            if (liveElapsedTimer) {
+                clearInterval(liveElapsedTimer);
+                liveElapsedTimer = null;
+            }
+        }
+
+        function openLiveStream(templateId) {
+            closeLiveStream();
+            
+            liveTemplateId = templateId;
+            liveIsActive = true;
+            liveFallbackMode = false;
+            
+            const streamUrl = `/api/jobs/ai-site/stream/${templateId}`;
+            console.log('[Live] Opening SSE:', streamUrl);
+            
+            try {
+                liveEventSource = new EventSource(streamUrl);
+            } catch (e) {
+                console.error('[Live] EventSource failed to construct:', e);
+                startPollingFallback();
+                return;
+            }
+            
+            liveEventSource.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    console.log('[Live] Message:', data);
+                    updateLiveProgress(data);
+                } catch (e) {
+                    console.error('[Live] Parse error:', e);
+                }
+            };
+            
+            liveEventSource.addEventListener('done', (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    console.log('[Live] Done event:', data);
+                    handleLiveComplete(data);
+                } catch (e) {
+                    console.error('[Live] Done parse error:', e);
+                    handleLiveComplete({});
+                }
+            });
+            
+            liveEventSource.addEventListener('error', (event) => {
+                if (event.data) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        console.log('[Live] Server error event:', data);
+                        handleLiveError(data.error || 'Generation failed');
+                        return;
+                    } catch (e) {}
+                }
+                
+                console.warn('[Live] EventSource connection error, readyState:', liveEventSource?.readyState);
+                
+                if (liveEventSource && liveEventSource.readyState === EventSource.CLOSED) {
+                    if (liveIsActive && !liveFallbackMode) {
+                        console.warn('[Live] SSE closed unexpectedly, switching to polling');
+                        startPollingFallback();
+                    }
+                }
+            });
+            
+            liveEventSource.onopen = () => {
+                console.log('[Live] SSE connection opened');
+            };
+        }
+
+        function closeLiveStream() {
+            if (liveEventSource) {
+                try {
+                    liveEventSource.close();
+                } catch (e) {}
+                liveEventSource = null;
+            }
+        }
+
+        function startPollingFallback() {
+            console.log('[Live] Switching to polling fallback');
+            liveFallbackMode = true;
+            closeLiveStream();
+            
+            if (livePollTimer) {
+                clearInterval(livePollTimer);
+            }
+            
+            livePollTimer = setInterval(pollLiveState, 600);
+            pollLiveState();
+        }
+
+        async function pollLiveState() {
+            if (!liveTemplateId) {
+                stopLivePolling();
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/jobs/ai-site/stream-state/${liveTemplateId}`);
+                const data = await res.json();
+                
+                if (!data.success) {
+                    console.warn('[Live] Poll failed:', data.error);
+                    if (data.status === 'not_found') {
+                        handleLiveError('Template not found');
+                    }
+                    return;
+                }
+                
+                updateLiveProgress(data);
+                
+                if (data.status === 'completed') {
+                    handleLiveComplete(data);
+                } else if (data.status === 'failed') {
+                    handleLiveError(data.error || 'Generation failed');
+                }
+            } catch (e) {
+                console.error('[Live] Poll error:', e);
+            }
+        }
+
+        function stopLivePolling() {
+            if (livePollTimer) {
+                clearInterval(livePollTimer);
+                livePollTimer = null;
+            }
+        }
+
+        function handleLiveComplete(data) {
+            console.log('[Live] Complete:', data);
+            
+            liveIsActive = false;
+            closeLiveStream();
+            stopLivePolling();
+            stopElapsedTimer();
+            
+            const badge = document.getElementById('liveStatusBadge');
+            if (badge) {
+                badge.className = 'live-status-badge live-status-completed';
+                badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>' + window._('Completed') + '</span>';
+            }
+            
+            const fill = document.getElementById('liveProgressFill');
+            const progressText = document.getElementById('liveProgressText');
+            const cancelBtn = document.getElementById('liveCancelBtn');
+            
+            if (fill) {
+                fill.classList.remove('indeterminate');
+                fill.style.width = '100%';
+            }
+            if (progressText) progressText.textContent = '100%';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            
+            try { lucide.createIcons(); } catch (e) {}
+            
+            showToast(window._('🎉 Site generated successfully!'), 'success');
+            
+            if (data.quota_remaining !== undefined && currentQuota) {
+                currentQuota.remaining = data.quota_remaining;
+                updateQuotaBadge();
+            }
+            
+            hasTemplate = true;
+            loadAiSiteStatus();
+            loadJobInfo();
+            
+            setTimeout(() => {
+                hideLivePanel();
+                switchTab('preview');
+                loadPreview();
+            }, 1500);
+        }
+
+        function handleLiveError(errorMessage) {
+            console.log('[Live] Error:', errorMessage);
+            
+            liveIsActive = false;
+            closeLiveStream();
+            stopLivePolling();
+            stopElapsedTimer();
+            
+            const badge = document.getElementById('liveStatusBadge');
+            if (badge) {
+                badge.className = 'live-status-badge live-status-failed';
+                badge.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3"></i><span>' + window._('Failed') + '</span>';
+            }
+            
+            const fill = document.getElementById('liveProgressFill');
+            const cancelBtn = document.getElementById('liveCancelBtn');
+            if (fill) fill.classList.remove('indeterminate');
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            
+            try { lucide.createIcons(); } catch (e) {}
+            
+            showToast(errorMessage || window._('Generation failed'), 'error');
+            
+            setTimeout(() => loadQuota(), 500);
+            
+            setTimeout(() => {
+                hideLivePanel();
+            }, 3000);
+        }
+
+        function cancelLiveGeneration() {
+            if (!confirm(window._('Cancel the generation? Your credit will not be refunded.'))) {
+                return;
+            }
+            
+            liveIsActive = false;
+            closeLiveStream();
+            stopLivePolling();
+            stopElapsedTimer();
+            
+            showToast(window._('Generation cancelled'), 'info');
+            hideLivePanel();
+            
+            setTimeout(() => loadQuota(), 500);
+        }
+
+        // ============================================================
+        // GENERATE AI SITE
+        // ============================================================
+        async function generateSite() {
+            const promptEl = document.getElementById('userPrompt');
+            const prompt = promptEl ? promptEl.value.trim() : '';
+            
+            if (!prompt || prompt.length < 10) {
+                showToast(window._('Please write a more detailed prompt (min 10 characters)'), 'error');
+                return;
+            }
+            
+            if (currentQuota && !currentQuota.is_unlimited && currentQuota.remaining <= 0) {
+                showToast(window._('No AI Site credits remaining. Buy a pack or upgrade your plan.'), 'error');
+                setTimeout(() => window.location.href = '/pricing', 1500);
+                return;
+            }
+            
+            if (liveIsActive) {
+                showToast(window._('A generation is already in progress'), 'warning');
+                return;
+            }
+            
+            const optionalSections = Array.from(document.querySelectorAll('.optional-section:checked')).map(c => c.value);
+            
+            resetLivePanel();
+            showLivePanel();
+            startElapsedTimer();
+            
+            const btn = document.getElementById('btnGenerate');
+            if (!btn) return;
+            
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div><span>' + window._('Starting...') + '</span>';
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate-stream`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_prompt: prompt,
+                        generation_level: selectedLevel,
+                        optional_sections: optionalSections
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success && data.template_id) {
+                    console.log('[Generate] Stream started, template_id:', data.template_id);
+                    
+                    const versionEl = document.getElementById('liveVersion');
+                    if (versionEl && data.version) versionEl.textContent = 'v' + data.version;
+                    
+                    if (data.quota_remaining !== undefined && currentQuota) {
+                        currentQuota.remaining = data.quota_remaining;
+                        updateQuotaBadge();
+                    }
+                    
+                    openLiveStream(data.template_id);
+                    
+                    showToast(window._('🚀 Generation started — watch it live!'), 'info');
+                    
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                        try { lucide.createIcons(); } catch (e) {}
+                    }, 1000);
+                    
+                } else {
+                    if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
+                        showToast(window._('No credits remaining. Buy a pack or upgrade.'), 'error');
+                        hideLivePanel();
+                        stopElapsedTimer();
+                        setTimeout(() => window.location.href = '/pricing', 1500);
+                    } else {
+                        showToast(data.error || window._('Failed to start generation'), 'error');
+                        hideLivePanel();
+                        stopElapsedTimer();
+                    }
+                    
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    try { lucide.createIcons(); } catch (e) {}
+                }
+            } catch (e) {
+                console.error('[Generate] Network error:', e);
+                showToast(window._('Network error: ') + e.message, 'error');
+                hideLivePanel();
+                stopElapsedTimer();
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                try { lucide.createIcons(); } catch (e) {}
+            }
+        }
+
+        // ============================================================
+        // REGENERATE
+        // ============================================================
+        async function regenerateSite() {
+            const promptEl = document.getElementById('userPrompt');
+            const prompt = promptEl ? promptEl.value.trim() : '';
+            
+            if (currentQuota && !currentQuota.is_unlimited && currentQuota.remaining <= 0) {
+                showToast(window._('No AI Site credits remaining.'), 'error');
+                return;
+            }
+            
+            if (liveIsActive) {
+                showToast(window._('A generation is already in progress'), 'warning');
+                return;
+            }
+            
+            const optionalSections = Array.from(document.querySelectorAll('.optional-section:checked')).map(c => c.value);
+            
+            resetLivePanel();
+            showLivePanel();
+            startElapsedTimer();
+            
+            const btn = document.getElementById('btnRegenerate');
+            if (!btn) return;
+            
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div><span>' + window._('Starting...') + '</span>';
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate-stream`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_prompt: prompt || null,
+                        generation_level: selectedLevel,
+                        optional_sections: optionalSections
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success && data.template_id) {
+                    console.log('[Regenerate] Stream started, template_id:', data.template_id);
+                    
+                    const versionEl = document.getElementById('liveVersion');
+                    if (versionEl && data.version) versionEl.textContent = 'v' + data.version;
+                    
+                    if (data.quota_remaining !== undefined && currentQuota) {
+                        currentQuota.remaining = data.quota_remaining;
+                        updateQuotaBadge();
+                    }
+                    
+                    openLiveStream(data.template_id);
+                    showToast(window._('🚀 Regeneration started — watch it live!'), 'info');
+                    
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                        try { lucide.createIcons(); } catch (e) {}
+                    }, 1000);
+                    
+                } else {
+                    if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
+                        showToast(window._('No credits remaining.'), 'error');
+                        hideLivePanel();
+                        stopElapsedTimer();
+                        setTimeout(() => window.location.href = '/pricing', 1500);
+                    } else {
+                        showToast(data.error || window._('Failed to start regeneration'), 'error');
+                        hideLivePanel();
+                        stopElapsedTimer();
+                    }
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    try { lucide.createIcons(); } catch (e) {}
+                }
+            } catch (e) {
+                showToast(window._('Network error: ') + e.message, 'error');
+                hideLivePanel();
+                stopElapsedTimer();
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                try { lucide.createIcons(); } catch (e) {}
+            }
+        }
+
+        // ============================================================
+        // TOGGLE AI SITE
+        // ============================================================
+        async function toggleAiSite(forceEnable = null) {
+            if (!hasTemplate) {
+                showToast(window._('Generate a template first'), 'error');
+                return;
+            }
+            
+            const newValue = forceEnable !== null ? forceEnable : !aiSiteEnabled;
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/toggle`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: newValue })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    aiSiteEnabled = data.ai_site_enabled;
+                    updateToggleButton();
+                    showToast(aiSiteEnabled ? window._('✅ AI Site enabled') : window._('⏸️ AI Site disabled'), 'success');
+                    
+                    const badge = document.getElementById('jobStatusBadge');
+                    if (badge) {
+                        if (aiSiteEnabled) {
+                            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
+                            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>' + window._('AI Site Active') + '</span>';
+                        } else {
+                            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
+                            badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>' + window._('Default design') + '</span>';
+                        }
+                    }
+                    try { lucide.createIcons(); } catch (e) {}
+                } else {
+                    showToast(data.error || window._('Failed to toggle'), 'error');
+                }
+            } catch (e) {
+                showToast(window._('Network error: ') + e.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // LOAD PRESETS
+        // ============================================================
+        async function loadPresets() {
+            const grid = document.getElementById('presetsGrid');
+            if (!grid) return;
+            
+            try {
+                const res = await fetch('/api/jobs/site-presets');
+                const data = await res.json();
+                
+                if (!data.success || !data.presets || data.presets.length === 0) {
+                    grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500">' + window._('No presets available') + '</div>';
+                    return;
+                }
+                
+                grid.innerHTML = data.presets.map(preset => `
+                    <div class="preset-card" data-slug="${preset.slug}" data-free="${preset.is_free}" onclick="selectPreset('${preset.slug}', ${preset.is_free}, ${preset.is_accessible})">
+                        <div class="preview">
+                            <div class="w-full h-full flex items-center justify-center">
+                                <i data-lucide="layout-template" class="w-12 h-12 text-blue-400 opacity-60"></i>
+                            </div>
+                            <span class="badge ${preset.is_free ? 'badge-free' : 'badge-premium'}">
+                                ${preset.is_free ? window._('Free') : window._('Premium')}
+                            </span>
+                            ${!preset.is_accessible ? `
+                                <div class="absolute inset-0 bg-black/60 flex items-center justify-center">
+                                    <i data-lucide="lock" class="w-8 h-8 text-white"></i>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="p-4">
+                            <div class="font-semibold text-sm text-white">${preset.name}</div>
+                            <div class="text-xs text-gray-500 mt-1 line-clamp-2">${preset.description || ''}</div>
+                            ${preset.is_accessible ? `
+                                <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-none bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 text-gray-300 transition-colors">
+                                    ${window._('Apply this preset')}
+                                </button>
+                            ` : `
+                                <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-none bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 transition-colors">
+                                    ${window._('Upgrade required')}
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `).join('');
+                
+                try { lucide.createIcons(); } catch (e) {}
+            } catch (e) {
+                grid.innerHTML = '<div class="col-span-full text-center py-12 text-red-400">' + window._('Failed to load presets') + '</div>';
+            }
+        }
+
+        function filterPresets(filter) {
+            document.querySelectorAll('.preset-filter-btn').forEach(btn => {
+                const active = btn.dataset.filter === filter;
+                if (active) {
+                    btn.className = 'preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white text-black';
+                } else {
+                    btn.className = 'preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10';
+                }
+            });
+            
+            document.querySelectorAll('.preset-card').forEach(card => {
+                const isFree = card.dataset.free === 'true';
+                let show = true;
+                if (filter === 'free') show = isFree;
+                else if (filter === 'premium') show = !isFree;
+                card.style.display = show ? '' : 'none';
+            });
+        }
+
+        async function selectPreset(slug, isFree, isAccessible) {
+            if (!isAccessible) {
+                showToast(window._('This preset requires a premium plan. Please upgrade.'), 'error');
+                setTimeout(() => window.location.href = '/pricing', 1500);
+                return;
+            }
+            
+            const confirmed = confirm(`${window._('Apply the preset')} "${slug}" ${window._('to this job?')}\n\n${window._('Your current design (if any) will be saved as a previous version. This does NOT consume a credit.')}`);
+            if (!confirmed) return;
+            
+            showToast(window._('Applying preset...'), 'info');
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/apply-preset`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ preset_slug: slug })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast(`✨ ${window._('Preset')} "${data.preset_name}" ${window._('applied!')}`, 'success');
+                    hasTemplate = true;
+                    await loadAiSiteStatus();
+                    setTimeout(() => switchTab('preview'), 800);
+                } else {
+                    showToast(data.error || window._('Failed to apply preset'), 'error');
+                }
+            } catch (e) {
+                showToast(window._('Network error: ') + e.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // PREVIEW
+        // ============================================================
+        async function loadPreview() {
+            const iframe = document.getElementById('previewFrame');
+            const meta = document.getElementById('previewMeta');
+            if (!iframe) return;
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/preview`);
+                const data = await res.json();
+                
+                if (data.success) {
+                    const combinedHtml = `
+                        <!DOCTYPE html>
+                        <html>
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                            <style>${data.css || ''}</style>
+                        </head>
+                        <body>
+                            ${data.html || '<p>No content</p>'}
+                        </body>
+                        </html>
+                    `;
+                    iframe.srcdoc = combinedHtml;
+                    if (meta) meta.textContent = `${window._('Version')} ${data.version} • ${data.generation_level || 'fast'} • ${data.created_at ? new Date(data.created_at).toLocaleString() : ''}`;
+                } else {
+                    iframe.srcdoc = '<p style="padding:20px;color:#666;">' + window._('No preview available') + '</p>';
+                    if (meta) meta.textContent = '—';
+                }
+            } catch (e) {
+                console.error('Preview error', e);
+                iframe.srcdoc = '<p style="padding:20px;color:#dc2626;">' + window._('Failed to load preview') + '</p>';
+            }
+        }
+
+        function refreshPreview() {
+            loadPreview();
+            showToast(window._('Preview refreshed'), 'info');
+        }
+
+        // ============================================================
+        // CLEANUP
+        // ============================================================
+        window.addEventListener('beforeunload', () => {
+            closeLiveStream();
+            stopLivePolling();
+            stopElapsedTimer();
+        });
+
+        // ============================================================
+        // LANGUAGE SELECTOR (Sidebar)
+        // ============================================================
+        (function () {
+          'use strict';
+          var LANGS = [
+            ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
+            ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
+            ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
+            ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
+            ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
+          ];
+          var ENDPOINT = '/api/translate/set-language';
+          var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
+          var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
+
+          function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+          function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
+
+          function openCard(sw) {
+            switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
+            sw.classList.add('open');
+            sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
+            var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
+            if (selected) { selected.scrollIntoView({ block: 'nearest' }); selected.focus({ preventScroll: true }); }
+          }
+          function closeCard(sw, returnFocus) {
+            if (!sw.classList.contains('open')) return;
+            sw.classList.remove('open');
+            var btn = sw.querySelector('.lang-btn-mini');
+            btn.setAttribute('aria-expanded', 'false');
+            if (returnFocus) btn.focus();
+          }
+          function choose(code, sw) {
+            if (!code) return;
+            if (code === current) { closeCard(sw, true); return; }
+            sw.classList.add('is-busy');
+            fetch(ENDPOINT, {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ language: code })
+            }).then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              window.location.reload();
+            }).catch(function () {
+              sw.classList.remove('is-busy');
+              alert(window._('Could not change the language. Try again.'));
+            });
+          }
+
+          switches.forEach(function (sw) {
+            var btn = sw.querySelector('.lang-btn-mini');
+            var card = sw.querySelector('.lang-card-mini');
+            card.innerHTML =
+              '<div role="listbox" aria-label="Language">' +
+              LANGS.map(function (l) {
+                return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
+                       '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
+                       '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
+              }).join('') +
+              '</div>';
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+            });
+            card.addEventListener('click', function (e) {
+              var opt = e.target.closest('.lang-option-mini');
+              if (opt) choose(opt.getAttribute('data-lang'), sw);
+            });
+          });
+
+          document.addEventListener('click', function (e) {
+            switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
+          });
+        })();
+
+        // ============================================================
+        // INJECTION DU DICTIONNAIRE JS
+        // ============================================================
+        window._ = function(text) {
+            var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+            if (translations && translations[text]) return translations[text];
+            return text;
+        };
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            try { lucide.createIcons(); } catch (e) {}
+            loadQuota();
+            loadJobInfo();
+            loadAiSiteStatus();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePublishModal();
+                closeSidebar();
+            }
+        });
+    </script>
+
+{% include '_mf_theme_tail.html' %}
+</body>
+</html>

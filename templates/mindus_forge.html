@@ -5,12 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
     <title>{{ _("Mindus Forge · AI Assistant") }}</title>
-    <meta name="color-scheme" content="dark light">
-    <script>
-        /* Thème appliqué AVANT le premier rendu : sombre par défaut (comme la page Plugins) */
-        try { if (localStorage.getItem('mindus_forge_theme') !== 'light') document.documentElement.classList.add('dark'); }
-        catch (e) { document.documentElement.classList.add('dark'); }
-    </script>
+    {% include '_mf_theme_boot.html' %}
+    <script>document.documentElement.setAttribute('data-mf-own','1');</script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -1183,14 +1179,6 @@
 
                 <div class="profile-section">
                     <div class="profile-section-title"><i data-lucide="sun-moon" class="w-3.5 h-3.5"></i> {{ _("Appearance") }}</div>
-                    <div class="theme-toggle-row" @click="toggleTheme">
-                        <span>
-                            <i :data-lucide="isDarkMode ? 'moon' : 'sun'" class="w-4 h-4"></i>
-                            <span x-text="isDarkMode ? '{{ _("Dark Mode") }}' : '{{ _("Light Mode") }}'"></span>
-                        </span>
-                        <button class="theme-toggle-switch" :class="{'active': isDarkMode}"></button>
-                    </div>
-
                     <div class="theme-toggle-row" style="padding: 0.5rem 0.75rem; overflow: visible;">
                         <span>
                             <i data-lucide="globe" class="w-4 h-4"></i>
@@ -1341,7 +1329,7 @@
                 <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] rounded-[8px] text-sm">
                     <i data-lucide="panel-left-close" class="w-4 h-4"></i> {{ _("Collapse") }}
                 </button>
-                <button @click="openProfileModal()" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-[var(--bg-hover)] rounded-[8px] transition-all">
+                <div data-mf-pm-card data-mf-pm-dir="up" data-mf-pm-extra="settings" class="relative w-full flex items-center gap-3 px-3 py-2 pr-8 hover:bg-[var(--bg-hover)] rounded-[8px] transition-all cursor-pointer">
                     <div class="w-9 h-9 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold">
                         <span x-text="userInitials">U</span>
                     </div>
@@ -1349,8 +1337,7 @@
                         <span class="text-sm font-medium text-[var(--text-primary)] truncate" x-text="userName">{{ _("User") }}</span>
                         <span class="text-[11px] text-[var(--text-muted)] truncate" x-text="userEmailDisplay">{{ _("Loading...") }}</span>
                     </div>
-                    <i data-lucide="settings" class="w-4 h-4 text-[var(--text-muted)]"></i>
-                </button>
+                </div>
             </div>
         </div>
     </aside>
@@ -2245,30 +2232,19 @@
                 },
 
                 toggleTheme() {
-                    this.isDarkMode = !this.isDarkMode;
-                    if (this.isDarkMode) {
-                        document.documentElement.classList.add('dark');
-                        localStorage.setItem('mindus_forge_theme', 'dark');
-                    } else {
-                        document.documentElement.classList.remove('dark');
-                        localStorage.setItem('mindus_forge_theme', 'light');
-                    }
-                    this.showSuccessToast(this.isDarkMode ? '🌙 Dark mode' : '☀️ Light mode');
-                    setTimeout(() => initLucide(), 50);
+                    if (window.MFTheme) window.MFTheme.toggle();
                 },
 
                 loadSavedTheme() {
-                    const saved = localStorage.getItem('mindus_forge_theme');
-                    if (saved === 'dark') {
-                        this.isDarkMode = true;
-                        document.documentElement.classList.add('dark');
-                    } else if (saved === 'light') {
-                        this.isDarkMode = false;
-                        document.documentElement.classList.remove('dark');
-                    } else {
-                        this.isDarkMode = true;
-                        document.documentElement.classList.add('dark');
-                    }
+                    /* le thème est géré par le système partagé (mf-theme.js) : on se contente de le refléter */
+                    const apply = (t) => {
+                        this.isDarkMode = (t !== 'light');
+                        setTimeout(() => { try { initLucide(); } catch (e) {} }, 50);
+                    };
+                    apply(document.documentElement.getAttribute('data-theme'));
+                    window.addEventListener('mindus:themechange', (e) => apply(e.detail && e.detail.theme));
+                    /* « Réglages du profil » depuis le menu de la carte profil */
+                    window.addEventListener('mindus:profile-settings', () => this.openProfileModal());
                 },
 
                 openProfileModal() {
@@ -3607,5 +3583,6 @@
         };
     </script>
 
+{% include '_mf_theme_tail.html' %}
 </body>
 </html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}" dir="{{ 'rtl' if current_lang == 'ar' else 'ltr' }}">
+<head>
+    {% include '_mf_theme_boot.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ _("Mindus Forge · Calls") }}</title>
+    <meta name="theme-color" content="#0a0a0a">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { --bg-dark:#0a0a0a; --bg-card:#111; --text-primary:#ededed; --text-secondary:#888; --border-color:rgba(255,255,255,.12); --msg-blue:#2d88ff; --online:#22c55e; --away:#f59e0b; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html, body { height:100%; }
+        body { font-family:'Inter',sans-serif; background:var(--bg-dark); color:var(--text-primary); overflow:hidden; -webkit-font-smoothing:antialiased; }
+        button { font-family:inherit; }
+        .scroll-dark::-webkit-scrollbar { width:6px; } .scroll-dark::-webkit-scrollbar-thumb { background:#333; }
+        .scroll-dark { scrollbar-width:thin; scrollbar-color:#333 transparent; }
+        .notification-badge, .message-badge { position:absolute; top:-5px; right:-5px; background:#ef4444; color:#fff; font-size:.6rem; font-weight:600; padding:.1rem .3rem; border:2px solid var(--bg-dark); min-width:18px; height:18px; border-radius:9999px; display:flex; align-items:center; justify-content:center; line-height:1; }
+        .notification-badge.hidden, .message-badge.hidden { display:none; }
+        .notif-bell-btn, .messages-btn { position:relative; padding:.5rem; border-radius:4px; transition:all .2s; background:transparent; border:none; cursor:pointer; color:#9ca3af; display:inline-flex; }
+        .notif-bell-btn:hover, .messages-btn:hover { background:rgba(255,255,255,.05); color:#fff; }
+
+        .cl-wrap { max-width:760px; margin:0 auto; padding:1.25rem 1rem 5rem; }
+        .cl-title { font-size:1.5rem; font-weight:800; letter-spacing:-.02em; }
+        .cl-sub { color:var(--text-secondary); font-size:.85rem; margin-top:.15rem; }
+        .cl-tabs { display:flex; gap:.5rem; margin:1rem 0; }
+        .cl-tab { padding:.4rem .9rem; border-radius:999px; background:rgba(255,255,255,.07); color:#ccc; border:0; font-size:.85rem; font-weight:600; cursor:pointer; }
+        .cl-tab.on { background:rgba(45,136,255,.18); color:var(--msg-blue); }
+        .cl-row { display:flex; align-items:center; gap:.85rem; padding:.7rem .75rem; border-radius:10px; transition:background .15s; }
+        .cl-row:hover { background:rgba(255,255,255,.05); }
+        .cl-av { position:relative; width:48px; height:48px; flex-shrink:0; }
+        .cl-av .face { width:100%; height:100%; border-radius:50%; background:#2a2a2a; display:flex; align-items:center; justify-content:center; font-weight:700; color:#aaa; overflow:hidden; position:relative; }
+        .cl-av img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+        .cl-body { flex:1; min-width:0; }
+        .cl-name { font-weight:600; font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .cl-meta { display:flex; align-items:center; gap:.35rem; color:var(--text-secondary); font-size:.8rem; margin-top:.1rem; }
+        .cl-meta svg { width:14px; height:14px; }
+        .cl-row.missed .cl-name, .cl-row.missed .cl-meta { color:#f87171; }
+        .cl-acts { display:flex; gap:.4rem; }
+        .cl-btn { width:38px; height:38px; border-radius:50%; border:0; background:rgba(255,255,255,.08); color:var(--msg-blue); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:background .15s, transform .1s; }
+        .cl-btn:hover { background:rgba(45,136,255,.2); } .cl-btn:active { transform:scale(.92); }
+        .cl-btn svg { width:18px; height:18px; }
+        .cl-empty { text-align:center; color:var(--text-secondary); padding:3rem 1rem; display:flex; flex-direction:column; align-items:center; gap:.5rem; }
+        .cl-empty svg { width:40px; height:40px; opacity:.6; }
+        .cl-spin { animation:clSpin .9s linear infinite; } @keyframes clSpin { to { transform:rotate(360deg); } }
+        .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:rgba(10,10,10,.95); backdrop-filter:blur(10px); border-top:1px solid var(--border-color); display:none; justify-content:space-around; padding:6px 0 env(safe-area-inset-bottom,8px); z-index:40; }
+        .bottom-nav a { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10px; font-weight:500; color:#888; text-decoration:none; padding:4px 10px; }
+        .bottom-nav a.active { color:var(--msg-blue); }
+        .bottom-nav svg { width:22px; height:22px; }
+        @media (max-width:768px) { .bottom-nav { display:flex; } }
+    </style>
+<style id="mf-light-auto">
+/* MF-LIGHT-AUTO — mode clair (calls). Généré à partir du CSS sombre de la page. */
+html[data-theme="light"] { --bg-dark: #f4f6f3; --bg-card: #fefefd; --text-primary: #0f1a14; --text-secondary: #5a6a60; --border-color: rgba(15,32,22,0.102); }
+html[data-theme="light"] .scroll-dark::-webkit-scrollbar-thumb { background: #dce2dc; }
+html[data-theme="light"] .scroll-dark { scrollbar-color: #dce2dc transparent; }
+html[data-theme="light"] .notif-bell-btn, html[data-theme="light"] .messages-btn { color: #4b5b51; }
+html[data-theme="light"] .notif-bell-btn:hover, html[data-theme="light"] .messages-btn:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .cl-tab { background: rgba(15,32,22,0.06); color: #39493f; }
+html[data-theme="light"] .cl-row:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .cl-av .face { background: #e4eae5; color: #48584e; }
+html[data-theme="light"] .cl-row.missed .cl-name, html[data-theme="light"] .cl-row.missed .cl-meta { color: #be0909; }
+html[data-theme="light"] .cl-btn { background: rgba(15,32,22,0.068); }
+html[data-theme="light"] .bottom-nav a { color: #5a6a60; }
+html[data-theme="light"] .border-white\/5 { border-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .hover\:bg-white\/5:hover { background-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
+</style>
+</head>
+<body class="h-dvh flex overflow-hidden">
+
+    {% set active_page = 'calls' %}
+    {% include '_mf_sidebar.html' %}
+
+    <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+        <header id="topHeader" class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
+            <div class="flex items-center justify-between px-4 md:px-6 py-3">
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}" aria-label="{{ _('Toggle sidebar') }}">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="window.location.href='/search_profile'" class="p-2 hover:bg-white/5 transition-colors" title="{{ _('Search Profiles') }}" aria-label="{{ _('Search Profiles') }}">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                    </button>
+                    <a href="/messages" class="messages-btn" title="{{ _('Messages') }}" aria-label="{{ _('Messages') }}">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                        <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                    </a>
+                    <button id="notification-bell" class="notif-bell-btn" data-notif-bell aria-label="Notifications">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="notification-count" class="notification-badge hidden">0</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div id="notifications-container"></div>
+        {% include 'notifications_panel.html' %}
+
+        <div class="flex-1 overflow-y-auto scroll-dark min-h-0">
+            <div class="cl-wrap">
+                <h1 class="cl-title">{{ _("Calls") }}</h1>
+                <p class="cl-sub">{{ _("Your call history will appear here.") }}</p>
+                <div class="cl-tabs" role="tablist">
+                    <button class="cl-tab on" data-f="all" role="tab">{{ _("All") }}</button>
+                    <button class="cl-tab" data-f="missed" role="tab">{{ _("Missed call") }}</button>
+                </div>
+                <div id="clList"></div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav" aria-label="{{ _('Navigation') }}">
+        <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
+        <a href="/messages"><i data-lucide="message-circle"></i><span>{{ _("Chats") }}</span></a>
+        <a href="/calls" class="active"><i data-lucide="phone"></i><span>{{ _("Calls") }}</span></a>
+    </nav>
+
+    <script>
+        window.CL_I18N = {
+            loading: {{ _("Loading...")|tojson }},
+            empty: {{ _("No calls yet")|tojson }},
+            hint: {{ _("Your call history will appear here.")|tojson }},
+            missed: {{ _("Missed call")|tojson }},
+            declined: {{ _("Call declined")|tojson }},
+            outgoing: {{ _("Outgoing call")|tojson }},
+            incoming: {{ _("Incoming call")|tojson }},
+            voice: {{ _("Voice call")|tojson }},
+            video: {{ _("Video call")|tojson }},
+            call_audio: {{ _("Voice call")|tojson }},
+            call_video: {{ _("Video call")|tojson }},
+            today: {{ _("Today")|tojson }},
+            yesterday: {{ _("Yesterday")|tojson }},
+            error: {{ _("Network error. Please try again.")|tojson }}
+        };
+        window.CL_LANG = {{ (current_lang or 'en')|tojson }};
+    </script>
+    {% raw %}
+    <script>
+    (function () {
+        var I = window.CL_I18N, list = document.getElementById('clList'), calls = [], filter = 'all';
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+        function icons() { if (window.lucide) { try { lucide.createIcons(); } catch (e) {} } }
+        function parse(s) { if (!s) return null; return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z'); }
+        function nm(u) { return (u && (u.name || u.username)) || '?'; }
+        function dur(s) { s = s | 0; var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+        function when(s) {
+            var d = parse(s); if (!d) return '';
+            var now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            var hm = d.toLocaleTimeString(window.CL_LANG, { hour: '2-digit', minute: '2-digit' });
+            if (d.getTime() >= t0) return I.today + ' ' + hm;
+            if (d.getTime() >= t0 - 86400000) return I.yesterday + ' ' + hm;
+            return d.toLocaleDateString(window.CL_LANG, { day: 'numeric', month: 'short' }) + ' ' + hm;
+        }
+        function render() {
+            var rows = calls.filter(function (c) { return filter === 'all' || (c.status === 'missed' && !c.is_caller); });
+            if (!rows.length) {
+                list.innerHTML = '<div class="cl-empty"><i data-lucide="phone-off"></i><strong>' + esc(I.empty) + '</strong><span>' + esc(I.hint) + '</span></div>';
+                return icons();
+            }
+            list.innerHTML = rows.map(function (c, i) {
+                var o = c.other_user || {};
+                var missed = c.status === 'missed' && !c.is_caller;
+                var label = missed ? I.missed : (c.status === 'rejected' ? I.declined : (c.is_caller ? I.outgoing : I.incoming));
+                var icon = c.is_caller ? 'phone-outgoing' : (missed ? 'phone-missed' : 'phone-incoming');
+                var kind = c.call_type === 'audio' ? I.voice : I.video;
+                var d = c.status === 'ended' && c.duration_seconds ? ' · ' + dur(c.duration_seconds) : '';
+                return '<div class="cl-row' + (missed ? ' missed' : '') + '"><span class="cl-av"><span class="face"><span>' + esc(nm(o).charAt(0).toUpperCase()) + '</span>' +
+                    (o.id ? '<img src="/api/profile/avatar/' + encodeURIComponent(o.id) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span></span>' +
+                    '<span class="cl-body"><span class="cl-name block">' + esc(nm(o)) + '</span>' +
+                    '<span class="cl-meta"><i data-lucide="' + icon + '"></i>' + esc(label) + ' · ' + esc(kind) + d + ' · ' + esc(when(c.created_at)) + '</span></span>' +
+                    '<span class="cl-acts"><button class="cl-btn" data-i="' + i + '" data-k="audio" title="' + esc(I.call_audio) + '" aria-label="' + esc(I.call_audio) + '"><i data-lucide="phone"></i></button>' +
+                    '<button class="cl-btn" data-i="' + i + '" data-k="video" title="' + esc(I.call_video) + '" aria-label="' + esc(I.call_video) + '"><i data-lucide="video"></i></button></span></div>';
+            }).join('');
+            Array.prototype.forEach.call(list.querySelectorAll('.cl-btn'), function (b) {
+                b.addEventListener('click', function () {
+                    var c = rows[+b.getAttribute('data-i')], o = c && c.other_user;
+                    if (o && window.MindusCall) window.MindusCall.start(o.id, b.getAttribute('data-k'), { name: nm(o) });
+                });
+            });
+            icons();
+        }
+        function load() {
+            list.innerHTML = '<div class="cl-empty"><i data-lucide="loader-circle" class="cl-spin"></i><span>' + esc(I.loading) + '</span></div>'; icons();
+            fetch('/api/calls/history?limit=100', { credentials: 'same-origin' }).then(function (r) { return r.json(); })
+                .then(function (d) { calls = (d && d.history) || []; render(); })
+                .catch(function () { list.innerHTML = '<div class="cl-empty"><span>' + esc(I.error) + '</span></div>'; });
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('.cl-tab'), function (t) {
+            t.addEventListener('click', function () {
+                filter = t.getAttribute('data-f');
+                Array.prototype.forEach.call(document.querySelectorAll('.cl-tab'), function (x) { x.classList.toggle('on', x === t); });
+                render();
+            });
+        });
+        // rafraîchit l'historique à la fin d'un appel
+        window.addEventListener('mindus-call', function (e) { if (e.detail && e.detail.type === 'ended') setTimeout(load, 600); });
+        function badge() {
+            fetch('/api/notifications/unread-count', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+                var n = (d && (d.count != null ? d.count : d.unread_count)) | 0, b = document.getElementById('notification-count');
+                if (b) { b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
+            }).catch(function () {});
+            fetch('/api/messages/unread-count', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+                var n = (d && (d.count != null ? d.count : d.unread_count)) | 0, b = document.getElementById('nav-msg-badge');
+                if (b) { b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
+            }).catch(function () {});
+        }
+        load(); badge(); setInterval(badge, 30000); icons();
+    })();
+    </script>
+    {% endraw %}
+    {% include 'call_ui.html' %}
+{% include '_mf_theme_tail.html' %}
+</body>
+</html>

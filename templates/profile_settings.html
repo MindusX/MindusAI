@@ -15,6 +15,7 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
+    {% include '_mf_theme_boot.html' %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
@@ -602,6 +603,73 @@
         .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
         .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #ffffff; }
     </style>
+<style id="mf-light-auto">
+/* MF-LIGHT-AUTO — mode clair (profile_settings). Généré à partir du CSS sombre de la page. */
+html[data-theme="light"] { --bg-dark: #f4f6f3; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --bg-input: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #4c5c52; --text-muted: #617167; --border-hover: rgba(15,32,22,0.128); }
+html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #dce2dc; }
+html[data-theme="light"] .custom-scrollbar { scrollbar-color: #dce2dc transparent; }
+html[data-theme="light"] .hub-header:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .hub-body .hub-link:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .hub-body .hub-link.active-link { background: rgba(15,32,22,0.068); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link { color: #d31212; }
+html[data-theme="light"] .sidebar-footer .sidebar-link:hover { color: #be0909; }
+html[data-theme="light"] .sidebar-user { background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .sidebar-user .placeholder-avatar { background: #dce2dc; color: #48584e; }
+html[data-theme="light"] .credit-popup { box-shadow: 0 20px 35px -10px rgba(15,32,22,0.27); }
+html[data-theme="light"] .credit-popup-header { background: #f7f8f6; color: #0f1a14; }
+html[data-theme="light"] .credit-plan-badge { background: rgba(15,32,22,0.085); }
+html[data-theme="light"] .upgrade-message { color: #be8a03; }
+html[data-theme="light"] .popup-action-btn:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .credits-nav-item { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .credits-nav-item:hover { background: rgba(15,32,22,0.085); }
+html[data-theme="light"] .notif-bell-btn:hover, html[data-theme="light"] .messages-btn:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .settings-card { box-shadow: 0 1px 3px rgba(15,32,22,0.135); }
+html[data-theme="light"] .toggle-slider { background: #dce2dc; }
+html[data-theme="light"] .toggle-slider::before { background: #849388; }
+html[data-theme="light"] .toggle-switch input:checked + .toggle-slider { background: #0f1a14; border-color: #0f1a14; }
+html[data-theme="light"] .toggle-switch input:checked + .toggle-slider::before { background: #f4f6f3; }
+html[data-theme="light"] .btn-save-settings { background: #0f1a14; color: #f0f4f0; }
+html[data-theme="light"] .btn-save-settings:hover { background: #1f2e25; box-shadow: 0 6px 20px rgba(15,32,22,0.18); }
+html[data-theme="light"] .toast { color: #0f1a14; box-shadow: 0 8px 24px rgba(15,32,22,0.27); }
+html[data-theme="light"] .bottom-nav a.active { color: #0f1a14; }
+html[data-theme="light"] .modal-container { box-shadow: 0 25px 50px -12px rgba(15,32,22,0.35); }
+html[data-theme="light"] { --bg-dark: #f4f6f3; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #5a6a60; --text-muted: #617167; --border-color: rgba(15,32,22,0.102); --border-hover: rgba(15,32,22,0.153); --mf-surface-raised: #eef2ef; --mf-line-strong: rgba(15,32,22,0.238); }
+html[data-theme="light"] .hub-header { color: #0f1a14; }
+html[data-theme="light"] .hub-header:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .hub-header .hub-icon i { color: #5a6a60; }
+html[data-theme="light"] .hub-header .hub-chevron { color: #617167; }
+html[data-theme="light"] .hub-body .hub-link { color: #4c5c52; }
+html[data-theme="light"] .hub-body .hub-link:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .hub-body .hub-link i { color: #617167; }
+html[data-theme="light"] .hub-body .hub-link.active-link { background: rgba(15,32,22,0.068); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link { color: #d31212; }
+html[data-theme="light"] .sidebar-footer .sidebar-link:hover { color: #be0909; }
+html[data-theme="light"] .sidebar-user { background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .sidebar-user .placeholder-avatar { background: #dce2dc; color: #48584e; }
+html[data-theme="light"] .sidebar-user .user-info .name { color: #0f1a14; }
+html[data-theme="light"] .sidebar-user .user-info .email { color: #5a6a60; }
+html[data-theme="light"] .lang-btn-mini { color: #4c5c52; }
+html[data-theme="light"] .lang-btn-mini:hover { background: rgba(15,32,22,0.085); color: #0f1a14; }
+html[data-theme="light"] .lang-card-mini { box-shadow: 0 10px 25px rgba(15,32,22,0.225); }
+html[data-theme="light"] .lang-option-mini { color: #324238; }
+html[data-theme="light"] .lang-option-mini:hover { color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download { color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download i { color: #5a6a60; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #0f1a14; }
+html[data-theme="light"] .bg-\[\#0a0a0a\] { background-color: #f4f6f3 !important; }
+html[data-theme="light"] .border-white\/5 { border-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .hover\:bg-white\/5:hover { background-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .hover\:text-white:hover { color: #0f1a14 !important; }
+html[data-theme="light"] .text-amber-400 { color: #b45309 !important; }
+html[data-theme="light"] .text-blue-400 { color: #1d4ed8 !important; }
+html[data-theme="light"] .text-gray-300 { color: #324238 !important; }
+html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
+html[data-theme="light"] .text-purple-400 { color: #7e22ce !important; }
+html[data-theme="light"] .text-red-400 { color: #b91c1c !important; }
+html[data-theme="light"] .text-white { color: #0f1a14 !important; }
+html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important; }
+</style>
 </head>
 <body class="h-dvh flex overflow-hidden">
 
@@ -777,10 +845,6 @@
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <a href="/download" id="download-app-btn" class="flex items-center gap-2 px-2.5 py-2 hover:bg-white/5 rounded-none text-gray-400 hover:text-white transition-colors" title="{{ _('Download the app') }}">
-                        <i data-lucide="download" class="w-5 h-5"></i>
-                        <span class="hidden md:inline text-sm font-medium">{{ _("Download") }}</span>
-                    </a>
 
                     <button onclick="window.location.href='/search_profile'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Search profiles') }}">
                         <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
@@ -1659,6 +1723,7 @@
             }
         })();
     </script>
+{% include '_mf_theme_tail.html' %}
 </body>
 </html>
 {% endif %}

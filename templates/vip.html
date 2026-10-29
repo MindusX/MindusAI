@@ -15,6 +15,7 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
+    {% include '_mf_theme_boot.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
@@ -639,6 +640,119 @@
         .toast { background: #1e1e1e; color: #ffffff; border: 1px solid var(--border-color); border-radius: 4px; }
         .code-input { background: var(--bg-card-hover); color: var(--text-primary); border: 1px solid var(--border-color); }
     </style>
+<style id="mf-light-auto">
+/* MF-LIGHT-AUTO — mode clair (vip). Généré à partir du CSS sombre de la page. */
+html[data-theme="light"] body { background: radial-gradient(circle at 10% 20%, #eef2ee 0%, #eef2ee 100%); }
+html[data-theme="light"] body::after { background-image: linear-gradient(rgba(15,32,22,0.017) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15,32,22,0.017) 1px, transparent 1px); }
+html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #e4eae5; }
+html[data-theme="light"] .custom-scrollbar { scrollbar-color: #2c3e33 transparent; }
+html[data-theme="light"] .hub-header { color: #0f1a14; }
+html[data-theme="light"] .hub-header:hover { background: #eef2ee; }
+html[data-theme="light"] .hub-header .hub-icon i { color: #4c5c52; }
+html[data-theme="light"] .hub-header .hub-chevron { color: #4b5b51; }
+html[data-theme="light"] .hub-body .hub-link { color: #334339; }
+html[data-theme="light"] .hub-body .hub-link:hover { background: #eef2ee; }
+html[data-theme="light"] .hub-body .hub-link i { color: #4b5b51; }
+html[data-theme="light"] .hub-body .hub-link.active-link { background: #eef2ee; }
+html[data-theme="light"] .sidebar-footer .sidebar-link:hover { background: #eef2ee; }
+html[data-theme="light"] .sidebar-user { background: #f4f7f4; }
+html[data-theme="light"] .sidebar-user .placeholder-avatar { background: #e4eae5; color: #4c5c52; }
+html[data-theme="light"] .sidebar-user .user-info .name { color: #0f1a14; }
+html[data-theme="light"] .sidebar-user .user-info .email { color: #4c5c52; }
+html[data-theme="light"] .credit-popup { background: #fefefd; box-shadow: 0 20px 35px -10px rgba(15,32,22,0.09); }
+html[data-theme="light"] .credit-popup-header { background: linear-gradient(135deg, #ebeef5, #e8edf7); }
+html[data-theme="light"] .upgrade-message { color: #b34d11; }
+html[data-theme="light"] .popup-action-btn { color: #0f1a14; }
+html[data-theme="light"] .popup-action-btn:hover { background: #eef2ee; }
+html[data-theme="light"] .popup-divider { background: #eef2ee; }
+html[data-theme="light"] .notif-bell-btn, html[data-theme="light"] .messages-btn { color: #334339; }
+html[data-theme="light"] .notif-bell-btn:hover, html[data-theme="light"] .messages-btn:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .notifications-drawer { background: #fefefd; box-shadow: -10px 0 30px rgba(15,32,22,0.068); }
+html[data-theme="light"] .notifications-header { background: #fefefd; }
+html[data-theme="light"] .notifications-title h3 { color: #0f1a14; }
+html[data-theme="light"] .notif-close-btn { color: #4c5c52; }
+html[data-theme="light"] .notif-close-btn:hover { background: #eef2ee; color: #0f1a14; }
+html[data-theme="light"] .notifications-list::-webkit-scrollbar-thumb { background: #e4eae5; }
+html[data-theme="light"] .notif-item:hover { background: #f4f7f4; }
+html[data-theme="light"] .notif-item.unread { background: #f4f7f4; }
+html[data-theme="light"] .notif-icon { background: #eef2ee; }
+html[data-theme="light"] .notif-title { color: #0f1a14; }
+html[data-theme="light"] .notif-message { color: #334339; }
+html[data-theme="light"] .notif-time { color: #566881; }
+html[data-theme="light"] .notifications-footer { background: #fefefd; }
+html[data-theme="light"] .notif-delete-all-btn { color: #566881; }
+html[data-theme="light"] .notif-delete-all-btn:hover { background: #eef2ee; }
+html[data-theme="light"] .glass-card { background: #fefefd; box-shadow: 0 10px 25px -5px rgba(15,32,22,0.036); }
+html[data-theme="light"] .plan-card { background: #fefefd; box-shadow: 0 10px 25px -5px rgba(15,32,22,0.036); }
+html[data-theme="light"] .plan-card:hover { box-shadow: 0 20px 40px -12px rgba(15,32,22,0.068); }
+html[data-theme="light"] .plan-card.selected { border: 2px solid #dfe5e0; background: linear-gradient(135deg, #f4f7f4 0%, #eef2ee 100%); box-shadow: 0 20px 40px -12px rgba(15,32,22,0.09); }
+html[data-theme="light"] .access-toggle-btn.active-vip, html[data-theme="light"] .access-toggle-btn.active-license { background: #f4f6f3; color: #0f1a14; border-color: #dfe5e0; box-shadow: 0 4px 15px rgba(15,32,22,0.113); }
+html[data-theme="light"] .access-toggle-btn:not(.active-vip):not(.active-license) { background: #fefefd; color: #4c5c52; }
+html[data-theme="light"] .access-toggle-btn:not(.active-vip):not(.active-license):hover { background: #fefefd; color: #0f1a14; }
+html[data-theme="light"] .btn-primary { background: #f4f6f3; color: #0f1a14; box-shadow: 0 2px 10px rgba(15,32,22,0.09); }
+html[data-theme="light"] .btn-primary:hover { background: #ebeef5; box-shadow: 0 4px 16px rgba(15,32,22,0.135); }
+html[data-theme="light"] button[class*="bg-gradient"], html[data-theme="light"] button[class*="bg-amber-"], html[data-theme="light"] button[class*="bg-emerald-"], html[data-theme="light"] button[class*="bg-green-"], html[data-theme="light"] button[class*="bg-blue-"], html[data-theme="light"] button[class*="bg-orange-"] { background: #f4f6f3 !important; color: #0f1a14 !important; box-shadow: 0 2px 10px rgba(15,32,22,0.09) !important; }
+html[data-theme="light"] button[class*="bg-gradient"]:hover, html[data-theme="light"] button[class*="bg-amber-"]:hover, html[data-theme="light"] button[class*="bg-emerald-"]:hover, html[data-theme="light"] button[class*="bg-green-"]:hover, html[data-theme="light"] button[class*="bg-blue-"]:hover, html[data-theme="light"] button[class*="bg-orange-"]:hover { background: #ebeef5 !important; }
+html[data-theme="light"] .toast { background: #f0f4f0; color: #0f1a14; }
+html[data-theme="light"] .bottom-nav { background: #fefefd; }
+html[data-theme="light"] .bottom-nav a { color: #4c5c52; }
+html[data-theme="light"] .loading-spinner { border-top-color: #dfe5e0; }
+html[data-theme="light"] .plan-icon-circle { background: #f4f6f3; color: #0f1a14; }
+html[data-theme="light"] .feature-highlight { background: #f4f7f4; border-left: 3px solid #dfe5e0; color: #0f1a14; }
+html[data-theme="light"] { --bg-dark: #f4f6f3; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #5a6a60; --text-muted: #617167; --border-color: rgba(15,32,22,0.102); --border-hover: rgba(15,32,22,0.153); --mf-surface-raised: #eef2ef; --mf-line-strong: rgba(15,32,22,0.238); }
+html[data-theme="light"] .hub-header { color: #0f1a14; }
+html[data-theme="light"] .hub-header:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .hub-header .hub-icon i { color: #5a6a60; }
+html[data-theme="light"] .hub-header .hub-chevron { color: #617167; }
+html[data-theme="light"] .hub-body .hub-link { color: #4c5c52; }
+html[data-theme="light"] .hub-body .hub-link:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .hub-body .hub-link i { color: #617167; }
+html[data-theme="light"] .hub-body .hub-link.active-link { background: rgba(15,32,22,0.068); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link { color: #d31212; }
+html[data-theme="light"] .sidebar-footer .sidebar-link:hover { color: #be0909; }
+html[data-theme="light"] .sidebar-user { background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .sidebar-user .placeholder-avatar { background: #dce2dc; color: #48584e; }
+html[data-theme="light"] .sidebar-user .user-info .name { color: #0f1a14; }
+html[data-theme="light"] .sidebar-user .user-info .email { color: #5a6a60; }
+html[data-theme="light"] .lang-btn-mini { color: #4c5c52; }
+html[data-theme="light"] .lang-btn-mini:hover { background: rgba(15,32,22,0.085); color: #0f1a14; }
+html[data-theme="light"] .lang-card-mini { box-shadow: 0 10px 25px rgba(15,32,22,0.225); }
+html[data-theme="light"] .lang-option-mini { color: #324238; }
+html[data-theme="light"] .lang-option-mini:hover { color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download { color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download i { color: #5a6a60; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #0f1a14; }
+html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #dce2dc; }
+html[data-theme="light"] .custom-scrollbar { scrollbar-color: #dce2dc transparent; }
+html[data-theme="light"] .plan-card.selected { border: 2px solid #0f1a14; }
+html[data-theme="light"] .access-toggle-btn.active-vip, html[data-theme="light"] .access-toggle-btn.active-license { background: #0f1a14; color: #f0f4f0; border-color: #0f1a14; }
+html[data-theme="light"] .access-toggle-btn:not(.active-vip):not(.active-license):hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .btn-primary { background: #0f1a14; color: #f0f4f0; }
+html[data-theme="light"] .btn-primary:hover { background: #1c2b22; }
+html[data-theme="light"] button[class*="bg-gradient"], html[data-theme="light"] button[class*="bg-amber-"], html[data-theme="light"] button[class*="bg-emerald-"], html[data-theme="light"] button[class*="bg-green-"], html[data-theme="light"] button[class*="bg-blue-"], html[data-theme="light"] button[class*="bg-orange-"] { background: #0f1a14 !important; color: #f0f4f0 !important; }
+html[data-theme="light"] button[class*="bg-gradient"]:hover, html[data-theme="light"] button[class*="bg-amber-"]:hover, html[data-theme="light"] button[class*="bg-emerald-"]:hover, html[data-theme="light"] button[class*="bg-green-"]:hover, html[data-theme="light"] button[class*="bg-blue-"]:hover, html[data-theme="light"] button[class*="bg-orange-"]:hover { background: #1c2b22 !important; }
+html[data-theme="light"] .plan-icon-circle { background: #0f1a14; color: #f0f4f0; }
+html[data-theme="light"] .feature-highlight { border-left: 3px solid #0f1a14; }
+html[data-theme="light"] .loading-spinner { border: 2px solid rgba(15,32,22,0.17); border-top-color: #0f1a14; }
+html[data-theme="light"] .toast { background: #eef2ee; color: #0f1a14; }
+html[data-theme="light"] .bg-\[\#0a0a0a\] { background-color: #f4f6f3 !important; }
+html[data-theme="light"] .bg-\[\#111111\] { background-color: #fefefd !important; }
+html[data-theme="light"] .bg-white { background-color: #0f1a14 !important; }
+html[data-theme="light"] .border-white\/5 { border-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .focus\:border-white\/40:focus { border-color: rgba(15,32,22,0.34) !important; }
+html[data-theme="light"] .focus\:ring-white\/30:focus { --tw-ring-color: rgba(15,32,22,0.255); }
+html[data-theme="light"] .hover\:bg-\[\#161616\]:hover { background-color: #f4f7f4 !important; }
+html[data-theme="light"] .hover\:text-white:hover { color: #0f1a14 !important; }
+html[data-theme="light"] .text-amber-400 { color: #b45309 !important; }
+html[data-theme="light"] .text-black { color: #f4f7f3 !important; }
+html[data-theme="light"] .text-gray-200 { color: #324238 !important; }
+html[data-theme="light"] .text-gray-300 { color: #324238 !important; }
+html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
+html[data-theme="light"] .text-white { color: #0f1a14 !important; }
+html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important; }
+</style>
 </head>
 <body class="h-dvh flex overflow-hidden">
 
@@ -807,10 +921,6 @@
                     <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
                 </div>
 
-                    <a href="/download" id="download-app-btn" class="flex items-center gap-2 px-2.5 py-2 hover:bg-[#111111]/5 rounded-none text-gray-400 hover:text-white transition-colors" title="{{ _('Download the app') }}">
-                        <i data-lucide="download" class="w-5 h-5"></i>
-                        <span class="hidden md:inline text-sm font-medium">{{ _("Download") }}</span>
-                    </a>
 
                 <button onclick="window.location.href='/explore'" class="p-2 hover:bg-[#161616] rounded-full transition-colors">
                     <i data-lucide="search" class="w-5 h-5 text-gray-200"></i>
@@ -1971,6 +2081,7 @@ setTimeout(initLucide, 300);
             }
         })();
     </script>
+{% include '_mf_theme_tail.html' %}
 </body>
 </html>
 {% endif %}

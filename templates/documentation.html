@@ -15,6 +15,7 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
+    {% include '_mf_theme_boot.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
@@ -1067,6 +1068,137 @@
         .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
         .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #ffffff; }
     </style>
+<style id="mf-light-auto">
+/* MF-LIGHT-AUTO — mode clair (documentation). Généré à partir du CSS sombre de la page. */
+html[data-theme="light"] { --bg-dark: #f4f6f3; --bg-sidebar: #f7f8f6; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #5a6a60; --accent: #0f1a14; }
+html[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(15,32,22,0.085); }
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(15,32,22,0.17); }
+html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(15,32,22,0.085); }
+html[data-theme="light"] .nav-link { color: #4c5c52; }
+html[data-theme="light"] .nav-link:hover, html[data-theme="light"] .nav-link.active { color: #0f1a14; }
+html[data-theme="light"] .mega-menu { box-shadow: 0 25px 60px -12px rgba(15,32,22,0.315); }
+html[data-theme="light"] .mega-menu-item:hover { background: rgba(15,32,22,0.034); }
+html[data-theme="light"] .mega-menu-item .menu-icon { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .mega-menu-item .menu-title { color: #0f1a14; }
+html[data-theme="light"] .mega-menu-item .menu-desc { color: #5a6a60; }
+html[data-theme="light"] .sidebar-search input { color: #0f1a14; }
+html[data-theme="light"] .sidebar-search input::placeholder { color: #617167; }
+html[data-theme="light"] .sidebar-search input:focus { border-color: rgba(15,32,22,0.255); }
+html[data-theme="light"] .sidebar-search i { color: #617167; }
+html[data-theme="light"] .sidebar-section-title { color: #5a6a60; }
+html[data-theme="light"] .sidebar-section-title:hover { background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .sidebar-link { color: #4c5c52; }
+html[data-theme="light"] .sidebar-link:hover { color: #0f1a14; background: rgba(15,32,22,0.034); }
+html[data-theme="light"] .sidebar-link.active { color: #0f1a14; background: rgba(15,32,22,0.051); }
+html[data-theme="light"] .sidebar-link.active::before { background: #0f1a14; }
+html[data-theme="light"] .badge-post { color: #094cb9; }
+html[data-theme="light"] .badge-delete { color: #d31212; }
+html[data-theme="light"] .doc-content h1 { color: #0f1a14; }
+html[data-theme="light"] .doc-content h2 { color: #0f1a14; }
+html[data-theme="light"] .doc-content h3 { color: #0f1a14; }
+html[data-theme="light"] .doc-content h4 { color: #0f1a14; }
+html[data-theme="light"] .doc-content p { color: #46564c; }
+html[data-theme="light"] .doc-content ul, html[data-theme="light"] .doc-content ol { color: #46564c; }
+html[data-theme="light"] .doc-content a { color: #0f1a14; }
+html[data-theme="light"] .doc-content strong { color: #0f1a14; }
+html[data-theme="light"] .doc-content code.inline-code { background: rgba(15,32,22,0.051); color: #0f1a14; }
+html[data-theme="light"] .callout-info i { color: #094cb9; }
+html[data-theme="light"] .callout-danger i { color: #d31212; }
+html[data-theme="light"] .callout p { color: #36463c; }
+html[data-theme="light"] .callout strong { color: #0f1a14; }
+html[data-theme="light"] .endpoint-path { color: #0f1a14; }
+html[data-theme="light"] .endpoint-url { color: #617167; }
+html[data-theme="light"] .try-it-btn { background: #0f1a14; color: #f4f7f3; }
+html[data-theme="light"] .try-it-btn:hover { background: #1f2e25; }
+html[data-theme="light"] .code-block-wrapper { background: #f7f8f6; }
+html[data-theme="light"] .code-tabs { background: #f4f6f3; }
+html[data-theme="light"] .code-tab { color: #617167; }
+html[data-theme="light"] .code-tab:hover { color: #4c5c52; }
+html[data-theme="light"] .code-tab.active { color: #0f1a14; border-bottom-color: #0f1a14; background: rgba(15,32,22,0.017); }
+html[data-theme="light"] .copy-code-btn { background: rgba(15,32,22,0.051); color: #334339; }
+html[data-theme="light"] .copy-code-btn:hover { background: rgba(15,32,22,0.102); color: #0f1a14; }
+html[data-theme="light"] .CodeMirror { background: #f7f8f6 !important; }
+html[data-theme="light"] .CodeMirror-gutters { background: #f4f6f3 !important; }
+html[data-theme="light"] .CodeMirror-linenumber { color: #9ba79f !important; }
+html[data-theme="light"] .playground-title { color: #0f1a14; }
+html[data-theme="light"] .playground-panel { background: #f4f6f3; }
+html[data-theme="light"] .playground-panel-header { background: rgba(15,32,22,0.017); color: #5a6a60; }
+html[data-theme="light"] .playground-panel-body { color: #36463c; }
+html[data-theme="light"] .playground-input { color: #0f1a14; }
+html[data-theme="light"] .playground-send-btn { background: #0f1a14; color: #f4f7f3; }
+html[data-theme="light"] .playground-send-btn:hover { background: #1f2e25; }
+html[data-theme="light"] .method-post { color: #094cb9; }
+html[data-theme="light"] .method-delete { color: #d31212; }
+html[data-theme="light"] .proxy-status-error { color: #a30505; }
+html[data-theme="light"] .proxy-status-info { color: #0354af; }
+html[data-theme="light"] .proxy-status-warning { color: #d5a404; }
+html[data-theme="light"] .proxy-curl-block { background: #f4f6f3; color: #0354af; }
+html[data-theme="light"] .doc-content th { background: rgba(15,32,22,0.025); color: #0f1a14; }
+html[data-theme="light"] .doc-content td { color: #46564c; }
+html[data-theme="light"] .doc-content tr:hover { background: rgba(15,32,22,0.017); }
+html[data-theme="light"] .toc-title { color: #5a6a60; }
+html[data-theme="light"] .toc-link { color: #617167; }
+html[data-theme="light"] .toc-link:hover { color: #0f1a14; }
+html[data-theme="light"] .toc-link.active { color: #0f1a14; border-left-color: #0f1a14; }
+html[data-theme="light"] .quick-card-icon { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .quick-card-title { color: #0f1a14; }
+html[data-theme="light"] .quick-card-desc { color: #5a6a60; }
+@media (max-width: 1024px) {
+  html[data-theme="light"] .mobile-sidebar-toggle { color: #0f1a14; }
+  html[data-theme="light"] .doc-sidebar.mobile-open { box-shadow: 4px 0 24px rgba(15,32,22,0.225); }
+}
+html[data-theme="light"] .footer-dark { background: #f4f6f3; }
+html[data-theme="light"] .footer-dark h4 { color: #0f1a14; }
+html[data-theme="light"] #mobile-menu a { color: #4c5c52 !important; }
+html[data-theme="light"] #mobile-menu a:hover { background: rgba(15,32,22,0.043) !important; color: #0f1a14 !important; }
+html[data-theme="light"] .version-selector { color: #4c5c52; }
+html[data-theme="light"] .version-selector:hover { color: #0f1a14; }
+html[data-theme="light"] .version-selector .version-badge { background: #0f1a14; color: #f4f7f3; }
+html[data-theme="light"] .changelog-version { color: #0f1a14; }
+html[data-theme="light"] .changelog-date { color: #617167; }
+html[data-theme="light"] .changelog-tag.fixed { color: #094cb9; }
+html[data-theme="light"] .breadcrumb { color: #617167; }
+html[data-theme="light"] .breadcrumb a { color: #5a6a60; }
+html[data-theme="light"] .breadcrumb a:hover { color: #0f1a14; }
+html[data-theme="light"] .breadcrumb .separator { color: #9ba79f; }
+html[data-theme="light"] .breadcrumb .current { color: #0f1a14; }
+html[data-theme="light"] { --bg-dark: #f4f6f3; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #5a6a60; --text-muted: #617167; --border-color: rgba(15,32,22,0.102); --border-hover: rgba(15,32,22,0.153); --mf-surface-raised: #eef2ef; --mf-line-strong: rgba(15,32,22,0.238); }
+html[data-theme="light"] .hub-header { color: #0f1a14; }
+html[data-theme="light"] .hub-header:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .hub-header .hub-icon i { color: #5a6a60; }
+html[data-theme="light"] .hub-header .hub-chevron { color: #617167; }
+html[data-theme="light"] .hub-body .hub-link { color: #4c5c52; }
+html[data-theme="light"] .hub-body .hub-link:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .hub-body .hub-link i { color: #617167; }
+html[data-theme="light"] .hub-body .hub-link.active-link { background: rgba(15,32,22,0.068); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link { color: #d31212; }
+html[data-theme="light"] .sidebar-footer .sidebar-link:hover { color: #be0909; }
+html[data-theme="light"] .sidebar-user { background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .sidebar-user .placeholder-avatar { background: #dce2dc; color: #48584e; }
+html[data-theme="light"] .sidebar-user .user-info .name { color: #0f1a14; }
+html[data-theme="light"] .sidebar-user .user-info .email { color: #5a6a60; }
+html[data-theme="light"] .lang-btn-mini { color: #4c5c52; }
+html[data-theme="light"] .lang-btn-mini:hover { background: rgba(15,32,22,0.085); color: #0f1a14; }
+html[data-theme="light"] .lang-card-mini { box-shadow: 0 10px 25px rgba(15,32,22,0.225); }
+html[data-theme="light"] .lang-option-mini { color: #324238; }
+html[data-theme="light"] .lang-option-mini:hover { color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download { color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download i { color: #5a6a60; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #0f1a14; }
+html[data-theme="light"] .bg-white { background-color: #0f1a14 !important; }
+html[data-theme="light"] .bg-white\/5 { background-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .bg-white\/\[0\.03\] { background-color: rgba(15,32,22,0.025) !important; }
+html[data-theme="light"] .border-white\/5 { border-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .hover\:bg-gray-200:hover { background-color: #2c3e33 !important; }
+html[data-theme="light"] .hover\:text-emerald-300:hover { color: #047857 !important; }
+html[data-theme="light"] .hover\:text-white:hover { color: #0f1a14 !important; }
+html[data-theme="light"] .text-black { color: #f4f7f3 !important; }
+html[data-theme="light"] .text-blue-400 { color: #1d4ed8 !important; }
+html[data-theme="light"] .text-emerald-400 { color: #047857 !important; }
+html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
+html[data-theme="light"] .text-white { color: #0f1a14 !important; }
+</style>
 </head>
 <body class="antialiased min-h-screen w-full">
 
@@ -1146,10 +1278,6 @@
         <span class="version-badge">{{ _("v1.0") }}</span>
       </div>
 
-      <a href="/download" id="download-app-btn" class="hidden md:inline-flex items-center gap-2 px-3 py-2 text-sm text-gray-300 hover:text-white transition" title="{{ _('Download the app') }}">
-        <i data-lucide="download" class="w-4 h-4"></i>
-        <span>{{ _("Download") }}</span>
-      </a>
 
       <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no" style="position:relative;top:auto;right:auto;">
         <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
@@ -1178,9 +1306,6 @@
       <a href="#sdks" class="py-3 px-3 rounded">{{ _("SDKs") }}</a>
       <a href="#playground" class="py-3 px-3 rounded">{{ _("Playground") }}</a>
       <a href="#changelog" class="py-3 px-3 rounded">{{ _("Changelog") }}</a>
-      <a href="/download" id="download-app-btn-mobile" class="py-3 px-3 rounded flex items-center gap-2">
-        <i data-lucide="download" class="w-4 h-4"></i><span>{{ _("Download") }}</span>
-      </a>
       <a href="/api-keys" class="py-3 px-3 rounded text-emerald-400">{{ _("Get API Key") }}</a>
     </div>
   </div>
@@ -1309,6 +1434,7 @@
         </div>
       </div>
 
+    <div style="padding:12px 16px;position:sticky;bottom:0;"><div data-mf-pm-card data-mf-pm-dir="up" class="mf-mini-card"><span class="mf-mini-av">{{ _("AD") }}</span><span class="mf-mini-tx">{{ _("Documentation") }}</span></div></div>
     </aside>
 
     <div class="doc-content">
@@ -1919,7 +2045,7 @@ jobs:
 
       - name: Generate code with Mindus Forge
         env:
-          MINDUS_API_KEY: ${{ secrets.MINDUS_API_KEY }}
+          MINDUS_API_KEY: ${% raw %}{{ secrets.MINDUS_API_KEY }}{% endraw %}
         run: |
           curl -X POST https://api.mindusforge.com/api/forge/execute \
             -H "Authorization: Bearer $MINDUS_API_KEY" \
@@ -2950,6 +3076,7 @@ setTimeout(initLucide, 300);
             }
         })();
     </script>
+{% include '_mf_theme_tail.html' %}
 </body>
 </html>
 {% endif %}
