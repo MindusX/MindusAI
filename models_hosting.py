@@ -1,0 +1,124 @@
+"""
+models_hosting.py
+=================
+Hébergement des sites générés par Mindus Forge.
+
+Principe (règles du plan) :
+  1. Les fichiers restent chez nous : chaque version du site est stockée dans
+     `site_versions` (JSON). Render n'est qu'une vitrine : on peut redéployer
+     ailleurs ou revenir en arrière à tout moment.
+  2. Le NOM est à nous (contrainte UNIQUE sur hosted_sites.name), l'ADRESSE
+     vient du fournisseur (public_url = URL réelle renvoyée par l'API).
+  3. Un adaptateur par fournisseur (voir hosting_providers.py).
+
+Tables :
+  - hosted_sites   : un site = un nom réservé + l'état chez le fournisseur
+  - site_versions  : snapshots complets des fichiers (rollback possible)
+"""
+
+import json
+import logging
+import os
+from datetime import datetime
+
+from models import db
+
+logger = logging.getLogger(__name__)
+
+
+class HostedSite(db.Model):
+    __tablename__ = 'hosted_sites'
+    __table_args__ = (
+        db.Index('idx_hosted_site_user', 'user_id'),
+        db.Index('idx_hosted_site_status', 'status'),
+        {'extend_existing': True},
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False
+    )
+
+    # Nom réservé chez nous. UNIQUE : c'est lui qui "attend" monsite.tondomaine.
+    name = db.Column(db.String(63), unique=True, nullable=False)
+
+    # Fournisseur actuel + identifiants chez lui
+    provider = db.Column(db.String(32), nullable=True)
+    provider_project_name = db.Column(db.String(128), nullable=True)
+    provider_service_id = db.Column(db.String(128), nullable=True)
+    repo_full_name = db.Column(db.String(255), nullable=True)
+
+    # URL réelle renvoyée par le fournisseur (ex: monsite.onrender.com)
+    public_url = db.Column(db.Text, nullable=True)
+
+    # reserved | deploying | live | failed
+    status = db.Column(db.String(32), default='reserved', nullable=False)
+    error_message = db.Column(db.Text, nullable=True)
+
+    current_version = db.Column(db.Integer, default=0, nullable=False)
+    health_ok = db.Column(db.Boolean, default=False, nullable=False)
+    last_health_at = db.Column(db.DateTime, nullable=True)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(
+        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+
+    versions = db.relationship(
+        'SiteVersion', backref='site', lazy='dynamic',
+        cascade='all, delete-orphan', order_by='SiteVersion.version',
+    )
+
+    def reserved_address(self):
+        """Adresse future (monsite.tondomaine) si HOSTING_BASE_DOMAIN est défini."""
+        base = (os.environ.get('HOSTING_BASE_DOMAIN') or '').strip().strip('.')
+        return f'https://{self.name}.{base}' if base else None
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'name': self.name,
+            'provider': self.provider,
+            'public_url': self.public_url,
+            'reserved_address': self.reserved_address(),
+            'status': self.status,
+            'error_message': self.error_message,
+            'current_version': self.current_version,
+            'health_ok': self.health_ok,
+            'last_health_at': self.last_health_at.isoformat() if self.last_health_at else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class SiteVersion(db.Model):
+    __tablename__ = 'site_versions'
+    __table_args__ = (
+        db.UniqueConstraint('site_id', 'version', name='uq_site_version'),
+        {'extend_existing': True},
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    site_id = db.Column(
+        db.Integer, db.ForeignKey('hosted_sites.id', ondelete='CASCADE'),
+        nullable=False, index=True,
+    )
+    version = db.Column(db.Integer, nullable=False)
+    files_json = db.Column(db.Text, nullable=False)  # [{"path":..., "content":...}]
+    note = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def files(self):
+        return json.loads(self.files_json)
+
+
+def ensure_hosting_tables():
+    """Crée les tables si besoin (à appeler dans un app_context)."""
+    try:
+        HostedSite.__table__.create(db.engine, checkfirst=True)
+        SiteVersion.__table__.create(db.engine, checkfirst=True)
+        logger.info("✅ Tables hosted_sites / site_versions prêtes")
+        return True
+    except Exception as e:
+        logger.error(f"❌ ensure_hosting_tables: {e}")
+        return False

@@ -1117,6 +1117,21 @@ def register_blueprints():
         traceback.print_exc()
 
     # ============================================================
+    # 🌐 BLUEPRINT HOSTING (sites Forge : nom réservé + Render, versions, rollback)
+    # ============================================================
+    try:
+        from models_hosting import ensure_hosting_tables
+        from hosting_routes import hosting_bp
+        with app.app_context():
+            ensure_hosting_tables()
+        app.register_blueprint(hosting_bp)
+        force_log("🌐✅ Blueprint Hosting ENREGISTRÉ (/api/hosting/*, /s/<name>)")
+    except Exception as e:
+        force_log(f"❌ ERREUR: Échec enregistrement blueprint Hosting: {e}")
+        import traceback
+        traceback.print_exc()
+
+    # ============================================================
     # 🤖 BLUEPRINT AGENT CHAT (réflexion en direct + fichiers joints)
     # ============================================================
     try:
