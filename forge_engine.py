@@ -861,8 +861,14 @@ class ForgeEngine:
                     if want_host and user_id:
                         try:
                             from hosting_service import host_forge_project
+                            # La carte Forge envoie souvent repository_name='temp' : on prend alors
+                            # le nom de projet choisi par l'IA pour nommer le site.
+                            generic_names = {'', 'temp', 'tmp', 'test', 'project', 'mindus_project', 'mindus-project'}
+                            name_hint = repo_name
+                            if (repo_name or '').strip().lower() in generic_names:
+                                name_hint = gen.get('project_name') or repo_name
                             site = host_forge_project(
-                                app, user_id, task_id, repo_name, files,
+                                app, user_id, task_id, name_hint, files,
                                 github_token=access_token if platform == 'github' else None,
                             )
                             if site is not None:
