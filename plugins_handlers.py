@@ -654,7 +654,7 @@ def deploy_to_platform(
         elif slug == 'netlify':
             return _deploy_netlify(token, files, project_name)
         elif slug == 'render':
-            return _deploy_render(token, files, project_name, framework)
+            return _deploy_render(user_id, files, project_name, framework)
         elif slug == 'cloudflare':
             return _deploy_cloudflare(token, files, project_name)
         else:
@@ -953,20 +953,14 @@ def _deploy_netlify(token: str, files: list, project_name: str) -> dict:
 
 
 def _deploy_render(
-    token: str, files: list, project_name: str, framework: str
+    user_id: int, files: list, project_name: str, framework: str
 ) -> dict:
     """
-    Render nécessite un dépôt Git.
-    On renvoie donc une erreur explicite pour l'instant.
+    Render déploie depuis un dépôt Git : hosting_service crée le dépôt GitHub du site,
+    le service Render, garde chaque version chez nous et surveille le site.
     """
-    return {
-        'success': False,
-        'error': (
-            'Render nécessite un dépôt Git. '
-            'Utilisez d\'abord GitHub/GitLab pour pousser le code, '
-            'puis connectez Render avec l\'URL du repo.'
-        ),
-    }
+    from hosting_service import host_project_for_chat
+    return host_project_for_chat(user_id, project_name, files, framework)
 
 
 def _deploy_cloudflare(token: str, files: list, project_name: str) -> dict:

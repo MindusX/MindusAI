@@ -16,7 +16,9 @@ Blueprint /api/hosting pour héberger les sites générés par Mindus Forge.
 import logging
 from functools import wraps
 
-from flask import Blueprint, request, jsonify, session, current_app, redirect, abort
+from datetime import datetime, timedelta
+
+from flask import Blueprint, request, jsonify, session, current_app, redirect, abort, Response
 
 from models import db
 from models_hosting import HostedSite, SiteVersion
@@ -42,6 +44,12 @@ def api_login_required(f):
 
 def _err(msg, code=400, **extra):
     return jsonify({'success': False, 'error': msg, **extra}), code
+
+
+def _is_busy(site) -> bool:
+    """Déploiement réellement en cours (un statut figé depuis 20 min ne compte plus)."""
+    return (site.status == 'deploying' and site.updated_at is not None
+            and site.updated_at > datetime.utcnow() - timedelta(minutes=20))
 
 
 def _my_site(site_id):
@@ -146,7 +154,7 @@ def redeploy(site_id):
     site = _my_site(site_id)
     if not site:
         return _err('Site introuvable', 404)
-    if site.status == 'deploying':
+    if _is_busy(site):
         return _err('Un déploiement est déjà en cours.', 409)
 
     data = request.get_json(silent=True) or {}
@@ -167,7 +175,7 @@ def rollback(site_id):
     site = _my_site(site_id)
     if not site:
         return _err('Site introuvable', 404)
-    if site.status == 'deploying':
+    if _is_busy(site):
         return _err('Un déploiement est déjà en cours.', 409)
 
     data = request.get_json(silent=True) or {}
@@ -196,6 +204,16 @@ def site_redirect(name):
     passer à 301 une fois le domaine définitif en place.
     """
     site = HostedSite.query.filter_by(name=slugify_name(name)).first()
-    if not site or not site.public_url or site.status != 'live':
+    if not site:
         abort(404)
-    return redirect(site.public_url, code=302)
+    if site.status == 'live' and site.public_url:
+        return redirect(site.public_url, code=302)
+    if site.status in ('reserved', 'deploying'):
+        html = ('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="15">'
+                '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<title>Mise en ligne en cours</title>'
+                '<body style="font-family:system-ui;text-align:center;padding:15vh 1rem">'
+                '<h1>Ce site est en cours de mise en ligne…</h1>'
+                '<p>Cela prend généralement 1 à 3 minutes. Cette page se rafraîchit toute seule.</p></body>')
+        return Response(html, status=202, mimetype='text/html')
+    abort(404)

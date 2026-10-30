@@ -56,6 +56,8 @@ class HostedSite(db.Model):
     error_message = db.Column(db.Text, nullable=True)
 
     current_version = db.Column(db.Integer, default=0, nullable=False)
+    forge_task_id = db.Column(db.Integer, nullable=True, index=True)   # tâche Forge d'origine
+    consecutive_failures = db.Column(db.Integer, default=0, nullable=False)  # tests de santé ratés d'affilée
     health_ok = db.Column(db.Boolean, default=False, nullable=False)
     last_health_at = db.Column(db.DateTime, nullable=True)
 
@@ -84,6 +86,7 @@ class HostedSite(db.Model):
             'status': self.status,
             'error_message': self.error_message,
             'current_version': self.current_version,
+            'forge_task_id': self.forge_task_id,
             'health_ok': self.health_ok,
             'last_health_at': self.last_health_at.isoformat() if self.last_health_at else None,
             'created_at': self.created_at.isoformat() if self.created_at else None,
@@ -117,6 +120,19 @@ def ensure_hosting_tables():
     try:
         HostedSite.__table__.create(db.engine, checkfirst=True)
         SiteVersion.__table__.create(db.engine, checkfirst=True)
+        # Bases déjà créées avant ces colonnes : ajout sans casse (PostgreSQL).
+        from sqlalchemy import text
+        for ddl in (
+            "ALTER TABLE hosted_sites ADD COLUMN IF NOT EXISTS forge_task_id INTEGER",
+            "ALTER TABLE hosted_sites ADD COLUMN IF NOT EXISTS consecutive_failures INTEGER NOT NULL DEFAULT 0",
+            "CREATE INDEX IF NOT EXISTS idx_hosted_site_forge_task ON hosted_sites(forge_task_id)",
+        ):
+            try:
+                db.session.execute(text(ddl))
+                db.session.commit()
+            except Exception as e:
+                db.session.rollback()
+                logger.warning(f"hosting migration ignorée: {e}")
         logger.info("✅ Tables hosted_sites / site_versions prêtes")
         return True
     except Exception as e:

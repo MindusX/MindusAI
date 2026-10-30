@@ -1126,6 +1126,8 @@ def register_blueprints():
             ensure_hosting_tables()
         app.register_blueprint(hosting_bp)
         force_log("🌐✅ Blueprint Hosting ENREGISTRÉ (/api/hosting/*, /s/<name>)")
+        from hosting_monitor import start_monitor
+        start_monitor(app)
     except Exception as e:
         force_log(f"❌ ERREUR: Échec enregistrement blueprint Hosting: {e}")
         import traceback

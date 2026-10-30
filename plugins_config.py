@@ -56,7 +56,7 @@ PLUGINS_CATALOG = {
     },
     'render': {
         'name': 'Render',
-        'description': 'Deploy web sites, APIs and databases',
+        'description': 'Host static websites (HTML/CSS/JS)',
         'category': 'host',
         'icon_bg': '#0f766e',
         'icon_fg': '#ffffff',
@@ -69,7 +69,7 @@ PLUGINS_CATALOG = {
         'docs_url': 'https://dashboard.render.com/u/settings#api-keys',
         'scopes': None,
         'requires_env': [],
-        'supported_frameworks': ['static', 'node', 'python-flask', 'python-django'],
+        'supported_frameworks': ['static'],
     },
     'netlify': {
         'name': 'Netlify',

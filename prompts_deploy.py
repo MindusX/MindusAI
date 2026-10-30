@@ -27,7 +27,7 @@ Tu peux déployer des sites web générés sur les plateformes connectées par l
 
 PLATEFORMES SUPPORTÉES :
 - Vercel, Netlify, Cloudflare Pages, Railway, Fly.io, Firebase Hosting, Heroku, Surge (hébergement front-end et full-stack)
-- Render (nécessite un dépôt GitHub d'abord)
+- Render (sites statiques uniquement ; un token GitHub connecté est requis, le dépôt est créé automatiquement)
 - GitHub Pages (nécessite un dépôt GitHub)
 - GitHub, GitLab, Bitbucket (pour créer le dépôt et pousser le code)
 

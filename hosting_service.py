@@ -252,6 +252,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                             site.health_ok = True
                             site.last_health_at = datetime.utcnow()
                             site.current_version = version
+                            site.consecutive_failures = 0
                             site.error_message = None
                             db.session.commit()
                             logger.info(f'✅ hosting: {site.name} en ligne sur {site.public_url}')
@@ -297,3 +298,121 @@ def _create_with_name_fallback(adapter, site: HostedSite, files: list) -> dict:
         except NameTakenError:
             name = provider_variant_name(site.name)
     raise ProviderError('Le fournisseur refuse tous les noms essayés.')
+
+
+# ============================================================
+# POINTS D'ENTRÉE : FORGE (génération + mise en ligne) ET CHAT
+# ============================================================
+def reserve_available_name(user_id: int, name_hint: str, provider: str = 'render'):
+    """
+    Réserve un nom sans interaction (le système choisit une variante si besoin).
+    Retourne le HostedSite, ou None si rien n'est disponible.
+    """
+    slug = slugify_name(name_hint)
+    if validate_slug(slug):
+        slug = f'site-{secrets.token_hex(3)}'
+    candidates = [slug] + [f'{slug[:36]}-{i}' for i in range(2, 8)] + [
+        f'{slug[:36]}-{secrets.token_hex(2)}' for _ in range(3)
+    ]
+    for cand in candidates:
+        if validate_slug(cand):
+            continue
+        site = reserve_name(user_id, cand, provider)
+        if site:
+            return site
+    return None
+
+
+def host_forge_project(app, user_id: int, task_id: int, name_hint: str, files: list,
+                       github_token: str = None):
+    """
+    Appelé par le moteur Forge, DANS son thread, après la génération.
+    Ne lève jamais : un échec d'hébergement ne doit pas faire échouer la tâche Forge
+    (le code est déjà généré et poussé sur le dépôt Git de l'utilisateur).
+    Retourne le HostedSite (statut 'live' ou 'failed'), ou None.
+    """
+    try:
+        with app.app_context():
+            site = reserve_available_name(user_id, name_hint)
+            if not site:
+                logger.error(f'hosting: aucun nom disponible pour la tâche {task_id}')
+                return None
+            site.forge_task_id = task_id
+            db.session.commit()
+
+            try:
+                clean = clean_files(files)
+            except ValueError as e:
+                _fail(site, f"Mise en ligne impossible : {e} "
+                            "(l'hébergement automatique ne gère que les sites statiques).")
+                return site
+
+            ver = save_version(site, clean, note='Génération Forge')
+            token = resolve_github_token(user_id, github_token)
+            _run_deploy(app, site.id, ver.version, user_id, token)   # synchrone : on est déjà dans un thread
+            return HostedSite.query.get(site.id)
+    except Exception as e:
+        logger.error(f'❌ hosting: host_forge_project tâche {task_id}: {e}')
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return None
+
+
+def host_project_for_chat(user_id: int, project_name: str, files, framework: str = 'static',
+                          wait_url_s: int = 30) -> dict:
+    """
+    Version « chat » (deploy_website sur Render). Retourne tout de suite avec l'adresse :
+    le site termine sa construction en arrière-plan (1 à 3 min chez Render).
+    Format de retour identique à deploy_to_platform().
+    """
+    from flask import current_app, request
+
+    if (framework or 'static').lower() not in ('static', 'html', 'vanilla'):
+        return {'success': False,
+                'error': "Render n'héberge ici que des sites statiques (HTML/CSS/JS). "
+                         f"Framework demandé : {framework}."}
+    try:
+        files = clean_files(files)
+    except ValueError as e:
+        return {'success': False, 'error': str(e)}
+
+    token = resolve_github_token(user_id)
+    if not token:
+        return {'success': False,
+                'error': "Un token GitHub est nécessaire pour héberger sur Render "
+                         "(le dépôt du site est créé automatiquement). Connectez GitHub dans /plugins."}
+
+    site = reserve_available_name(user_id, project_name)
+    if not site:
+        return {'success': False, 'error': "Impossible de réserver un nom pour ce site."}
+
+    ver = save_version(site, files, note='Déploiement depuis le chat')
+    start_deploy(current_app._get_current_object(), site.id, ver.version, user_id, token)
+
+    deadline = time.time() + wait_url_s
+    while time.time() < deadline:
+        time.sleep(2)
+        db.session.rollback()          # termine la transaction : relit l'état réel
+        db.session.refresh(site)
+        if site.public_url or site.status == 'failed':
+            break
+
+    if site.status == 'failed':
+        return {'success': False, 'error': site.error_message or 'Déploiement échoué.'}
+
+    try:
+        stable = f'{request.host_url.rstrip("/")}/s/{site.name}'
+    except Exception:
+        stable = None
+    return {
+        'success': True,
+        'url': site.public_url or stable,
+        'deployment_id': str(site.id),
+        'project_name': site.name,
+        'state': 'building',
+        'note': ("Le site est en cours de construction chez Render (1 à 3 minutes). "
+                 f"Adresse stable : {stable}" if stable else
+                 "Le site est en cours de construction chez Render (1 à 3 minutes)."),
+    }

@@ -29,6 +29,22 @@ from notification_handlers import create_forge_notification
 
 logger = logging.getLogger(__name__)
 
+
+def _task_dict_with_hosting(task):
+    """to_dict() de la tâche + état de la mise en ligne s'il y en a une."""
+    d = task.to_dict()
+    d['hosting'] = None
+    try:
+        from models_hosting import HostedSite
+        site = (HostedSite.query.filter_by(forge_task_id=task.id)
+                .order_by(HostedSite.id.desc()).first())
+        if site:
+            d['hosting'] = site.to_dict()
+    except Exception as e:
+        logger.warning(f"Etat hébergement indisponible: {e}")
+    return d
+
+
 # Création du Blueprint
 forge_bp = Blueprint('forge', __name__, url_prefix='/forge')
 
@@ -460,7 +476,7 @@ def get_tasks():
         
         return jsonify({
             'success': True,
-            'tasks': [t.to_dict() for t in tasks],
+            'tasks': [_task_dict_with_hosting(t) for t in tasks],
             'total': query.count(),
             'limit': limit,
             'offset': offset
@@ -486,7 +502,7 @@ def get_task(task_id):
         if not task:
             return jsonify({'success': False, 'error': 'Task not found'}), 404
         
-        return jsonify({'success': True, 'task': task.to_dict()})
+        return jsonify({'success': True, 'task': _task_dict_with_hosting(task)})
         
     except Exception as e:
         logger.error(f"Erreur dans get_task: {str(e)}")

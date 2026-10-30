@@ -698,7 +698,8 @@ class ForgeEngine:
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
                             branch: str = "main",
-                            generation_level: str = 'fast') -> None:
+                            generation_level: str = 'fast',
+                            host_site: Optional[bool] = None) -> None:
         """
         Moteur d'execution asynchrone principal.
         
@@ -713,7 +714,22 @@ class ForgeEngine:
             project_context: Contexte du projet
             branch: Branche cible
             generation_level: Niveau de génération ('fast', 'pro', 'advanced')
+            host_site: True = génère ET met en ligne ; False = génère seulement ;
+                       None (défaut) = le système lit le texte de l'utilisateur et décide.
         """
+        # ============================================================
+        # INTENTION : génération seule, ou génération + mise en ligne ?
+        # ============================================================
+        want_host = False
+        try:
+            from hosting_intent import detect_hosting_intent, HOSTING_GENERATION_HINT
+            want_host = bool(host_site) if host_site is not None else detect_hosting_intent(user_prompt)
+            if want_host:
+                project_context = (project_context or '') + HOSTING_GENERATION_HINT
+        except Exception as e:
+            logger.warning(f"Détection d'intention d'hébergement indisponible: {e}")
+        logger.info(f"🎯 Tâche {task_id}: mise en ligne {'DEMANDÉE' if want_host else 'non demandée'}")
+
         # ============================================================
         # SÉCURITÉ: Valider le niveau de génération
         # ============================================================
@@ -836,6 +852,23 @@ class ForgeEngine:
                         )
                     
                     logger.info(f"✅ Tache {task_id} terminee avec {len(files)} fichiers (niveau: {validated_level})")
+
+                    # ========================================================
+                    # MISE EN LIGNE (uniquement si l'utilisateur l'a demandée).
+                    # Ne peut jamais faire échouer la tâche : le code est déjà
+                    # généré et poussé sur le dépôt Git de l'utilisateur.
+                    # ========================================================
+                    if want_host and user_id:
+                        try:
+                            from hosting_service import host_forge_project
+                            site = host_forge_project(
+                                app, user_id, task_id, repo_name, files,
+                                github_token=access_token if platform == 'github' else None,
+                            )
+                            if site is not None:
+                                logger.info(f"🌐 Hébergement tâche {task_id}: {site.status} {site.public_url or ''}")
+                        except Exception as he:
+                            logger.error(f"🌐 Hébergement tâche {task_id} en erreur (tâche conservée): {he}")
                 else:
                     error = result.get("error", "Push failed") if result else "Internal error"
                     if task:
