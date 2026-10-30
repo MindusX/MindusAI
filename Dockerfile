@@ -37,7 +37,10 @@ COPY models_social.py .
 COPY models_jobs.py .
 COPY migrations.py .
 COPY git_tokens.py .
-
+COPY models_hosting.py .
+COPY hosting_providers.py .
+COPY hosting_service.py .
+COPY hosting_routes.py .
 
 # Moteurs
 COPY forge_engine.py .
