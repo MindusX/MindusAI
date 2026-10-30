@@ -851,6 +851,40 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                         </div>
                     </div>
                     {% endif %}
+
+                    {# Explications précises fournies par le backend : token expiré, scope 'repo' absent, SSO, quota... #}
+                    {% if repo_notes %}
+                    <div class="mt-4 p-4 bg-[#111111] border border-white/5 text-xs text-gray-400 flex items-start gap-3">
+                        <i data-lucide="info" class="w-4 h-4 mt-0.5 text-amber-400 flex-shrink-0"></i>
+                        <div class="space-y-2">
+                            <p class="text-white font-medium">{{ _("Why some private repositories may be missing") }}</p>
+                            {% for n in repo_notes %}
+                            <p><strong class="text-white">{{ n.platform|capitalize }}</strong> — {{ n.message }}</p>
+                            {% endfor %}
+                            <p>
+                                <a href="/parametre" class="text-white underline">{{ _("Settings") }}</a>
+                                {{ _("or in") }}
+                                <a href="/plugins" class="text-white underline">{{ _("Plugins") }}</a>
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if no_git_token %}
+                    <div class="mt-4 p-4 bg-[#111111] border border-white/5 text-xs text-gray-400 flex items-start gap-3">
+                        <i data-lucide="key-round" class="w-4 h-4 mt-0.5 text-amber-400 flex-shrink-0"></i>
+                        <div>
+                            <p class="text-white font-medium mb-1">{{ _("No Git token connected") }}</p>
+                            <p>
+                                {{ _("Connect GitHub, GitLab or Bitbucket, or add a personal access token with repository access, in") }}
+                                <a href="/plugins" class="text-white underline">{{ _("Plugins") }}</a>
+                                {{ _("or in") }}
+                                <a href="/parametre" class="text-white underline">{{ _("Settings") }}</a>
+                                {{ _("to load your private repositories.") }}
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
 
                 <!-- Statistics Cards -->

@@ -1447,6 +1447,12 @@
                         <p class="text-red-500 text-sm" x-text="repoError"></p>
                         <button @click="loadUserRepositoriesList" class="mt-2 text-sm text-red-600 hover:text-red-700 font-medium">{{ _("Try again") }}</button>
                     </div>
+                    <div x-show="!loadingRepositories && repoNotes.length" class="bg-amber-500/10 border border-amber-500/20 rounded-[8px] p-4 mb-4">
+                        <p class="text-amber-500 text-sm font-medium mb-1">{{ _("Why some private repositories may be missing") }}</p>
+                        <template x-for="(note, idx) in repoNotes" :key="idx">
+                            <p class="text-[var(--text-muted)] text-xs mt-1"><strong class="text-[var(--text-primary,inherit)]" x-text="(note.platform || '').charAt(0).toUpperCase() + (note.platform || '').slice(1)"></strong> — <span x-text="note.message"></span></p>
+                        </template>
+                    </div>
                     <div x-show="!loadingRepositories && !repoError">
                         <div class="mb-4">
                             <div class="relative">
@@ -2133,7 +2139,7 @@
                 analysisProgress: 0,
 
                 repoModalOpen: false, userRepositoriesList: [], filteredRepositories: [],
-                loadingRepositories: false, repoError: '', repoSearchQuery: '', repoPlatformFilter: 'all',
+                loadingRepositories: false, repoError: '', repoNotes: [], repoSearchQuery: '', repoPlatformFilter: 'all',
 
                 gitModalOpen: false, selectedPlatform: 'github', isCreatingNewRepo: false,
                 selectedRepository: '', userRepositories: [], newRepoName: '', pushBranch: 'main',
@@ -2563,6 +2569,7 @@
                             body: JSON.stringify({
                                 repo_full_name: this.activeRepository.full_name,
                                 branch: this.activeRepository.branch,
+                                platform: this.activeRepository.platform,
                                 conversation_id: this.currentConversationId,
                                 model_id: this.selectedModelId,
                                 question: `Analyze this repository completely. Give me a detailed overview of the project structure, technologies used, main features, and how to get started.`
@@ -2724,17 +2731,20 @@
                 async loadUserRepositoriesList() {
                     this.loadingRepositories = true;
                     this.repoError = '';
+                    this.repoNotes = [];
                     this.userRepositoriesList = [];
                     try {
                         const response = await fetch(this.API_REPOSITORIES_LIST_URL);
+                        let data = null;
+                        try { data = await response.json(); } catch (e) { data = null; }
                         if (response.ok) {
-                            const data = await response.json();
-                            if (data.success && data.repositories) {
+                            if (data && data.success && data.repositories) {
                                 this.userRepositoriesList = data.repositories;
+                                this.repoNotes = data.notes || [];
                                 this.filterRepositories();
-                            } else { this.repoError = data.error || 'Failed to load repositories'; }
-                        } else if (response.status === 401) { this.repoError = 'Please login again to access your repositories'; }
-                        else { this.repoError = 'Failed to load repositories. Please try again.'; }
+                            } else { this.repoError = (data && data.error) || 'Failed to load repositories'; }
+                        } else if (response.status === 401) { this.repoError = (data && data.error) || 'Please login again to access your repositories'; }
+                        else { this.repoError = (data && data.error) || 'Failed to load repositories. Please try again.'; }
                     } catch (error) { this.repoError = 'Network error. Please check your connection.'; }
                     finally { this.loadingRepositories = false; setTimeout(() => initLucide(), 100); }
                 },
@@ -2766,7 +2776,7 @@
                         const response = await fetch(this.API_REPOSITORIES_IMPORT_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ repo_full_name: repo.full_name, branch: repo.default_branch || 'main' })
+                            body: JSON.stringify({ repo_full_name: repo.full_name, branch: repo.default_branch || 'main', platform: repo.platform })
                         });
                         this.loadingProgress = 50;
                         if (response.ok) {
@@ -2784,7 +2794,9 @@
                                 this.scrollToNewMessage();
                             } else { this.showSuccessToast(`⚠️ Failed to import repository: ${data.error || 'Unknown error'}`); }
                         } else {
-                            const errorData = await response.json();
+                            let errorData = {};
+                            try { errorData = await response.json(); } catch (e) { errorData = {}; }
+                            this.activeRepository = null;
                             this.showSuccessToast(`❌ Failed to import repository: ${errorData.error || 'Server error'}`);
                         }
                     } catch (error) { this.showSuccessToast(`❌ Failed to import repository: ${error.message}`); }
