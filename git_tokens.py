@@ -16,8 +16,11 @@ Aucune dépendance « haute » (handlers, routes) : les imports de modèles sont
 pour éviter les imports circulaires.
 """
 import logging
+import threading
+import time
 from datetime import datetime
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
+from urllib.parse import quote
 
 import requests
 
@@ -47,6 +50,20 @@ def _models():
 
 def _clean(token: Optional[str]) -> str:
     return (token or '').strip()
+
+
+def _safe_rollback():
+    """
+    Annule la transaction SQL en cours après une erreur.
+    Sous PostgreSQL, une requête en échec (ex. table absente) laisse la session « aborted » :
+    SANS rollback, TOUTES les requêtes suivantes de la requête HTTP échouent
+    (dépôts privés introuvables, jeton jamais lu, etc.).
+    """
+    try:
+        db, _, _ = _models()
+        db.session.rollback()
+    except Exception:
+        pass
 
 
 def get_personal_record(user_id: int, platform: str):
@@ -113,6 +130,7 @@ def sync_token_to_plugin(user_id: int, platform: str, token: str, scopes: str = 
                 is_active=True,
             ))
         db.session.commit()
+        forget_repo_cache(user_id)
         logger.info(f"🔗 Token {platform} synchronisé vers Plugins (user {user_id})")
         return True
     except Exception as e:
@@ -145,6 +163,7 @@ def sync_token_to_personal(user_id: int, platform: str, token: str, scopes: str 
                 created_at=datetime.utcnow(),
             ))
         db.session.commit()
+        forget_repo_cache(user_id)
         logger.info(f"🔗 Token {platform} synchronisé vers Paramètres/Forge (user {user_id})")
         return True
     except Exception as e:
@@ -160,6 +179,7 @@ def delete_personal(user_id: int, platform: str) -> bool:
         if rec:
             db.session.delete(rec)
             db.session.commit()
+        forget_repo_cache(user_id)
         return True
     except Exception as e:
         db.session.rollback()
@@ -175,6 +195,7 @@ def deactivate_plugin(user_id: int, platform: str) -> bool:
             rec.is_active = False
             rec.disconnected_at = datetime.utcnow()
             db.session.commit()
+        forget_repo_cache(user_id)
         return True
     except Exception as e:
         db.session.rollback()
@@ -213,6 +234,7 @@ def sync_user_git_tokens(user_id: Optional[int]) -> dict:
                 if sync_token_to_personal(user_id, platform, plug):
                     result[platform] = 'plugin->personal'
         except Exception as e:
+            _safe_rollback()
             logger.warning(f"sync_user_git_tokens({platform}) ignoré: {e}")
     return result
 
@@ -235,9 +257,14 @@ def get_token_candidates(user_id: Optional[int], platform: str,
     if user_id and is_git_platform(platform):
         try:
             add(get_personal_token(user_id, platform), 'personal')
+        except Exception as e:
+            _safe_rollback()
+            logger.warning(f"get_token_candidates({platform}) jeton personnel illisible: {e}")
+        try:
             add(get_plugin_token(user_id, platform), 'plugin')
         except Exception as e:
-            logger.warning(f"get_token_candidates({platform}): {e}")
+            _safe_rollback()
+            logger.warning(f"get_token_candidates({platform}) jeton plugin illisible: {e}")
     add(oauth_token, 'oauth')
     return out
 
@@ -259,7 +286,7 @@ def platforms_with_token(user_id: Optional[int]) -> List[str]:
             if get_personal_token(user_id, p) or get_plugin_token(user_id, p):
                 found.append(p)
         except Exception:
-            pass
+            _safe_rollback()
     return found
 
 
@@ -311,3 +338,181 @@ def fetch_github_scopes(token: str) -> str:
     except Exception:
         pass
     return ''
+
+
+# ------------------------------------------------------------------
+# Accès à UN dépôt précis : trouver le jeton qui peut réellement le lire
+# ------------------------------------------------------------------
+# Problème corrigé : la LISTE des dépôts fusionnait tous les jetons (personnel + plugin + OAuth),
+# mais l'import / la structure / la lecture de fichier / l'analyse n'utilisaient qu'UN SEUL jeton
+# (« personnel sinon OAuth »). Un dépôt privé visible dans la liste échouait donc à l'ouverture
+# (GitHub répond 404 quand un jeton ne voit pas un dépôt privé).
+
+SOURCE_LABELS = {
+    'personal': 'Settings / Mindus Forge token',
+    'plugin': 'Plugins token',
+    'oauth': 'login (OAuth) token',
+}
+
+_REPO_SOURCE_CACHE: Dict[tuple, Tuple[str, float]] = {}
+_REPO_CACHE_TTL = 300          # 5 min : évite de re-tester les jetons à chaque clic
+_REPO_CACHE_MAX = 500
+_cache_lock = threading.Lock()
+
+
+def repo_api_url(platform: str, repo_full_name: str) -> Optional[str]:
+    """URL de métadonnées d'un dépôt (appel le plus léger pour tester l'accès)."""
+    platform = (platform or '').lower()
+    name = (repo_full_name or '').strip().strip('/')
+    if not name:
+        return None
+    if platform == 'github':
+        return f'https://api.github.com/repos/{name}'
+    if platform == 'gitlab':
+        return f'https://gitlab.com/api/v4/projects/{quote(name, safe="")}'
+    if platform == 'bitbucket':
+        return f'https://api.bitbucket.org/2.0/repositories/{name}'
+    return None
+
+
+def probe_repo_access(platform: str, token: str, repo_full_name: str, timeout: int = 10) -> dict:
+    """
+    Teste, avec CE jeton, l'accès à CE dépôt.
+    Retourne {'ok', 'status', 'sso', 'rate_limited', 'network_error'}.
+    """
+    info = {'ok': False, 'status': 0, 'sso': False, 'rate_limited': False, 'network_error': False}
+    url = repo_api_url(platform, repo_full_name)
+    if not url or not token:
+        return info
+    try:
+        r = requests.get(url, headers=git_auth_headers(platform, token), timeout=timeout)
+        info['status'] = r.status_code
+        info['ok'] = r.status_code == 200
+        if r.headers.get('X-GitHub-SSO'):
+            info['sso'] = True
+        if r.status_code in (403, 429) and r.headers.get('X-RateLimit-Remaining') == '0':
+            info['rate_limited'] = True
+        if r.status_code == 429:
+            info['rate_limited'] = True
+    except Exception as e:
+        info['network_error'] = True
+        logger.warning(f"probe_repo_access({platform}/{repo_full_name}) réseau: {e}")
+    return info
+
+
+def _cache_key(user_id, platform, repo_full_name) -> tuple:
+    return (user_id, (platform or '').lower(), (repo_full_name or '').strip().lower())
+
+
+def _cache_get(key) -> Optional[str]:
+    with _cache_lock:
+        hit = _REPO_SOURCE_CACHE.get(key)
+        if not hit:
+            return None
+        source, ts = hit
+        if time.time() - ts > _REPO_CACHE_TTL:
+            _REPO_SOURCE_CACHE.pop(key, None)
+            return None
+        return source
+
+
+def _cache_set(key, source: str):
+    with _cache_lock:
+        if len(_REPO_SOURCE_CACHE) >= _REPO_CACHE_MAX:
+            _REPO_SOURCE_CACHE.clear()
+        _REPO_SOURCE_CACHE[key] = (source, time.time())
+
+
+def forget_repo_cache(user_id: Optional[int] = None):
+    """Vide le cache (à appeler quand l'utilisateur change / supprime un jeton)."""
+    with _cache_lock:
+        if user_id is None:
+            _REPO_SOURCE_CACHE.clear()
+        else:
+            for k in [k for k in _REPO_SOURCE_CACHE if k[0] == user_id]:
+                _REPO_SOURCE_CACHE.pop(k, None)
+
+
+def explain_access_failure(platform: str, repo_full_name: str, attempts: List[dict]) -> Tuple[str, int, str]:
+    """
+    Message clair + code HTTP + code court à partir des essais ratés.
+    Retourne (message, http_status, code).
+    """
+    pname = (platform or 'git').capitalize()
+    if not attempts:
+        return (f"No {pname} token found. Connect {pname} in Plugins or add a personal access token "
+                f"in Settings to open private repositories.", 401, 'no_token')
+
+    if any(a.get('sso') for a in attempts):
+        return (f"'{repo_full_name}' belongs to an organization that requires SAML SSO. "
+                f"Open your {pname} token settings and click \"Authorize\" for that organization, then retry.",
+                403, 'sso_required')
+    if any(a.get('rate_limited') for a in attempts):
+        return (f"{pname} API rate limit reached. Please wait a few minutes and retry.", 429, 'rate_limited')
+    if all(a.get('network_error') for a in attempts):
+        return (f"Could not reach {pname}. Check your connection and retry.", 502, 'network_error')
+    if all(a.get('status') == 401 for a in attempts):
+        return (f"Your {pname} token was rejected (expired or revoked). "
+                f"Create a new one and save it in Plugins or Settings.", 401, 'token_rejected')
+
+    return (f"Repository '{repo_full_name}' is not accessible with your {pname} token(s). "
+            f"For a private repository, use a classic token with the 'repo' scope, or a fine-grained token "
+            f"that has access to this repository (Contents: Read, Metadata: Read).", 404, 'no_access')
+
+
+def resolve_repo_token(user_id: Optional[int], platform: str, repo_full_name: str,
+                       oauth_token: Optional[str] = None) -> dict:
+    """
+    Trouve, parmi TOUS les jetons de l'utilisateur (personnel > plugin > OAuth), celui qui peut
+    lire ce dépôt. Retourne :
+      {'ok': True,  'token': str, 'source': 'personal|plugin|oauth', 'attempts': [...]}
+      {'ok': False, 'error': str, 'http_status': int, 'code': str, 'attempts': [...]}
+    """
+    platform = (platform or '').lower()
+    if not is_git_platform(platform):
+        return {'ok': False, 'error': f"Unsupported platform: {platform or 'unknown'}",
+                'http_status': 400, 'code': 'bad_platform', 'attempts': []}
+    if not (repo_full_name or '').strip():
+        return {'ok': False, 'error': 'Repository name is required',
+                'http_status': 400, 'code': 'bad_request', 'attempts': []}
+
+    candidates = get_token_candidates(user_id, platform, oauth_token)
+    if not candidates:
+        msg, status, code = explain_access_failure(platform, repo_full_name, [])
+        return {'ok': False, 'error': msg, 'http_status': status, 'code': code, 'attempts': []}
+
+    key = _cache_key(user_id, platform, repo_full_name)
+    cached = _cache_get(key)
+    if cached:
+        for tok, src in candidates:
+            if src == cached:
+                return {'ok': True, 'token': tok, 'source': src, 'attempts': [], 'cached': True}
+
+    attempts = []
+    for tok, src in candidates:
+        res = probe_repo_access(platform, tok, repo_full_name)
+        res['source'] = src
+        attempts.append(res)
+        if res['ok']:
+            _cache_set(key, src)
+            logger.info(f"🔑 Dépôt {platform}/{repo_full_name} lisible avec le jeton '{src}' (user {user_id})")
+            return {'ok': True, 'token': tok, 'source': src, 'attempts': attempts}
+
+    msg, status, code = explain_access_failure(platform, repo_full_name, attempts)
+    logger.warning(f"⛔ {platform}/{repo_full_name} inaccessible (user {user_id}): "
+                   f"{[(a['source'], a['status']) for a in attempts]}")
+    return {'ok': False, 'error': msg, 'http_status': status, 'code': code, 'attempts': attempts}
+
+
+# ------------------------------------------------------------------
+# Diagnostic lisible pour l'utilisateur (messages affichés dans Mes projets / Mindus Forge)
+# ------------------------------------------------------------------
+def classic_scopes_missing_repo(scopes_header: Optional[str]) -> bool:
+    """
+    True si c'est un jeton GitHub CLASSIQUE (en-tête X-OAuth-Scopes présent) SANS le scope 'repo'.
+    Un jeton fine-grained n'envoie pas cet en-tête (None) : on ne peut pas conclure -> False.
+    """
+    if scopes_header is None:
+        return False
+    scopes = [x.strip().lower() for x in scopes_header.split(',') if x.strip()]
+    return 'repo' not in scopes

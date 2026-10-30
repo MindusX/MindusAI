@@ -30,6 +30,7 @@ from functools import wraps
 from flask import session, redirect, url_for, request
 from typing import List, Dict, Optional, Any, Tuple
 
+import git_tokens   # jetons Git uniques (Paramètres / Forge / Plugins / OAuth)
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
 
@@ -713,53 +714,60 @@ def get_user_pat_info(user_id: int, platform: str) -> dict:
 
 
 def verify_github_pat_token(token: str) -> tuple:
-    """Vérifie la validité d'un token GitHub PAT."""
+    """
+    Vérifie un token GitHub (classique OU fine-grained). Retourne (valide, scopes, username_ou_erreur).
+
+    ✅ Corrections :
+      - ne CRÉE PLUS de dépôt « test-perm-… » dans le compte de l'utilisateur (effet de bord dangereux) ;
+      - accepte les tokens FINE-GRAINED (ils n'envoient pas d'en-tête X-OAuth-Scopes : l'ancien code
+        les rejetait à tort, alors que ce sont eux qui donnent accès aux dépôts privés choisis) ;
+      - vérifie l'accès réel aux dépôts avec un simple GET /user/repos (lecture seule).
+    """
     try:
-        response = requests.get(
-            "https://api.github.com/user",
-            headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
-            timeout=10
-        )
-        
+        headers = git_tokens.git_auth_headers('github', token)
+        response = requests.get("https://api.github.com/user", headers=headers, timeout=10)
+
         if response.status_code != 200:
             return False, None, f"Token invalide (code {response.status_code})"
-        
+
         user_data = response.json()
         username = user_data.get('login')
-        
-        scopes_header = response.headers.get('X-OAuth-Scopes', '')
-        scopes_list = [s.strip().lower() for s in scopes_header.split(',') if s.strip()]
-        
-        logger.info(f"Scopes GitHub détectés pour {username}: {scopes_list}")
-        
-        has_repo_scope = 'repo' in scopes_list
-        has_public_repo_scope = 'public_repo' in scopes_list
-        
-        if not has_repo_scope and not has_public_repo_scope:
-            return False, scopes_header, f"Token invalide: scope 'repo' ou 'public_repo' requis. Scopes actuels: {scopes_header or 'aucun'}"
-        
+
+        scopes_header = response.headers.get('X-OAuth-Scopes')   # None => token fine-grained
+        logger.info(f"Scopes GitHub détectés pour {username}: {scopes_header!r}")
+
+        # Test en LECTURE SEULE : le token peut-il lister des dépôts ?
         try:
-            test_response = requests.post(
+            repos_resp = requests.get(
                 "https://api.github.com/user/repos",
-                headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
-                json={"name": f"test-perm-{username}", "private": True},
+                headers=headers,
+                params={'per_page': 1, 'affiliation': 'owner,collaborator,organization_member'},
                 timeout=10
             )
-            
-            if test_response.status_code == 403:
-                error_detail = test_response.json().get('message', '')
-                if 'Resource not accessible' in error_detail:
-                    return False, scopes_header, f"Token sans permission de créer un dépôt. Vérifiez que le scope 'repo' est coché. Scopes actuels: {scopes_header}"
-            
-            if test_response.status_code == 422:
-                logger.info(f"Test création dépôt: le dépôt existe déjà (c'est bon)")
-                
+            if repos_resp.status_code in (401, 403):
+                return False, scopes_header or '', (
+                    f"Le token ne peut pas lire les dépôts (HTTP {repos_resp.status_code}). "
+                    f"Classique : cochez le scope 'repo'. Fine-grained : donnez accès aux dépôts "
+                    f"(Contents: Read, Metadata: Read)."
+                )
         except Exception as test_err:
-            logger.warning(f"Erreur lors du test de création de dépôt: {test_err}")
-        
+            logger.warning(f"Test de lecture des dépôts impossible: {test_err}")
+
+        if scopes_header is None:
+            # Fine-grained : pas de scopes à afficher, l'accès dépend des dépôts cochés sur GitHub
+            logger.info(f"Token GitHub fine-grained valide pour {username}")
+            return True, 'fine-grained', username
+
+        scopes_list = [x.strip().lower() for x in scopes_header.split(',') if x.strip()]
+        if 'repo' not in scopes_list and 'public_repo' not in scopes_list:
+            return False, scopes_header, (
+                f"Token invalide: scope 'repo' requis pour les dépôts privés. "
+                f"Scopes actuels: {scopes_header or 'aucun'}"
+            )
+
         logger.info(f"Token GitHub valide pour {username} (scopes: {scopes_header})")
         return True, scopes_header, username
-        
+
     except Exception as e:
         logger.error(f"Erreur vérification token GitHub: {e}")
         return False, None, str(e)
@@ -795,25 +803,26 @@ def verify_gitlab_pat_token(token: str) -> tuple:
 
 
 def verify_bitbucket_pat_token(token: str) -> tuple:
-    """Vérifie la validité d'un token Bitbucket App Password."""
+    """
+    Vérifie un token Bitbucket : jeton d'accès (Bearer) OU mot de passe d'application
+    au format « utilisateur:mot_de_passe » (Basic). L'ancien code n'essayait que Bearer,
+    donc un mot de passe d'application était toujours refusé.
+    """
     try:
-        response = requests.get(
-            "https://api.bitbucket.org/2.0/user",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=10
-        )
+        headers = git_tokens.git_auth_headers('bitbucket', token)
+        response = requests.get("https://api.bitbucket.org/2.0/user", headers=headers, timeout=10)
         if response.status_code != 200:
             return False, None, f"Token invalide (code {response.status_code})"
-        
+
         user_data = response.json()
-        username = user_data.get('username')
-        
+        username = user_data.get('username') or user_data.get('nickname') or user_data.get('display_name')
+
         test_response = requests.get(
-            "https://api.bitbucket.org/2.0/repositories?pagelen=1",
-            headers={"Authorization": f"Bearer {token}"},
+            "https://api.bitbucket.org/2.0/repositories?role=member&pagelen=1",
+            headers=headers,
             timeout=10
         )
-        
+
         if test_response.status_code == 200:
             scopes = "account,email,repository,write"
             return True, scopes, username
@@ -1001,18 +1010,38 @@ def get_user_full_profile(app, user_id):
 _MAX_REPO_PAGES = 10   # 10 pages x 100 = 1000 dépôts max par plateforme
 
 
-def fetch_user_repositories_ex(platform, token):
+def _ghost_info():
+    return {'scopes': None, 'sso': False, 'rate_limited': False, 'partial': False}
+
+
+def fetch_user_repositories_diag(platform, token):
     """
     Liste TOUS les dépôts (publics ET privés, personnels, collaborateur, organisations) d'un compte Git.
-    Retourne (repositories, http_status). http_status == 200 si la liste a bien été obtenue ;
-    401/403/... si le token est refusé ; 0 en cas d'erreur réseau.
+    Retourne (repositories, http_status, info) :
+      - http_status == 200 si la liste a bien été obtenue ; 401/403/... si le token est refusé ;
+        0 en cas d'erreur réseau ;
+      - info = {'scopes': en-tête X-OAuth-Scopes (None = fine-grained / autre plateforme),
+                'sso': True si une organisation exige l'autorisation SAML SSO du token,
+                'rate_limited': True si la limite d'appels est atteinte,
+                'partial': True si une page suivante a échoué (liste incomplète mais utilisable)}.
     """
-    import git_tokens
     repositories = []
     status = 0
+    info = _ghost_info()
     if not token or platform not in git_tokens.GIT_PLATFORMS:
-        return repositories, status
+        return repositories, status, info
     headers = git_tokens.git_auth_headers(platform, token)
+
+    def _flag(response):
+        """Relève les indices de diagnostic dans les en-têtes de réponse."""
+        if platform == 'github':
+            if info['scopes'] is None and 'X-OAuth-Scopes' in response.headers:
+                info['scopes'] = response.headers.get('X-OAuth-Scopes') or ''
+            if response.headers.get('X-GitHub-SSO'):
+                info['sso'] = True
+        if response.status_code == 429 or (
+                response.status_code == 403 and response.headers.get('X-RateLimit-Remaining') == '0'):
+            info['rate_limited'] = True
 
     try:
         if platform == 'github':
@@ -1024,9 +1053,14 @@ def fetch_user_repositories_ex(platform, token):
             pages = 0
             while url and pages < _MAX_REPO_PAGES:
                 response = requests.get(url, headers=headers, params=params, timeout=30)
-                status = response.status_code
-                if status != 200:
+                _flag(response)
+                if response.status_code != 200:
+                    if pages == 0:
+                        status = response.status_code
+                    else:
+                        info['partial'] = True        # on garde ce qu'on a déjà récupéré
                     break
+                status = 200
                 for repo in response.json():
                     repositories.append({
                         'id': repo['id'],
@@ -1061,13 +1095,18 @@ def fetch_user_repositories_ex(platform, token):
             pages = 0
             while url and pages < _MAX_REPO_PAGES:
                 response = requests.get(url, headers=headers, params=params, timeout=30)
-                status = response.status_code
-                if status == 401 and pages == 0 and 'PRIVATE-TOKEN' not in headers:
+                _flag(response)
+                if response.status_code == 401 and pages == 0 and 'PRIVATE-TOKEN' not in headers:
                     # certains PAT GitLab ne passent qu'avec l'en-tête PRIVATE-TOKEN
                     headers = {'PRIVATE-TOKEN': token}
                     continue
-                if status != 200:
+                if response.status_code != 200:
+                    if pages == 0:
+                        status = response.status_code
+                    else:
+                        info['partial'] = True
                     break
+                status = 200
                 for repo in response.json():
                     repositories.append({
                         'id': repo['id'],
@@ -1089,8 +1128,7 @@ def fetch_user_repositories_ex(platform, token):
                         'platform': 'gitlab',
                         'avatar_url': repo.get('avatar_url') or ''
                     })
-                next_url = response.links.get('next', {}).get('url')
-                url = next_url
+                url = response.links.get('next', {}).get('url')
                 params = None
                 pages += 1
 
@@ -1100,9 +1138,14 @@ def fetch_user_repositories_ex(platform, token):
             pages = 0
             while url and pages < _MAX_REPO_PAGES:
                 response = requests.get(url, headers=headers, params=params, timeout=30)
-                status = response.status_code
-                if status != 200:
+                _flag(response)
+                if response.status_code != 200:
+                    if pages == 0:
+                        status = response.status_code
+                    else:
+                        info['partial'] = True
                     break
+                status = 200
                 data = response.json()
                 for repo in data.get('values', []):
                     links = repo.get('links', {}) or {}
@@ -1132,9 +1175,19 @@ def fetch_user_repositories_ex(platform, token):
 
     except Exception as e:
         logger.error(f"Erreur récupération dépôts {platform}: {str(e)}")
-        return repositories, 0
+        # Une erreur sur une page suivante ne doit pas faire perdre les dépôts déjà reçus
+        if repositories:
+            info['partial'] = True
+            return repositories, 200, info
+        return repositories, 0, info
 
-    return repositories, status
+    return repositories, status, info
+
+
+def fetch_user_repositories_ex(platform, token):
+    """Compatibilité : (repositories, http_status) — voir fetch_user_repositories_diag()."""
+    repos, status, _info = fetch_user_repositories_diag(platform, token)
+    return repos, status
 
 
 def get_user_repositories(platform, access_token, username):
@@ -1143,20 +1196,53 @@ def get_user_repositories(platform, access_token, username):
     return repos
 
 
-def _fetch_merged(platform, candidates):
+def _note(level, code, source, message):
+    return {'level': level, 'code': code, 'source': source, 'message': message}
+
+
+def _fetch_merged_ex(platform, candidates):
     """
     Interroge TOUS les tokens utilisables (personnel, plugin, puis OAuth si aucun autre n'a marché)
     et FUSIONNE les dépôts : un token peut voir des dépôts privés que l'autre ne voit pas.
-    Retourne (repositories, sources, http_status).
+    Retourne {'repos', 'sources', 'status', 'notes'} ; `notes` explique à l'utilisateur
+    POURQUOI des dépôts privés pourraient manquer (token expiré, scope 'repo' absent, SSO, quota...).
     """
-    merged, sources, last_status = {}, [], 0
+    pname = platform.capitalize()
+    merged, sources, notes, last_status = {}, [], [], 0
+
+    if not candidates:
+        notes.append(_note(
+            'warning', 'no_token', '',
+            f"No {pname} token found. Connect {pname} in Plugins or add a personal access token in Settings "
+            f"to see your private repositories."))
+
+    sso_flagged = False
     for token, source in candidates:
         if source == 'oauth' and sources:
             continue          # un token personnel/plugin fonctionne déjà : l'OAuth (souvent public seul) est inutile
-        repos, status = fetch_user_repositories_ex(platform, token)
+        repos, status, info = fetch_user_repositories_diag(platform, token)
         last_status = status
+        label = git_tokens.SOURCE_LABELS.get(source, source)
+
+        if info.get('sso') and not sso_flagged:
+            sso_flagged = True
+            notes.append(_note(
+                'warning', 'sso_required', source,
+                f"Some organization repositories need SAML SSO authorization. In your {pname} token settings, "
+                f"click \"Authorize\" next to the organization, then reload."))
+
         if status == 200:
             sources.append(source)
+            if platform == 'github' and git_tokens.classic_scopes_missing_repo(info.get('scopes')):
+                notes.append(_note(
+                    'warning', 'missing_repo_scope', source,
+                    f"Your {label} has no 'repo' scope, so private repositories are hidden. "
+                    f"Create a new classic token with the 'repo' scope (or a fine-grained token with access to your "
+                    f"repositories) and save it in Plugins or Settings."))
+            if info.get('partial'):
+                notes.append(_note(
+                    'info', 'partial', source,
+                    f"The {pname} list may be incomplete (a page failed to load). Reload to retry."))
             for r in repos:
                 key = (r.get('full_name') or r.get('name') or str(r.get('id'))).lower()
                 if key not in merged:
@@ -1165,8 +1251,43 @@ def _fetch_merged(platform, candidates):
                     merged[key] = r      # le token qui voit le dépôt comme privé fait foi
         else:
             logger.info(f"Token {source} refusé pour {platform} (HTTP {status})")
-    repos = sorted(merged.values(), key=lambda r: r.get('updated_at') or '', reverse=True)
-    return repos, sources, (200 if sources else last_status)
+            if info.get('rate_limited'):
+                notes.append(_note('warning', 'rate_limited', source,
+                                   f"{pname} API rate limit reached. Please wait a few minutes and reload."))
+            elif status in (401, 403):
+                notes.append(_note(
+                    'warning', 'token_rejected', source,
+                    f"Your {label} was rejected by {pname} (expired, revoked or missing permissions). "
+                    f"Replace it in Plugins or Settings."))
+            elif status == 0:
+                notes.append(_note('warning', 'network_error', source,
+                                   f"Could not reach {pname}. Please reload in a moment."))
+            else:
+                notes.append(_note('warning', 'http_error', source,
+                                   f"{pname} returned HTTP {status} for your {label}."))
+
+    repos_list = sorted(merged.values(), key=lambda r: r.get('updated_at') or '', reverse=True)
+    has_private = any(r.get('private') for r in repos_list)
+
+    # Seul le token de connexion (OAuth) marche et aucun dépôt privé n'est visible : l'indiquer clairement
+    if sources == ['oauth'] and not has_private:
+        notes.append(_note(
+            'info', 'only_oauth', 'oauth',
+            f"Only your {pname} login token is available, and it returned no private repositories. "
+            f"Add a personal access token (with 'repo' access) in Plugins or Settings to load them."))
+
+    return {
+        'repos': repos_list,
+        'sources': sources,
+        'status': 200 if sources else last_status,
+        'notes': notes,
+    }
+
+
+def _fetch_merged(platform, candidates):
+    """Compatibilité : (repositories, sources, http_status) — voir _fetch_merged_ex()."""
+    res = _fetch_merged_ex(platform, candidates)
+    return res['repos'], res['sources'], res['status']
 
 
 def get_user_repositories_for_user(user_id, platform, oauth_token=None):
@@ -1175,22 +1296,26 @@ def get_user_repositories_for_user(user_id, platform, oauth_token=None):
     (Paramètres/Forge, Plugins, OAuth de connexion), fusionnés.
     Retourne (repositories, sources 'personal,plugin', statut HTTP).
     """
-    import git_tokens
+    res = get_user_repositories_report(user_id, platform, oauth_token)
+    return res['repos'], ','.join(res['sources']), res['status']
+
+
+def get_user_repositories_report(user_id, platform, oauth_token=None):
+    """Comme get_user_repositories_for_user() mais retourne aussi les `notes` de diagnostic."""
     try:
         git_tokens.sync_user_git_tokens(user_id)
     except Exception as e:
         logger.warning(f"sync tokens ignorée: {e}")
-    repos, sources, status = _fetch_merged(platform, git_tokens.get_token_candidates(user_id, platform, oauth_token))
-    return repos, ','.join(sources), status
+    return _fetch_merged_ex(platform, git_tokens.get_token_candidates(user_id, platform, oauth_token))
 
 
-def get_user_repositories_multi(user_id, session_platform, oauth_token=None):
+def get_user_repositories_multi(user_id, session_platform, oauth_token=None, only_platform=None):
     """
     Dépôts de TOUTES les plateformes Git de l'utilisateur :
     la plateforme de connexion + toute plateforme dont il a un token (Paramètres, Forge ou Plugins).
-    Retourne (repositories, meta) ; meta[platform] = {'source', 'count', 'status'}.
+    `only_platform` limite à UNE plateforme (utile pour Mindus Forge / push).
+    Retourne (repositories, meta) ; meta[platform] = {'source', 'count', 'status', 'notes'}.
     """
-    import git_tokens
     from concurrent.futures import ThreadPoolExecutor
 
     try:
@@ -1199,26 +1324,35 @@ def get_user_repositories_multi(user_id, session_platform, oauth_token=None):
         logger.warning(f"sync tokens ignorée: {e}")
 
     platforms = []
-    if session_platform in git_tokens.GIT_PLATFORMS:
-        platforms.append(session_platform)
-    for p in git_tokens.platforms_with_token(user_id):
-        if p not in platforms:
-            platforms.append(p)
+    if only_platform:
+        if only_platform in git_tokens.GIT_PLATFORMS:
+            platforms.append(only_platform)
+    else:
+        if session_platform in git_tokens.GIT_PLATFORMS:
+            platforms.append(session_platform)
+        for p in git_tokens.platforms_with_token(user_id):
+            if p not in platforms:
+                platforms.append(p)
 
     # Les tokens sont lus ICI (contexte Flask/DB) ; les appels réseau partent ensuite en parallèle.
     plans = {p: git_tokens.get_token_candidates(user_id, p, oauth_token if p == session_platform else None)
              for p in platforms}
 
     def work(platform):
-        repos, sources, status = _fetch_merged(platform, plans[platform])
-        return platform, repos, ','.join(sources), status
+        res = _fetch_merged_ex(platform, plans[platform])
+        return platform, res
 
     all_repos, meta = [], {}
     if platforms:
         with ThreadPoolExecutor(max_workers=len(platforms)) as pool:
-            for platform, repos, source, status in pool.map(work, platforms):
-                meta[platform] = {'source': source, 'count': len(repos), 'status': status}
-                all_repos.extend(repos)
+            for platform, res in pool.map(work, platforms):
+                meta[platform] = {
+                    'source': ','.join(res['sources']),
+                    'count': len(res['repos']),
+                    'status': res['status'],
+                    'notes': res['notes'],
+                }
+                all_repos.extend(res['repos'])
 
     all_repos.sort(key=lambda r: r.get('updated_at') or '', reverse=True)
     return all_repos, meta
@@ -2286,7 +2420,7 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
                 return {'success': False, 'error': f"GitLab API error: {response.status_code}"}
         
         elif platform == 'bitbucket':
-            headers = {"Authorization": f"Bearer {access_token}"}
+            headers = git_tokens.git_auth_headers('bitbucket', access_token)
             
             def walk_bitbucket_tree(node_path=''):
                 tree_url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}/src/{branch}/{node_path}"
@@ -2393,7 +2527,7 @@ def get_single_file_content(platform: str, access_token: str, repo_full_name: st
                 return {'success': False, 'error': f"GitLab API error: {response.status_code}"}
         
         elif platform == 'bitbucket':
-            headers = {"Authorization": f"Bearer {access_token}"}
+            headers = git_tokens.git_auth_headers('bitbucket', access_token)
             url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}/src/{branch}/{file_path}"
             
             response = requests.get(url, headers=headers, timeout=30)
@@ -2507,7 +2641,7 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
             }
         
         elif platform == 'bitbucket':
-            headers = {"Authorization": f"Bearer {access_token}"}
+            headers = git_tokens.git_auth_headers('bitbucket', access_token)
             url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}"
             
             response = requests.get(url, headers=headers, timeout=30)
@@ -2628,7 +2762,7 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                 params = {}
                 
         elif platform == 'bitbucket':
-            headers = {"Authorization": f"Bearer {access_token}"}
+            headers = git_tokens.git_auth_headers('bitbucket', access_token)
             url = "https://api.bitbucket.org/2.0/repositories"
             params = {'pagelen': 100, 'role': 'member'}
             
@@ -2762,7 +2896,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                     })
         
         elif platform == 'bitbucket':
-            headers = {"Authorization": f"Bearer {access_token}"}
+            headers = git_tokens.git_auth_headers('bitbucket', access_token)
             
             def walk_bitbucket_tree(node_path=''):
                 tree_url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}/src/{branch}/{node_path}"

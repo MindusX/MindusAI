@@ -59,10 +59,11 @@ import re
 import html as html_module
 from urllib.parse import urlencode
 
+import git_tokens
 from handlers import (
     login_required, get_oauth_config, generate_state_token, validate_state_token,
     create_or_update_user, get_user_email, get_user_repos, get_user_repositories,
-    get_user_repositories_multi, get_user_repositories_for_user,
+    get_user_repositories_multi, get_user_repositories_for_user, get_user_repositories_report,
     init_engines, get_forge_engine, get_chat_engine, update_oauth_config,
     save_chat_message, get_conversation_history, get_conversation_messages_for_ai,
     get_user_conversations, delete_conversation, delete_all_user_conversations,
@@ -167,6 +168,68 @@ from job_handlers import (
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _git_platform_for_request(payload=None):
+    """
+    Plateforme Git visée par la requête : paramètre `platform` (envoyé par le front avec le dépôt choisi),
+    sinon plateforme de connexion. Retourne '' si aucune plateforme Git valable (ex. connexion Indpns).
+    """
+    raw = ''
+    try:
+        if payload and hasattr(payload, 'get'):
+            raw = (payload.get('platform') or '')
+        if not raw:
+            raw = request.args.get('platform') or ''
+    except Exception:
+        raw = ''
+    platform = (raw or session.get('user_platform') or '').strip().lower()
+    return platform if platform in git_tokens.GIT_PLATFORMS else ''
+
+
+def _open_repo_or_error(payload, repo_full_name):
+    """
+    Trouve le jeton (personnel, plugin ou OAuth) qui peut réellement lire ce dépôt.
+    Retourne (platform, token, None) si OK, sinon (platform, None, (json_response, http_status)).
+    Remplace l'ancien « token personnel sinon OAuth » qui échouait sur les dépôts privés.
+    """
+    user_id = session.get('user_id')
+    if not user_id:
+        return '', None, (jsonify({'success': False, 'error': 'User not authenticated'}), 401)
+
+    platform = _git_platform_for_request(payload)
+    if not platform:
+        return '', None, (jsonify({
+            'success': False,
+            'error': 'No Git platform selected. Connect GitHub, GitLab or Bitbucket in Plugins or Settings.',
+            'code': 'no_platform'
+        }), 400)
+
+    session_platform = session.get('user_platform')
+    oauth_token = session.get('access_token') if platform == session_platform else None
+    try:
+        git_tokens.sync_user_git_tokens(user_id)
+    except Exception as sync_err:
+        logger.warning(f"sync tokens ignorée: {sync_err}")
+
+    res = git_tokens.resolve_repo_token(user_id, platform, repo_full_name, oauth_token)
+    if not res.get('ok'):
+        return platform, None, (jsonify({
+            'success': False,
+            'error': res.get('error') or 'Repository is not accessible',
+            'code': res.get('code', 'no_access'),
+            'platform': platform,
+        }), res.get('http_status', 404))
+    return platform, res['token'], None
+
+
+def _repo_notes_flat(meta):
+    """Aplatit les notes de diagnostic de toutes les plateformes pour le front."""
+    notes = []
+    for plat, m in (meta or {}).items():
+        for n in (m.get('notes') or []):
+            notes.append({**n, 'platform': plat})
+    return notes
 
 
 def _extract_model_id_from_payload(data: dict) -> str:
@@ -1521,21 +1584,24 @@ def init_routes(app):
     @app.route('/all_project')
     @login_required
     def all_project():
+        user_info = {
+            'email': session.get('user_email'),
+            'name': session.get('user_name'),
+            'platform': session.get('user_platform'),
+            'avatar': session.get('user_avatar'),
+            'username': session.get('username'),
+            'is_admin': False
+        }
+        empty_stats = {'total': 0, 'public': 0, 'private': 0, 'languages': {}}
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            user_info['email'] = user_email
+            user_info['is_admin'] = is_admin_user(user_id) if user_id else False
             
-            user_info = {
-                'email': user_email,
-                'name': session.get('user_name'),
-                'platform': session.get('user_platform'),
-                'avatar': session.get('user_avatar'),
-                'username': session.get('username'),
-                'is_admin': is_admin_user(user_id) if user_id else False
-            }
-            
-            access_token = None
-            if user_id:
+            # Jeton OAuth de la connexion EN COURS (session) ; à défaut celui enregistré en base.
+            access_token = session.get('access_token')
+            if not access_token and user_id:
                 user = User.query.get(user_id)
                 if user:
                     access_token = user.access_token
@@ -1545,7 +1611,7 @@ def init_routes(app):
             repositories, repo_sources = [], {}
             if user_id:
                 session_platform = user_info.get('platform')
-                if session_platform == 'indpns':
+                if session_platform not in git_tokens.GIT_PLATFORMS:
                     session_platform = None
                 repositories, repo_sources = get_user_repositories_multi(
                     user_id, session_platform, access_token
@@ -1559,13 +1625,13 @@ def init_routes(app):
             }
             
             for repo in repositories:
-                lang = repo.get('language', 'N/A')
-                if lang not in stats['languages']:
-                    stats['languages'][lang] = 0
-                stats['languages'][lang] += 1
+                lang = repo.get('language') or 'N/A'
+                stats['languages'][lang] = stats['languages'].get(lang, 0) + 1
             
             # Plateformes dont le token est refusé / absent (pour afficher un message clair)
             failed_platforms = [p for p, m in repo_sources.items() if m.get('status') != 200]
+            # Explications détaillées (scope 'repo' manquant, SSO, token expiré, quota...)
+            repo_notes = _repo_notes_flat(repo_sources)
             
             return render_template(
                 'all_project.html', 
@@ -1573,12 +1639,19 @@ def init_routes(app):
                 repositories=repositories,
                 stats=stats,
                 repo_sources=repo_sources,
-                failed_platforms=failed_platforms
+                failed_platforms=failed_platforms,
+                repo_notes=repo_notes,
+                no_git_token=(len(repo_sources) == 0)
             )
             
         except Exception as e:
             logger.error(f"Erreur dans all_project: {str(e)}")
-            return render_template('all_project.html', user=user_info, repositories=[], stats={'total': 0, 'public': 0, 'private': 0, 'languages': {}}, repo_sources={}, failed_platforms=[])
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
+            return render_template('all_project.html', user=user_info, repositories=[], stats=empty_stats,
+                                   repo_sources={}, failed_platforms=[], repo_notes=[], no_git_token=False)
     
     @app.route('/documentation')
     @login_required
@@ -2092,12 +2165,16 @@ def init_routes(app):
             
             if save_user_pat_token(user_id, 'github', token, scopes):
                 logger.info(f"✅ PAT GitHub enregistré pour user {user_id} (scopes: {scopes}, username: {username})")
-                return jsonify({
+                payload = {
                     'success': True,
                     'message': 'Token enregistré avec succès',
                     'scopes': scopes,
                     'username': username
-                })
+                }
+                if scopes != 'fine-grained' and git_tokens.classic_scopes_missing_repo(scopes):
+                    payload['warning'] = ("Ce token n'a pas le scope 'repo' : vos dépôts privés ne seront pas visibles. "
+                                          "Créez un token classique avec 'repo' ou un token fine-grained avec accès aux dépôts.")
+                return jsonify(payload)
             else:
                 return jsonify({'success': False, 'error': 'Erreur lors de la sauvegarde'}), 500
         
@@ -2383,42 +2460,25 @@ def init_routes(app):
                         'error': error_message
                     }), 400
                 
-                test_repo_name = f"test-repo-{int(datetime.utcnow().timestamp())}"
+                # Vérification en LECTURE SEULE (l'ancien test créait puis supprimait un dépôt privé
+                # dans le compte de l'utilisateur, ce qui laissait un dépôt orphelin en cas d'échec).
                 try:
-                    test_response = requests.post(
+                    test_response = requests.get(
                         "https://api.github.com/user/repos",
                         headers={"Authorization": f"token {access_token}", "Accept": "application/vnd.github.v3+json"},
-                        json={"name": test_repo_name, "private": True},
+                        params={'per_page': 1, 'affiliation': 'owner,collaborator,organization_member'},
                         timeout=10
                     )
-                    
-                    if test_response.status_code == 201:
-                        try:
-                            user_response = requests.get(
-                                "https://api.github.com/user",
-                                headers={"Authorization": f"token {access_token}"},
-                                timeout=10
-                            )
-                            github_username = user_response.json().get('login')
-                            requests.delete(
-                                f"https://api.github.com/repos/{github_username}/{test_repo_name}",
-                                headers={"Authorization": f"token {access_token}"},
-                                timeout=10
-                            )
-                        except Exception:
-                            pass
-                        logger.info(f"✅ Test création dépôt réussi")
-                        
-                    elif test_response.status_code == 403:
-                        logger.error(f"❌ TOKEN REFUSÉ - Ne peut pas créer de dépôt")
+                    if test_response.status_code in (401, 403):
+                        logger.error(f"❌ TOKEN REFUSÉ - Ne peut pas lire les dépôts (HTTP {test_response.status_code})")
                         session.pop('github_device_code', None)
                         return jsonify({
                             'success': False,
-                            'error': "❌ Token REFUSÉ: ne peut pas créer de dépôt.\n\nLe scope 'repo' doit être activé lors de l'autorisation."
+                            'error': "❌ Token REFUSÉ: impossible de lire vos dépôts.\n\nLe scope 'repo' doit être activé lors de l'autorisation."
                         }), 400
-                        
+                    logger.info("✅ Test de lecture des dépôts réussi")
                 except Exception as test_err:
-                    logger.warning(f"Test création dépôt échoué: {test_err}")
+                    logger.warning(f"Test de lecture des dépôts échoué: {test_err}")
                 
                 user_id = session.get('user_id')
                 if save_user_pat_token(user_id, 'github', access_token, scopes):
@@ -3212,112 +3272,92 @@ def init_routes(app):
     @login_required
     def forge_repositories():
         try:
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
-            
-            if not platform or not access_token:
-                return jsonify({
-                    'success': False,
-                    'error': 'User not authenticated'
-                }), 401
-            
-            if platform == 'indpns':
-                return jsonify({
-                    'success': True,
-                    'platform': platform,
-                    'repositories': []
-                }), 200
-            
-            # token personnel (Paramètres/Forge) -> token du plugin -> token OAuth de connexion
-            repositories, _token_source, _status = get_user_repositories_for_user(
-                session.get('user_id'), platform, access_token
-            )
-            
+            user_id = session.get('user_id')
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+
+            platform = _git_platform_for_request()
+            if not platform:
+                # Connexion Indpns / aucune plateforme Git : pas d'erreur, simplement aucune liste
+                return jsonify({'success': True, 'platform': session.get('user_platform'),
+                                'repositories': [], 'notes': []}), 200
+
+            # personnel (Paramètres/Forge) + plugin + OAuth de connexion, FUSIONNÉS
+            session_platform = session.get('user_platform')
+            oauth_token = session.get('access_token') if platform == session_platform else None
+            report = get_user_repositories_report(user_id, platform, oauth_token)
+
             formatted_repos = []
-            for repo in repositories:
-                if platform == 'github':
-                    formatted_repos.append({
-                        'id': repo['id'],
-                        'name': repo['name'],
-                        'full_name': repo['full_name'],
-                        'default_branch': repo.get('default_branch', 'main'),
-                        'private': repo['private'],
-                        'url': repo['url']
-                    })
-                elif platform == 'gitlab':
-                    formatted_repos.append({
-                        'id': repo['id'],
-                        'name': repo['name'],
-                        'full_name': repo['full_name'],
-                        'default_branch': repo.get('default_branch', 'main'),
-                        'private': repo['private'],
-                        'url': repo['url']
-                    })
-                elif platform == 'bitbucket':
-                    formatted_repos.append({
-                        'id': repo['id'],
-                        'name': repo['name'],
-                        'full_name': repo['full_name'],
-                        'default_branch': repo.get('default_branch', 'main'),
-                        'private': repo['private'],
-                        'url': repo['url'],
-                        'workspace': repo['full_name'].split('/')[0] if '/' in repo['full_name'] else None,
-                        'repo_slug': repo['name']
-                    })
-            
+            for repo in report['repos']:
+                item = {
+                    'id': repo['id'],
+                    'name': repo['name'],
+                    'full_name': repo['full_name'],
+                    'default_branch': repo.get('default_branch', 'main'),
+                    'private': repo['private'],
+                    'url': repo['url'],
+                    'platform': platform,
+                }
+                if platform == 'bitbucket':
+                    item['workspace'] = repo['full_name'].split('/')[0] if '/' in repo['full_name'] else None
+                    item['repo_slug'] = repo['name']
+                formatted_repos.append(item)
+
             return jsonify({
                 'success': True,
                 'platform': platform,
-                'repositories': formatted_repos
+                'repositories': formatted_repos,
+                'notes': report['notes'],
+                'token_source': ','.join(report['sources']),
             }), 200
-            
+
         except Exception as e:
             logger.error(f"Error in forge_repositories: {str(e)}")
-            return jsonify({
-                'success': False,
-                'error': str(e)
-            }), 500
+            return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== API ANALYSE INTELLIGENTE DE DÉPÔTS GIT ====================
     
     @app.route('/api/repositories/list', methods=['GET'])
     @login_required
     def list_user_repositories():
-        """Route pour lister TOUS les dépôts de l'utilisateur (publics ET privés)."""
+        """
+        Liste TOUS les dépôts de l'utilisateur (publics ET privés), toutes plateformes confondues
+        (GitHub + GitLab + Bitbucket) : plateforme de connexion + toute plateforme dont il a un token
+        (Paramètres/Forge, Plugins). Fonctionne aussi pour une connexion Indpns qui a un token Git.
+        `?platform=github` limite à une seule plateforme.
+        """
         try:
             user_id = session.get('user_id')
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
-            
-            if not user_id or not access_token or not platform:
+            if not user_id:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-            
-            if platform == 'indpns':
-                return jsonify({
-                    'success': True,
-                    'platform': platform,
-                    'repositories': [],
-                    'count': 0,
-                    'has_pat': False,
-                    'message': 'Indpns ne fournit pas de dépôts Git'
-                })
-            
-            # Tous les tokens de l'utilisateur sont essayés et fusionnés :
-            # token personnel (Paramètres/Forge) + token du plugin + OAuth -> dépôts publics ET privés
-            repositories, token_source, _status = get_user_repositories_for_user(user_id, platform, access_token)
-            pat_token = bool(token_source and token_source != 'oauth')
-            
-            logger.info(f"📁 Dépôts user {user_id} sur {platform}: {len(repositories)} (tokens: {token_source or 'aucun'})")
-            
+
+            session_platform = session.get('user_platform')
+            if session_platform not in git_tokens.GIT_PLATFORMS:
+                session_platform = None
+            only_platform = (request.args.get('platform') or '').strip().lower() or None
+            if only_platform and only_platform not in git_tokens.GIT_PLATFORMS:
+                return jsonify({'success': False, 'error': f'Unsupported platform: {only_platform}'}), 400
+
+            repositories, meta = get_user_repositories_multi(
+                user_id, session_platform, session.get('access_token'), only_platform=only_platform
+            )
+            sources = sorted({src for m in meta.values() for src in (m.get('source') or '').split(',') if src})
+            has_pat = any(src in ('personal', 'plugin') for src in sources)
+
+            per_platform = ', '.join('%s=%s' % (p, m.get('count')) for p, m in meta.items())
+            logger.info(f"📁 Dépôts user {user_id}: {len(repositories)} ({per_platform or 'aucune plateforme'})")
+
             return jsonify({
                 'success': True,
-                'platform': platform,
+                'platform': session_platform or (next(iter(meta), None)),
                 'repositories': repositories,
                 'count': len(repositories),
-                'token_source': token_source,
-                'has_pat': bool(pat_token)
+                'platforms': {p: {'count': m.get('count', 0), 'status': m.get('status', 0)} for p, m in meta.items()},
+                'notes': _repo_notes_flat(meta),
+                'token_source': ','.join(sources),
+                'has_pat': has_pat,
             })
-            
+
         except Exception as e:
             logger.error(f"Erreur list_user_repositories: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
@@ -3335,27 +3375,21 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': 'Repository name is required'}), 400
             
             user_id = session.get('user_id')
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
             
-            if not user_id or not access_token or not platform:
-                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            # Jeton qui peut RÉELLEMENT lire ce dépôt (personnel / plugin / OAuth), plateforme du dépôt choisi
+            platform, effective_token, err = _open_repo_or_error(data, repo_full_name)
+            if err:
+                return err
             
-            if platform == 'indpns':
-                return jsonify({'success': False, 'error': 'Import de dépôt non supporté pour Indpns'}), 400
-            
-            pat_token = get_user_pat_token(user_id, platform)
-            effective_token = pat_token if pat_token else access_token
-            
-            logger.info(f"📦 Import intelligent du dépôt {repo_full_name} pour user {user_id}")
+            logger.info(f"📦 Import intelligent du dépôt {platform}/{repo_full_name} pour user {user_id}")
             
             summary_result = get_repository_summary(platform, effective_token, repo_full_name, branch)
             if not summary_result.get('success'):
-                return jsonify({'success': False, 'error': summary_result.get('error', 'Failed to get repository summary')}), 500
+                return jsonify({'success': False, 'error': summary_result.get('error', 'Failed to get repository summary')}), 502
             
             structure_result = get_repository_structure(platform, effective_token, repo_full_name, branch)
             if not structure_result.get('success'):
-                return jsonify({'success': False, 'error': structure_result.get('error', 'Failed to get repository structure')}), 500
+                return jsonify({'success': False, 'error': structure_result.get('error', 'Failed to get repository structure')}), 502
             
             return jsonify({
                 'success': True,
@@ -3381,15 +3415,9 @@ def init_routes(app):
             if not repo_full_name:
                 return jsonify({'success': False, 'error': 'Repository name is required'}), 400
             
-            user_id = session.get('user_id')
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
-            
-            if not user_id or not access_token or not platform:
-                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-            
-            pat_token = get_user_pat_token(user_id, platform)
-            effective_token = pat_token if pat_token else access_token
+            platform, effective_token, err = _open_repo_or_error(request.args, repo_full_name)
+            if err:
+                return err
             
             result = get_repository_structure(platform, effective_token, repo_full_name, branch)
             
@@ -3416,15 +3444,9 @@ def init_routes(app):
             if not repo_full_name:
                 return jsonify({'success': False, 'error': 'Repository name is required'}), 400
             
-            user_id = session.get('user_id')
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
-            
-            if not user_id or not access_token or not platform:
-                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-            
-            pat_token = get_user_pat_token(user_id, platform)
-            effective_token = pat_token if pat_token else access_token
+            platform, effective_token, err = _open_repo_or_error(request.args, repo_full_name)
+            if err:
+                return err
             
             result = get_repository_summary(platform, effective_token, repo_full_name, branch)
             
@@ -3452,15 +3474,9 @@ def init_routes(app):
             if not repo_full_name or not file_path:
                 return jsonify({'success': False, 'error': 'Repository name and file path are required'}), 400
             
-            user_id = session.get('user_id')
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
-            
-            if not user_id or not access_token or not platform:
-                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-            
-            pat_token = get_user_pat_token(user_id, platform)
-            effective_token = pat_token if pat_token else access_token
+            platform, effective_token, err = _open_repo_or_error(request.args, repo_full_name)
+            if err:
+                return err
             
             result = get_single_file_content(platform, effective_token, repo_full_name, file_path, branch)
             
@@ -3492,11 +3508,13 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': 'Repository name is required'}), 400
             
             user_id = session.get('user_id')
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
-            
-            if not user_id or not access_token or not platform:
+            if not user_id:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # On vérifie l'accès au dépôt AVANT de contrôler/consommer les crédits
+            platform, effective_token, err = _open_repo_or_error(data, repo_full_name)
+            if err:
+                return err
             
             from payments_handlers import get_user_credits, use_forge_credit
             credits_before = get_user_credits(user_id)
@@ -3513,10 +3531,7 @@ def init_routes(app):
             if not conversation_id:
                 conversation_id = str(uuid.uuid4())
             
-            pat_token = get_user_pat_token(user_id, platform)
-            effective_token = pat_token if pat_token else access_token
-            
-            logger.info(f"🤖 Analyse complète du dépôt {repo_full_name} pour user {user_id} (consomme 1 crédit) - model={model_id or 'default'}")
+            logger.info(f"🤖 Analyse complète du dépôt {platform}/{repo_full_name} pour user {user_id} (consomme 1 crédit) - model={model_id or 'default'}")
             
             files = fetch_repository_contents(platform, effective_token, repo_full_name, branch)
             

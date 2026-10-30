@@ -392,7 +392,7 @@ def push_direct():
 def get_user_repositories():
     """Récupère la liste des dépôts Git de l'utilisateur (publics ET privés)."""
     try:
-        from handlers import get_user_repositories_for_user
+        from handlers import get_user_repositories_report
         user_id = session.get('user_id')
         access_token = session.get('access_token')
         platform = request.args.get('platform', 'github').lower()
@@ -406,7 +406,9 @@ def get_user_repositories():
         # Le token OAuth de connexion n'est utilisable que pour la plateforme de connexion ;
         # les tokens personnels / plugins fonctionnent pour toutes les plateformes.
         oauth_token = access_token if platform == session.get('user_platform') else None
-        raw_repos, source, status = get_user_repositories_for_user(user_id, platform, oauth_token)
+        report = get_user_repositories_report(user_id, platform, oauth_token)
+        raw_repos = report['repos']
+        source = ','.join(report['sources'])
         
         repositories = [{
             'id': r['id'],
@@ -425,7 +427,9 @@ def get_user_repositories():
             'platform': platform,
             'count': len(repositories),
             'token_source': source,
-            'has_token': bool(source)
+            'has_token': bool(source),
+            # Explications affichées à l'utilisateur (token expiré, scope 'repo' absent, SSO, quota...)
+            'notes': report['notes']
         }), 200
         
     except Exception as e:
