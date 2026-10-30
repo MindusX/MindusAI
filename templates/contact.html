@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
+  {% include '_public_theme_boot.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
@@ -709,6 +710,68 @@ window.MF_I18N = {
 };
 window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
 </script>
+<style id="mf-light-auto">
+/* MF-LIGHT-AUTO — mode clair (contact). Généré à partir du CSS sombre de la page. */
+html[data-theme="light"] { --bg-dark: #f4f7f3; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #5a6a60; }
+html[data-theme="light"] .btn-primary { background: #0f1a14; color: #f4f7f3; }
+html[data-theme="light"] .btn-primary:hover { background: #1f2e25; box-shadow: 0 10px 30px rgba(15,32,22,0.035); }
+html[data-theme="light"] .btn-outline { color: #0f1a14; }
+html[data-theme="light"] .btn-outline:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] h1, html[data-theme="light"] h2, html[data-theme="light"] h3, html[data-theme="light"] h4 { color: #0f1a14; }
+html[data-theme="light"] .section-badge { background: rgba(15,32,22,0.043); color: #4c5c52; }
+html[data-theme="light"] .section-badge i { color: #0f1a14; }
+html[data-theme="light"] .section-heading { color: #0f1a14; }
+html[data-theme="light"] .text-gradient-modern { background: linear-gradient(135deg, #0f1a14 0%, #849388 100%); }
+html[data-theme="light"] .contact-card { box-shadow: 0 10px 25px -5px rgba(15,32,22,0.135); }
+html[data-theme="light"] .contact-card:hover { box-shadow: 0 20px 50px rgba(15,32,22,0.225); }
+html[data-theme="light"] .info-icon { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .contact-card:hover .info-icon { background: #0f1a14; border-color: #0f1a14; color: #f4f7f3; }
+html[data-theme="light"] .contact-card h3 { color: #0f1a14; }
+html[data-theme="light"] .contact-card p { color: #4d5d53; }
+html[data-theme="light"] .form-input { background: #f4f7f3; color: #0f1a14; }
+html[data-theme="light"] .form-input:focus { box-shadow: 0 0 0 4px rgba(15,32,22,0.017); }
+html[data-theme="light"] .form-input::placeholder { color: #617167; }
+html[data-theme="light"] .form-textarea { background: #f4f7f3; color: #0f1a14; }
+html[data-theme="light"] .form-textarea:focus { box-shadow: 0 0 0 4px rgba(15,32,22,0.017); }
+html[data-theme="light"] .form-textarea::placeholder { color: #617167; }
+html[data-theme="light"] .btn-submit { background: #0f1a14; color: #f4f7f3; box-shadow: 0 4px 20px rgba(15,32,22,0.035); }
+html[data-theme="light"] .btn-submit:hover { background: #1f2e25; box-shadow: 0 10px 30px rgba(15,32,22,0.07); }
+html[data-theme="light"] .faq-card h3 { color: #0f1a14; }
+html[data-theme="light"] .faq-card h3 i { color: #0f1a14; }
+html[data-theme="light"] .cta-card::before { background: radial-gradient(circle, rgba(15,32,22,0.034) 0%, transparent 70%); }
+html[data-theme="light"] .stat-number { color: #0f1a14; }
+html[data-theme="light"] .toast-message { box-shadow: 0 20px 40px -10px rgba(15,32,22,0.225); }
+html[data-theme="light"] .footer-dark { background: #f4f7f3; }
+html[data-theme="light"] .footer-dark h4 { color: #0f1a14; }
+html[data-theme="light"] .loading-spinner { border: 2px solid rgba(15,32,22,0.18); border-top-color: #dfe5e0; }
+html[data-theme="light"] { --bg-dark: #f4f7f3; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #5a6a60; --text-muted: #617167; --border-color: rgba(15,32,22,0.102); --border-hover: rgba(15,32,22,0.153); --mf-surface-raised: #eef2ef; --mf-line-strong: rgba(15,32,22,0.238); }
+html[data-theme="light"], html[data-theme="light"] body { background: #f4f7f3 !important; }
+html[data-theme="light"] .footer-dark { background: #f4f7f3 !important; }
+html[data-theme="light"] .bg-white { background-color: #0f1a14 !important; }
+html[data-theme="light"] .border-white\/5 { border-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .hover\:text-emerald-300:hover { color: #047857 !important; }
+html[data-theme="light"] .hover\:text-white:hover { color: #0f1a14 !important; }
+html[data-theme="light"] .text-emerald-400 { color: #047857 !important; }
+html[data-theme="light"] .text-white { color: #0f1a14 !important; }
+</style>
+<style id="mf-light-inline">
+/* MF-LIGHT-INLINE — styles inline convertis pour le mode clair */
+html[data-theme="light"] [data-mfs="1"] { background: #fefefd !important; box-shadow: 0 20px 35px -10px rgba(15,32,22,0.315) !important; }
+html[data-theme="light"] [data-mfs="2"] { background: #f0f4f0 !important; color: #0f1a14 !important; }
+html[data-theme="light"] [data-mfs="3"] { color: rgba(15,32,22,0.5) !important; }
+html[data-theme="light"] [data-mfs="4"] { background: rgba(15,32,22,0.085) !important; }
+html[data-theme="light"] [data-mfs="5"] { color: #0f1a14 !important; }
+html[data-theme="light"] [data-mfs="6"] { color: #5a6a60 !important; }
+html[data-theme="light"] [data-mfs="7"] { background: rgba(15,32,22,0.051) !important; }
+html[data-theme="light"] [data-mfs="8"] { color: #617167 !important; }
+html[data-theme="light"] [data-mfs="9"] { background: #0f1a14 !important; color: #f4f7f3 !important; }
+html[data-theme="light"] [data-mfs="10"] { color: #405046 !important; }
+html[data-theme="light"] [data-mfs="11"] { color: #d31212 !important; }
+html[data-theme="light"] [data-mfs="12"] { accent-color: #0f1a14 !important; }
+html[data-theme="light"] [data-mfs="13"] { color: #4d5d53 !important; }
+html[data-theme="light"] [data-mfs="14"] { background: rgba(15,32,22,0.025) !important; border-left: 2px solid #0f1a14 !important; color: #4d5d53 !important; }
+</style>
+<link rel="stylesheet" href="/static/css/public-theme.css?v=1">
 </head>
 <body class="antialiased min-h-screen w-full">
 
@@ -717,178 +780,37 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
 <!-- ============================================================
      NAVIGATION
 ============================================================ -->
-<nav class="fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
-  <div class="max-w-7xl mx-auto flex justify-between items-center w-full">
-    
-    <a href="/" class="flex items-center space-x-2.5 flex-shrink-0">
-      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto">
-      <span class="font-bold text-lg tracking-tight text-white whitespace-nowrap">Mindus Forge</span>
-    </a>
-
-    <div class="hidden lg:flex items-center space-x-8">
-      <div class="mega-menu-wrapper" data-menu="forge">
-        <a href="/#features" class="nav-link inline-flex items-center">
-          {{ _("Forge") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
-        </a>
-        <div class="mega-menu" data-menu-content="forge">
-          <div class="mega-menu-grid">
-            <a href="/#features" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("Autonomous Agent") }}</div><div class="menu-desc">{{ _("Generates, tests, fixes without supervision") }}</div></div>
-            </a>
-            <a href="/#features" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("Prompt Enhancer") }}</div><div class="menu-desc">{{ _("Turn vague ideas into precise specs") }}</div></div>
-            </a>
-            <a href="/#features" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("Git Sync") }}</div><div class="menu-desc">{{ _("Automatic push and PR creation") }}</div></div>
-            </a>
-            <a href="/#features" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("Resume Button") }}</div><div class="menu-desc">{{ _("Pick up exactly where you left off") }}</div></div>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div class="mega-menu-wrapper" data-menu="solutions">
-        <a href="/#how_it_works" class="nav-link inline-flex items-center">
-          {{ _("Solutions") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
-        </a>
-        <div class="mega-menu" data-menu-content="solutions">
-          <div class="mega-menu-grid">
-            <a href="/#how_it_works" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="code-2" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("For Developers") }}</div><div class="menu-desc">{{ _("Ship code 10x faster with AI") }}</div></div>
-            </a>
-            <a href="/#how_it_works" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="users" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("For Teams") }}</div><div class="menu-desc">{{ _("Collaborative AI code generation") }}</div></div>
-            </a>
-            <a href="/#how_it_works" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="building" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("For Enterprise") }}</div><div class="menu-desc">{{ _("Dedicated infrastructure & support") }}</div></div>
-            </a>
-            <a href="/#how_it_works" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("Case Studies") }}</div><div class="menu-desc">{{ _("See how teams use Mindus Forge") }}</div></div>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div class="mega-menu-wrapper" data-menu="resources">
-        <a href="/#faq" class="nav-link inline-flex items-center">
-          {{ _("Resources") }} <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
-        </a>
-        <div class="mega-menu" data-menu-content="resources">
-          <div class="mega-menu-grid">
-            <a href="/#faq" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="book-open" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("Documentation") }}</div><div class="menu-desc">{{ _("Complete API & guides reference") }}</div></div>
-            </a>
-            <a href="/#faq" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="code" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("API Reference") }}</div><div class="menu-desc">{{ _("REST endpoints & SDKs") }}</div></div>
-            </a>
-            <a href="/#faq" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="newspaper" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("Blog") }}</div><div class="menu-desc">{{ _("Latest updates and tutorials") }}</div></div>
-            </a>
-            <a href="/#faq" class="mega-menu-item">
-              <div class="menu-icon"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
-              <div><div class="menu-title">{{ _("Community") }}</div><div class="menu-desc">{{ _("Join 10k+ developers") }}</div></div>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <a href="/explore" class="nav-link">{{ _("Explore") }}</a>
-      <a href="/pricing" class="nav-link">{{ _("Pricing") }}</a>
-      <a href="/about" class="nav-link">{{ _("About") }}</a>
-      <a href="/contact" class="nav-contact-link">{{ _("Contact") }}</a>
-    </div>
-
-    <div class="flex items-center space-x-3 flex-shrink-0">
-      <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;border:1px solid var(--border-color);">
-        <i data-lucide="coins" class="w-4 h-4 text-white"></i>
-        <div class="hidden sm:block">
-          <span class="credits-nav-amount" id="nav-credits-amount" style="font-weight:700;font-size:0.9rem;color:#ffffff;">--</span>
-          <span class="credits-nav-label" style="font-size:0.7rem;color:#888888;"> {{ _("credits") }}</span>
-        </div>
-        <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
-      </div>
-
-      <button id="notif-bell-btn" style="position:relative;padding:0.5rem;border-radius:9999px;background:transparent;border:none;cursor:pointer;color:#a1a1a1;">
-        <i data-lucide="bell" class="w-5 h-5"></i>
-        <span id="notification-count" class="notification-badge hidden" style="position:absolute;top:-5px;right:-5px;background:#ef4444;color:white;font-size:0.6rem;font-weight:600;padding:0.1rem 0.3rem;border-radius:9999px;border:2px solid #0a0a0a;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;line-height:1;">0</span>
-      </button>
-
-      <a href="/connect" class="hidden md:inline-flex items-center space-x-2 btn-outline px-4 py-2 rounded-xl text-sm">
-        <i data-lucide="github" class="w-4 h-4"></i>
-        <span>{{ _("Sign in") }}</span>
-      </a>
-
-      <div class="lang-switch notranslate" data-dir="down" translate="no">
-        <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
-          <i data-lucide="globe" class="w-5 h-5"></i>
-        </button>
-        <div class="lang-card"></div>
-      </div>
-      <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
-        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
-      </button>
-    </div>
-  </div>
-
-  <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-4 p-4 rounded-2xl shadow-2xl">
-    <div class="flex flex-col space-y-1">
-      <a href="/" class="py-3 px-3 rounded-lg text-white">{{ _("Home") }}</a>
-      <a href="/#features" class="py-3 px-3 rounded-lg">{{ _("Forge") }}</a>
-      <a href="/#how_it_works" class="py-3 px-3 rounded-lg">{{ _("How it works") }}</a>
-      <a href="/#faq" class="py-3 px-3 rounded-lg">FAQ</a>
-      <a href="/explore" class="py-3 px-3 rounded-lg">{{ _("Explore Hub") }}</a>
-      <a href="/pricing" class="py-3 px-3 rounded-lg">{{ _("Pricing") }}</a>
-      <a href="/about" class="py-3 px-3 rounded-lg">{{ _("About") }}</a>
-      <a href="/contact" class="py-3 px-3 rounded-lg text-emerald-400">{{ _("Contact Support") }}</a>
-      <a href="/connect" class="flex items-center justify-center space-x-2 btn-primary px-4 py-3 rounded-xl mt-3">
-        <i data-lucide="github" class="w-5 h-5"></i>
-        <span>{{ _("Sign in") }}</span>
-      </a>
-    </div>
-  </div>
-</nav>
+{% include '_public_nav.html' %}
 
 <!-- CREDIT POPUP -->
-<div id="credit-popup" style="position:fixed;top:70px;right:80px;background:#111111;border-radius:4px;box-shadow:0 20px 35px -10px rgba(0,0,0,0.7);width:280px;z-index:200;opacity:0;visibility:hidden;transition:opacity 0.2s ease, visibility 0.2s ease;border:1px solid var(--border-color);">
-  <div style="padding:1rem;background:#1a1a1a;border-radius:4px 16px 0 0;color:white;border-bottom:1px solid var(--border-color);">
+<div id="credit-popup" style="position:fixed;top:70px;right:80px;background:#111111;border-radius:4px;box-shadow:0 20px 35px -10px rgba(0,0,0,0.7);width:280px;z-index:200;opacity:0;visibility:hidden;transition:opacity 0.2s ease, visibility 0.2s ease;border:1px solid var(--border-color);" data-mfs="1">
+  <div style="padding:1rem;background:#1a1a1a;border-radius:4px 16px 0 0;color:white;border-bottom:1px solid var(--border-color);" data-mfs="2">
     <div class="flex justify-between items-center">
       <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
-      <button onclick="closeCreditPopup()" style="color:rgba(255,255,255,0.5);background:none;border:none;cursor:pointer;">
+      <button onclick="closeCreditPopup()" style="color:rgba(255,255,255,0.5);background:none;border:none;cursor:pointer;" data-mfs="3">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
     <div style="font-size:2rem;font-weight:800;margin-top:0.5rem;" id="popup-credits-amount">0</div>
     <div>
-      <span style="display:inline-block;background:rgba(255,255,255,0.1);border-radius:40px;padding:0.2rem 0.7rem;font-size:0.7rem;margin-top:0.5rem;" id="popup-plan-badge">{{ _("Free Plan") }}</span>
+      <span style="display:inline-block;background:rgba(255,255,255,0.1);border-radius:40px;padding:0.2rem 0.7rem;font-size:0.7rem;margin-top:0.5rem;" id="popup-plan-badge" data-mfs="4">{{ _("Free Plan") }}</span>
     </div>
   </div>
   <div style="padding:0.75rem;">
-    <button onclick="closeCreditPopup(); window.location.href='/credits'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:4px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
-      <i data-lucide="coins" class="w-5 h-5" style="color:#888;"></i>
+    <button onclick="closeCreditPopup(); window.location.href='/credits'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:4px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;" data-mfs="5">
+      <i data-lucide="coins" class="w-5 h-5" style="color:#888;" data-mfs="6"></i>
       <span>{{ _("Credits Management") }}</span>
     </button>
-    <button onclick="closeCreditPopup(); window.location.href='/pricing'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:4px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
-      <i data-lucide="credit-card" class="w-5 h-5" style="color:#888;"></i>
+    <button onclick="closeCreditPopup(); window.location.href='/pricing'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:4px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;" data-mfs="5">
+      <i data-lucide="credit-card" class="w-5 h-5" style="color:#888;" data-mfs="6"></i>
       <span>{{ _("View Pricing Plans") }}</span>
     </button>
-    <button onclick="closeCreditPopup(); window.location.href='/vip'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:4px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
+    <button onclick="closeCreditPopup(); window.location.href='/vip'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:4px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;" data-mfs="5">
       <i data-lucide="crown" class="w-5 h-5" style="color:#f59e0b;"></i>
       <span>{{ _("VIP Access") }}</span>
     </button>
-    <div style="height:1px;background:rgba(255,255,255,0.06);margin:0.5rem 1rem;"></div>
-    <button onclick="closeCreditPopup()" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:4px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#666;text-align:left;font-family:'Inter',sans-serif;">
+    <div style="height:1px;background:rgba(255,255,255,0.06);margin:0.5rem 1rem;" data-mfs="7"></div>
+    <button onclick="closeCreditPopup()" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:4px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#666;text-align:left;font-family:'Inter',sans-serif;" data-mfs="8">
       <i data-lucide="chevron-down" class="w-5 h-5"></i>
       <span>{{ _("Close") }}</span>
     </button>
@@ -951,10 +873,10 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
           </div>
           <h3>{{ _("Email Us") }}</h3>
           <p class="mb-3">{{ _("For general inquiries and support") }}</p>
-          <a href="mailto:parisienthis@gmail.com" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:13px;font-weight:600;" class="break-all hover:underline">
+          <a href="mailto:parisienthis@gmail.com" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:13px;font-weight:600;" class="break-all hover:underline" data-mfs="5">
             parisienthis@gmail.com
           </a>
-          <p style="font-size:11px;color:#888;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <p style="font-size:11px;color:#888;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;" data-mfs="6">
             <span style="width:6px;height:6px;background:#10b981;border-radius:50%;display:inline-block;"></span>
             {{ _("Response within 24 hours") }}
           </p>
@@ -968,14 +890,14 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
           <h3>{{ _("Call Us") }}</h3>
           <p class="mb-3">{{ _("Mon-Fri, 9am - 6pm (EST)") }}</p>
           <div class="space-y-2">
-            <a href="tel:+8092031628" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:15px;font-weight:700;display:block;" class="hover:underline">
+            <a href="tel:+8092031628" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:15px;font-weight:700;display:block;" class="hover:underline" data-mfs="5">
               +809 203 1628
             </a>
-            <a href="tel:+33699378077" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:15px;font-weight:700;display:block;" class="hover:underline">
+            <a href="tel:+33699378077" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:15px;font-weight:700;display:block;" class="hover:underline" data-mfs="5">
               +33 6 99 37 80 77
             </a>
           </div>
-          <p style="font-size:11px;color:#888;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <p style="font-size:11px;color:#888;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;" data-mfs="6">
             <span style="width:6px;height:6px;background:#10b981;border-radius:50%;display:inline-block;"></span>
             {{ _("Emergency support 24/7") }}
           </p>
@@ -987,7 +909,7 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
             <i data-lucide="map-pin" class="w-6 h-6"></i>
           </div>
           <h3>{{ _("Headquarters") }}</h3>
-          <p style="font-weight:600;color:#ffffff;margin-bottom:4px;">{{ _("Mindus SAS") }}</p>
+          <p style="font-weight:600;color:#ffffff;margin-bottom:4px;" data-mfs="5">{{ _("Mindus SAS") }}</p>
           <p>{{ _("15 rue de la République") }}</p>
           <p>{{ _("69001 Lyon, France") }}</p>
         </div>
@@ -999,45 +921,45 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
           </div>
           <h3>{{ _("Live Chat") }}</h3>
           <p class="mb-4">{{ _("Chat with our support team") }}</p>
-          <button onclick="showToast(t('Live chat will be available soon! 🚀'), 'success')" style="background:#ffffff;color:#000000;padding:10px 20px;border-radius:4px;font-weight:600;width:100%;border:none;cursor:pointer;font-family:'Inter',sans-serif;">
+          <button onclick="showToast(t('Live chat will be available soon! 🚀'), 'success')" style="background:#ffffff;color:#000000;padding:10px 20px;border-radius:4px;font-weight:600;width:100%;border:none;cursor:pointer;font-family:'Inter',sans-serif;" data-mfs="9">
             <i data-lucide="message-circle" class="w-4 h-4" style="display:inline;vertical-align:middle;margin-right:6px;"></i>
             {{ _("Start Chat") }}
           </button>
-          <p style="font-size:11px;color:#888;margin-top:12px;">{{ _("Available 24/7 for Enterprise customers") }}</p>
+          <p style="font-size:11px;color:#888;margin-top:12px;" data-mfs="6">{{ _("Available 24/7 for Enterprise customers") }}</p>
         </div>
       </div>
 
       <!-- Contact Form Column -->
       <div class="lg:col-span-2">
         <div class="contact-card" style="padding:40px;">
-          <h2 style="font-size:24px;font-weight:800;color:#ffffff;margin-bottom:8px;letter-spacing:-0.5px;">{{ _("Send us a message") }}</h2>
-          <p style="color:#888;font-size:14px;margin-bottom:28px;">{{ _("Fill out the form below and we'll get back to you as soon as possible.") }}</p>
+          <h2 style="font-size:24px;font-weight:800;color:#ffffff;margin-bottom:8px;letter-spacing:-0.5px;" data-mfs="5">{{ _("Send us a message") }}</h2>
+          <p style="color:#888;font-size:14px;margin-bottom:28px;" data-mfs="6">{{ _("Fill out the form below and we'll get back to you as soon as possible.") }}</p>
           
           <form id="contactForm" method="POST">
             <div class="grid md:grid-cols-2 gap-5 mb-5">
               <div>
-                <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;">{{ _("Full Name") }} <span style="color:#ef4444;">*</span></label>
+                <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;" data-mfs="10">{{ _("Full Name") }} <span style="color:#ef4444;" data-mfs="11">*</span></label>
                 <input type="text" name="name" id="name" required class="form-input" placeholder="{{ _('John Doe') }}">
               </div>
               <div>
-                <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;">{{ _("Email Address") }} <span style="color:#ef4444;">*</span></label>
+                <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;" data-mfs="10">{{ _("Email Address") }} <span style="color:#ef4444;" data-mfs="11">*</span></label>
                 <input type="email" name="email" id="email" required class="form-input" placeholder="{{ _('john@example.com') }}">
               </div>
             </div>
             
             <div class="mb-5">
-              <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;">{{ _("Subject") }} <span style="color:#ef4444;">*</span></label>
+              <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;" data-mfs="10">{{ _("Subject") }} <span style="color:#ef4444;" data-mfs="11">*</span></label>
               <input type="text" name="subject" id="subject" required class="form-input" placeholder="{{ _('How can we help you?') }}">
             </div>
             
             <div class="mb-5">
-              <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;">{{ _("Message") }} <span style="color:#ef4444;">*</span></label>
+              <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;" data-mfs="10">{{ _("Message") }} <span style="color:#ef4444;" data-mfs="11">*</span></label>
               <textarea name="message" id="message" rows="6" required class="form-textarea" placeholder="{{ _('Please describe your question or issue in detail...') }}"></textarea>
             </div>
             
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
-              <input type="checkbox" id="priority" style="width:16px;height:16px;accent-color:#ffffff;">
-              <label for="priority" style="font-size:13px;color:#a0a0a0;cursor:pointer;">{{ _("Mark as urgent (Enterprise customers only)") }}</label>
+              <input type="checkbox" id="priority" style="width:16px;height:16px;accent-color:#ffffff;" data-mfs="12">
+              <label for="priority" style="font-size:13px;color:#a0a0a0;cursor:pointer;" data-mfs="13">{{ _("Mark as urgent (Enterprise customers only)") }}</label>
             </div>
             
             <button type="submit" id="submitBtn" class="btn-submit">
@@ -1051,7 +973,7 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
               </span>
             </button>
             
-            <p style="font-size:11px;color:#666;text-align:center;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:6px;">
+            <p style="font-size:11px;color:#666;text-align:center;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:6px;" data-mfs="8">
               <i data-lucide="shield" style="width:12px;height:12px;"></i>
               {{ _("Your information is encrypted and never shared with third parties.") }}
             </p>
@@ -1081,7 +1003,7 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
         </div>
         <h3>{{ _("Standard Support") }}</h3>
         <p style="margin-bottom:16px;">{{ _("For general questions and technical issues. Response within 24 hours.") }}</p>
-        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;">
+        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;" data-mfs="14">
           {{ _("Available on all plans") }}
         </div>
       </div>
@@ -1092,7 +1014,7 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
         </div>
         <h3>{{ _("Priority Support") }}</h3>
         <p style="margin-bottom:16px;">{{ _("Get responses under 4 hours with dedicated support engineers.") }}</p>
-        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;">
+        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;" data-mfs="14">
           {{ _("Available on VIP Pro & Enterprise") }}
         </div>
       </div>
@@ -1103,7 +1025,7 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
         </div>
         <h3>{{ _("Dedicated Success") }}</h3>
         <p style="margin-bottom:16px;">{{ _("Dedicated account manager, SLA guarantees, custom onboarding.") }}</p>
-        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;">
+        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;" data-mfs="14">
           {{ _("Enterprise only") }}
         </div>
       </div>
@@ -1126,10 +1048,10 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
     <div class="grid md:grid-cols-3 gap-6">
       <div class="contact-card">
         <div class="flex items-center gap-3 mb-4">
-          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:4px;">FR</div>
+          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:4px;" data-mfs="9">FR</div>
           <div>
             <h3 style="margin:0;">{{ _("Lyon, France") }}</h3>
-            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;">HEADQUARTERS</p>
+            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;" data-mfs="6">HEADQUARTERS</p>
           </div>
         </div>
         <p>{{ _("15 rue de la République") }}<br>{{ _("69001 Lyon") }}<br>{{ _("European operations & compliance") }}</p>
@@ -1137,10 +1059,10 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
 
       <div class="contact-card">
         <div class="flex items-center gap-3 mb-4">
-          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:4px;">HT</div>
+          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:4px;" data-mfs="9">HT</div>
           <div>
             <h3 style="margin:0;">{{ _("Port-au-Prince, Haïti") }}</h3>
-            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;">ENGINEERING</p>
+            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;" data-mfs="6">ENGINEERING</p>
           </div>
         </div>
         <p>{{ _("Development & AI research hub") }}<br>{{ _("24/7 technical operations") }}<br>{{ _("Customer success team") }}</p>
@@ -1148,10 +1070,10 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
 
       <div class="contact-card">
         <div class="flex items-center gap-3 mb-4">
-          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:4px;">US</div>
+          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:4px;" data-mfs="9">US</div>
           <div>
             <h3 style="margin:0;">{{ _("Remote, USA") }}</h3>
-            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;">SALES</p>
+            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;" data-mfs="6">SALES</p>
           </div>
         </div>
         <p>{{ _("Enterprise sales team") }}<br>{{ _("North American customers") }}<br>{{ _("Partnerships & integrations") }}</p>
@@ -1211,10 +1133,10 @@ window.t = function (k) { return (window.MF_I18N && window.MF_I18N[k]) || k; };
   <section class="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-24">
     <div class="cta-card">
       <div style="position:relative;z-index:1;">
-        <h2 style="font-size:clamp(28px,4vw,48px);font-weight:900;color:#ffffff;margin-bottom:20px;letter-spacing:-2px;line-height:1;">
+        <h2 style="font-size:clamp(28px,4vw,48px);font-weight:900;color:#ffffff;margin-bottom:20px;letter-spacing:-2px;line-height:1;" data-mfs="5">
           {{ _("Still need") }} <span class="text-gradient-modern">{{ _("help") }}</span>?
         </h2>
-        <p style="font-size:18px;color:#a0a0a0;margin-bottom:32px;max-width:600px;margin-left:auto;margin-right:auto;">
+        <p style="font-size:18px;color:#a0a0a0;margin-bottom:32px;max-width:600px;margin-left:auto;margin-right:auto;" data-mfs="13">
           {{ _("Our team is available around the clock. Reach out through any channel and we'll respond as fast as possible.") }}
         </p>
         <div class="flex flex-col sm:flex-row justify-center gap-4">
@@ -1806,5 +1728,6 @@ setTimeout(initLucide, 300);
   });
 })();
 </script>
+{% include '_public_theme_fab.html' %}
 </body>
 </html>

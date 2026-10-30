@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
+  {% include '_public_theme_boot.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex">
@@ -25,6 +26,21 @@
     .link:hover{color:#fff}
     .error{margin-bottom:14px;padding:10px 12px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.1);color:#fca5a5;font-size:.82rem;border-radius:4px}
   </style>
+<style id="mf-light-auto">
+/* MF-LIGHT-AUTO — mode clair (twofa_verify). Généré à partir du CSS sombre de la page. */
+html[data-theme="light"] body { background: #f4f7f3; color: #0f1a14; }
+html[data-theme="light"] .card { background: #fefefd; border: 1px solid rgba(15,32,22,0.085); box-shadow: 0 8px 40px rgba(15,32,22,0.225); }
+html[data-theme="light"] .icon { border: 1px solid rgba(15,32,22,0.102); background: rgba(15,32,22,0.051); }
+html[data-theme="light"] p.sub { color: #4c5c52; }
+html[data-theme="light"] input { border: 1px solid rgba(15,32,22,0.102); background: rgba(15,32,22,0.025); color: #0f1a14; }
+html[data-theme="light"] input:focus { border-color: rgba(15,32,22,0.297); box-shadow: 0 0 0 4px rgba(15,32,22,0.017); }
+html[data-theme="light"] button.primary { background: #0f1a14; color: #f0f4f0; }
+html[data-theme="light"] button.primary:hover { background: #1f2e25; }
+html[data-theme="light"] .link { color: #4c5c52; }
+html[data-theme="light"] .link:hover { color: #0f1a14; }
+html[data-theme="light"] .error { color: #a30505; }
+</style>
+<link rel="stylesheet" href="/static/css/public-theme.css?v=1">
 </head>
 <body>
   <div class="card">
@@ -93,5 +109,6 @@
     btn.disabled = false;
   });
 </script>
+{% include '_public_theme_fab.html' %}
 </body>
 </html>

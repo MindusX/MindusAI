@@ -1,0 +1,27 @@
+<meta name="color-scheme" content="dark light">
+{#- Thème d'interface (pages publiques) : identique à index.html. Sombre par défaut. -#}
+  {% set _mf_logged = (mf_logged_in() if mf_logged_in is defined else false) %}
+  {% set _mf_server_theme = (mf_ui_theme() if (mf_ui_theme is defined and _mf_logged) else none) %}
+  <script>
+  /* Thème : appliqué AVANT le premier rendu (aucun flash). Priorité : choix en attente > base Neon (connecté) > localStorage > sombre. */
+  (function () {
+    var KEY = 'mindus_theme', PEND = 'mindus_theme_pending';
+    var logged = {{ 'true' if _mf_logged else 'false' }};
+    var server = {{ (_mf_server_theme or '')|tojson }};
+    var t = 'dark', local = null, pend = null;
+    function ok(v) { return v === 'dark' || v === 'light'; }
+    try {
+      local = localStorage.getItem(KEY);
+      pend = localStorage.getItem(PEND);
+      if (logged && ok(pend)) t = pend;
+      else if (logged && ok(server)) t = server;
+      else if (ok(local)) t = local;
+      if (local !== t) localStorage.setItem(KEY, t);
+    } catch (e) { if (ok(server)) t = server; }
+    var r = document.documentElement;
+    r.setAttribute('data-theme', t);
+    r.style.colorScheme = t;
+    window.__MF_THEME_BOOT = { logged: logged, server: server };
+  })();
+  </script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">

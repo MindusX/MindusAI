@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
+  {% include '_public_theme_boot.html' %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
@@ -31,6 +32,23 @@
       color: #9ca3af; transition: background .15s, color .15s; }
     .back-btn:hover { background: rgba(255,255,255,.06); color: #fff; }
   </style>
+<style id="mf-light-auto">
+/* MF-LIGHT-AUTO — mode clair (download). Généré à partir du CSS sombre de la page. */
+html[data-theme="light"], html[data-theme="light"] body { background: #f4f7f3; color: #0f1a14; }
+html[data-theme="light"] .dl-btn { background: #fefefd; border: 1px solid rgba(15,32,22,0.068); color: #0f1a14; }
+html[data-theme="light"] .dl-btn:hover { background: #f4f7f4; border-color: rgba(15,32,22,0.17); }
+html[data-theme="light"] .dl-btn.is-primary { background: #0f1a14; color: #f0f4f0; border-color: #0f1a14; }
+html[data-theme="light"] .dl-btn.is-primary:hover { background: #1c2b22; }
+html[data-theme="light"] .dl-btn .ico { background: rgba(15,32,22,0.051); }
+html[data-theme="light"] .back-btn { color: #4b5b51; }
+html[data-theme="light"] .back-btn:hover { background: rgba(15,32,22,0.051); color: #0f1a14; }
+html[data-theme="light"] .bg-\[\#111\] { background-color: #fefefd !important; }
+html[data-theme="light"] .border-white\/10 { border-color: rgba(15,32,22,0.085) !important; }
+html[data-theme="light"] .text-emerald-300 { color: #047857 !important; }
+html[data-theme="light"] .text-gray-300 { color: #324238 !important; }
+html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
+</style>
+<link rel="stylesheet" href="/static/css/public-theme.css?v=1">
 </head>
 <body>
   <header class="px-4 md:px-6 py-3">
@@ -202,5 +220,6 @@
     });
   })();
   </script>
+{% include '_public_theme_fab.html' %}
 </body>
 </html>

@@ -1,0 +1,92 @@
+<!-- BOUTON FLOTTANT THÈME SOMBRE / CLAIR (fixe, en bas à droite) -->
+<button type="button" id="mfThemeFab" class="mf-theme-fab notranslate" translate="no"
+        aria-pressed="false"
+        data-label-to-light="{{ _('Switch to light mode') }}"
+        data-label-to-dark="{{ _('Switch to dark mode') }}"
+        aria-label="{{ _('Switch to light mode') }}" title="{{ _('Switch to light mode') }}">
+  <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+  <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+</button>
+
+<script>
+/* ============================================================
+   THÈME SOMBRE / CLAIR
+   - défaut : sombre
+   - stockage : localStorage ('mindus_theme') sur l'appareil
+   - utilisateur connecté : synchronisé aussi dans la base Neon (PUT /api/user/ui-theme)
+   ============================================================ */
+(function () {
+  var KEY = 'mindus_theme', PEND = 'mindus_theme_pending', API = '/api/user/ui-theme';
+  var root = document.documentElement;
+  var boot = window.__MF_THEME_BOOT || { logged: false, server: '' };
+  var btn = document.getElementById('mfThemeFab');
+  var animTimer = null;
+
+  function ok(v) { return v === 'dark' || v === 'light'; }
+  function current() { return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function paint(t) {
+    root.setAttribute('data-theme', t);
+    root.style.colorScheme = t;
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', t === 'light' ? '#f4f7f3' : '#0a0a0a');
+    if (btn) {
+      var toLight = t === 'dark';
+      var label = btn.getAttribute(toLight ? 'data-label-to-light' : 'data-label-to-dark') || '';
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+    }
+    try { window.dispatchEvent(new CustomEvent('mindus:themechange', { detail: { theme: t } })); } catch (e) {}
+  }
+
+  /* Enregistre dans Neon (si connecté). En cas d'échec réseau : on garde le choix "en attente" et on réessaie au prochain chargement. */
+  function push(t) {
+    if (!boot.logged) return;
+    try {
+      fetch(API, {
+        method: 'PUT', credentials: 'same-origin', keepalive: true,
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ theme: t })
+      }).then(function (r) {
+        if (r.ok) { if (lsGet(PEND) === t) lsDel(PEND); }
+        else if (r.status === 401) { boot.logged = false; lsDel(PEND); }
+        else { lsSet(PEND, t); }
+      }).catch(function () { lsSet(PEND, t); });
+    } catch (e) { lsSet(PEND, t); }
+  }
+
+  function toggle() {
+    var next = current() === 'dark' ? 'light' : 'dark';
+    root.classList.add('mf-theme-anim');
+    clearTimeout(animTimer);
+    animTimer = setTimeout(function () { root.classList.remove('mf-theme-anim'); }, 380);
+    paint(next);
+    lsSet(KEY, next);
+    if (boot.logged) { lsSet(PEND, next); push(next); }
+  }
+
+  paint(current());
+  if (btn) btn.addEventListener('click', toggle);
+
+  /* Synchronisation initiale avec la base (connecté) */
+  if (boot.logged) {
+    var pend = lsGet(PEND), local = lsGet(KEY);
+    if (ok(pend)) push(pend);                                   /* un choix n'avait pas pu être enregistré */
+    else if (!ok(boot.server) && ok(local)) push(local);        /* 1re connexion : on envoie le choix local vers Neon */
+  }
+
+  /* Autres onglets / retour via le cache arrière-avant (bfcache) */
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY && ok(e.newValue) && e.newValue !== current()) paint(e.newValue);
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var v = lsGet(KEY);
+    if (ok(v) && v !== current()) paint(v);
+  });
+})();
+</script>
