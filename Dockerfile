@@ -38,6 +38,7 @@ COPY models_jobs.py .
 COPY migrations.py .
 COPY git_tokens.py .
 COPY deploy_site_routes.py .
+COPY forge_credits.py .
 
 # Hébergement des sites générés (nom réservé, Render, surveillance)
 COPY models_hosting.py .
