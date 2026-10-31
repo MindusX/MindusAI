@@ -3255,15 +3255,16 @@
                 showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
 
                 deployWebsite(message) {
-                    // Passe le contenu de la réponse IA à la page /deploy-website (qui extrait les fichiers via le backend).
+                    // Ouvre /deploy-website avec la demande de l'utilisateur qui a produit cette réponse (la page génère et met en ligne).
+                    let prompt = '';
                     try {
-                        const content = (message && message.content) || '';
-                        const t = content.match(/<title>([^<]{1,80})<\/title>/i);
-                        sessionStorage.setItem('mf_deploy_payload', JSON.stringify({
-                            content: content,
-                            conversation_id: this.currentConversationId || null,
-                            name_hint: t ? t[1].trim() : ''
-                        }));
+                        const list = this.messages || [];
+                        let idx = list.indexOf(message);
+                        if (idx < 0) idx = list.length - 1;
+                        for (let k = idx - 1; k >= 0; k--) {
+                            if (list[k] && list[k].type === 'user' && list[k].content) { prompt = String(list[k].content).slice(0, 4000); break; }
+                        }
+                        sessionStorage.setItem('mf_deploy_payload', JSON.stringify({ prompt: prompt, conversation_id: this.currentConversationId || null }));
                     } catch (e) { console.warn('deployWebsite: sessionStorage indisponible', e); }
                     window.location.href = '/deploy-website';
                 },
