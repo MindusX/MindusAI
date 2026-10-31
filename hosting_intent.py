@@ -73,6 +73,26 @@ def detect_hosting_intent(text: str) -> bool:
 # Consigne ajoutée au contexte de génération quand on sait que le projet sera hébergé.
 HOSTING_GENERATION_HINT = (
     "\n\n[Contexte hébergement] Ce projet sera mis en ligne automatiquement en tant que site "
-    "statique. S'il s'agit d'un site web, fournis un fichier index.html à la racine, avec "
-    "CSS/JS en fichiers relatifs, sans dépendance serveur."
+    "STATIQUE. Règles obligatoires : le fichier d'entrée doit avoir EXACTEMENT le chemin "
+    "\"index.html\" (à la racine, jamais dans un sous-dossier) ; CSS et JS en fichiers relatifs "
+    "(ex. \"style.css\", \"script.js\") ; aucun framework, aucun package.json, aucune étape de build, "
+    "aucune dépendance serveur ; images via URL ou SVG inline. Donne aussi un \"project_name\" court "
+    "en minuscules avec tirets (ex. \"restaurant-le-gourmet\")."
+)
+
+
+# Règles injectées DANS le prompt de génération (avant la demande) quand le site doit être hébergé.
+# Elles remplacent la « structure de projet recommandée » du prompt Forge générique.
+STATIC_SITE_RULES = (
+    "## RÈGLES PRIORITAIRES — SITE WEB STATIQUE À HÉBERGER\n"
+    "Ces règles REMPLACENT toute autre consigne de structure (modulaire, framework, backend, tests) :\n"
+    "- Génère un site STATIQUE : HTML + CSS + JavaScript uniquement.\n"
+    "- Le fichier d'entrée a EXACTEMENT le chemin \"index.html\", à la RACINE (jamais dans un sous-dossier).\n"
+    "- CSS et JS dans des fichiers relatifs à la racine (ex. \"style.css\", \"script.js\") ou intégrés dans index.html.\n"
+    "- INTERDIT : Flask, Django, Node, React/Vue, package.json, requirements.txt, Dockerfile, étape de build, backend.\n"
+    "- Images : URL absolues ou SVG inline (aucun fichier binaire).\n"
+    "- \"project_name\" : court, minuscules et tirets (ex. \"restaurant-le-gourmet\").\n"
+    "- Le site doit être complet, soigné, responsive, avec du vrai contenu (pas de lorem ipsum).\n"
+    "- Reste CONCIS : 3 fichiers maximum (index.html, style.css, script.js), CSS compact, environ 250 lignes "
+    "de code au total, pour que la réponse ne soit jamais coupée."
 )

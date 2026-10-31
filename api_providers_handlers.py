@@ -529,7 +529,9 @@ def update_fallback_chain(provider_ids: List[int]) -> Dict:
 def call_with_fallback(
     messages: List[Dict],
     feature: str = 'chat',
-    max_retries: int = 3
+    max_retries: int = 3,
+    max_tokens: int = 4096,
+    timeout: int = 60
 ) -> Dict:
     """Appelle l'API en suivant la chaîne de fallback."""
     fallback_chain = get_fallback_chain()
@@ -555,7 +557,7 @@ def call_with_fallback(
             try:
                 start_time = time.time()
                 
-                result = call_provider_api(provider_name, messages)
+                result = call_provider_api(provider_name, messages, max_tokens=max_tokens, timeout=timeout)
                 
                 response_time_ms = int((time.time() - start_time) * 1000)
                 
@@ -590,7 +592,7 @@ def call_with_fallback(
     return {'success': False, 'error': f'Tous les providers ont échoué: {last_error}'}
 
 
-def call_provider_api(provider_name: str, messages: List[Dict]) -> Dict:
+def call_provider_api(provider_name: str, messages: List[Dict], max_tokens: int = 4096, timeout: int = 60) -> Dict:
     """Appelle l'API d'un provider spécifique."""
     import requests
     
@@ -613,7 +615,7 @@ def call_provider_api(provider_name: str, messages: List[Dict]) -> Dict:
     payload = {
         "model": provider.default_model,
         "messages": messages,
-        "max_tokens": 4096,
+        "max_tokens": max_tokens,
         "temperature": 0.7
     }
     
@@ -622,21 +624,33 @@ def call_provider_api(provider_name: str, messages: List[Dict]) -> Dict:
         payload = {
             "model": provider.default_model,
             "messages": messages,
-            "max_tokens": 4096
+            "max_tokens": max_tokens
         }
     else:
         url = f"{provider.base_url}/chat/completions"
     
     try:
-        response = requests.post(url, json=payload, headers=headers, timeout=60)
+        response = requests.post(url, json=payload, headers=headers, timeout=timeout)
+
+        # Certains modèles plafonnent la sortie : si la limite demandée est refusée, on retente avec l'ancienne valeur.
+        if (response.status_code == 400 and max_tokens > 4096
+                and 'token' in response.text.lower()):
+            logger.warning(f"⚠️ {provider_name}: max_tokens={max_tokens} refusé, nouvel essai avec 4096")
+            payload['max_tokens'] = 4096
+            response = requests.post(url, json=payload, headers=headers, timeout=timeout)
         
         if response.status_code == 200:
             data = response.json()
             
             if provider_name == 'anthropic':
                 content = data.get('content', [{}])[0].get('text', '')
+                if data.get('stop_reason') == 'max_tokens':
+                    logger.warning(f"⚠️ {provider_name}: réponse coupée (max_tokens atteint)")
             else:
-                content = data.get('choices', [{}])[0].get('message', {}).get('content', '')
+                choice0 = data.get('choices', [{}])[0]
+                content = choice0.get('message', {}).get('content', '')
+                if choice0.get('finish_reason') == 'length':
+                    logger.warning(f"⚠️ {provider_name}: réponse coupée (finish_reason=length)")
             
             return {
                 'success': True,

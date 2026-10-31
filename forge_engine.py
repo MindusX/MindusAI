@@ -31,6 +31,10 @@ logger = logging.getLogger(__name__)
 # PROMPT SYSTÈME DE BASE - IDENTITÉ UNIQUEMENT (À CONSERVER)
 # ============================================================
 
+# Limites de l'appel IA pour la génération de projets (un site complet dépasse largement 4096 tokens)
+FORGE_MAX_TOKENS = 8000
+FORGE_TIMEOUT = 180
+
 FORGE_SYSTEM_PROMPT = """
 Tu es Abel , le moteur de génération de code de MindusHub.
 
@@ -173,7 +177,9 @@ class ForgeEngine:
         
         return FORGE_LEVEL_PROMPTS['fast']  # Par défaut: fast
     
-    def _call_api_with_fallback(self, prompt: str, feature: str = 'forge') -> str:
+    def _call_api_with_fallback(self, prompt: str, feature: str = 'forge',
+                                max_tokens: int = None, timeout: int = None,
+                                error_out: Optional[list] = None) -> str:
         """
         Appelle l'API avec fallback automatique entre providers.
         """
@@ -185,20 +191,30 @@ class ForgeEngine:
                 {"role": "user", "content": prompt}
             ]
             
+            extra = {}
+            if max_tokens:
+                extra['max_tokens'] = max_tokens
+            if timeout:
+                extra['timeout'] = timeout
             result = call_with_fallback(
                 messages=messages,
                 feature=feature,
-                max_retries=3
+                max_retries=2 if extra else 3,
+                **extra
             )
             
             if result.get('success'):
                 return result.get('response', '')
             else:
                 logger.error(f"Erreur fallback forge: {result.get('error')}")
+                if error_out is not None:
+                    error_out.append(str(result.get('error')))
                 return ""
                 
         except Exception as e:
             logger.error(f"Erreur _call_api_with_fallback: {e}")
+            if error_out is not None:
+                error_out.append(str(e))
             return ""
     
     def _call_api(self, prompt: str) -> str:
@@ -212,7 +228,8 @@ class ForgeEngine:
         self, 
         user_prompt: str, 
         project_context: Optional[str] = None,
-        generation_level: str = 'fast'
+        generation_level: str = 'fast',
+        static_site: bool = False
     ) -> Dict[str, Any]:
         """
         Genere la structure du code.
@@ -231,21 +248,31 @@ class ForgeEngine:
         if validated_level != generation_level:
             logger.warning(f"⚠️ Niveau de génération invalide: '{generation_level}', utilisation de '{validated_level}'")
         
+        fail_reason = None
         try:
             # Construire le prompt complet avec le niveau validé
             level_instructions = self._get_level_instructions(validated_level)
             
-            full_prompt = f"{level_instructions}\n\nGenere le code complet pour : {user_prompt}"
+            if static_site:
+                from hosting_intent import STATIC_SITE_RULES
+                full_prompt = f"{level_instructions}\n\n{STATIC_SITE_RULES}\n\nGenere le code complet pour : {user_prompt}"
+            else:
+                full_prompt = f"{level_instructions}\n\nGenere le code complet pour : {user_prompt}"
             if project_context:
                 full_prompt += f"\n\nContexte du projet : {project_context}"
             
             logger.info(f"🤖 Génération de code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
             
-            response = self._call_api_with_fallback(full_prompt, feature='forge')
+            api_err = []
+            response = self._call_api_with_fallback(
+                full_prompt, feature='forge',
+                max_tokens=FORGE_MAX_TOKENS, timeout=FORGE_TIMEOUT, error_out=api_err
+            )
             
             if not response:
                 logger.warning("Aucune reponse de l'API, utilisation du projet par defaut")
-                return self._default_project(user_prompt)
+                return self._default_project(
+                    user_prompt, f"Aucune réponse de l'API ({api_err[0][:200] if api_err else 'erreur inconnue'})")
             
             start = response.find('{')
             end = response.rfind('}')
@@ -256,7 +283,14 @@ class ForgeEngine:
                 json_str = json_str.strip()
                 
                 try:
-                    result = json.loads(json_str)
+                    try:
+                        result = json.loads(json_str)
+                    except json.JSONDecodeError:
+                        # Réponse coupée ? On récupère les fichiers COMPLETS déjà reçus.
+                        result = self._salvage_json(json_str)
+                        if result is None:
+                            raise
+                        logger.warning(f"⚠️ JSON tronqué : {len(result['files'])} fichier(s) complet(s) récupéré(s)")
                     
                     if 'files' not in result or not isinstance(result['files'], list):
                         result['files'] = []
@@ -313,24 +347,45 @@ class ForgeEngine:
                         logger.warning("Aucun fichier valide trouve dans la reponse")
                         
                 except json.JSONDecodeError as je:
+                    fail_reason = "Réponse de l'IA illisible ou coupée (JSON invalide) : le site est probablement trop long pour ce modèle."
                     logger.error(f"Echec du decodage JSON: {je}")
                     logger.error(f"JSON string (debut): {json_str[:500]}")
             else:
+                fail_reason = "L'IA n'a pas répondu au format JSON attendu."
                 logger.warning("Aucun objet JSON trouve dans la reponse")
                 logger.warning(f"Reponse (debut): {response[:500]}")
             
-            return self._default_project(user_prompt)
+            return self._default_project(user_prompt, fail_reason)
             
         except Exception as e:
             logger.error(f"Erreur dans generate_code: {e}")
             import traceback
             traceback.print_exc()
-            return self._default_project(user_prompt)
+            return self._default_project(user_prompt, f"Erreur pendant la génération : {e}")
     
-    def _default_project(self, user_prompt: str) -> Dict[str, Any]:
+    @staticmethod
+    def _salvage_json(json_str: str) -> Optional[Dict[str, Any]]:
+        """Récupère les fichiers COMPLETS d'un JSON tronqué. None si aucun fichier complet."""
+        pattern = re.compile(r'\{\s*"path"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"content"\s*:\s*"((?:[^"\\]|\\.)*)"\s*\}', re.S)
+        files = []
+        for m in pattern.finditer(json_str):
+            try:
+                path = json.loads('"' + m.group(1) + '"')
+                content = json.loads('"' + m.group(2) + '"')
+            except Exception:
+                continue
+            files.append({"path": path, "content": content})
+        if not files:
+            return None
+        name = re.search(r'"project_name"\s*:\s*"([^"]{1,80})"', json_str)
+        return {"project_name": name.group(1) if name else "mindus_project", "files": files}
+
+    def _default_project(self, user_prompt: str, reason: Optional[str] = None) -> Dict[str, Any]:
         """Projet par defaut en cas d'echec de l'API."""
         return {
             "project_name": "mindus_project",
+            "fallback": True,
+            "fallback_reason": reason or "Réponse de l'IA invalide",
             "description": "Generated by Mindus Forge (Fallback)",
             "generation_level": "fast",
             "files": [
@@ -786,8 +841,39 @@ class ForgeEngine:
                 
                 # Génération du code - LES NOMS SONT CONSERVÉS TELS QUELS
                 logger.info(f"🤖 Generation du code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
-                gen = self.generate_code(user_prompt, project_context, validated_level)
+                gen = self.generate_code(user_prompt, project_context, validated_level, static_site=want_host)
                 files = gen.get("files", [])
+
+                # Mise en ligne demandée mais l'IA n'a pas renvoyé de vrai projet (réponse vide / JSON illisible) :
+                # on échoue clairement, sans pousser un simple README ni consommer de crédit.
+                if want_host and gen.get("fallback"):
+                    logger.error(f"❌ Tâche {task_id}: génération en échec (projet de secours), mise en ligne annulée")
+                    if task:
+                        task.status = 'failed'
+                        task.error_message = (f"L'IA n'a pas renvoyé de projet exploitable : {gen.get('fallback_reason') or 'réponse invalide'}. "
+                                              "Aucun crédit n'a été utilisé : réessayez, ou choisissez un autre modèle.")[:1000]
+                        task.completed_at = datetime.utcnow()
+                        db.session.commit()
+                    if user_id:
+                        self._create_forge_notification(user_id=user_id, task_id=task_id,
+                                                        repo_name=repo_name, success=False)
+                    return
+                
+                # Mise en ligne demandée mais pas d'index.html exploitable : une seconde tentative, plus directive.
+                if want_host and files:
+                    try:
+                        from hosting_service import has_static_entry
+                        if not has_static_entry(files):
+                            logger.warning(f"⚠️ Tâche {task_id}: pas d'index.html à la racine, seconde tentative")
+                            retry_prompt = (user_prompt + "\n\nIMPORTANT : ta réponse précédente ne contenait pas de fichier "
+                                            "\"index.html\" à la racine. Recommence : site statique (HTML/CSS/JS), "
+                                            "avec \"index.html\" exactement à la racine, sans framework ni backend.")
+                            gen2 = self.generate_code(retry_prompt, project_context, validated_level, static_site=True)
+                            files2 = gen2.get("files", [])
+                            if not gen2.get("fallback") and has_static_entry(files2):
+                                gen, files = gen2, files2
+                    except Exception as re_err:
+                        logger.warning(f"Seconde tentative impossible: {re_err}")
                 
                 if not files:
                     logger.warning("Aucun fichier genere, utilisation du projet par defaut")
