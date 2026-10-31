@@ -181,9 +181,11 @@ class ForgeEngine:
                                 max_tokens: int = None, timeout: int = None,
                                 error_out: Optional[list] = None) -> str:
         """
-        MÊME chemin que le chat : model_catalog (clés API lues dans les variables
-        d'environnement : OPENAI_API_KEY, GEMINI via OpenRouter, GROQ_API_KEY, ...).
-        Essaie le modèle demandé puis la chaîne de secours. Retourne "" si tout échoue.
+        MÊME chemin que le chat : model_catalog (clés API dans les variables d'environnement).
+        Essaie le modèle demandé, puis TOUTE la chaîne de secours, jusqu'à obtenir une
+        réponse exploitable (contenant un projet JSON avec "files").
+        Un modèle absent (404), sans crédit (402), refusé (401/403), vide ou hors-sujet
+        est simplement sauté. Retourne "" si plus aucun modèle ne répond.
         """
         try:
             from model_catalog import (
@@ -202,10 +204,20 @@ class ForgeEngine:
                     "GROQ_API_KEY, GEMINI_API_KEY, DEEPSEEK_API_KEY...)")
             return ""
 
-        last_error = None
-        for model in chain[:4]:                      # on limite pour ne pas bloquer la tâche trop longtemps
+        def short(txt, n=110):
+            return re.sub(r'\s+', ' ', str(txt or '')).strip()[:n]
+
+        per_call_timeout = timeout or FORGE_TIMEOUT
+        deadline = time.time() + max(per_call_timeout * 2, 300)   # budget global
+        dead_providers = set()                                     # clé refusée (401/403)
+        attempts = []
+
+        for model in chain:
+            if time.time() > deadline:
+                attempts.append("délai global dépassé")
+                break
             cfg = get_provider_config(model['id'])
-            if not cfg or not cfg.get('is_available'):
+            if not cfg or not cfg.get('is_available') or cfg['name'] in dead_providers:
                 continue
 
             headers = {'Content-Type': 'application/json'}
@@ -217,20 +229,22 @@ class ForgeEngine:
                 headers.setdefault(k, v)
 
             model_cap = model.get('max_tokens') or 8192
-            payload = {
-                'model': cfg['provider_model'],
-                'messages': messages,
-                'temperature': 0.5,
-                'max_tokens': min(max_tokens or model_cap, model_cap),
-                'stream': False,
-            }
+            tokens = min(max_tokens or model_cap, model_cap)
 
-            for attempt in range(2):
+            for attempt in range(3):
+                payload = {
+                    'model': cfg['provider_model'],
+                    'messages': messages,
+                    'temperature': 0.5,
+                    'max_tokens': tokens,
+                    'stream': False,
+                }
                 try:
-                    logger.info(f"[Forge] Tentative avec {model['id']} ({cfg['name']})")
+                    logger.info(f"[Forge] Tentative avec {model['id']} ({cfg['name']}, max_tokens={tokens})")
                     resp = requests.post(cfg['chat_url'], json=payload, headers=headers,
-                                         timeout=timeout or FORGE_TIMEOUT)
-                    if resp.status_code == 200:
+                                         timeout=min(per_call_timeout, max(20, int(deadline - time.time()))))
+                    code = resp.status_code
+                    if code == 200:
                         data = resp.json()
                         text = ''
                         if data.get('choices'):
@@ -238,28 +252,37 @@ class ForgeEngine:
                         elif data.get('content'):
                             text = ''.join(b.get('text', '') for b in data['content']
                                            if b.get('type') == 'text')
-                        if text.strip():
-                            logger.info(f"[Forge] ✅ Réponse de {model['id']}")
+                        if text.strip() and '"files"' in text:
+                            logger.info(f"[Forge] ✅ Réponse exploitable de {model['id']}")
                             return text
-                        last_error = f"{model['id']}: réponse vide"
-                        break
-                    last_error = f"{model['id']}: HTTP {resp.status_code} {resp.text[:150]}"
-                    logger.warning(f"[Forge] {last_error}")
-                    if resp.status_code >= 500 and attempt == 0:
-                        time.sleep(2)
+                        attempts.append(f"{model['id']}: réponse vide ou sans projet")
+                        logger.warning(f"[Forge] {attempts[-1]}")
+                        break                                      # modèle suivant
+                    body = short(resp.text)
+                    # Plafond de sortie / crédits insuffisants pour autant de tokens : on réessaie plus bas
+                    if code in (400, 402) and tokens > 4096 and ('token' in body.lower() or 'credit' in body.lower()):
+                        tokens = 4096
                         continue
-                    break                              # 4xx / quota : modèle suivant
+                    attempts.append(f"{model['id']}: HTTP {code} {body}")
+                    logger.warning(f"[Forge] {attempts[-1]}")
+                    if code in (401, 403):
+                        dead_providers.add(cfg['name'])
+                    if code >= 500 or code == 429:
+                        if attempt == 0:
+                            time.sleep(2)
+                            continue
+                    break                                          # 404, 402, 4xx… : modèle suivant
                 except requests.exceptions.Timeout:
-                    last_error = f"{model['id']}: délai dépassé"
-                    logger.warning(f"[Forge] {last_error}")
+                    attempts.append(f"{model['id']}: délai dépassé")
+                    logger.warning(f"[Forge] {attempts[-1]}")
                     break
                 except Exception as e:
-                    last_error = f"{model['id']}: {e}"
-                    logger.error(f"[Forge] {last_error}")
+                    attempts.append(f"{model['id']}: {short(e)}")
+                    logger.error(f"[Forge] {attempts[-1]}")
                     break
 
         if error_out is not None:
-            error_out.append(last_error or "Tous les modèles ont échoué")
+            error_out.append(" | ".join(attempts[-6:]) or "Tous les modèles ont échoué")
         return ""
 
     def _call_api_with_fallback(self, prompt: str, feature: str = 'forge',
@@ -367,7 +390,7 @@ class ForgeEngine:
             if not response:
                 logger.warning("Aucune reponse de l'API, utilisation du projet par defaut")
                 return self._default_project(
-                    user_prompt, f"Aucune réponse de l'API ({api_err[0][:200] if api_err else 'erreur inconnue'})")
+                    user_prompt, f"Aucune réponse de l'API ({api_err[0][:600] if api_err else 'erreur inconnue'})")
             
             start = response.find('{')
             end = response.rfind('}')
