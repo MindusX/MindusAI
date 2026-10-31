@@ -28,7 +28,7 @@ a{color:inherit}
 .box{margin-top:14px;background:var(--pill);border-radius:20px;padding:6px}
 .box textarea{width:100%;min-height:130px;max-height:320px;resize:vertical;padding:12px 14px;font-size:17px;line-height:1.4;outline:0}
 .box textarea::placeholder{color:#b4b4ba}
-.box .bar{display:flex;justify-content:flex-end;padding:4px 6px 6px}
+.box .bar{display:flex;justify-content:flex-end;gap:8px;padding:4px 6px 6px}
 .btn{height:46px;padding:0 20px;border-radius:23px;background:var(--btn);font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .btn:hover{filter:brightness(1.15)}
 .btn.primary{background:var(--tx);color:var(--bg)}
@@ -52,6 +52,19 @@ h2{margin-top:28px;font-size:18px;font-weight:600}
 .steps li.done::before{content:"✓ ";color:var(--ok)}
 .steps li.now::before{content:"… "}
 .steps li.todo::before{content:"○ "}
+.steps li.failed{color:var(--err)}
+.steps li.failed::before{content:"✕ "}
+.steps li.skipped::before{content:"– "}
+.steps li small{display:block;margin:2px 0 0 18px;font-size:13px;color:var(--mut)}
+.steps li.failed small{color:var(--err)}
+.btn.danger{color:var(--err)}
+.btn.danger.solid{background:var(--err);color:#fff}
+.editing-tag{margin-top:14px;font-size:15px;color:var(--mut)}
+.editing-tag b{color:var(--tx);font-weight:600}
+.e-summary{margin-top:12px;padding:12px 14px;background:var(--pill);border-radius:14px;font-size:15px;line-height:1.45}
+.e-files{margin-top:8px;font-size:13.5px;color:var(--mut);word-break:break-word}
+.confirm{margin-top:10px;padding:12px 14px;border:1px solid var(--err);border-radius:14px;font-size:14.5px}
+.confirm p{margin-bottom:10px}
 .linkbox{margin-top:12px;background:var(--pill);border-radius:14px;padding:12px 14px;word-break:break-all;font-size:15.5px}
 .linkbox a{text-decoration:underline}
 .linkbox .sub{margin-top:6px;font-size:13.5px;color:var(--mut)}
@@ -82,6 +95,7 @@ html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,
     <div class="page-title">{{ _("Deploy a website") }}</div>
   </header>
 
+  <div id="create-view">
   <p class="lead">{{ _("Describe the website you want. Mindus Forge generates it, puts it online and gives you the link.") }}</p>
 
   <div class="box">
@@ -114,6 +128,46 @@ html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,
       <div class="row-btns" id="r-btns" hidden>
         <a class="btn small" id="r-open" target="_blank" rel="noopener noreferrer">{{ _("Open the site") }}</a>
         <button class="btn small" id="r-copy" type="button">{{ _("Copy link") }}</button>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /create-view -->
+
+  <!-- ÉDITION D'UN SITE : même présentation que la création, sans fenêtre modale -->
+  <section id="edit-view" hidden>
+    <p class="lead">{{ _("Describe what you want to change or add. The AI reads your whole project, rewrites only the files concerned and replaces your live site with the updated version.") }}</p>
+    <div class="editing-tag">{{ _("Editing") }} <b id="edit-name"></b></div>
+
+    <div class="box">
+      <textarea id="edit-prompt" maxlength="4000" placeholder="{{ _('Change the main color to blue, or add a contact form with a map…') }}" aria-label="{{ _('Describe the changes') }}"></textarea>
+      <div class="bar">
+        <button class="btn" id="edit-cancel" type="button">{{ _("Cancel") }}</button>
+        <button class="btn primary" id="edit-go" type="button">{{ _("Update my site") }}</button>
+      </div>
+    </div>
+
+    <div class="examples" id="edit-examples">
+      <button class="chip" type="button" data-ex="{{ _('Change the color scheme to blue and white') }}">{{ _("Change colors") }}</button>
+      <button class="chip" type="button" data-ex="{{ _('Add a contact form section before the footer') }}">{{ _("Add a contact form") }}</button>
+      <button class="chip" type="button" data-ex="{{ _('Add a new page with frequently asked questions and link it in the menu') }}">{{ _("Add a FAQ page") }}</button>
+    </div>
+
+    <div id="edit-result" hidden>
+      <h2>{{ _("Update") }}</h2>
+      <div class="card">
+        <div class="status">
+          <span class="dot" id="e-dot"></span>
+          <div><b id="e-title"></b><small id="e-sub"></small></div>
+        </div>
+        <ul class="steps" id="e-steps"></ul>
+        <div class="e-summary" id="e-summary" hidden></div>
+        <div class="e-files" id="e-files" hidden></div>
+        <p class="err-txt" id="e-err" hidden></p>
+        <div class="row-btns" id="e-btns" hidden>
+          <a class="btn small" id="e-open" target="_blank" rel="noopener noreferrer">{{ _("Open the site") }}</a>
+          <button class="btn small" id="e-done" type="button">{{ _("Back to my sites") }}</button>
+        </div>
       </div>
     </div>
   </section>
@@ -334,33 +388,195 @@ window._ = function(text) {
       d.sites.forEach(function (s) {
         var li = document.createElement('li'); li.className = 'site';
         var head = document.createElement('div'); head.className = 'head';
-        var dot = document.createElement('span'); dot.className = 'dot ' + s.status;
+        var dot = document.createElement('span'); dot.className = 'dot ' + (s.edit_job_id ? 'deploying' : s.status);
         var nm = document.createElement('b'); nm.textContent = s.name;
         head.appendChild(dot); head.appendChild(nm); li.appendChild(head);
         var meta = document.createElement('div'); meta.className = 'meta';
-        meta.textContent = window._(STATUS[s.status] || s.status) + ' · v' + s.current_version;
+        meta.textContent = window._(s.edit_job_id ? 'Updating…' : (STATUS[s.status] || s.status)) + ' · v' + s.current_version;
         li.appendChild(meta);
+        var acts = document.createElement('div'); acts.className = 'acts';
         if (s.status === 'live' || s.public_url) {
           var target = s.public_url || stableLink(s.name);
-          var acts = document.createElement('div'); acts.className = 'acts';
           var o = document.createElement('a'); o.className = 'btn small'; o.href = target; o.target = '_blank'; o.rel = 'noopener noreferrer'; o.textContent = window._('Open');
           var c = document.createElement('button'); c.type = 'button'; c.className = 'btn small'; c.textContent = window._('Copy link');
           c.addEventListener('click', function () { copy(target); });
-          acts.appendChild(o); acts.appendChild(c); li.appendChild(acts);
+          acts.appendChild(o); acts.appendChild(c);
         }
+        if (s.edit_job_id || s.status === 'live') {
+          var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn small';
+          ed.textContent = window._(s.edit_job_id ? 'View update' : 'Edit');
+          ed.addEventListener('click', function () { openEdit(s, s.edit_job_id); });
+          acts.appendChild(ed);
+        }
+        if (s.status !== 'deploying' && !s.edit_job_id) {
+          var del = document.createElement('button'); del.type = 'button'; del.className = 'btn small danger'; del.textContent = window._('Delete');
+          del.addEventListener('click', function () { askDelete(li, acts, s); });
+          acts.appendChild(del);
+        }
+        li.appendChild(acts);
         ul.appendChild(li);
       });
     }).catch(function () {});
   }
 
+  /* ---------- suppression définitive (confirmation dans la ligne, sans fenêtre) ---------- */
+  function askDelete(li, acts, s) {
+    acts.hidden = true;
+    var box = document.createElement('div'); box.className = 'confirm';
+    var p = document.createElement('p');
+    p.textContent = window._('Delete this site permanently? This removes the GitHub repository, the hosting service and the site from this platform. This cannot be undone.');
+    var row = document.createElement('div'); row.className = 'row-btns'; row.style.marginTop = '0';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'btn small'; no.textContent = window._('Cancel');
+    var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn small danger solid'; yes.textContent = window._('Delete permanently');
+    var err = document.createElement('p'); err.className = 'err-txt'; err.hidden = true;
+    no.addEventListener('click', function () { box.remove(); acts.hidden = false; });
+    yes.addEventListener('click', function () {
+      yes.disabled = no.disabled = true; yes.textContent = window._('Deleting…'); err.hidden = true;
+      api(API.sites + '/' + s.id, { method: 'DELETE', body: { confirm: true } }).then(function (d) {
+        if (d.success) { toast(window._('Site deleted')); loadSites(); return; }
+        err.hidden = false; err.textContent = d.error || window._('The deletion failed. Try again.');
+        yes.disabled = no.disabled = false; yes.textContent = window._('Try again');
+      }).catch(function () {
+        err.hidden = false; err.textContent = window._('Network error. Try again.');
+        yes.disabled = no.disabled = false; yes.textContent = window._('Try again');
+      });
+    });
+    row.appendChild(no); row.appendChild(yes);
+    box.appendChild(p); box.appendChild(row); box.appendChild(err);
+    li.appendChild(box);
+  }
+
+  /* ---------- mise à jour d'un site par l'IA ---------- */
+  var edit = { site: null, timer: null, busy: false };
+
+  function setView(mode) {
+    $('create-view').hidden = (mode === 'edit');
+    $('edit-view').hidden = (mode !== 'edit');
+  }
+
+  function lockEdit(on) {
+    edit.busy = on;
+    $('edit-go').disabled = on;
+    $('edit-prompt').disabled = on;
+  }
+
+  function openEdit(site, resumeJobId) {
+    clearTimeout(edit.timer);
+    edit.site = site;
+    $('edit-name').textContent = site.name;
+    $('edit-prompt').value = '';
+    $('edit-result').hidden = true;
+    lockEdit(false);
+    setView('edit');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (resumeJobId) { lockEdit(true); followEdit(site.id, resumeJobId, Date.now()); }
+    else $('edit-prompt').focus();
+  }
+
+  function closeEdit() {
+    clearTimeout(edit.timer);
+    edit.site = null; edit.busy = false;
+    setView('create');
+    loadSites();
+  }
+
+  function renderEdit(job, siteUrl) {
+    $('edit-result').hidden = false;
+    var st = job.status;
+    var res = job.result || null;
+    var noChange = st === 'done' && res && !(res.changed.length + res.created.length + res.deleted.length);
+
+    $('e-dot').className = 'dot ' + (st === 'running' ? 'running' : st === 'done' ? 'live' : 'failed');
+    $('e-title').textContent = window._(st === 'running' ? 'Updating your site…' : st === 'done' ? (noChange ? 'No change was needed' : 'Your site is updated') : 'The update did not go through');
+    $('e-sub').textContent = st === 'running' ? window._('The AI works in the background. You can leave this page open.') : '';
+
+    var ul = $('e-steps'); ul.innerHTML = '';
+    (job.steps || []).forEach(function (stp) {
+      var li = document.createElement('li'); li.className = stp.state;
+      li.appendChild(document.createTextNode(window._(stp.label)));
+      if (stp.detail) { var sm = document.createElement('small'); sm.textContent = window._(stp.detail); li.appendChild(sm); }
+      ul.appendChild(li);
+    });
+
+    var sum = $('e-summary');
+    if (st === 'done' && job.summary) { sum.hidden = false; sum.textContent = job.summary; } else sum.hidden = true;
+
+    var files = $('e-files');
+    if (st === 'done' && res && !noChange) {
+      var parts = [];
+      if (res.changed.length) parts.push(window._('Modified') + ': ' + res.changed.join(', '));
+      if (res.created.length) parts.push(window._('New') + ': ' + res.created.join(', '));
+      if (res.deleted.length) parts.push(window._('Removed') + ': ' + res.deleted.join(', '));
+      files.hidden = false; files.textContent = parts.join(' · ');
+    } else files.hidden = true;
+
+    var err = $('e-err');
+    if (st === 'failed' && job.error) { err.hidden = false; err.textContent = job.error; } else err.hidden = true;
+
+    var btns = $('e-btns');
+    btns.hidden = st === 'running';
+    if (siteUrl) { $('e-open').href = siteUrl; $('e-open').hidden = false; } else $('e-open').hidden = true;
+  }
+
+  function followEdit(siteId, jobId, startedAt) {
+    clearTimeout(edit.timer);
+    edit.timer = setTimeout(function () {
+      api(API.sites + '/' + siteId + '/edit/' + jobId).then(function (d) {
+        if (!d.success || !d.job) { followEdit(siteId, jobId, startedAt); return; }
+        var url = d.job.site && (d.job.site.public_url || stableLink(d.job.site.name));
+        renderEdit(d.job, url);
+        if (d.job.status === 'running' && Date.now() - startedAt < 30 * 60 * 1000) { followEdit(siteId, jobId, startedAt); return; }
+        lockEdit(false);
+        if (d.job.status === 'done') $('edit-prompt').value = '';
+      }).catch(function () { followEdit(siteId, jobId, startedAt); });
+    }, 2500);
+  }
+
+  function startEdit() {
+    if (edit.busy || !edit.site) return;
+    var text = $('edit-prompt').value.trim();
+    if (text.length < 5) { toast(window._('Describe the change you want first.')); $('edit-prompt').focus(); return; }
+    lockEdit(true);
+    renderEdit({ status: 'running', steps: [
+      { state: 'now', label: 'Reading your project on GitHub' },
+      { state: 'todo', label: 'Analyzing the structure and the code' },
+      { state: 'todo', label: 'Rewriting only the files that need to change' },
+      { state: 'todo', label: 'Checking that nothing is broken' },
+      { state: 'todo', label: 'Replacing your site with the new version' }
+    ] }, null);
+    $('edit-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    var siteId = edit.site.id;
+    api(API.sites + '/' + siteId + '/edit', { method: 'POST', body: { instructions: text, model_id: MODEL_ID } }).then(function (d) {
+      if (!d.success || !d.job) {
+        var msg = d.error || window._('Could not start the update.');
+        if (d._status === 402 || d.code === 'INSUFFICIENT_CREDITS') msg = window._('No forge credits remaining. Please upgrade your plan.');
+        renderEdit({ status: 'failed', steps: [], error: msg }, null);
+        lockEdit(false); return;
+      }
+      followEdit(siteId, d.job.id, Date.now());
+    }).catch(function (e) {
+      renderEdit({ status: 'failed', steps: [], error: String(e && e.message || e) }, null);
+      lockEdit(false);
+    });
+  }
+
   /* ---------- événements ---------- */
+  $('edit-go').addEventListener('click', startEdit);
+  $('edit-cancel').addEventListener('click', closeEdit);
+  $('e-done').addEventListener('click', closeEdit);
+  $('edit-prompt').addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') startEdit(); });
+  Array.prototype.forEach.call(document.querySelectorAll('#edit-examples [data-ex]'), function (b) {
+    b.addEventListener('click', function () { $('edit-prompt').value = b.getAttribute('data-ex'); $('edit-prompt').focus(); });
+  });
+
   $('back').addEventListener('click', function () {
     if (document.referrer && history.length > 1) history.back(); else window.location.href = '/mindus_forge';
   });
   $('go').addEventListener('click', start);
   $('prompt').addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') start(); });
   $('r-copy').addEventListener('click', function () { copy(this.dataset.url || ''); });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-ex]'), function (b) {
+  Array.prototype.forEach.call(document.querySelectorAll('#examples [data-ex]'), function (b) {
     b.addEventListener('click', function () { $('prompt').value = b.getAttribute('data-ex'); $('prompt').focus(); });
   });
   window.addEventListener('beforeunload', function () { clearTimeout(state.timer); });
