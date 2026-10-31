@@ -159,7 +159,7 @@ def _describe_structure(text_files: list, binaries: list) -> str:
 # APPELS IA
 # ============================================================
 def _ask_ai(messages: list, model_id: str, require: str) -> str:
-    from forge_engine import get_forge_engine
+    from handlers import get_forge_engine
     engine = get_forge_engine()
     if not engine:
         raise EditFailed("Le moteur IA n'est pas disponible.")
