@@ -85,6 +85,9 @@ html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,
   <p class="lead">{{ _("Describe the website you want. Mindus Forge generates it, puts it online and gives you the link.") }}</p>
 
   <div class="box">
+    <input id="project-name" type="text" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"
+           placeholder="{{ _('Project name (optional, e.g. my-restaurant)') }}" aria-label="{{ _('Project name') }}"
+           style="width:100%;box-sizing:border-box;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:16px;padding:6px 2px 12px;margin-bottom:10px;outline:none">
     <textarea id="prompt" maxlength="4000" placeholder="{{ _('Generate a showcase website for a restaurant and host it') }}" aria-label="{{ _('Describe your website') }}"></textarea>
     <div class="bar">
       <button class="btn primary" id="go" type="button">{{ _("Generate and deploy") }}</button>
@@ -148,6 +151,7 @@ window._ = function(text) {
     sites:    '/api/hosting/sites'
   };
   var PAYLOAD_KEY = 'mf_deploy_payload';
+  var MODEL_ID = 'gemini-2.5-pro';   // même modèle que le chat ; le serveur bascule seul sur un autre si indisponible
   var POLL_MS = 3000, MAX_MS = 15 * 60 * 1000, NO_HOSTING_GRACE_MS = 45 * 1000;
   var $ = function (id) { return document.getElementById(id); };
   var state = { busy: false, timer: null, completedAt: 0 };
@@ -168,6 +172,12 @@ window._ = function(text) {
       if (res.status === 401) { window.location.href = '/'; throw new Error('401'); }
       return res.json().catch(function () { return {}; }).then(function (d) { d._status = res.status; return d; });
     });
+  }
+
+  /* « Mon Restaurant ! » -> « mon-restaurant » (nom de dépôt + nom du site) ; vide si rien d'exploitable */
+  function slugify(raw) {
+    return String(raw || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   }
 
   function stableLink(name) { return location.origin + '/s/' + name; }
@@ -285,6 +295,9 @@ window._ = function(text) {
     var prompt = $('prompt').value.trim();
     if (!prompt) { toast(window._('Describe your website first.')); $('prompt').focus(); return; }
 
+    var projectName = slugify($('project-name').value);
+    if (projectName.length === 1) { toast(window._('Project name is too short.')); $('project-name').focus(); return; }
+
     state.busy = true; state.completedAt = 0; $('go').disabled = true;
     show({ dot: 'pending', title: 'Starting…', steps: [['Generating your website', 'now'], ['Putting it online', 'todo']] });
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -292,7 +305,8 @@ window._ = function(text) {
     api(API.generate, { method: 'POST', body: {
       prompt: prompt,
       platform: 'github',
-      repository_name: 'temp',        // nom provisoire : le système prend le nom de projet choisi par l'IA
+      repository_name: projectName || 'temp',   // nom saisi ; sinon provisoire : le système prend le nom choisi par l'IA
+      model_id: MODEL_ID,
       generation_level: 'fast',
       host_site: true                 // cette page sert à mettre en ligne
     } }).then(function (d) {
