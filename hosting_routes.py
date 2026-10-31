@@ -10,6 +10,10 @@ Blueprint /api/hosting pour héberger les sites générés par Mindus Forge.
   POST /api/hosting/sites/<id>/redeploy        -> nouvelle version
   POST /api/hosting/sites/<id>/rollback        -> retour à une version stockée
   GET  /api/hosting/sites/<id>/versions        -> historique des versions
+  POST /api/hosting/sites/<id>/edit            -> l'IA met le site à jour (202 + job)
+  GET  /api/hosting/sites/<id>/edit/<job_id>   -> progression de la mise à jour
+  GET  /api/hosting/sites/<id>/edit/latest     -> dernière mise à jour (reprise après rechargement)
+  DELETE /api/hosting/sites/<id>               -> suppression DÉFINITIVE (Render + GitHub + plateforme)
   GET  /s/<name>                               -> redirection vers l'adresse actuelle
 """
 
@@ -21,7 +25,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, request, jsonify, session, current_app, redirect, abort, Response
 
 from models import db
-from models_hosting import HostedSite, SiteVersion
+from models_hosting import HostedSite, SiteVersion, SiteEditJob
 from hosting_providers import available_providers
 from hosting_service import (
     slugify_name, validate_slug, suggest_variants, reserve_name, clean_files,
@@ -50,6 +54,17 @@ def _is_busy(site) -> bool:
     """Déploiement réellement en cours (un statut figé depuis 20 min ne compte plus)."""
     return (site.status == 'deploying' and site.updated_at is not None
             and site.updated_at > datetime.utcnow() - timedelta(minutes=20))
+
+
+EDIT_STALE_AFTER = timedelta(minutes=25)
+
+
+def _running_edit(site_id):
+    """Mise à jour réellement en cours pour ce site (une tâche figée depuis 25 min ne compte plus)."""
+    return (SiteEditJob.query
+            .filter(SiteEditJob.site_id == site_id, SiteEditJob.status == 'running',
+                    SiteEditJob.updated_at > datetime.utcnow() - EDIT_STALE_AFTER)
+            .order_by(SiteEditJob.id.desc()).first())
 
 
 def _my_site(site_id):
@@ -121,7 +136,18 @@ def create_site():
 def list_sites():
     sites = (HostedSite.query.filter_by(user_id=session['user_id'])
              .order_by(HostedSite.created_at.desc()).all())
-    return jsonify({'success': True, 'sites': [s.to_dict() for s in sites]})
+    running = {}
+    if sites:
+        rows = (SiteEditJob.query
+                .filter(SiteEditJob.site_id.in_([x.id for x in sites]), SiteEditJob.status == 'running',
+                        SiteEditJob.updated_at > datetime.utcnow() - EDIT_STALE_AFTER).all())
+        running = {j.site_id: j.id for j in rows}
+    out = []
+    for x in sites:
+        d = x.to_dict()
+        d['edit_job_id'] = running.get(x.id)          # mise à jour IA en cours (suivi après rechargement)
+        out.append(d)
+    return jsonify({'success': True, 'sites': out})
 
 
 @hosting_bp.route('/api/hosting/sites/<int:site_id>', methods=['GET'])
@@ -193,6 +219,95 @@ def rollback(site_id):
     github_token = resolve_github_token(site.user_id, session.get('access_token'))
     start_deploy(current_app._get_current_object(), site.id, version.version, site.user_id, github_token)
     return jsonify({'success': True, 'site': site.to_dict(), 'version': version.version}), 202
+
+
+# ------------------------------------------------------------
+# MISE À JOUR PAR L'IA
+# ------------------------------------------------------------
+@hosting_bp.route('/api/hosting/sites/<int:site_id>/edit', methods=['POST'])
+@api_login_required
+def edit_site(site_id):
+    site = _my_site(site_id)
+    if not site:
+        return _err('Site introuvable', 404)
+    if site.status != 'live' or not site.provider_service_id or not site.repo_full_name:
+        return _err("Seul un site en ligne peut être mis à jour.", 409)
+    if _is_busy(site) or _running_edit(site.id):
+        return _err('Une mise à jour ou un déploiement est déjà en cours pour ce site.', 409)
+
+    data = request.get_json(silent=True) or {}
+    instructions = (data.get('instructions') or '').strip()
+    if len(instructions) < 5:
+        return _err('Décrivez la modification ou la fonctionnalité souhaitée.', 400)
+    if len(instructions) > 4000:
+        return _err('La demande est trop longue (4000 caractères maximum).', 400)
+
+    user_id = session['user_id']
+    try:
+        from payments_handlers import get_user_credits
+        if get_user_credits(user_id) <= 0:
+            return jsonify({'success': False, 'error': 'No forge credits remaining. Please upgrade your plan.',
+                            'code': 'INSUFFICIENT_CREDITS', 'upgrade_url': '/pricing'}), 402
+    except Exception as e:
+        logger.warning(f'hosting: vérification des crédits impossible: {e}')
+
+    github_token = resolve_github_token(user_id, session.get('access_token'))
+    if not github_token:
+        return _err("Connectez GitHub (Plugins) : le dépôt du site doit être lu et mis à jour.", 400)
+
+    from site_editor import start_edit
+    model_id = (data.get('model_id') or '').strip() or None
+    job = start_edit(current_app._get_current_object(), site.id, user_id, instructions, github_token, model_id)
+    return jsonify({'success': True, 'job': job.to_dict()}), 202
+
+
+@hosting_bp.route('/api/hosting/sites/<int:site_id>/edit/latest', methods=['GET'])
+@api_login_required
+def edit_latest(site_id):
+    site = _my_site(site_id)
+    if not site:
+        return _err('Site introuvable', 404)
+    job = SiteEditJob.query.filter_by(site_id=site.id).order_by(SiteEditJob.id.desc()).first()
+    return jsonify({'success': True, 'job': job.to_dict() if job else None})
+
+
+@hosting_bp.route('/api/hosting/sites/<int:site_id>/edit/<int:job_id>', methods=['GET'])
+@api_login_required
+def edit_status(site_id, job_id):
+    site = _my_site(site_id)
+    if not site:
+        return _err('Site introuvable', 404)
+    job = SiteEditJob.query.filter_by(id=job_id, site_id=site.id).first()
+    if not job:
+        return _err('Mise à jour introuvable', 404)
+    d = job.to_dict()
+    if job.status == 'running' and job.updated_at < datetime.utcnow() - EDIT_STALE_AFTER:
+        d['status'], d['error'] = 'failed', "La mise à jour s'est interrompue. Votre site n'a pas été modifié."
+    d['site'] = site.to_dict()
+    return jsonify({'success': True, 'job': d})
+
+
+# ------------------------------------------------------------
+# SUPPRESSION DÉFINITIVE
+# ------------------------------------------------------------
+@hosting_bp.route('/api/hosting/sites/<int:site_id>', methods=['DELETE'])
+@api_login_required
+def delete_site_route(site_id):
+    site = _my_site(site_id)
+    if not site:
+        return _err('Site introuvable', 404)
+    if (request.get_json(silent=True) or {}).get('confirm') is not True:
+        return _err('Confirmation requise pour une suppression définitive.', 400)
+    if _is_busy(site) or _running_edit(site.id):
+        return _err('Un déploiement ou une mise à jour est en cours : réessayez dans un instant.', 409)
+
+    user_id = session['user_id']
+    github_token = resolve_github_token(user_id, session.get('access_token'))
+    from site_editor import delete_site
+    result = delete_site(site, user_id, github_token)
+    if not result['success']:
+        return jsonify(result), 502
+    return jsonify(result), 200
 
 
 # ------------------------------------------------------------

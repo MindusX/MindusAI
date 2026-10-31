@@ -1,0 +1,508 @@
+"""
+site_editor.py
+==============
+Mise à jour d'un site existant par l'IA (bouton « Edit ») et suppression définitive (bouton « Delete »).
+
+MISE À JOUR  (thread en arrière-plan, progression en base : table site_edit_jobs)
+  1. Lecture du dépôt GitHub du site (à défaut : dernière version enregistrée chez nous).
+  2. Analyse de la structure ; sur un gros projet, l'IA choisit d'abord les fichiers utiles.
+  3. L'IA réécrit UNIQUEMENT les fichiers concernés (prompts : site_editor_prompts.py).
+  4. Contrôles : JSON valide, fichiers complets (pas de « ... »), CSS/JSON/HTML cohérents,
+     aucun lien cassé nouveau, index.html présent. Si un contrôle échoue : une 2e tentative
+     avec le motif du refus ; sinon on s'arrête SANS rien toucher.
+  5. Nouvelle version enregistrée -> dépôt GitHub écrasé -> redéploiement Render.
+     Si le redéploiement échoue, la version précédente est restaurée.
+
+SUPPRESSION  : service Render -> dépôt GitHub (mindus-site-*) -> notre base. Relançable.
+"""
+
+import json
+import logging
+import posixpath
+import re
+import threading
+from datetime import datetime
+
+from models import db
+from models_hosting import HostedSite, SiteVersion, SiteEditJob
+from hosting_providers import ProviderError
+from hosting_service import _build_adapter, _run_deploy, save_version, clean_files
+from site_editor_prompts import (
+    SITE_EDIT_SYSTEM_PROMPT, SITE_SELECT_SYSTEM_PROMPT,
+    build_edit_user_message, build_select_user_message,
+)
+
+logger = logging.getLogger(__name__)
+
+CONTEXT_BUDGET_CHARS = 120_000     # au-delà : l'IA choisit d'abord les fichiers utiles
+MAX_SELECTED_FILES = 12
+MAX_AI_ATTEMPTS = 2
+
+STEP_DEFS = [
+    ('read',    'Reading your project on GitHub'),
+    ('analyze', 'Analyzing the structure and the code'),
+    ('write',   'Rewriting only the files that need to change'),
+    ('check',   'Checking that nothing is broken'),
+    ('publish', 'Replacing your site with the new version'),
+]
+
+
+class EditProblem(Exception):
+    """La proposition de l'IA est refusée (message = motif, réutilisé pour la 2e tentative)."""
+
+
+class EditFailed(Exception):
+    """L'échec est définitif : rien n'a été modifié chez l'utilisateur."""
+
+
+# ============================================================
+# SUIVI DE PROGRESSION (en base)
+# ============================================================
+class _Reporter:
+    def __init__(self, job_id: int):
+        self.job_id = job_id
+
+    def _job(self):
+        db.session.expire_all()
+        return SiteEditJob.query.get(self.job_id)
+
+    def step(self, key: str, state: str, detail: str = None):
+        try:
+            job = self._job()
+            steps = json.loads(job.steps_json or '[]')
+            for s in steps:
+                if s['key'] == key:
+                    s['state'] = state
+                    if detail is not None:
+                        s['detail'] = detail
+            job.steps_json = json.dumps(steps, ensure_ascii=False)
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            logger.warning(f'site_editor: suivi non enregistré ({key}): {e}')
+
+    def finish(self, status: str, summary: str = None, error: str = None, **fields):
+        try:
+            job = self._job()
+            job.status = status
+            if summary is not None:
+                job.summary = summary
+            if error is not None:
+                job.error = error[:1500]
+            for k, v in fields.items():
+                setattr(job, k, v)
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f'site_editor: fin de tâche non enregistrée: {e}')
+
+
+def fresh_steps() -> list:
+    return [{'key': k, 'label': label, 'state': 'todo', 'detail': ''} for k, label in STEP_DEFS]
+
+
+def start_edit(app, site_id: int, user_id: int, instructions: str, github_token: str,
+               model_id: str = None) -> SiteEditJob:
+    """Crée la tâche puis lance le travail en arrière-plan."""
+    site = HostedSite.query.get(site_id)
+    job = SiteEditJob(
+        site_id=site_id, user_id=user_id, instructions=instructions.strip()[:4000],
+        status='running', steps_json=json.dumps(fresh_steps()), base_version=site.current_version,
+    )
+    db.session.add(job)
+    db.session.commit()
+    threading.Thread(
+        target=_run_edit, args=(app, job.id, github_token, model_id), daemon=True,
+    ).start()
+    return job
+
+
+# ============================================================
+# LECTURE DU PROJET
+# ============================================================
+def _load_project(site: HostedSite, user_id: int, github_token: str):
+    """(fichiers, source) — source = 'github' ou 'saved'."""
+    try:
+        adapter = _build_adapter(site.provider, user_id, github_token)
+        files = adapter.read_repo_files(site.repo_full_name)
+        if files:
+            return files, 'github'
+    except ProviderError as e:
+        logger.warning(f'site_editor: lecture GitHub impossible, version enregistrée utilisée: {e}')
+    except Exception as e:
+        logger.warning(f'site_editor: lecture GitHub en erreur: {e}')
+
+    ver = SiteVersion.query.filter_by(site_id=site.id, version=site.current_version).first()
+    if ver:
+        return ver.files(), 'saved'
+    raise EditFailed("Impossible de lire votre projet (GitHub injoignable et aucune version enregistrée).")
+
+
+def _is_binary(f: dict) -> bool:
+    return f.get('encoding') == 'base64'
+
+
+def _describe_structure(text_files: list, binaries: list) -> str:
+    def n(*ext):
+        return sum(1 for f in text_files if f['path'].lower().endswith(ext))
+    parts = []
+    if n('.html', '.htm'): parts.append(f"{n('.html', '.htm')} page(s)")
+    if n('.css'): parts.append(f"{n('.css')} style(s)")
+    if n('.js', '.mjs'): parts.append(f"{n('.js', '.mjs')} script(s)")
+    other = len(text_files) - n('.html', '.htm', '.css', '.js', '.mjs')
+    if other: parts.append(f"{other} other file(s)")
+    if binaries: parts.append(f"{len(binaries)} image/font file(s)")
+    return ', '.join(parts) or 'no files'
+
+
+# ============================================================
+# APPELS IA
+# ============================================================
+def _ask_ai(messages: list, model_id: str, require: str) -> str:
+    from forge_engine import get_forge_engine
+    engine = get_forge_engine()
+    if not engine:
+        raise EditFailed("Le moteur IA n'est pas disponible.")
+    errs = []
+    text = engine._call_via_model_catalog(
+        messages, model_id=model_id, max_tokens=16000, timeout=240, error_out=errs, require=require,
+    )
+    if not text:
+        raise EditFailed("L'IA n'a pas pu répondre : " + (errs[0][:400] if errs else 'erreur inconnue'))
+    return text
+
+
+def _parse_json(text: str) -> dict:
+    t = (text or '').strip()
+    i, j = t.find('{'), t.rfind('}')
+    if i < 0 or j <= i:
+        raise EditProblem("la réponse ne contient pas de JSON")
+    try:
+        data = json.loads(t[i:j + 1])
+    except json.JSONDecodeError as e:
+        raise EditProblem(f"JSON invalide ({e.msg}) : la réponse a peut-être été coupée, "
+                          f"renvoie moins de fichiers ou des fichiers plus courts")
+    if not isinstance(data, dict):
+        raise EditProblem("la réponse n'est pas un objet JSON")
+    return data
+
+
+def _select_relevant(text_files: list, instructions: str, model_id: str) -> list:
+    """Gros projet : l'IA choisit d'abord les fichiers à lire en entier."""
+    manifest = [{'path': f['path'], 'size': len(f['content']),
+                 'head': re.sub(r'\s+', ' ', f['content'][:200])} for f in text_files]
+    messages = [
+        {'role': 'system', 'content': SITE_SELECT_SYSTEM_PROMPT},
+        {'role': 'user', 'content': build_select_user_message(instructions, manifest)},
+    ]
+    paths = {f['path'] for f in text_files}
+    try:
+        data = _parse_json(_ask_ai(messages, model_id, require='"relevant"'))
+        chosen = [p for p in (data.get('relevant') or []) if p in paths][:MAX_SELECTED_FILES]
+        if chosen:
+            return chosen
+    except (EditProblem, EditFailed) as e:
+        logger.warning(f'site_editor: sélection de fichiers ignorée: {e}')
+    # Repli : les petits fichiers HTML/CSS/JS d'abord, dans la limite du budget.
+    ranked = sorted((f for f in text_files if f['path'].lower().endswith(('.html', '.htm', '.css', '.js'))),
+                    key=lambda f: len(f['content']))
+    chosen, used = [], 0
+    for f in ranked:
+        if used + len(f['content']) > CONTEXT_BUDGET_CHARS:
+            continue
+        chosen.append(f['path']); used += len(f['content'])
+    return chosen[:MAX_SELECTED_FILES * 2]
+
+
+# ============================================================
+# CONTRÔLES ET FUSION
+# ============================================================
+_PLACEHOLDER_RE = re.compile(
+    r'(?i)^\s*(//|/\*|\*|#|<!--)\s*.*(rest of|the rest|reste d|unchanged|inchang|existing (code|styles?|content)|'
+    r'(code|styles?|contenu) existant|same as (before|above)|identique|\.\.\.\s*(truncated|tronqu))'
+)
+_REMOVAL_RE = re.compile(r'(?i)(supprim|retir|enl[eè]v|delete|remove|simplif|r[ée]duis|raccourci|shorten|vide)')
+_REF_RE = re.compile(r'''(?:href|src)\s*=\s*["']([^"'#?]+?)(?:[?#][^"']*)?["']''', re.I)
+_REF_EXT = ('.html', '.htm', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.jpg', '.jpeg', '.gif',
+            '.webp', '.ico', '.woff', '.woff2', '.pdf')
+
+
+def _norm_path(p) -> str:
+    path = str(p or '').strip().replace('\\', '/').lstrip('/')
+    if not path or '..' in path.split('/') or path.startswith('.git'):
+        raise EditProblem(f"chemin interdit ou vide : « {p} »")
+    return path
+
+
+def _missing_refs(path: str, content: str, all_paths: set) -> set:
+    """Fichiers locaux référencés par une page HTML mais absents du projet."""
+    if not path.lower().endswith(('.html', '.htm')):
+        return set()
+    missing = set()
+    base = posixpath.dirname(path)
+    for ref in _REF_RE.findall(content):
+        ref = ref.strip()
+        if re.match(r'(?i)^(https?:|//|mailto:|tel:|data:|javascript:)', ref):
+            continue
+        if not ref.lower().endswith(_REF_EXT):
+            continue
+        target = posixpath.normpath(ref.lstrip('/') if ref.startswith('/') else posixpath.join(base, ref))
+        if target not in all_paths:
+            missing.add(target)
+    return missing
+
+
+def _check_file(path: str, old, new: str, allow_shrink: bool):
+    if not isinstance(new, str) or not new.strip():
+        raise EditProblem(f"{path} est vide")
+    low = path.lower()
+    if old is not None:
+        old_lines = set(old.splitlines())
+        for line in new.splitlines():
+            if line not in old_lines and _PLACEHOLDER_RE.search(line):
+                raise EditProblem(f"{path} contient un raccourci du type « reste inchangé » ; "
+                                  f"renvoie le fichier COMPLET")
+        if not allow_shrink and len(old) >= 1500 and len(new) < 0.35 * len(old):
+            raise EditProblem(f"{path} est beaucoup plus court que l'original ({len(new)} contre {len(old)} "
+                              f"caractères) : il semble tronqué ; renvoie le fichier COMPLET")
+    if low.endswith(('.html', '.htm')) and ((old is not None and '</html>' in old.lower()) or path == 'index.html'):
+        if '</html>' not in new.lower():
+            raise EditProblem(f"{path} est incomplet (balise </html> manquante)")
+    if low.endswith('.css') and new.count('{') != new.count('}'):
+        raise EditProblem(f"{path} a des accolades non équilibrées")
+    if low.endswith('.json'):
+        try:
+            json.loads(new)
+        except ValueError:
+            raise EditProblem(f"{path} n'est pas un JSON valide")
+
+
+def _merge(text_files: list, binaries: list, ai: dict, instructions: str) -> dict:
+    """Applique la réponse de l'IA. Lève EditProblem si quelque chose ne va pas."""
+    originals = {f['path']: f['content'] for f in text_files}
+    binary_paths = {f['path'] for f in binaries}
+    allow_shrink = bool(_REMOVAL_RE.search(instructions or ''))
+
+    ai_files = ai.get('files') or []
+    if not isinstance(ai_files, list):
+        raise EditProblem('« files » doit être une liste')
+    deleted_in = ai.get('deleted') or []
+    if not isinstance(deleted_in, list):
+        raise EditProblem('« deleted » doit être une liste')
+
+    current = dict(originals)
+    changed, created, deleted = [], [], []
+    seen = set()
+    for item in ai_files:
+        if not isinstance(item, dict):
+            raise EditProblem('élément de « files » invalide')
+        path = _norm_path(item.get('path'))
+        if path in seen:
+            raise EditProblem(f'fichier renvoyé deux fois : {path}')
+        seen.add(path)
+        if path in binary_paths:
+            raise EditProblem(f'{path} est un fichier binaire : ne le renvoie pas')
+        new = item.get('content')
+        old = originals.get(path)
+        if old is not None and new == old:
+            continue                                   # identique : rien à faire
+        _check_file(path, old, new, allow_shrink)
+        current[path] = new
+        (created if old is None else changed).append(path)
+
+    for d in deleted_in:
+        path = _norm_path(d)
+        if path == 'index.html':
+            raise EditProblem('index.html ne peut pas être supprimé')
+        if path in current:
+            del current[path]
+            deleted.append(path)
+
+    if 'index.html' not in current:
+        raise EditProblem('index.html doit rester à la racine du projet')
+
+    # Aucun NOUVEAU lien cassé (les liens déjà cassés avant la mise à jour ne sont pas notre affaire).
+    all_new = set(current) | binary_paths
+    all_old = set(originals) | binary_paths
+    for path in changed + created:
+        before = _missing_refs(path, originals.get(path, ''), all_old) if path in originals else set()
+        broken = _missing_refs(path, current[path], all_new) - before
+        if broken:
+            raise EditProblem(f"{path} référence des fichiers qui n'existent pas : {', '.join(sorted(broken))}. "
+                              f"Crée-les ou corrige les liens")
+
+    return {'current': current, 'changed': changed, 'created': created, 'deleted': deleted,
+            'summary': str(ai.get('summary') or '').strip()}
+
+
+# ============================================================
+# TÂCHE PRINCIPALE
+# ============================================================
+def _run_edit(app, job_id: int, github_token: str, model_id: str = None):
+    with app.app_context():
+        rep = _Reporter(job_id)
+        try:
+            job = SiteEditJob.query.get(job_id)
+            site = HostedSite.query.get(job.site_id)
+            user_id, instructions = job.user_id, job.instructions
+            site_id, base_version = site.id, site.current_version
+            if not site.provider_service_id or not site.repo_full_name:
+                raise EditFailed("Ce site n'est pas (encore) hébergé : rien à mettre à jour.")
+
+            # ---- 1. lecture ----
+            rep.step('read', 'now')
+            files, source = _load_project(site, user_id, github_token)
+            text_files = [f for f in files if not _is_binary(f)]
+            binaries = [f for f in files if _is_binary(f)]
+            rep.step('read', 'done',
+                     f"{len(files)} files found" if source == 'github'
+                     else f"{len(files)} files (GitHub unreachable: last saved version used)")
+
+            # ---- 2. analyse ----
+            rep.step('analyze', 'now')
+            total = sum(len(f['content']) for f in text_files)
+            if total <= CONTEXT_BUDGET_CHARS:
+                provided_paths = [f['path'] for f in text_files]
+                detail = _describe_structure(text_files, binaries)
+            else:
+                provided_paths = _select_relevant(text_files, instructions, model_id)
+                detail = f"{_describe_structure(text_files, binaries)} · large project: reading {len(provided_paths)} relevant files"
+            rep.step('analyze', 'done', detail)
+
+            provided = [f for f in text_files if f['path'] in set(provided_paths)]
+            not_provided = [(f['path'], len(f['content'])) for f in text_files if f['path'] not in set(provided_paths)]
+            messages = [
+                {'role': 'system', 'content': SITE_EDIT_SYSTEM_PROMPT},
+                {'role': 'user', 'content': build_edit_user_message(
+                    instructions, provided, not_provided, [f['path'] for f in binaries])},
+            ]
+
+            # ---- 3 + 4. écriture puis contrôles (2 tentatives) ----
+            merged, problem = None, None
+            for attempt in range(1, MAX_AI_ATTEMPTS + 1):
+                rep.step('write', 'now', 'Second try, fixing a problem' if attempt > 1 else 'The AI is working on your request')
+                rep.step('check', 'todo', '')
+                call_msgs = list(messages)
+                if problem:
+                    call_msgs.append({'role': 'user', 'content':
+                        f"Ta réponse précédente a été REFUSÉE par les contrôles automatiques : {problem}. "
+                        f"Recommence en respectant strictement les règles et le format JSON."})
+                text = _ask_ai(call_msgs, model_id, require='"files"')
+                try:
+                    ai = _parse_json(text)
+                    rep.step('write', 'done', 'Answer received')
+                    rep.step('check', 'now')
+                    merged = _merge(text_files, binaries, ai, instructions)
+                    break
+                except EditProblem as e:
+                    problem = str(e)
+                    logger.warning(f'site_editor: tentative {attempt} refusée: {problem}')
+            if merged is None:
+                rep.step('check', 'failed', problem or '')
+                raise EditFailed("L'IA n'a pas produit une mise à jour fiable (" + (problem or 'raison inconnue') +
+                                 "). Votre site n'a pas été modifié.")
+
+            touched = merged['changed'] + merged['created'] + merged['deleted']
+            if not touched:
+                rep.step('check', 'done', 'No change was needed')
+                rep.step('publish', 'skipped', 'Nothing to publish')
+                rep.finish('done', summary=merged['summary'] or 'No change was needed on your site.',
+                           changed_json=json.dumps({'changed': [], 'created': [], 'deleted': [],
+                                                    'kept': len(files)}))
+                return
+
+            kept = len(files) - len(merged['changed']) - len(merged['deleted'])
+            rep.step('check', 'done',
+                     f"{len(merged['changed'])} modified, {len(merged['created'])} new, "
+                     f"{len(merged['deleted'])} removed · {kept} untouched")
+
+            # ---- 5. publication ----
+            final_files = clean_files(
+                [{'path': p, 'content': c} for p, c in merged['current'].items()]
+                + [dict(b) for b in binaries]
+            )
+            rep.step('publish', 'now', 'Saving the new version, then updating GitHub and your hosting')
+            site = HostedSite.query.get(site_id)
+            version = save_version(site, final_files,
+                                   note=('AI update: ' + (merged['summary'] or instructions))[:250])
+            SiteEditJob.query.filter_by(id=job_id).update({'new_version': version.version})
+            db.session.commit()
+
+            _run_deploy(app, site_id, version.version, user_id, github_token)
+
+            db.session.expire_all()
+            site = HostedSite.query.get(site_id)
+            if site.status == 'live' and site.current_version == version.version:
+                try:
+                    from payments_handlers import use_forge_credit
+                    use_forge_credit(user_id)
+                except Exception as e:
+                    logger.warning(f'site_editor: crédit non débité: {e}')
+                rep.step('publish', 'done', f"Version {version.version} is live")
+                rep.finish('done', summary=merged['summary'] or 'Your site has been updated.',
+                           changed_json=json.dumps({'changed': merged['changed'], 'created': merged['created'],
+                                                    'deleted': merged['deleted'], 'kept': kept}))
+                return
+
+            # Échec de publication : on remet la version précédente.
+            reason = (site.error_message or 'Deployment failed')[:300]
+            rep.step('publish', 'failed', reason)
+            restored = False
+            if base_version:
+                _run_deploy(app, site_id, base_version, user_id, github_token)
+                db.session.expire_all()
+                back = HostedSite.query.get(site_id)
+                restored = bool(back and back.status == 'live' and back.current_version == base_version)
+            raise EditFailed("La mise à jour n'a pas pu être publiée (" + reason + "). " +
+                             ("Votre version précédente a été restaurée." if restored else
+                              "La restauration de la version précédente a aussi échoué : relancez un déploiement."))
+
+        except EditFailed as e:
+            logger.warning(f'site_editor: tâche {job_id} échouée: {e}')
+            rep.finish('failed', error=str(e))
+        except Exception as e:
+            logger.error(f'site_editor: erreur inattendue tâche {job_id}: {e}', exc_info=True)
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
+            rep.finish('failed', error=f"Erreur inattendue : {e}")
+
+
+# ============================================================
+# SUPPRESSION DÉFINITIVE
+# ============================================================
+def delete_site(site: HostedSite, user_id: int, github_token: str) -> dict:
+    """
+    Supprime chez Render, sur GitHub, puis chez nous. Si une étape distante échoue, on s'arrête :
+    le site reste visible dans « My sites » et on peut relancer la suppression.
+    """
+    remote = {'service': 'none', 'repo': 'none', 'errors': []}
+    has_remote = bool(site.provider_service_id or site.repo_full_name)
+
+    if has_remote:
+        try:
+            adapter = _build_adapter(site.provider or 'render', user_id, github_token)
+            remote = adapter.delete_project(site)
+        except ProviderError as e:
+            remote['errors'].append(str(e))
+        except Exception as e:
+            remote['errors'].append(f'Erreur inattendue : {e}')
+
+    if remote['errors']:
+        try:
+            if remote.get('service') in ('deleted', 'already_gone'):
+                site.provider_service_id = None       # déjà supprimé chez Render : on ne le re-tentera pas
+            site.status = 'failed'
+            site.health_ok = False
+            site.error_message = ('Suppression incomplète : ' + ' '.join(remote['errors']))[:1000]
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+        return {'success': False, 'remote': remote, 'error': ' '.join(remote['errors'])}
+
+    name = site.name
+    db.session.delete(site)
+    db.session.commit()
+    logger.info(f'🗑️ site {name} supprimé (Render: {remote["service"]}, GitHub: {remote["repo"]})')
+    return {'success': True, 'name': name, 'remote': remote}

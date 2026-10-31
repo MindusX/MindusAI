@@ -175,7 +175,7 @@ class RenderAdapter(BaseAdapter):
         tree = []
         for f in files:
             b = self._req('post', f'{base}/git/blobs', headers=self._gh(), timeout=30,
-                          json={'content': f['content'], 'encoding': 'utf-8'})
+                          json={'content': f['content'], 'encoding': f.get('encoding') or 'utf-8'})
             if b.status_code != 201:
                 raise ProviderError(f"GitHub: échec d'envoi de {f['path']} (HTTP {b.status_code}).")
             tree.append({'path': f['path'], 'mode': '100644', 'type': 'blob', 'sha': b.json()['sha']})
@@ -302,6 +302,116 @@ class RenderAdapter(BaseAdapter):
             # autoDeploy se déclenche normalement tout seul sur le push.
             logger.warning(f'Render: déploiement manuel non lancé (HTTP {r.status_code}), autoDeploy attendu.')
         return {'deploy_id': deploy_id}
+
+    # ---------- Lecture complète du dépôt (pour les mises à jour par l'IA) ----------
+    TEXT_EXT = {'.html', '.htm', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.md', '.xml',
+                '.webmanifest', '.csv', '.yml', '.yaml'}
+    BINARY_EXT = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.ico', '.bmp', '.woff', '.woff2',
+                  '.ttf', '.otf', '.eot', '.pdf', '.mp4', '.webm', '.mp3', '.wav', '.zip'}
+    MAX_REPO_FILES = 200
+    MAX_REPO_BYTES = 5 * 1024 * 1024
+
+    def read_repo_files(self, repo_full_name: str) -> list:
+        """
+        Lit TOUS les fichiers du dépôt du site. Retourne [{'path','content'}] ;
+        les fichiers binaires (images, polices...) sont rendus en base64 avec
+        'encoding': 'base64' pour être conservés tels quels lors du prochain envoi.
+        """
+        import base64
+        if not repo_full_name or '/' not in repo_full_name:
+            raise ProviderError('Dépôt GitHub inconnu pour ce site.')
+        owner, repo = repo_full_name.split('/', 1)
+        base = f'{self.GITHUB}/repos/{owner}/{repo}'
+
+        info = self._req('get', base, headers=self._gh(), timeout=15)
+        if info.status_code == 404:
+            raise ProviderError(f'Le dépôt GitHub {repo_full_name} est introuvable.')
+        if info.status_code != 200:
+            raise ProviderError(f'GitHub: lecture du dépôt refusée (HTTP {info.status_code}).')
+        branch = info.json().get('default_branch') or 'main'
+
+        t = self._req('get', f'{base}/git/trees/{branch}', headers=self._gh(),
+                      params={'recursive': '1'}, timeout=30)
+        if t.status_code != 200:
+            raise ProviderError(f'GitHub: lecture des fichiers impossible (HTTP {t.status_code}).')
+        tree = t.json()
+        if tree.get('truncated'):
+            raise ProviderError('Le dépôt est trop volumineux pour être analysé automatiquement.')
+
+        entries = [e for e in tree.get('tree', [])
+                   if e.get('type') == 'blob'
+                   and not e['path'].startswith('.git')
+                   and not e['path'].startswith('node_modules/')]
+        if len(entries) > self.MAX_REPO_FILES:
+            raise ProviderError(f'Le dépôt contient trop de fichiers ({len(entries)}) pour une mise à jour automatique.')
+        if sum(int(e.get('size') or 0) for e in entries) > self.MAX_REPO_BYTES:
+            raise ProviderError('Le dépôt dépasse 5 Mo : mise à jour automatique impossible.')
+
+        files = []
+        for e in entries:
+            b = self._req('get', f'{base}/git/blobs/{e["sha"]}', headers=self._gh(), timeout=30)
+            if b.status_code != 200:
+                raise ProviderError(f"GitHub: lecture de {e['path']} impossible (HTTP {b.status_code}).")
+            raw = base64.b64decode(b.json().get('content') or '')
+            ext = ('.' + e['path'].rsplit('.', 1)[-1].lower()) if '.' in e['path'].rsplit('/', 1)[-1] else ''
+            as_text = None
+            if ext not in self.BINARY_EXT:
+                try:
+                    if b'\x00' not in raw:
+                        as_text = raw.decode('utf-8')
+                except UnicodeDecodeError:
+                    as_text = None
+            if as_text is not None:
+                files.append({'path': e['path'], 'content': as_text})
+            else:
+                files.append({'path': e['path'], 'content': base64.b64encode(raw).decode('ascii'),
+                              'encoding': 'base64'})
+        return files
+
+    # ---------- Suppression définitive ----------
+    def delete_project(self, site) -> dict:
+        """
+        Supprime le service Render PUIS le dépôt GitHub (créé par Mindus uniquement).
+        Idempotent : « déjà supprimé » (404) compte comme un succès, on peut donc relancer.
+        Retourne {'service': état, 'repo': état, 'errors': [...]}
+        """
+        out = {'service': 'none', 'repo': 'none', 'errors': []}
+
+        if site.provider_service_id:
+            r = self._req('delete', f'{self.API}/services/{site.provider_service_id}',
+                          headers=self._rh(), timeout=30)
+            if r.status_code in (200, 202, 204):
+                out['service'] = 'deleted'
+            elif r.status_code == 404:
+                out['service'] = 'already_gone'
+            elif r.status_code == 401:
+                out['service'] = 'error'
+                out['errors'].append('Token Render invalide ou expiré : le service Render n\'a pas été supprimé.')
+            else:
+                out['service'] = 'error'
+                out['errors'].append(f'Render: suppression du service refusée (HTTP {r.status_code}).')
+            if out['service'] == 'error':
+                return out          # on ne touche pas au dépôt tant que Render n'est pas nettoyé
+
+        if site.repo_full_name and '/' in site.repo_full_name:
+            owner, repo = site.repo_full_name.split('/', 1)
+            if not repo.startswith('mindus-site-'):
+                out['repo'] = 'kept'   # sécurité : jamais un dépôt qui n'a pas été créé par Mindus Forge
+            else:
+                r = self._req('delete', f'{self.GITHUB}/repos/{owner}/{repo}', headers=self._gh(), timeout=30)
+                if r.status_code == 204:
+                    out['repo'] = 'deleted'
+                elif r.status_code == 404:
+                    out['repo'] = 'already_gone'
+                elif r.status_code in (401, 403):
+                    out['repo'] = 'error'
+                    out['errors'].append(
+                        "GitHub refuse la suppression du dépôt : votre token doit avoir la permission "
+                        "« delete_repo ». Reconnectez GitHub avec cette permission puis réessayez.")
+                else:
+                    out['repo'] = 'error'
+                    out['errors'].append(f'GitHub: suppression du dépôt impossible (HTTP {r.status_code}).')
+        return out
 
     def read_url(self, service_id: str):
         r = self._req('get', f'{self.API}/services/{service_id}', headers=self._rh(), timeout=20)

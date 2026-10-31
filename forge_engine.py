@@ -179,7 +179,8 @@ class ForgeEngine:
     
     def _call_via_model_catalog(self, messages: list, model_id: Optional[str] = None,
                                 max_tokens: int = None, timeout: int = None,
-                                error_out: Optional[list] = None) -> str:
+                                error_out: Optional[list] = None,
+                                require: Optional[str] = '"files"') -> str:
         """
         MÊME chemin que le chat : model_catalog (clés API dans les variables d'environnement).
         Essaie le modèle demandé, puis TOUTE la chaîne de secours, jusqu'à obtenir une
@@ -252,7 +253,7 @@ class ForgeEngine:
                         elif data.get('content'):
                             text = ''.join(b.get('text', '') for b in data['content']
                                            if b.get('type') == 'text')
-                        if text.strip() and '"files"' in text:
+                        if text.strip() and (not require or require in text):
                             logger.info(f"[Forge] ✅ Réponse exploitable de {model['id']}")
                             return text
                         attempts.append(f"{model['id']}: réponse vide ou sans projet")

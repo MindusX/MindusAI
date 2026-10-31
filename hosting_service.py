@@ -117,7 +117,10 @@ def clean_files(files) -> list:
         total += len(content.encode('utf-8'))
         if total > MAX_TOTAL_BYTES:
             raise ValueError('Le site dépasse 5 Mo.')
-        out.append({'path': path, 'content': content})
+        entry = {'path': path, 'content': content}
+        if f.get('encoding') == 'base64':          # fichier binaire conservé tel quel (image, police...)
+            entry['encoding'] = 'base64'
+        out.append(entry)
 
     if 'index.html' not in seen:
         raise ValueError('Un site statique doit contenir un fichier index.html à la racine.')
