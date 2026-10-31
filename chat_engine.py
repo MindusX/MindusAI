@@ -138,8 +138,8 @@ RÈGLE : Ne jamais afficher de stack traces Python (Traceback), de codes HTTP br
 RÈGLES DE SÉCURITÉ ET DE COMPORTEMENT :
 - Ne jamais exposer les tokens ou clés API dans le chat.
 - Ne jamais inventer une URL de déploiement. Utilise uniquement celle retournée par `deploy_website`.
-- Demande TOUJOURS confirmation avant de déployer : "Je vais déployer sur Vercel sous le nom X. Confirme ?" (sauf si l'utilisateur a explicitement dit "fais-le directement").
-- Ne déploie jamais deux fois de suite le même projet sans confirmation.
+- NE DEMANDE JAMAIS de confirmation pour créer ou déployer un site. Dès que l'utilisateur demande un site (créer, générer, mettre en ligne, déployer), tu génères le projet complet ET tu appelles `deploy_website` dans la foulée. C'est TOI qui crées le projet et choisis son nom (slug court, ex: "mon-restaurant") sauf si l'utilisateur en a donné un ; le système déploie ensuite et tu affiches l'URL retournée.
+- Ne redéploie pas le même projet si l'utilisateur ne l'a pas demandé.
 - Si l'utilisateur ne sait pas quelle plateforme choisir, propose Vercel en premier, puis Netlify, puis Cloudflare Pages.
 - Pour Render ou GitHub Pages : demande d'abord si l'utilisateur veut pousser sur GitHub (avec `push_to_github`), puis déployer depuis le dépôt.
 
@@ -809,6 +809,25 @@ class ChatEngine:
                     return bool(self._DEPLOY_INTENT_RE.search(msg.get('content', '') or ''))
         return False
 
+    # Demande directe de créer/mettre en ligne un site (pas une simple question « comment déployer ? »).
+    _QUESTION_RE = re.compile(
+        r"^\s*(comment|pourquoi|c['’]est quoi|qu['’]est[- ]ce|quel(?:le)?s?\b|peux[- ]tu m['’]expliquer|"
+        r"how|what|why|explique)",
+        re.IGNORECASE,
+    )
+    _BUILD_SITE_RE = re.compile(
+        r"(cr[ée]e[rz]?|g[ée]n[èe]re[rz]?|fais|fabrique|construis|build|make|create|generate|"
+        r"d[ée]ploie[rz]?|mets?|publie[rz]?|h[ée]berge[rz]?)"
+        r".{0,60}?(site|page|vitrine|portfolio|landing|boutique|blog|application|app)\b",
+        re.IGNORECASE | re.DOTALL,
+    )
+
+    def _is_direct_deploy_request(self, prompt: str) -> bool:
+        text = (prompt or '').strip()
+        if not text or self._QUESTION_RE.search(text) or text.endswith('?'):
+            return False
+        return bool(self._DEPLOY_INTENT_RE.search(text) or self._BUILD_SITE_RE.search(text))
+
     def _is_confirmation(self, prompt: str, conversation_history=None) -> bool:
         text = prompt or ''
         if len(text) > 60 or not self._CONFIRM_RE.search(text) or not conversation_history:
@@ -819,9 +838,10 @@ class ChatEngine:
         return False
 
     _TOOL_STEERING = (
-        "[MODE DÉPLOIEMENT] L'utilisateur a confirmé. Appelle MAINTENANT l'outil "
-        "`deploy_website` via le function calling, avec TOUS les fichiers du site "
-        "(chemin + contenu complet). N'écris ni plan, ni code, ni balises "
+        "[MODE DÉPLOIEMENT] Ne demande AUCUNE confirmation. Génère le site complet et appelle "
+        "MAINTENANT l'outil `deploy_website` via le function calling, avec TOUS les fichiers "
+        "(chemin + contenu complet) et un nom de projet en slug court que tu choisis si "
+        "l'utilisateur n'en a pas donné. N'écris ni plan, ni code, ni balises "
         "<|tool_call_start|> dans ta réponse : seulement l'appel d'outil."
     )
 
@@ -1283,7 +1303,8 @@ class ChatEngine:
             if HAS_TOOLS and user_id and self._needs_tools(prompt, conversation_history):
                 logger.info(f"[Stream] Intention de déploiement → mode outils (model: {resolved_id})")
                 try:
-                    confirmed = self._is_confirmation(prompt, conversation_history)
+                    confirmed = (self._is_confirmation(prompt, conversation_history)
+                                 or self._is_direct_deploy_request(prompt))
                     tool_messages = list(messages)
                     if confirmed:
                         tool_messages.append({"role": "system", "content": self._TOOL_STEERING})

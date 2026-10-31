@@ -177,20 +177,114 @@ class ForgeEngine:
         
         return FORGE_LEVEL_PROMPTS['fast']  # Par défaut: fast
     
-    def _call_api_with_fallback(self, prompt: str, feature: str = 'forge',
+    def _call_via_model_catalog(self, messages: list, model_id: Optional[str] = None,
                                 max_tokens: int = None, timeout: int = None,
                                 error_out: Optional[list] = None) -> str:
         """
-        Appelle l'API avec fallback automatique entre providers.
+        MÊME chemin que le chat : model_catalog (clés API lues dans les variables
+        d'environnement : OPENAI_API_KEY, GEMINI via OpenRouter, GROQ_API_KEY, ...).
+        Essaie le modèle demandé puis la chaîne de secours. Retourne "" si tout échoue.
         """
         try:
+            from model_catalog import (
+                get_fallback_chain, get_provider_config, resolve_model_id, DEFAULT_MODEL_ID
+            )
+        except Exception as e:
+            logger.warning(f"model_catalog indisponible pour Forge: {e}")
+            return ""
+
+        resolved = resolve_model_id(model_id, fallback=DEFAULT_MODEL_ID)
+        chain = get_fallback_chain(resolved)
+        if not chain:
+            if error_out is not None:
+                error_out.append(
+                    "Aucune clé API configurée sur le serveur (OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+                    "GROQ_API_KEY, GEMINI_API_KEY, DEEPSEEK_API_KEY...)")
+            return ""
+
+        last_error = None
+        for model in chain[:4]:                      # on limite pour ne pas bloquer la tâche trop longtemps
+            cfg = get_provider_config(model['id'])
+            if not cfg or not cfg.get('is_available'):
+                continue
+
+            headers = {'Content-Type': 'application/json'}
+            if cfg['name'] == 'anthropic':
+                headers['x-api-key'] = cfg['api_key']
+            else:
+                headers['Authorization'] = f"Bearer {cfg['api_key']}"
+            for k, v in (cfg.get('extra_headers') or {}).items():
+                headers.setdefault(k, v)
+
+            model_cap = model.get('max_tokens') or 8192
+            payload = {
+                'model': cfg['provider_model'],
+                'messages': messages,
+                'temperature': 0.5,
+                'max_tokens': min(max_tokens or model_cap, model_cap),
+                'stream': False,
+            }
+
+            for attempt in range(2):
+                try:
+                    logger.info(f"[Forge] Tentative avec {model['id']} ({cfg['name']})")
+                    resp = requests.post(cfg['chat_url'], json=payload, headers=headers,
+                                         timeout=timeout or FORGE_TIMEOUT)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        text = ''
+                        if data.get('choices'):
+                            text = (data['choices'][0].get('message') or {}).get('content') or ''
+                        elif data.get('content'):
+                            text = ''.join(b.get('text', '') for b in data['content']
+                                           if b.get('type') == 'text')
+                        if text.strip():
+                            logger.info(f"[Forge] ✅ Réponse de {model['id']}")
+                            return text
+                        last_error = f"{model['id']}: réponse vide"
+                        break
+                    last_error = f"{model['id']}: HTTP {resp.status_code} {resp.text[:150]}"
+                    logger.warning(f"[Forge] {last_error}")
+                    if resp.status_code >= 500 and attempt == 0:
+                        time.sleep(2)
+                        continue
+                    break                              # 4xx / quota : modèle suivant
+                except requests.exceptions.Timeout:
+                    last_error = f"{model['id']}: délai dépassé"
+                    logger.warning(f"[Forge] {last_error}")
+                    break
+                except Exception as e:
+                    last_error = f"{model['id']}: {e}"
+                    logger.error(f"[Forge] {last_error}")
+                    break
+
+        if error_out is not None:
+            error_out.append(last_error or "Tous les modèles ont échoué")
+        return ""
+
+    def _call_api_with_fallback(self, prompt: str, feature: str = 'forge',
+                                max_tokens: int = None, timeout: int = None,
+                                error_out: Optional[list] = None,
+                                model_id: Optional[str] = None) -> str:
+        """
+        Appelle l'IA. Ordre :
+          1. model_catalog (même chemin que le chat, clés en variables d'environnement)
+          2. ancienne chaîne en base (api_providers_handlers.call_with_fallback), en dernier recours
+        """
+        messages = [
+            {"role": "system", "content": FORGE_SYSTEM_PROMPT},
+            {"role": "user", "content": prompt}
+        ]
+
+        # 1) Chemin du chat
+        text = self._call_via_model_catalog(messages, model_id=model_id, max_tokens=max_tokens,
+                                            timeout=timeout, error_out=error_out)
+        if text:
+            return text
+
+        # 2) Ancien système (providers en base)
+        try:
             from api_providers_handlers import call_with_fallback
-            
-            messages = [
-                {"role": "system", "content": FORGE_SYSTEM_PROMPT},
-                {"role": "user", "content": prompt}
-            ]
-            
             extra = {}
             if max_tokens:
                 extra['max_tokens'] = max_tokens
@@ -202,21 +296,20 @@ class ForgeEngine:
                 max_retries=2 if extra else 3,
                 **extra
             )
-            
             if result.get('success'):
                 return result.get('response', '')
-            else:
-                logger.error(f"Erreur fallback forge: {result.get('error')}")
-                if error_out is not None:
-                    error_out.append(str(result.get('error')))
-                return ""
-                
+            err = str(result.get('error'))
+            logger.error(f"Erreur fallback forge (base): {err}")
+            # « No providers configured » n'apprend rien : on garde l'erreur du catalogue.
+            if error_out is not None and 'No providers configured' not in err:
+                error_out.append(err)
+            return ""
         except Exception as e:
             logger.error(f"Erreur _call_api_with_fallback: {e}")
-            if error_out is not None:
+            if error_out is not None and not error_out:
                 error_out.append(str(e))
             return ""
-    
+
     def _call_api(self, prompt: str) -> str:
         """
         Appelle l'API OpenRouter avec fallback.
@@ -229,7 +322,8 @@ class ForgeEngine:
         user_prompt: str, 
         project_context: Optional[str] = None,
         generation_level: str = 'fast',
-        static_site: bool = False
+        static_site: bool = False,
+        model_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Genere la structure du code.
@@ -266,7 +360,8 @@ class ForgeEngine:
             api_err = []
             response = self._call_api_with_fallback(
                 full_prompt, feature='forge',
-                max_tokens=FORGE_MAX_TOKENS, timeout=FORGE_TIMEOUT, error_out=api_err
+                max_tokens=FORGE_MAX_TOKENS, timeout=FORGE_TIMEOUT, error_out=api_err,
+                model_id=model_id
             )
             
             if not response:
@@ -754,7 +849,8 @@ class ForgeEngine:
                             project_context: Optional[str] = None,
                             branch: str = "main",
                             generation_level: str = 'fast',
-                            host_site: Optional[bool] = None) -> None:
+                            host_site: Optional[bool] = None,
+                            model_id: Optional[str] = None) -> None:
         """
         Moteur d'execution asynchrone principal.
         
@@ -841,7 +937,7 @@ class ForgeEngine:
                 
                 # Génération du code - LES NOMS SONT CONSERVÉS TELS QUELS
                 logger.info(f"🤖 Generation du code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
-                gen = self.generate_code(user_prompt, project_context, validated_level, static_site=want_host)
+                gen = self.generate_code(user_prompt, project_context, validated_level, static_site=want_host, model_id=model_id)
                 files = gen.get("files", [])
 
                 # Mise en ligne demandée mais l'IA n'a pas renvoyé de vrai projet (réponse vide / JSON illisible) :
@@ -868,7 +964,7 @@ class ForgeEngine:
                             retry_prompt = (user_prompt + "\n\nIMPORTANT : ta réponse précédente ne contenait pas de fichier "
                                             "\"index.html\" à la racine. Recommence : site statique (HTML/CSS/JS), "
                                             "avec \"index.html\" exactement à la racine, sans framework ni backend.")
-                            gen2 = self.generate_code(retry_prompt, project_context, validated_level, static_site=True)
+                            gen2 = self.generate_code(retry_prompt, project_context, validated_level, static_site=True, model_id=model_id)
                             files2 = gen2.get("files", [])
                             if not gen2.get("fallback") and has_static_entry(files2):
                                 gen, files = gen2, files2

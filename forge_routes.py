@@ -68,6 +68,7 @@ def generate_project():
         branch = data.get('branch', 'main')
         workspace = data.get('workspace', None)
         requested_level = data.get('generation_level', 'fast')
+        model_id = (data.get('model_id') or '').strip() or None
         # host_site : True = génère ET met en ligne ; absent = le système lit le texte du prompt
         host_site = data.get('host_site', None)
         if host_site is not None:
@@ -147,7 +148,8 @@ def generate_project():
                 'project_context': project_context,
                 'branch': branch,
                 'generation_level': effective_level,
-                'host_site': host_site
+                'host_site': host_site,
+                'model_id': model_id
             }
         )
         thread.daemon = True

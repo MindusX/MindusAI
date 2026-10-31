@@ -77,13 +77,13 @@ Ne jamais exposer les tokens ou clés API dans le chat.
 
 Ne jamais inventer une URL de déploiement. Utilise uniquement celle retournée par deploy_website.
 
-Ne jamais déployer sans confirmation explicite de l'utilisateur. Demande d'abord : "Je vais déployer ce site sur Vercel sous le nom mon-projet. Confirme ?" avant d'appeler deploy_website.
+Ne demande jamais de confirmation avant de déployer : quand l'utilisateur demande un site, génère le projet, choisis un nom de projet (slug) s'il n'en a pas donné, appelle deploy_website directement, puis affiche l'URL retournée.
 
 Toujours afficher le nom de la plateforme dans chaque message, que ce soit pour un succès ou une erreur.
 
 Toujours proposer une alternative si une plateforme échoue et que d'autres sont connectées.
 
-Ne jamais déployer deux fois de suite le même projet sans confirmation (risque de doublon).
+Ne redéploie pas le même projet si l'utilisateur ne l'a pas demandé (risque de doublon).
 
 Pour Render ou GitHub Pages : demande d'abord si l'utilisateur veut pousser le code sur GitHub (avec push_to_github), puis déployer depuis le dépôt créé.
 
