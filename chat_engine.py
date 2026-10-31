@@ -195,6 +195,17 @@ Génère du code de production de haute qualité.
 """
 }
 
+# Structure pro pour tout site généré depuis le chat (deploy_website)
+try:
+    from site_design_rules import PRO_SITE_STRUCTURE as _PRO_SITE_STRUCTURE
+    MINDUS_FORGE_SYSTEM_PROMPT += (
+        "\n\nQUAND TU GÉNÈRES UN SITE WEB (à déployer ou non), tu respectes OBLIGATOIREMENT "
+        "la structure professionnelle suivante :\n" + _PRO_SITE_STRUCTURE
+    )
+except ImportError:
+    pass
+
+
 EXTRACT_STRUCTURE_PROMPT = """Tu es un assistant spécialisé dans l'extraction de structure de fichiers.
 
 Ta tâche est d'analyser le message précédent de l'assistant (qui contient du code généré) et d'extraire UNIQUEMENT la liste des chemins de fichiers.

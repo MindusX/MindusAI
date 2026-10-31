@@ -14,6 +14,11 @@ d'un clic ; un site public créé par erreur, non.
 
 import re
 
+try:
+    from site_design_rules import PRO_SITE_STRUCTURE
+except ImportError:      # module absent : on garde le comportement précédent
+    PRO_SITE_STRUCTURE = ""
+
 # Verbes / expressions qui demandent clairement une mise en ligne.
 _POSITIVE = re.compile(
     r"""(?ix)
@@ -93,6 +98,7 @@ STATIC_SITE_RULES = (
     "- Images : URL absolues ou SVG inline (aucun fichier binaire).\n"
     "- \"project_name\" : court, minuscules et tirets (ex. \"restaurant-le-gourmet\").\n"
     "- Le site doit être complet, soigné, responsive, avec du vrai contenu (pas de lorem ipsum).\n"
-    "- Reste CONCIS : 3 fichiers maximum (index.html, style.css, script.js), CSS compact, environ 250 lignes "
-    "de code au total, pour que la réponse ne soit jamais coupée."
+    "- Reste CONCIS : 3 fichiers maximum (index.html, style.css, script.js), CSS compact et sans répétition, "
+    "environ 350 lignes de code au total, pour que la réponse ne soit jamais coupée.\n"
+    + PRO_SITE_STRUCTURE
 )
