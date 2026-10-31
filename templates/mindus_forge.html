@@ -1276,6 +1276,12 @@
                 {{ _("Plugins") }}
                 <span class="ml-auto text-[10px] font-semibold bg-amber-500/15 text-amber-500 px-2 py-0.5 rounded-[6px]">{{ _("NEW") }}</span>
             </a>
+
+            <a href="/deploy-website" class="w-full flex items-center gap-3 px-3 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-[8px] text-[15px] transition-all mt-1">
+                <i data-lucide="rocket" class="w-5 h-5"></i>
+                {{ _("Deploy a website") }}
+                <span class="ml-auto text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 px-2 py-0.5 rounded-[6px]">{{ _("NEW") }}</span>
+            </a>
         </div>
 
         <div class="px-4 mb-4">
@@ -1765,6 +1771,9 @@
                                     <div class="flex items-center gap-2 mt-2" x-show="!message.isStreaming && message.content && assistantHasCode(message)">
                                         <button @click="pushCodeToGit(message)" class="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-500/10 text-green-600 hover:bg-green-500/20 rounded-[8px] transition-colors">
                                             <i data-lucide="git-pull-request" class="w-4 h-4"></i> {{ _("Push to Repository") }}
+                                        </button>
+                                        <button @click="deployWebsite(message)" class="flex items-center gap-2 px-3 py-1.5 text-sm bg-sky-500/10 text-sky-500 hover:bg-sky-500/20 rounded-[8px] transition-colors">
+                                            <i data-lucide="rocket" class="w-4 h-4"></i> {{ _("Deploy a website") }}
                                         </button>
                                     </div>
                                 </div>
@@ -3244,6 +3253,20 @@
                 },
 
                 showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
+
+                deployWebsite(message) {
+                    // Passe le contenu de la réponse IA à la page /deploy-website (qui extrait les fichiers via le backend).
+                    try {
+                        const content = (message && message.content) || '';
+                        const t = content.match(/<title>([^<]{1,80})<\/title>/i);
+                        sessionStorage.setItem('mf_deploy_payload', JSON.stringify({
+                            content: content,
+                            conversation_id: this.currentConversationId || null,
+                            name_hint: t ? t[1].trim() : ''
+                        }));
+                    } catch (e) { console.warn('deployWebsite: sessionStorage indisponible', e); }
+                    window.location.href = '/deploy-website';
+                },
 
                 async pushCodeToGit(message) {
                     try {

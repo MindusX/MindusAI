@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    {% include '_mf_theme_boot.html' %}
+<script>document.documentElement.setAttribute('data-mf-own','1');</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+<title>{{ _("Deploy a website") }} — Mindus Forge</title>
+<meta name="description" content="{{ _('Create and deploy your website from Mindus Forge') }}">
+<style>
+:root{--bg:#000;--tx:#f5f5f7;--mut:#9b9ba1;--line:#2b2b2e;--tile:#0d0d0e;--btn:#2c2c2e;--pill:#3a3a3d;--focus:#6aa9ff;--ok:#34c759;--err:#ff6b6b;--warn:#ffb340}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--tx);font:400 16px/1.35 Roboto,-apple-system,"Segoe UI",system-ui,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{cursor:text}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+a{color:inherit}
+[hidden]{display:none!important}
+.app{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(48px + env(safe-area-inset-bottom,0px))}
+.top{position:relative;height:56px;display:flex;align-items:center}
+.back{width:44px;height:44px;border-radius:50%;background:var(--btn);display:grid;place-items:center}
+.back svg{width:24px;height:24px}
+.page-title{position:absolute;left:50%;transform:translateX(-50%);font-size:19px;font-weight:600;white-space:nowrap}
+h2{margin-top:28px;font-size:18px;font-weight:600}
+.hint{margin-top:6px;font-size:14.5px;color:var(--mut)}
+.card{margin-top:12px;border:1px solid var(--line);background:var(--tile);border-radius:16px;padding:14px}
+.files{list-style:none;display:flex;flex-direction:column;gap:2px;max-height:190px;overflow:auto}
+.files li{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.files li:last-child{border-bottom:0}
+.files li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files li span:last-child{flex:none;color:var(--mut)}
+.warn{margin-top:10px;font-size:14px;color:var(--warn)}
+.field{display:flex;align-items:center;background:var(--pill);border-radius:14px;padding:0 14px;height:52px;gap:6px}
+.field input{flex:1;min-width:0;font-size:17px;outline:0}
+.field input::placeholder{color:#b4b4ba}
+.field .sfx{color:var(--mut);font-size:15px;flex:none}
+#name-msg{margin-top:8px;min-height:20px;font-size:14px;color:var(--mut)}
+#name-msg.ok{color:var(--ok)}
+#name-msg.bad{color:var(--err)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;background:var(--tile)}
+.chip:hover{background:var(--btn)}
+textarea{width:100%;min-height:150px;resize:vertical;background:var(--pill);border-radius:14px;padding:12px 14px;font:13.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:0}
+.row-btns{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.btn{height:48px;padding:0 20px;border-radius:24px;background:var(--btn);font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:hover{filter:brightness(1.15)}
+.btn.primary{background:var(--tx);color:var(--bg);width:100%;margin-top:18px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.btn.small{height:38px;padding:0 14px;font-size:14.5px}
+.status{display:flex;align-items:center;gap:12px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--mut)}
+.dot.live{background:var(--ok)}
+.dot.failed{background:var(--err)}
+.dot.deploying,.dot.reserved{background:var(--warn);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.status b{font-size:17px;font-weight:600}
+.status small{display:block;margin-top:2px;font-size:14px;color:var(--mut)}
+.linkbox{margin-top:12px;background:var(--pill);border-radius:14px;padding:12px 14px;word-break:break-all;font-size:15.5px}
+.linkbox a{text-decoration:underline}
+.err-txt{margin-top:10px;color:var(--err);font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.sites{list-style:none;margin-top:8px}
+.site{padding:14px 0;border-bottom:1px solid var(--line)}
+.site:last-child{border-bottom:0}
+.site .head{display:flex;align-items:center;gap:10px}
+.site .head b{font-size:17px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site .meta{margin-top:4px;font-size:14px;color:var(--mut)}
+.site .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--tx);border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);max-width:calc(100% - 32px);background:#232326;border:1px solid var(--line);padding:11px 16px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style id="mf-light-auto">
+html[data-theme="light"]{color-scheme:light;--bg:#f2f2f7;--tx:#111114;--mut:#6b6b73;--line:#d6d6dc;--tile:#ffffff;--btn:#e5e5ea;--pill:#e3e3e8;--focus:#2563eb;--ok:#1a9b3c;--err:#d92d20;--warn:#b86e00}
+html[data-theme="light"] .field input::placeholder{color:#8a8a92}
+html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <button class="back" id="back" aria-label="{{ _('Back') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+    <div class="page-title">{{ _("Deploy a website") }}</div>
+  </header>
+
+  <!-- 1. FICHIERS -->
+  <section>
+    <h2>{{ _("Your site") }}</h2>
+    <p class="hint" id="files-hint">{{ _("Files of the site to publish. A static site needs an index.html at the root.") }}</p>
+
+    <div class="card" id="files-card" hidden>
+      <ul class="files" id="files-list"></ul>
+      <p class="warn" id="files-warn" hidden></p>
+    </div>
+
+    <div id="manual" hidden>
+      <div class="card">
+        <textarea id="html-input" spellcheck="false" placeholder="{{ _('Paste your index.html here…') }}"></textarea>
+        <div class="row-btns">
+          <label class="btn small" for="file-input">{{ _("Add files") }}</label>
+          <input type="file" id="file-input" multiple hidden accept=".html,.htm,.css,.js,.json,.svg,.txt,.md,.xml,.webmanifest">
+          <button class="btn small" id="use-html" type="button">{{ _("Use this code") }}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. NOM -->
+  <section>
+    <h2>{{ _("Site name") }}</h2>
+    <div class="field">
+      <input id="name" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="63" placeholder="{{ _('my-website') }}" aria-label="{{ _('Site name') }}">
+    </div>
+    <p id="name-msg" role="status" aria-live="polite"></p>
+    <div class="chips" id="suggest" hidden></div>
+    <button class="btn primary" id="deploy" type="button" disabled>{{ _("Create and deploy") }}</button>
+  </section>
+
+  <!-- 3. RÉSULTAT -->
+  <section id="result" hidden>
+    <h2>{{ _("Deployment") }}</h2>
+    <div class="card">
+      <div class="status">
+        <span class="dot" id="r-dot"></span>
+        <div><b id="r-title"></b><small id="r-sub"></small></div>
+      </div>
+      <div class="linkbox" id="r-link" hidden></div>
+      <p class="err-txt" id="r-err" hidden></p>
+      <div class="row-btns" id="r-btns" hidden>
+        <a class="btn small" id="r-open" target="_blank" rel="noopener noreferrer">{{ _("Open the site") }}</a>
+        <button class="btn small" id="r-copy" type="button">{{ _("Copy link") }}</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. MES SITES -->
+  <section id="sec-sites" hidden>
+    <h2>{{ _("My sites") }}</h2>
+    <ul class="sites" id="sites"></ul>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ⚠️ window._() DOIT être défini AVANT le script principal -->
+<script>
+window._ = function(text) {
+    var translations = {{ _('__JS_TRANSLATIONS__')|tojson|safe }};
+    if (translations && translations[text]) return translations[text];
+    return text;
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var API = {
+    extract:  '/api/gemini/chat/extract-files',
+    check:    '/api/hosting/check-name',
+    sites:    '/api/hosting/sites',
+    site:     function (id) { return '/api/hosting/sites/' + id; },
+    redeploy: function (id) { return '/api/hosting/sites/' + id + '/redeploy'; }
+  };
+  var PAYLOAD_KEY = 'mf_deploy_payload';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var state = { files: [], nameOk: false, slug: '', busy: false, pollTimer: null, checkTimer: null, checkSeq: 0 };
+
+  /* ---------- utilitaires ---------- */
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+
+  function api(url, opts) {
+    opts = opts || {};
+    opts.credentials = 'same-origin';
+    if (opts.body && typeof opts.body !== 'string') {
+      opts.body = JSON.stringify(opts.body);
+      opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+    }
+    return fetch(url, opts).then(function (res) {
+      if (res.status === 401) { window.location.href = '/'; throw new Error('401'); }
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        data._status = res.status; data._ok = res.ok; return data;
+      });
+    });
+  }
+
+  function slugify(raw) {
+    return String(raw || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+  }
+
+  function fmtSize(n) { return n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB'; }
+  function byteLen(s) { return new Blob([s]).size; }
+
+  /* ---------- fichiers ---------- */
+  // Retire un dossier racine commun (ex. « mon-site/index.html » -> « index.html »)
+  function normalizeFiles(list) {
+    var files = (list || []).map(function (f) {
+      return { path: String(f.path || '').trim().replace(/\\/g, '/').replace(/^\.?\/+/, ''), content: String(f.content == null ? '' : f.content) };
+    }).filter(function (f) { return f.path; });
+
+    if (files.length && !files.some(function (f) { return f.path === 'index.html'; })) {
+      var first = files[0].path.split('/')[0];
+      var common = files.every(function (f) { return f.path.indexOf('/') > 0 && f.path.split('/')[0] === first; });
+      if (common) files = files.map(function (f) { return { path: f.path.slice(first.length + 1), content: f.content }; });
+    }
+    var seen = {}, out = [];
+    files.forEach(function (f) { if (!seen[f.path]) { seen[f.path] = 1; out.push(f); } });
+    return out;
+  }
+
+  function renderFiles() {
+    var has = state.files.length > 0;
+    $('files-card').hidden = !has;
+    var ul = $('files-list'); ul.innerHTML = '';
+    state.files.forEach(function (f) {
+      var li = document.createElement('li');
+      var a = document.createElement('span'); a.textContent = f.path;
+      var b = document.createElement('span'); b.textContent = fmtSize(byteLen(f.content));
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+    var warn = $('files-warn');
+    if (has && !state.files.some(function (f) { return f.path === 'index.html'; })) {
+      warn.hidden = false;
+      warn.textContent = window._('An index.html file at the root is required to deploy a static site.');
+    } else { warn.hidden = true; }
+    $('manual').hidden = false;
+    updateDeployBtn();
+  }
+
+  function setFiles(list) { state.files = normalizeFiles(list); renderFiles(); }
+
+  function readFile(file) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve({ path: file.webkitRelativePath || file.name, content: String(r.result) }); };
+      r.onerror = function () { reject(new Error(file.name)); };
+      r.readAsText(file);
+    });
+  }
+
+  /* ---------- nom ---------- */
+  function setNameMsg(text, cls) { var m = $('name-msg'); m.textContent = text || ''; m.className = cls || ''; }
+
+  function showSuggestions(list) {
+    var box = $('suggest'); box.innerHTML = '';
+    (list || []).forEach(function (s) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = s;
+      b.addEventListener('click', function () { $('name').value = s; onNameInput(); });
+      box.appendChild(b);
+    });
+    box.hidden = !(list && list.length);
+  }
+
+  function onNameInput() {
+    clearTimeout(state.checkTimer);
+    state.nameOk = false; state.slug = ''; showSuggestions([]); updateDeployBtn();
+    var slug = slugify($('name').value);
+    if (!slug) { setNameMsg(''); return; }
+    setNameMsg(window._('Checking…'));
+    var seq = ++state.checkSeq;
+    state.checkTimer = setTimeout(function () {
+      api(API.check + '?name=' + encodeURIComponent(slug)).then(function (d) {
+        if (seq !== state.checkSeq) return;
+        if (!d.success) { setNameMsg(d.error || window._('Invalid name.'), 'bad'); return; }
+        state.slug = d.slug;
+        if (d.available) {
+          state.nameOk = true;
+          setNameMsg('✓ ' + d.slug + ' ' + window._('is available'), 'ok');
+        } else {
+          setNameMsg(d.slug + ' ' + window._('is already taken'), 'bad');
+          showSuggestions(d.suggestions);
+        }
+        updateDeployBtn();
+      }).catch(function () { if (seq === state.checkSeq) setNameMsg(window._('Could not check the name.'), 'bad'); });
+    }, 350);
+  }
+
+  function updateDeployBtn() {
+    var hasIndex = state.files.some(function (f) { return f.path === 'index.html'; });
+    $('deploy').disabled = state.busy || !state.nameOk || !hasIndex;
+  }
+
+  /* ---------- résultat / polling ---------- */
+  var LABELS = {
+    reserved:  ['Preparing…', 'Name reserved, starting the deployment.'],
+    deploying: ['Deploying…', 'This usually takes 1 to 3 minutes. You can leave this page open.'],
+    live:      ['Your site is live', 'Anyone can open it with the link below.'],
+    failed:    ['Deployment failed', '']
+  };
+
+  function stableLink(site) { return location.origin + '/s/' + site.name; }
+
+  function renderResult(site) {
+    $('result').hidden = false;
+    var st = site.status || 'reserved';
+    var lab = LABELS[st] || LABELS.reserved;
+    $('r-dot').className = 'dot ' + st;
+    $('r-title').textContent = window._(lab[0]);
+    $('r-sub').textContent = lab[1] ? window._(lab[1]) : '';
+
+    var url = site.public_url || '';
+    var link = $('r-link'), btns = $('r-btns'), err = $('r-err');
+    if (url || st === 'live') {
+      var target = url || stableLink(site);
+      link.hidden = false; link.innerHTML = '';
+      var a = document.createElement('a'); a.href = target; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = target;
+      link.appendChild(a);
+      if (url) {
+        var p = document.createElement('div'); p.style.cssText = 'margin-top:6px;font-size:13.5px;color:var(--mut)';
+        p.textContent = window._('Stable link') + ' : ' + stableLink(site);
+        link.appendChild(p);
+      }
+      btns.hidden = false; $('r-open').href = target; $('r-copy').dataset.url = target;
+    } else { link.hidden = true; btns.hidden = true; }
+
+    if (st === 'failed') {
+      err.hidden = false;
+      var msg = site.error_message || window._('Deployment failed.');
+      if (/github/i.test(msg)) msg += '\n\n' + window._('Connect GitHub in Plugins, then try again.');
+      err.textContent = msg;
+    } else { err.hidden = true; }
+  }
+
+  function stopPolling() { clearTimeout(state.pollTimer); state.pollTimer = null; }
+
+  function poll(id, startedAt) {
+    stopPolling();
+    state.pollTimer = setTimeout(function () {
+      api(API.site(id)).then(function (d) {
+        if (!d.success) { toast(d.error || window._('Status unavailable.')); return; }
+        renderResult(d.site);
+        if (d.site.status === 'live' || d.site.status === 'failed') {
+          state.busy = false; updateDeployBtn(); loadSites(); return;
+        }
+        if (Date.now() - startedAt > 15 * 60 * 1000) {
+          state.busy = false; updateDeployBtn();
+          toast(window._('Still deploying. Check "My sites" in a few minutes.')); loadSites(); return;
+        }
+        poll(id, startedAt);
+      }).catch(function () { poll(id, startedAt); });
+    }, 3000);
+  }
+
+  function track(site) {
+    state.busy = true; updateDeployBtn(); renderResult(site);
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    poll(site.id, Date.now());
+  }
+
+  /* ---------- actions ---------- */
+  function deploy() {
+    if (state.busy || !state.nameOk) return;
+    state.busy = true; updateDeployBtn();
+    renderResult({ status: 'reserved', name: state.slug });
+    api(API.sites, { method: 'POST', body: { name: state.slug, provider: 'render', files: state.files } })
+      .then(function (d) {
+        if (!d.success) {
+          state.busy = false; updateDeployBtn();
+          if (d._status === 409) { state.nameOk = false; setNameMsg(d.error || '', 'bad'); showSuggestions(d.suggestions); }
+          renderResult({ status: 'failed', name: state.slug, error_message: d.error || window._('Deployment failed.') });
+          return;
+        }
+        track(d.site);
+        loadSites();
+      })
+      .catch(function (e) {
+        state.busy = false; updateDeployBtn();
+        renderResult({ status: 'failed', name: state.slug, error_message: String(e && e.message || e) });
+      });
+  }
+
+  function redeploy(site) {
+    if (state.busy) return;
+    if (!state.files.length) { toast(window._('Add the new files first.')); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    state.busy = true; updateDeployBtn();
+    api(API.redeploy(site.id), { method: 'POST', body: { files: state.files, note: 'Mise à jour depuis Mindus Forge' } })
+      .then(function (d) {
+        if (!d.success) { state.busy = false; updateDeployBtn(); toast(d.error || window._('Redeploy failed.')); return; }
+        track(d.site);
+      })
+      .catch(function () { state.busy = false; updateDeployBtn(); toast(window._('Redeploy failed.')); });
+  }
+
+  function copy(text) {
+    var done = function () { toast(window._('Link copied')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function () { toast(text); }); }
+    else { toast(text); }
+  }
+
+  /* ---------- mes sites ---------- */
+  function loadSites() {
+    api(API.sites).then(function (d) {
+      if (!d.success) return;
+      var ul = $('sites'); ul.innerHTML = '';
+      $('sec-sites').hidden = !d.sites.length;
+      d.sites.forEach(function (s) {
+        var li = document.createElement('li'); li.className = 'site';
+        var head = document.createElement('div'); head.className = 'head';
+        var dot = document.createElement('span'); dot.className = 'dot ' + s.status;
+        var nm = document.createElement('b'); nm.textContent = s.name;
+        head.appendChild(dot); head.appendChild(nm); li.appendChild(head);
+
+        var meta = document.createElement('div'); meta.className = 'meta';
+        meta.textContent = window._((LABELS[s.status] || LABELS.reserved)[0]) + ' · v' + s.current_version;
+        li.appendChild(meta);
+
+        var acts = document.createElement('div'); acts.className = 'acts';
+        if (s.status === 'live' || s.public_url) {
+          var target = s.public_url || stableLink(s);
+          var o = document.createElement('a'); o.className = 'btn small'; o.href = target; o.target = '_blank'; o.rel = 'noopener noreferrer'; o.textContent = window._('Open');
+          var c = document.createElement('button'); c.type = 'button'; c.className = 'btn small'; c.textContent = window._('Copy link');
+          c.addEventListener('click', function () { copy(target); });
+          acts.appendChild(o); acts.appendChild(c);
+        }
+        if (s.status !== 'deploying') {
+          var r = document.createElement('button'); r.type = 'button'; r.className = 'btn small'; r.textContent = window._('Redeploy');
+          r.addEventListener('click', function () { redeploy(s); });
+          acts.appendChild(r);
+        } else {
+          var sp = document.createElement('span'); sp.className = 'spin'; acts.appendChild(sp);
+        }
+        li.appendChild(acts);
+        ul.appendChild(li);
+      });
+    }).catch(function () {});
+  }
+
+  /* ---------- chargement initial ---------- */
+  function loadPayload() {
+    var raw = null;
+    try { raw = sessionStorage.getItem(PAYLOAD_KEY); } catch (e) {}
+    if (!raw) { renderFiles(); return; }
+    var payload = null;
+    try { payload = JSON.parse(raw); } catch (e) {}
+    try { sessionStorage.removeItem(PAYLOAD_KEY); } catch (e) {}
+    if (!payload || !payload.content) { renderFiles(); return; }
+
+    if (payload.name_hint) { $('name').value = slugify(payload.name_hint); }
+    $('files-hint').textContent = window._('Reading the files of the AI response…');
+
+    api(API.extract, { method: 'POST', body: { message: payload.content, conversation_id: payload.conversation_id } })
+      .then(function (d) {
+        $('files-hint').textContent = window._('Files of the site to publish. A static site needs an index.html at the root.');
+        if (d.success && d.files && d.files.length) {
+          setFiles(d.files);
+          if ($('name').value) onNameInput();
+        } else {
+          renderFiles();
+          toast(window._('No file found in this response. Paste your code below.'));
+        }
+      })
+      .catch(function () { renderFiles(); toast(window._('Could not read the files.')); });
+  }
+
+  /* ---------- événements ---------- */
+  $('back').addEventListener('click', function () {
+    if (document.referrer && history.length > 1) history.back(); else window.location.href = '/mindus_forge';
+  });
+  $('name').addEventListener('input', onNameInput);
+  $('deploy').addEventListener('click', deploy);
+  $('r-copy').addEventListener('click', function () { copy(this.dataset.url || ''); });
+
+  $('use-html').addEventListener('click', function () {
+    var code = $('html-input').value;
+    if (!code.trim()) { toast(window._('Paste your index.html first.')); return; }
+    var others = state.files.filter(function (f) { return f.path !== 'index.html'; });
+    setFiles([{ path: 'index.html', content: code }].concat(others));
+    toast(window._('index.html added'));
+  });
+
+  $('file-input').addEventListener('change', function (e) {
+    var picked = Array.prototype.slice.call(e.target.files || []);
+    if (!picked.length) return;
+    Promise.all(picked.map(readFile)).then(function (list) {
+      var map = {};
+      state.files.forEach(function (f) { map[f.path] = f; });
+      list.forEach(function (f) { map[f.path] = f; });
+      setFiles(Object.keys(map).map(function (k) { return map[k]; }));
+      toast(list.length + ' ' + window._('file(s) added'));
+    }).catch(function (err) { toast(window._('Could not read the file') + ' : ' + err.message); });
+    e.target.value = '';
+  });
+
+  window.addEventListener('beforeunload', stopPolling);
+
+  loadPayload();
+  loadSites();
+})();
+</script>
+
+{% include '_mf_theme_tail.html' %}
+</body>
+</html>
