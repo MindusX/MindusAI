@@ -46,6 +46,7 @@ COPY hosting_service.py .
 COPY hosting_routes.py .
 COPY hosting_intent.py .
 COPY hosting_monitor.py .
+COPY site_design_rules.py .
 
 
 # Moteurs
