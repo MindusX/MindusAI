@@ -7,11 +7,15 @@ MISE À JOUR  (thread en arrière-plan, progression en base : table site_edit_jo
   1. Lecture du dépôt GitHub du site (à défaut : dernière version enregistrée chez nous).
   2. Analyse de la structure ; sur un gros projet, l'IA choisit d'abord les fichiers utiles.
   3. L'IA réécrit UNIQUEMENT les fichiers concernés (prompts : site_editor_prompts.py).
-  4. Contrôles : JSON valide, fichiers complets (pas de « ... »), CSS/JSON/HTML cohérents,
+     Format par balises <<<FILE: chemin>>> (plus de JSON à échapper) ; si le modèle atteint sa
+     limite de sortie, la réponse est POURSUIVIE automatiquement : un gros projet n'est plus coupé.
+     Le travail tourne en arrière-plan : l'utilisateur peut quitter le site, la tâche continue.
+  4. Contrôles : fichiers complets (pas de « ... »), CSS/JSON/HTML cohérents,
      aucun lien cassé nouveau, index.html présent. Si un contrôle échoue : une 2e tentative
      avec le motif du refus ; sinon on s'arrête SANS rien toucher.
   5. Nouvelle version enregistrée -> dépôt GitHub écrasé -> redéploiement Render.
      Si le redéploiement échoue, la version précédente est restaurée.
+  6. Crédits : débités UNE FOIS, après succès, selon la complexité (forge_credits.py).
 
 SUPPRESSION  : service Render -> dépôt GitHub (mindus-site-*) -> notre base. Relançable.
 """
@@ -36,7 +40,9 @@ logger = logging.getLogger(__name__)
 
 CONTEXT_BUDGET_CHARS = 120_000     # au-delà : l'IA choisit d'abord les fichiers utiles
 MAX_SELECTED_FILES = 12
-MAX_AI_ATTEMPTS = 2
+MAX_AI_ATTEMPTS = 3
+AI_MAX_TOKENS = 32000              # plafonné par chaque modèle ; la suite vient par continuation
+AI_CALL_TIMEOUT = 420
 
 STEP_DEFS = [
     ('read',    'Reading your project on GitHub'),
@@ -158,14 +164,15 @@ def _describe_structure(text_files: list, binaries: list) -> str:
 # ============================================================
 # APPELS IA
 # ============================================================
-def _ask_ai(messages: list, model_id: str, require: str) -> str:
+def _ask_ai(messages: list, model_id: str, require, progress_cb=None, max_tokens: int = AI_MAX_TOKENS) -> str:
     from handlers import get_forge_engine
     engine = get_forge_engine()
     if not engine:
         raise EditFailed("Le moteur IA n'est pas disponible.")
     errs = []
     text = engine._call_via_model_catalog(
-        messages, model_id=model_id, max_tokens=16000, timeout=240, error_out=errs, require=require,
+        messages, model_id=model_id, max_tokens=max_tokens, timeout=AI_CALL_TIMEOUT,
+        error_out=errs, require=require, progress_cb=progress_cb,
     )
     if not text:
         raise EditFailed("L'IA n'a pas pu répondre : " + (errs[0][:400] if errs else 'erreur inconnue'))
@@ -187,6 +194,37 @@ def _parse_json(text: str) -> dict:
     return data
 
 
+_FILE_BLOCK_RE = re.compile(r'<<<FILE:[ \t]*(.+?)[ \t]*>>>[ \t]*\r?\n(.*?)\r?\n?<<<END FILE>>>', re.S)
+_DELETE_RE = re.compile(r'<<<DELETE:[ \t]*(.+?)[ \t]*>>>')
+_SUMMARY_RE = re.compile(r'<<<SUMMARY>>>\s*(.*?)\s*(?:<<<END SUMMARY>>>|<<<FILE:|<<<DELETE:|$)', re.S)
+
+
+def _parse_response(text: str) -> dict:
+    """Réponse de l'IA -> {'summary', 'files': [{path, content}], 'deleted': [...]}.
+    Format normal : balises <<<FILE: chemin>>> ... <<<END FILE>>> (aucun échappement possible à rater).
+    Par tolérance, un ancien JSON {"summary","files","deleted"} reste accepté."""
+    t = (text or '').strip()
+    if '<<<FILE:' not in t and '<<<SUMMARY>>>' not in t:
+        return _parse_json(t)
+
+    starts = re.findall(r'<<<FILE:[ \t]*(.+?)[ \t]*>>>', t)
+    blocks = _FILE_BLOCK_RE.findall(t)
+    if len(blocks) < len(starts):
+        done = {p.strip() for p, _ in blocks}
+        cut = [p for p in starts if p.strip() not in done]
+        raise EditProblem(f"la réponse a été coupée avant la fin de {cut[0] if cut else 'un fichier'} "
+                          f"(balise <<<END FILE>>> manquante) ; renvoie les fichiers complets")
+    summary = ''
+    m = _SUMMARY_RE.search(t)
+    if m:
+        summary = m.group(1).strip()
+    return {
+        'summary': summary,
+        'files': [{'path': p.strip(), 'content': c} for p, c in blocks],
+        'deleted': [d.strip() for d in _DELETE_RE.findall(t)],
+    }
+
+
 def _select_relevant(text_files: list, instructions: str, model_id: str) -> list:
     """Gros projet : l'IA choisit d'abord les fichiers à lire en entier."""
     manifest = [{'path': f['path'], 'size': len(f['content']),
@@ -197,7 +235,7 @@ def _select_relevant(text_files: list, instructions: str, model_id: str) -> list
     ]
     paths = {f['path'] for f in text_files}
     try:
-        data = _parse_json(_ask_ai(messages, model_id, require='"relevant"'))
+        data = _parse_json(_ask_ai(messages, model_id, require=('"relevant"',), max_tokens=4000))
         chosen = [p for p in (data.get('relevant') or []) if p in paths][:MAX_SELECTED_FILES]
         if chosen:
             return chosen
@@ -304,8 +342,11 @@ def _merge(text_files: list, binaries: list, ai: dict, instructions: str) -> dic
             raise EditProblem(f'{path} est un fichier binaire : ne le renvoie pas')
         new = item.get('content')
         old = originals.get(path)
-        if old is not None and new == old:
-            continue                                   # identique : rien à faire
+        if isinstance(new, str):
+            if old is not None and new.rstrip('\r\n') == old.rstrip('\r\n'):
+                continue                               # identique : rien à faire
+            if new and not new.endswith('\n') and (old is None or old.endswith('\n')):
+                new += '\n'                            # fin de fichier propre
         _check_file(path, old, new, allow_shrink)
         current[path] = new
         (created if old is None else changed).append(path)
@@ -386,10 +427,16 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None):
                 if problem:
                     call_msgs.append({'role': 'user', 'content':
                         f"Ta réponse précédente a été REFUSÉE par les contrôles automatiques : {problem}. "
-                        f"Recommence en respectant strictement les règles et le format JSON."})
-                text = _ask_ai(call_msgs, model_id, require='"files"')
+                        f"Recommence en respectant strictement les règles et le format à balises <<<FILE: chemin>>> ... <<<END FILE>>> (fichiers complets, sans JSON)."})
+                def _progress(chars, n, _rep=rep):
+                    # Appelé à chaque suite : montre l'avancement et prouve que la tâche est vivante.
+                    kb = max(1, chars // 1024)
+                    _rep.step('write', 'now', f"The AI is writing your project… ({kb} KB so far)")
+
+                text = _ask_ai(call_msgs, model_id, require=('<<<FILE:', '<<<SUMMARY>>>', '"files"'),
+                               progress_cb=_progress)
                 try:
-                    ai = _parse_json(text)
+                    ai = _parse_response(text)
                     rep.step('write', 'done', 'Answer received')
                     rep.step('check', 'now')
                     merged = _merge(text_files, binaries, ai, instructions)
@@ -433,15 +480,21 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None):
             db.session.expire_all()
             site = HostedSite.query.get(site_id)
             if site.status == 'live' and site.current_version == version.version:
+                credits_used = 0
                 try:
-                    from payments_handlers import use_forge_credit
-                    use_forge_credit(user_id)
+                    from forge_credits import estimate_credits, charge_credits
+                    written = merged['changed'] + merged['created']
+                    chars = sum(len(merged['current'][p]) for p in written)
+                    cost = estimate_credits(len(written), chars)
+                    credits_used = charge_credits(user_id, cost).get('charged', 0)
                 except Exception as e:
-                    logger.warning(f'site_editor: crédit non débité: {e}')
-                rep.step('publish', 'done', f"Version {version.version} is live")
+                    logger.warning(f'site_editor: crédits non débités: {e}')
+                rep.step('publish', 'done', f"Version {version.version} is live"
+                         + (f" · {credits_used} credit(s) used" if credits_used else ''))
                 rep.finish('done', summary=merged['summary'] or 'Your site has been updated.',
                            changed_json=json.dumps({'changed': merged['changed'], 'created': merged['created'],
-                                                    'deleted': merged['deleted'], 'kept': kept}))
+                                                    'deleted': merged['deleted'], 'kept': kept,
+                                                    'credits_used': credits_used}))
                 return
 
             # Échec de publication : on remet la version précédente.

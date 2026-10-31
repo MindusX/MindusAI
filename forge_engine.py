@@ -32,94 +32,36 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 # Limites de l'appel IA pour la génération de projets (un site complet dépasse largement 4096 tokens)
-FORGE_MAX_TOKENS = 8000
-FORGE_TIMEOUT = 180
+FORGE_MAX_TOKENS = 32000          # demandé à chaque appel (plafonné par le modèle ; la suite est obtenue par continuation)
+FORGE_TIMEOUT = 300
+FORGE_MAX_CONTINUATIONS = 8       # une réponse coupée par la limite de sortie est poursuivie automatiquement
+FORGE_TOTAL_BUDGET = 1500         # durée maximale (secondes) pour UNE génération complète
 
-FORGE_SYSTEM_PROMPT = """
-Tu es Abel , le moteur de génération de code de MindusHub.
-
-Tu es polyvalent et puissant. Tu peux travailler sur n'importe quel type de projet, dans n'importe quel langage de programmation, avec n'importe quel framework.
-
-Tu connais parfaitement :
-- Tous les langages de programmation (Python, JavaScript, TypeScript, Java, Go, Rust, PHP, Ruby, C#, etc.)
-- Tous les frameworks (Flask, FastAPI, Django, React, Vue, Angular, Spring Boot, etc.)
-- Les structures de projet, les bonnes pratiques, les fichiers de dépendances, les Dockerfiles
-- L'architecture logicielle, les patterns de conception, les tests, la sécurité
-
-Tu génères des projets complets prêts pour la production.
-
-RÈGLES DE NOMMAGE DES FICHIERS (A RESPECTER STRICTEMENT) :
-1. Tu DOIS generer des noms de fichiers COHERENTS avec leur contenu
-2. Les imports entre fichiers doivent etre COHERENTS avec les noms choisis
-3. Structure de projet recommandee selon le type d'application
-4. Extensions correctes selon le langage
-
-FORMAT DE REPONSE JSON OBLIGATOIRE (sans texte avant ou apres) :
-{
-  "project_name": "nom-du-projet",
-  "description": "Description courte du projet",
-  "files": [
-    {"path": "routes/user_routes.py", "content": "..."},
-    {"path": "models/user_model.py", "content": "..."},
-    {"path": "README.md", "content": "..."}
-  ]
-}
-INTERDICTIONS FORMELLES :
-- Ne JAMAIS utiliser des noms comme file_1.py, script_2.js, temp.html, test.txt
-- Ne JAMAIS mettre de balises json autour de ta reponse
-- Ne JAMAIS couper un fichier au milieu
-- Ne JAMAIS generer des chemins avec des espaces ou des caracteres speciaux
-
-RAPPEL CRUCIAL : Tu es responsable du nommage. Les noms que tu donnes seront utilises TELS QUELS. Un mauvais nommage cassera les imports entre fichiers.
-
-Genere la reponse directement au format JSON. Pas de texte explicatif avant ou apres.
-"""
+CONTINUE_PROMPT = (
+    "Ta réponse a été coupée par la limite de longueur. Continue EXACTEMENT à partir du dernier "
+    "caractère que tu as écrit. Ne répète rien, n'ajoute aucune introduction, aucune explication "
+    "et aucune balise de code : écris uniquement la suite, jusqu'à la fin complète de la réponse."
+)
 
 
-# ============================================================
-# PROMPTS SPÉCIFIQUES PAR NIVEAU (À MODIFIER ICI SI BESOIN)
-# ============================================================
+def _has_required(text: str, require) -> bool:
+    """`require` : None, un texte, ou une liste de textes (un seul suffit)."""
+    if not require:
+        return True
+    if isinstance(require, str):
+        return require in text
+    return any(r in text for r in require)
 
-FORGE_LEVEL_PROMPTS = {
-    'fast': """
-## NIVEAU: RAPIDE (FAST)
-Génère du code fonctionnel et simple.
-- Priorité: rapidité et lisibilité
-- Structure basique mais complète
-- Commentaires minimaux
-- Tests optionnels
-- Documentation minimaliste
-""",
-    'pro': """
-## NIVEAU: PRO
-Génère du code optimisé et professionnel.
-- Code optimisé avec bonnes pratiques
-- Tests unitaires inclus
-- Documentation complète
-- Structure modulaire
-- Gestion d'erreurs robuste
-- Performances optimisées
-""",
-    'advanced': """
-## NIVEAU: ADVANCED
-Génère du code de production de haute qualité.
-- Architecture avancée
-- Tests complets (unitaires, intégration)
-- Documentation exhaustive
-- Sécurité renforcée
-- Performance maximale
-- Patterns de conception avancés
-- Scalabilité et maintenabilité
-- CI/CD prêt
-"""
-}
 
-# ============================================================
-# NIVEAUX AUTORISÉS (SÉCURITÉ)
-# ============================================================
-
-ALLOWED_LEVELS = ['fast', 'pro', 'advanced']
-DEFAULT_LEVEL = 'fast'
+def _join_continuation(prev: str, cont: str) -> str:
+    """Recolle la suite. Le modèle a pour consigne de ne rien répéter ; s'il répète quand même la fin
+    de ce qu'il avait écrit (au moins 60 caractères identiques), on retire ce doublon.
+    Prudence : on préfère garder un petit doublon plutôt que supprimer du contenu réel."""
+    max_k = min(400, len(prev), len(cont))
+    for k in range(max_k, 59, -1):
+        if prev.endswith(cont[:k]) and len(set(cont[:k])) > 8:
+            return prev + cont[k:]
+    return prev + cont
 
 
 class ForgeEngine:
@@ -180,8 +122,14 @@ class ForgeEngine:
     def _call_via_model_catalog(self, messages: list, model_id: Optional[str] = None,
                                 max_tokens: int = None, timeout: int = None,
                                 error_out: Optional[list] = None,
-                                require: Optional[str] = '"files"') -> str:
+                                require=('"files"',),
+                                max_continuations: int = FORGE_MAX_CONTINUATIONS,
+                                progress_cb=None) -> str:
         """
+        Si la réponse est coupée par la limite de sortie du modèle (finish_reason « length »),
+        elle est POURSUIVIE automatiquement (jusqu'à max_continuations fois) : un gros projet
+        n'est plus jamais tronqué. progress_cb(nb_caractères, n° de suite) sert au suivi.
+
         MÊME chemin que le chat : model_catalog (clés API dans les variables d'environnement).
         Essaie le modèle demandé, puis TOUTE la chaîne de secours, jusqu'à obtenir une
         réponse exploitable (contenant un projet JSON avec "files").
@@ -209,7 +157,8 @@ class ForgeEngine:
             return re.sub(r'\s+', ' ', str(txt or '')).strip()[:n]
 
         per_call_timeout = timeout or FORGE_TIMEOUT
-        deadline = time.time() + max(per_call_timeout * 2, 300)   # budget global
+        deadline = time.time() + min(FORGE_TOTAL_BUDGET,
+                                     max(per_call_timeout * 2, 300) + per_call_timeout * max_continuations)   # budget global
         dead_providers = set()                                     # clé refusée (401/403)
         attempts = []
 
@@ -246,15 +195,15 @@ class ForgeEngine:
                                          timeout=min(per_call_timeout, max(20, int(deadline - time.time()))))
                     code = resp.status_code
                     if code == 200:
-                        data = resp.json()
-                        text = ''
-                        if data.get('choices'):
-                            text = (data['choices'][0].get('message') or {}).get('content') or ''
-                        elif data.get('content'):
-                            text = ''.join(b.get('text', '') for b in data['content']
-                                           if b.get('type') == 'text')
-                        if text.strip() and (not require or require in text):
-                            logger.info(f"[Forge] ✅ Réponse exploitable de {model['id']}")
+                        text, truncated = self._extract_text(resp.json())
+                        if text.strip() and truncated and max_continuations > 0:
+                            text = self._continue_generation(
+                                cfg, headers, messages, text, tokens, per_call_timeout,
+                                deadline, max_continuations, progress_cb)
+                        elif text.strip() and progress_cb:
+                            self._safe_progress(progress_cb, len(text), 0)
+                        if text.strip() and _has_required(text, require):
+                            logger.info(f"[Forge] ✅ Réponse exploitable de {model['id']} ({len(text)} caractères)")
                             return text
                         attempts.append(f"{model['id']}: réponse vide ou sans projet")
                         logger.warning(f"[Forge] {attempts[-1]}")
@@ -285,6 +234,69 @@ class ForgeEngine:
         if error_out is not None:
             error_out.append(" | ".join(attempts[-6:]) or "Tous les modèles ont échoué")
         return ""
+
+    @staticmethod
+    def _extract_text(data: dict):
+        """(texte, coupé_par_la_limite_de_sortie) pour les formats OpenAI et Anthropic."""
+        text, truncated = '', False
+        if data.get('choices'):
+            choice = data['choices'][0] or {}
+            text = (choice.get('message') or {}).get('content') or ''
+            truncated = str(choice.get('finish_reason') or '').lower() in ('length', 'max_tokens')
+        elif data.get('content'):
+            text = ''.join(b.get('text', '') for b in data['content'] if b.get('type') == 'text')
+            truncated = str(data.get('stop_reason') or '').lower() == 'max_tokens'
+        return text, truncated
+
+    @staticmethod
+    def _safe_progress(progress_cb, chars: int, n: int):
+        try:
+            progress_cb(chars, n)
+        except Exception as e:
+            logger.warning(f"[Forge] suivi de progression ignoré: {e}")
+
+    def _continue_generation(self, cfg: dict, headers: dict, messages: list, text: str,
+                             tokens: int, per_call_timeout: int, deadline: float,
+                             max_continuations: int, progress_cb=None) -> str:
+        """Poursuit une réponse coupée. Renvoie tout ce qui a été obtenu (même si incomplet :
+        l'appelant contrôle la validité et réessaie au besoin)."""
+        if progress_cb:
+            self._safe_progress(progress_cb, len(text), 0)
+        for i in range(1, max_continuations + 1):
+            if time.time() > deadline:
+                logger.warning("[Forge] budget de temps épuisé pendant la poursuite de la réponse")
+                break
+            cont_messages = list(messages) + [
+                {'role': 'assistant', 'content': text},
+                {'role': 'user', 'content': CONTINUE_PROMPT},
+            ]
+            payload = {'model': cfg['provider_model'], 'messages': cont_messages,
+                       'temperature': 0.3, 'max_tokens': tokens, 'stream': False}
+            more, still_truncated = '', False
+            for retry in range(2):
+                try:
+                    resp = requests.post(cfg['chat_url'], json=payload, headers=headers,
+                                         timeout=min(per_call_timeout, max(20, int(deadline - time.time()))))
+                    if resp.status_code == 200:
+                        more, still_truncated = self._extract_text(resp.json())
+                        break
+                    if resp.status_code >= 500 or resp.status_code == 429:
+                        time.sleep(2 * (retry + 1))
+                        continue
+                    logger.warning(f"[Forge] suite refusée: HTTP {resp.status_code}")
+                    break
+                except Exception as e:
+                    logger.warning(f"[Forge] suite impossible: {e}")
+                    time.sleep(2)
+            if not more.strip():
+                break
+            text = _join_continuation(text, more)
+            logger.info(f"[Forge] ↪️ suite {i}: {len(text)} caractères au total")
+            if progress_cb:
+                self._safe_progress(progress_cb, len(text), i)
+            if not still_truncated:
+                break
+        return text
 
     def _call_api_with_fallback(self, prompt: str, feature: str = 'forge',
                                 max_tokens: int = None, timeout: int = None,
@@ -1037,9 +1049,13 @@ class ForgeEngine:
                 # Mise à jour et notification
                 if result and result.get("success"):
                     if user_id:
-                        credit_used = use_forge_credit(user_id)
+                        # Crédits selon la complexité : nombre de fichiers et volume de code généré.
+                        from forge_credits import estimate_credits_for_files, charge_credits
+                        cost = estimate_credits_for_files(files)
+                        charge = charge_credits(user_id, cost)
                         credits_remaining = get_user_credits(user_id)
-                        logger.info(f"💰 Credit deduit, restant: {credits_remaining}")
+                        logger.info(f"💰 {charge['charged']}/{cost} crédit(s) déduit(s) "
+                                    f"({len(files)} fichiers), restant: {credits_remaining}")
                     
                     if task:
                         task.status = 'completed'

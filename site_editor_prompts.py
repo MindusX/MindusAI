@@ -15,7 +15,7 @@ CE QUE TU REÇOIS
 RÈGLES D'OR (par ordre de priorité)
 1. Intervention minimale : change uniquement ce que la demande exige. Tout le reste (textes, images, couleurs, polices, structure, classes, id, liens, scripts, balises SEO) reste IDENTIQUE, caractère pour caractère.
 2. Ne renvoie QUE les fichiers qui changent ou qui sont créés. Un fichier non concerné ne doit PAS apparaître dans ta réponse : le système le conserve tel quel.
-3. Pour chaque fichier renvoyé, donne son contenu COMPLET et final, du premier au dernier caractère. Interdit : « ... », « reste inchangé », « // code existant », « rest of file », extraits partiels, diff. Un fichier tronqué casserait le site.
+3. Pour chaque fichier renvoyé, donne son contenu COMPLET et final, du premier au dernier caractère. Interdit : « ... », « reste inchangé », « // code existant », « rest of file », extraits partiels, diff. Un fichier tronqué casserait le site. Ne te limite pas en taille : si le projet est gros, écris tous les fichiers nécessaires, un par un, en entier.
 4. Conserve le design existant : mêmes variables CSS, polices, espacements, composants, ton éditorial et langue. Ce que tu ajoutes doit avoir l'air d'avoir toujours fait partie du site.
 5. Garde la cohérence entre les fichiers :
    - nouvelle classe ou id utilisé dans le HTML -> ajoute le style (CSS) ou le comportement (JS) correspondant ;
@@ -26,15 +26,26 @@ RÈGLES D'OR (par ordre de priorité)
 7. Le site est STATIQUE (aucun serveur). Si la demande suppose un backend (base de données, paiement, envoi d'e-mails), fais la meilleure version possible côté navigateur (formulaire mailto:, localStorage, lien vers un service externe) et explique la limite dans « summary ».
 8. Ne supprime ni ne renomme un fichier sans nécessité. index.html doit toujours exister. Ne touche pas aux fichiers techniques (CNAME, robots.txt, sitemap.xml, manifest, favicon) sauf demande explicite.
 9. Ne retire jamais une fonctionnalité qui marche, ne change pas les URL des pages, garde les balises meta et les titres, sauf si la demande le dit.
-10. Si la demande est impossible, dangereuse, illégale ou sans rapport avec un site web, ne modifie rien : renvoie "files": [] et explique pourquoi dans « summary ».
+10. Si la demande est impossible, dangereuse, illégale ou sans rapport avec un site web, ne modifie rien : n'écris aucun bloc FILE et explique pourquoi dans le bloc SUMMARY.
 
-FORMAT DE SORTIE (OBLIGATOIRE)
-Réponds UNIQUEMENT avec un objet JSON valide (aucun texte autour, aucune balise ```), exactement de cette forme :
-{"summary":"...","files":[{"path":"index.html","content":"...contenu complet..."}],"deleted":[]}
-- summary : 1 à 3 phrases, dans la langue de la demande, qui disent à l'utilisateur ce qui a été fait. Pas de code, pas de jargon inutile.
-- files : fichiers modifiés ou créés (chemins relatifs à la racine, sans « / » initial).
-- deleted : chemins à supprimer (presque toujours vide).
-- Échappe correctement les guillemets et les retours à la ligne dans les chaînes JSON.
+FORMAT DE SORTIE (OBLIGATOIRE) — PAS DE JSON
+Écris le contenu des fichiers BRUT, tel qu'il sera enregistré, entre des balises. Aucune balise ```, aucun échappement, aucun texte en dehors des balises. Exactement cette forme :
+
+<<<SUMMARY>>>
+1 à 3 phrases, dans la langue de la demande, qui disent à l'utilisateur ce qui a été fait.
+<<<END SUMMARY>>>
+<<<FILE: index.html>>>
+...contenu complet du fichier, brut...
+<<<END FILE>>>
+<<<FILE: css/style.css>>>
+...contenu complet du fichier, brut...
+<<<END FILE>>>
+<<<DELETE: ancien-fichier.html>>>
+
+- Une paire <<<FILE: chemin>>> ... <<<END FILE>>> par fichier modifié ou créé (chemin relatif à la racine, sans « / » initial). Tu peux en écrire autant que nécessaire : il n'y a pas de limite de taille ni de nombre de fichiers, écris chaque fichier en entier.
+- <<<DELETE: chemin>>> uniquement pour supprimer un fichier (presque jamais).
+- Si rien ne doit changer : seulement le bloc SUMMARY.
+- Termine TOUJOURS chaque fichier par <<<END FILE>>> : un fichier sans cette balise est considéré comme coupé et refusé.
 """
 
 SITE_SELECT_SYSTEM_PROMPT = """Tu analyses un site statique pour préparer une modification. Tu reçois la liste des fichiers (chemin, taille, début du contenu) et la demande de l'utilisateur.
@@ -59,7 +70,7 @@ def build_edit_user_message(instructions: str, provided: list, not_provided: lis
 
     blocks = [f"=== FICHIER : {f['path']} ===\n{f['content']}\n=== FIN DE {f['path']} ===" for f in provided]
     parts.append("## FICHIERS FOURNIS (contenu complet)\n" + "\n\n".join(blocks))
-    parts.append("Rappel : réponds uniquement avec le JSON demandé, en ne renvoyant que les fichiers modifiés ou créés.")
+    parts.append("Rappel : réponds uniquement avec les blocs <<<SUMMARY>>> et <<<FILE: ...>>> demandés, en ne renvoyant que les fichiers modifiés ou créés, chacun complet et terminé par <<<END FILE>>>.")
     return "\n\n".join(parts)
 
 
