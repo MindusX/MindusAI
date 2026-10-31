@@ -4,16 +4,15 @@ deploy_site_routes.py
 Page /deploy-website : page simple (même style que /plugins) qui sert à
 créer un site, le déployer et afficher le lien de mise en ligne.
 
-Cette page ne contient AUCUNE logique serveur de déploiement : elle appelle
-les endpoints qui existent déjà.
+Principe (celui du système) : UNE seule zone de saisie. L'utilisateur écrit par ex.
+« Génère un site vitrine pour un restaurant et héberge-le » ; le système génère le site,
+le met en ligne et la page affiche le lien. Aucune logique de déploiement ici : la page
+appelle les endpoints qui existent déjà.
 
-  POST /api/gemini/chat/extract-files            -> fichiers d'une réponse IA   (routes.py)
-  GET  /api/hosting/check-name?name=...          -> disponibilité du nom        (hosting_routes.py)
-  POST /api/hosting/sites                        -> réserve + déploie (202)     (hosting_routes.py)
-  GET  /api/hosting/sites/<id>                   -> statut (polling)            (hosting_routes.py)
-  GET  /api/hosting/sites                        -> mes sites                   (hosting_routes.py)
-  POST /api/hosting/sites/<id>/redeploy          -> nouvelle version            (hosting_routes.py)
-  GET  /s/<name>                                 -> lien stable                 (hosting_routes.py)
+  POST /forge/generate            -> lance la tâche Forge (génération + mise en ligne, host_site=True)
+  GET  /forge/tasks/<id>          -> statut de la tâche + bloc « hosting » (statut, public_url, name)
+  GET  /api/hosting/sites         -> mes sites hébergés
+  GET  /s/<name>                  -> lien stable
 
 Enregistrement (app.py) :
     from deploy_site_routes import register_deploy_site_route

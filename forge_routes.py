@@ -68,6 +68,10 @@ def generate_project():
         branch = data.get('branch', 'main')
         workspace = data.get('workspace', None)
         requested_level = data.get('generation_level', 'fast')
+        # host_site : True = génère ET met en ligne ; absent = le système lit le texte du prompt
+        host_site = data.get('host_site', None)
+        if host_site is not None:
+            host_site = bool(host_site)
         
         if not prompt:
             return jsonify({'success': False, 'error': 'Prompt is required'}), 400
@@ -142,7 +146,8 @@ def generate_project():
                 'workspace': workspace,
                 'project_context': project_context,
                 'branch': branch,
-                'generation_level': effective_level
+                'generation_level': effective_level,
+                'host_site': host_site
             }
         )
         thread.daemon = True
