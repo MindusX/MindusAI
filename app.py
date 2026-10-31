@@ -1471,6 +1471,14 @@ seed_plugins_catalog()
 force_log("🚀 [BOOT] Étape 4/7 : register_plugins_route()")
 register_plugins_route()
 
+# Étape 4 bis : Route /deploy-website (page Deploy a website)
+try:
+    from deploy_site_routes import register_deploy_site_route
+    register_deploy_site_route(app)
+    force_log("🌐✅ Route /deploy-website enregistrée")
+except Exception as _deploy_site_err:
+    force_log(f"⚠️ Route /deploy-website non enregistrée : {_deploy_site_err}")
+
 # Étape 5 : Route debug force-seed
 force_log("🚀 [BOOT] Étape 5/7 : register_force_seed_route()")
 register_force_seed_route()
