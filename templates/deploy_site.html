@@ -202,11 +202,15 @@ window._ = function(text) {
   var API = {
     generate: '/forge/generate',
     task:     function (id) { return '/forge/tasks/' + id; },
+    active:   '/forge/tasks/active',
+    ack:      function (id) { return '/forge/tasks/' + id + '/ack'; },
+    editActive: '/api/hosting/edit-jobs/active',
+    editAck:  function (id) { return '/api/hosting/edit-jobs/' + id + '/ack'; },
     sites:    '/api/hosting/sites'
   };
   var PAYLOAD_KEY = 'mf_deploy_payload';
-  var MODEL_ID = 'gemini-2.5-pro';   // même modèle que le chat ; le serveur bascule seul sur un autre si indisponible
-  var POLL_MS = 3000, MAX_MS = 15 * 60 * 1000, NO_HOSTING_GRACE_MS = 45 * 1000;
+  var MODEL_ID = 'auto';   // le serveur choisit un modèle RAPIDE pour les sites, puis bascule seul sur un autre si besoin
+  var POLL_MS = 3000, MAX_MS = 45 * 60 * 1000, NO_HOSTING_GRACE_MS = 45 * 1000;
   var $ = function (id) { return document.getElementById(id); };
   var state = { busy: false, timer: null, completedAt: 0 };
 
@@ -245,7 +249,9 @@ window._ = function(text) {
   function setSteps(list) {
     var ul = $('r-steps'); ul.innerHTML = '';
     list.forEach(function (s) {
-      var li = document.createElement('li'); li.className = s[1]; li.textContent = window._(s[0]); ul.appendChild(li);
+      var li = document.createElement('li'); li.className = s[1]; li.appendChild(document.createTextNode(window._(s[0])));
+      if (s[2]) { var sm = document.createElement('small'); sm.textContent = s[2]; li.appendChild(sm); }
+      ul.appendChild(li);
     });
   }
 
@@ -290,8 +296,22 @@ window._ = function(text) {
     }
 
     if (st !== 'completed') {
-      show({ dot: 'running', title: 'Generating your website…', sub: 'The AI is writing the code. This can take a minute or two.',
-             steps: [['Generating your website', 'now'], ['Putting it online', 'todo']] });
+      var pr = task.progress || {}, phase = pr.phase || 'generating', secs = Math.round((elapsedMs || 0) / 1000);
+      var took = secs >= 5 ? ' · ' + (secs >= 60 ? Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s' : secs + ' s') : '';
+      var resumed = pr.resumed ? ' · ' + window._('resumed after an interruption') : '';
+      if (phase === 'saving' || phase === 'hosting') {
+        show({ dot: 'deploying', title: 'Putting your site online…',
+               sub: 'Your code is written. You can leave this page: it keeps going on our servers.',
+               steps: [['Generating your website', 'done'],
+                       ['Putting it online', 'now', window._(phase === 'saving' ? 'Saving your code to GitHub' : 'Creating your site and building it (1 to 3 min)') + took + resumed]] });
+        return 'continue';
+      }
+      var kb = pr.chars ? Math.max(1, Math.round(pr.chars / 1024)) : 0;
+      show({ dot: 'running', title: 'Generating your website…',
+             sub: 'The AI is writing the code. You can leave this page: it keeps going on our servers.',
+             steps: [['Generating your website', 'now',
+                      (kb ? window._('Code written so far') + ': ' + kb + ' KB' : window._('The AI is preparing the code')) + took + resumed],
+                     ['Putting it online', 'todo']] });
       return 'continue';
     }
 
@@ -327,21 +347,34 @@ window._ = function(text) {
   /* ---------- polling ---------- */
   function finish() { state.busy = false; $('go').disabled = false; loadSites(); }
 
-  function poll(taskId, startedAt) {
+  function ackTask(taskId) { api(API.ack(taskId), { method: 'POST', body: {} }).catch(function () {}); }
+
+  function poll(taskId, startedAt, delay) {
     clearTimeout(state.timer);
+    state.cur = { id: taskId, startedAt: startedAt };
     state.timer = setTimeout(function () {
       api(API.task(taskId)).then(function (d) {
         if (!d.success || !d.task) { poll(taskId, startedAt); return; }
         if (d.task.status === 'completed' && !state.completedAt) state.completedAt = Date.now();
         var next = render(d.task, Date.now() - startedAt);
-        if (next === 'stop') { finish(); return; }
+        if (next === 'stop') { state.cur = null; ackTask(taskId); finish(); return; }
         if (Date.now() - startedAt > MAX_MS) {
-          toast(window._('Still working. Check "My sites" in a few minutes.')); finish(); return;
+          show({ dot: 'failed', title: 'This is taking longer than expected',
+                 sub: 'Your site may still appear in "My sites" in a few minutes.',
+                 steps: [['Generating your website', 'todo'], ['Putting it online', 'todo']] });
+          state.cur = null; finish(); return;
         }
         poll(taskId, startedAt);
       }).catch(function () { poll(taskId, startedAt); });
-    }, POLL_MS);
+    }, delay == null ? POLL_MS : delay);
   }
+
+  /* Retour sur la page (changement d'onglet, téléphone déverrouillé) : on rafraîchit tout de suite. */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (state.busy && state.cur) poll(state.cur.id, state.cur.startedAt, 200);
+    if (edit.busy && edit.cur) followEdit(edit.cur.siteId, edit.cur.jobId, edit.cur.startedAt, 200);
+  });
 
   /* ---------- lancement ---------- */
   function start() {
@@ -518,18 +551,21 @@ window._ = function(text) {
     if (siteUrl) { $('e-open').href = siteUrl; $('e-open').hidden = false; } else $('e-open').hidden = true;
   }
 
-  function followEdit(siteId, jobId, startedAt) {
+  function followEdit(siteId, jobId, startedAt, delay) {
     clearTimeout(edit.timer);
+    edit.cur = { siteId: siteId, jobId: jobId, startedAt: startedAt };
     edit.timer = setTimeout(function () {
       api(API.sites + '/' + siteId + '/edit/' + jobId).then(function (d) {
         if (!d.success || !d.job) { followEdit(siteId, jobId, startedAt); return; }
         var url = d.job.site && (d.job.site.public_url || stableLink(d.job.site.name));
         renderEdit(d.job, url);
-        if (d.job.status === 'running' && Date.now() - startedAt < 30 * 60 * 1000) { followEdit(siteId, jobId, startedAt); return; }
+        if (d.job.status === 'running' && Date.now() - startedAt < MAX_MS) { followEdit(siteId, jobId, startedAt); return; }
+        edit.cur = null;
+        api(API.editAck(jobId), { method: 'POST', body: {} }).catch(function () {});
         lockEdit(false);
         if (d.job.status === 'done') $('edit-prompt').value = '';
       }).catch(function () { followEdit(siteId, jobId, startedAt); });
-    }, 2500);
+    }, delay == null ? 2500 : delay);
   }
 
   function startEdit() {
@@ -592,6 +628,31 @@ window._ = function(text) {
   } catch (e) {}
 
   loadSites();
+
+  /* Retour sur la page après l'avoir quittée (ou après avoir fermé l'appareil) : on retrouve la génération
+     ou la mise à jour en cours — ou terminée pendant votre absence — au lieu d'un écran vide. */
+  function startedAtOf(iso) {
+    if (!iso) return Date.now();
+    var t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + 'Z');
+    return isNaN(t) ? Date.now() : t;
+  }
+  api(API.active).then(function (d) {
+    if (d.success && d.task) {
+      var t = d.task, started = startedAtOf(t.created_at);
+      state.busy = true; $('go').disabled = true;
+      state.completedAt = t.status === 'completed' ? Date.now() : 0;
+      var next = render(t, Date.now() - started);
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (next === 'stop') { ackTask(t.id); finish(); } else poll(t.id, started);
+      return;
+    }
+    return api(API.editActive).then(function (e) {
+      if (e.success && e.job && e.job.site) {
+        var j = e.job;
+        openEdit(e.job.site, j.id);          // affiche la progression (ou le résultat) de la mise à jour
+      }
+    });
+  }).catch(function () {});
 })();
 </script>
 
