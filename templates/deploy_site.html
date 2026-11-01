@@ -636,7 +636,38 @@ window._ = function(text) {
     var t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + 'Z');
     return isNaN(t) ? Date.now() : t;
   }
-  api(API.active).then(function (d) {
+  /* Arrivée depuis « My Projects » (bouton Edit d'un dépôt) : /deploy-website?edit=<nom du dépôt>.
+     Les sites créés ici ont un dépôt nommé « mindus-site-<nom du site> » : on retrouve le site et on ouvre
+     directement le panneau de mise à jour. Sinon on explique pourquoi ce dépôt ne peut pas être mis à jour ici. */
+  function handleEditParam() {
+    var repo;
+    try { repo = (new URLSearchParams(location.search).get('edit') || '').trim(); } catch (e) { return Promise.resolve(false); }
+    if (!repo) return Promise.resolve(false);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    var target = repo.toLowerCase();
+    return api(API.sites).then(function (d) {
+      var sites = (d && d.success && d.sites) || [];
+      var site = null;
+      sites.forEach(function (s) {
+        if (('mindus-site-' + s.name).toLowerCase() === target || String(s.name).toLowerCase() === target) site = s;
+      });
+      if (site && (site.status === 'live' || site.edit_job_id)) { openEdit(site, site.edit_job_id); return true; }
+      if (site) {
+        show({ dot: 'failed', title: 'This site cannot be updated yet',
+               sub: 'The site is not live right now. Wait until it is online, then try again.', steps: [] });
+      } else {
+        show({ dot: 'failed', title: 'This project cannot be updated here',
+               sub: 'Only websites created with “Deploy a website” can be updated by the AI from this page. You can create a new site below.',
+               steps: [] });
+      }
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return true;
+    }).catch(function () { return false; });
+  }
+
+  handleEditParam().then(function (handled) {
+    if (handled) return;
+    return api(API.active).then(function (d) {
     if (d.success && d.task) {
       var t = d.task, started = startedAtOf(t.created_at);
       state.busy = true; $('go').disabled = true;
@@ -651,6 +682,7 @@ window._ = function(text) {
         var j = e.job;
         openEdit(e.job.site, j.id);          // affiche la progression (ou le résultat) de la mise à jour
       }
+    });
     });
   }).catch(function () {});
 })();
