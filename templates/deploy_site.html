@@ -81,6 +81,15 @@ h2{margin-top:28px;font-size:18px;font-weight:600}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);max-width:calc(100% - 32px);background:#232326;border:1px solid var(--line);padding:11px 16px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.status small{white-space:pre-line}
+.repo-box{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:var(--tile)}
+.repo-box>summary{cursor:pointer;list-style:none;padding:14px 16px;font-size:16px;font-weight:600}
+.repo-box>summary::-webkit-details-marker{display:none}
+.repo-box>summary::after{content:'+';float:right;color:var(--mut)}
+.repo-box[open]>summary::after{content:'–'}
+.repo-box .inner{padding:0 14px 14px}
+.repo-box .hint{font-size:14px;color:var(--mut);margin:0 2px 10px;line-height:1.4}
+.repo-box select{width:100%;box-sizing:border-box;background:var(--pill);color:inherit;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;padding:11px 12px;margin-bottom:10px}
 </style>
 <style id="mf-light-auto">
 html[data-theme="light"]{color-scheme:light;--bg:#f2f2f7;--tx:#111114;--mut:#6b6b73;--line:#d6d6dc;--tile:#ffffff;--btn:#e5e5ea;--pill:#e3e3e8;--focus:#2563eb;--ok:#1a9b3c;--err:#d92d20;--warn:#b86e00}
@@ -113,6 +122,21 @@ html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,
     <button class="chip" type="button" data-ex="{{ _('Create a portfolio website for a photographer and put it online') }}">{{ _("Photographer portfolio") }}</button>
     <button class="chip" type="button" data-ex="{{ _('Generate a landing page for a mobile app and deploy it') }}">{{ _("App landing page") }}</button>
   </div>
+
+  <!-- MODIFIER UN DÉPÔT GITHUB EXISTANT -->
+  <details class="repo-box" id="repo-box">
+    <summary>{{ _("Modify an existing GitHub repository") }}</summary>
+    <div class="inner">
+      <p class="hint">{{ _("The AI reads your repository, changes only the files that need to change, tests the result (a real browser for websites) and then commits it. Nothing is pushed if the tests fail.") }}</p>
+      <select id="repo-select" aria-label="{{ _('Repository') }}"><option value="">{{ _("Loading your repositories…") }}</option></select>
+      <div class="box" style="margin-top:0">
+        <textarea id="repo-prompt" maxlength="4000" placeholder="{{ _('Add a dark mode toggle to the header, or fix the contact form…') }}" aria-label="{{ _('Describe the changes') }}"></textarea>
+        <div class="bar">
+          <button class="btn primary" id="repo-go" type="button">{{ _("Update my repository") }}</button>
+        </div>
+      </div>
+    </div>
+  </details>
 
   <!-- RÉSULTAT -->
   <section id="result" hidden>
@@ -206,7 +230,9 @@ window._ = function(text) {
     ack:      function (id) { return '/forge/tasks/' + id + '/ack'; },
     editActive: '/api/hosting/edit-jobs/active',
     editAck:  function (id) { return '/api/hosting/edit-jobs/' + id + '/ack'; },
-    sites:    '/api/hosting/sites'
+    sites:    '/api/hosting/sites',
+    repos:    '/forge/repositories?platform=github',
+    editRepo: '/forge/edit-repo'
   };
   var PAYLOAD_KEY = 'mf_deploy_payload';
   var MODEL_ID = 'auto';   // le serveur choisit un modèle RAPIDE pour les sites, puis bascule seul sur un autre si besoin
@@ -260,7 +286,8 @@ window._ = function(text) {
     $('result').hidden = false;
     $('r-dot').className = 'dot ' + (o.dot || '');
     $('r-title').textContent = window._(o.title || '');
-    $('r-sub').textContent = o.sub ? window._(o.sub) : '';
+    $('r-sub').textContent = (o.sub ? window._(o.sub) : '') + (o.subExtra || '');
+    $('r-open').textContent = window._(o.openLabel || 'Open the site');
     setSteps(o.steps || []);
 
     var link = $('r-link'), btns = $('r-btns'), err = $('r-err');
@@ -285,20 +312,80 @@ window._ = function(text) {
     } else { err.hidden = true; }
   }
 
+  /* Étapes RÉELLES envoyées par le serveur (progress.steps) : ce que l'IA et le système sont en train de faire
+     (écrire, contrôler, ouvrir dans un navigateur, regarder, corriger, enregistrer, mettre en ligne, tester). */
+  function dynSteps(task) {
+    var list = (task.progress || {}).steps;
+    if (!list || !list.length) return null;
+    var failed = task.status === 'failed';
+    return list.map(function (s) {
+      return [s.label, (s.state === 'now' && failed) ? 'failed' : s.state, s.detail || ''];
+    });
+  }
+
+  function tookText(elapsedMs) {
+    var secs = Math.round((elapsedMs || 0) / 1000);
+    return secs >= 5 ? ' · ' + (secs >= 60 ? Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s' : secs + ' s') : '';
+  }
+
+  /* Titre + phrase selon la phase serveur */
+  function phaseText(phase, repo) {
+    if (phase === 'verifying') return ['Testing before saving…',
+      'The system opens the result in a real browser and the AI looks at it. Nothing is saved until it works. You can leave this page.'];
+    if (phase === 'saving' || phase === 'hosting') return [repo ? 'Saving your changes…' : 'Putting your site online…',
+      'Your code is written and tested. You can leave this page: it keeps going on our servers.'];
+    return [repo ? 'Updating your repository…' : 'Generating your website…',
+      'The AI is working. You can leave this page: it keeps going on our servers.'];
+  }
+
+  function renderRepo(task, pr, elapsedMs) {
+    var dyn = dynSteps(task) || [];
+    var res = pr.result || {};
+    var tk = tookText(elapsedMs), resumed = pr.resumed ? ' · ' + window._('resumed after an interruption') : '';
+    if (task.status === 'failed') {
+      show({ dot: 'failed', title: 'The update did not go through', steps: dyn,
+             error: task.error_message || window._('The update failed.') });
+      return 'stop';
+    }
+    if (task.status === 'completed') {
+      var n = (res.changed || []).length + (res.created || []).length + (res.deleted || []).length;
+      var parts = [];
+      if ((res.changed || []).length) parts.push(window._('Modified') + ': ' + res.changed.join(', '));
+      if ((res.created || []).length) parts.push(window._('New') + ': ' + res.created.join(', '));
+      if ((res.deleted || []).length) parts.push(window._('Removed') + ': ' + res.deleted.join(', '));
+      show({ dot: 'live', title: n ? 'Your repository is updated' : 'No change was needed', steps: dyn,
+             sub: '', subExtra: [res.summary || '', parts.join(' · ')].filter(Boolean).join('\n'),
+             url: res.commit_url || null, openLabel: 'View the commit on GitHub' });
+      return 'stop';
+    }
+    var t = phaseText(pr.phase || 'generating', true);
+    show({ dot: pr.phase === 'generating' ? 'running' : 'deploying', title: t[0], sub: t[1], subExtra: tk + resumed, steps: dyn });
+    return 'continue';
+  }
+
   function render(task, elapsedMs) {
+    var pr = task.progress || {};
+    if (pr.kind === 'edit_repo') return renderRepo(task, pr, elapsedMs);
     var h = task.hosting || null;
     var st = task.status || 'pending';
+    var dyn = dynSteps(task);
+    var tk = tookText(elapsedMs), resumed = pr.resumed ? ' · ' + window._('resumed after an interruption') : '';
 
     if (st === 'failed') {
-      show({ dot: 'failed', title: 'Generation failed', steps: [['Generating your website', 'todo'], ['Putting it online', 'todo']],
+      show({ dot: 'failed', title: 'Generation failed', steps: dyn || [['Generating your website', 'todo'], ['Putting it online', 'todo']],
              error: task.error_message || window._('Generation failed.') });
       return 'stop';
     }
 
     if (st !== 'completed') {
-      var pr = task.progress || {}, phase = pr.phase || 'generating', secs = Math.round((elapsedMs || 0) / 1000);
-      var took = secs >= 5 ? ' · ' + (secs >= 60 ? Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s' : secs + ' s') : '';
-      var resumed = pr.resumed ? ' · ' + window._('resumed after an interruption') : '';
+      var phase = pr.phase || 'generating';
+      if (dyn) {                                    // étapes détaillées envoyées par le serveur
+        var t = phaseText(phase, false);
+        show({ dot: (phase === 'generating' || phase === 'queued') ? 'running' : 'deploying', title: t[0], sub: t[1],
+               subExtra: tk + resumed, steps: dyn });
+        return 'continue';
+      }
+      var took = tk;
       if (phase === 'saving' || phase === 'hosting') {
         show({ dot: 'deploying', title: 'Putting your site online…',
                sub: 'Your code is written. You can leave this page: it keeps going on our servers.',
@@ -319,33 +406,34 @@ window._ = function(text) {
     if (!h) {
       if (Date.now() - state.completedAt < NO_HOSTING_GRACE_MS) {
         show({ dot: 'deploying', title: 'Starting the deployment…',
-               steps: [['Generating your website', 'done'], ['Putting it online', 'now']] });
+               steps: dyn || [['Generating your website', 'done'], ['Putting it online', 'now']] });
         return 'continue';
       }
       show({ dot: 'failed', title: 'Website generated, but not deployed',
              sub: 'No deployment was started for this project.',
-             steps: [['Generating your website', 'done'], ['Putting it online', 'todo']],
+             steps: dyn || [['Generating your website', 'done'], ['Putting it online', 'todo']],
              error: window._('The code was generated and saved, but hosting did not start. Try again, or check your GitHub connection in Plugins.') });
       return 'stop';
     }
 
     if (h.status === 'live') {
       show({ dot: 'live', title: 'Your site is live', sub: 'Anyone can open it with the link below.',
-             steps: [['Generating your website', 'done'], ['Putting it online', 'done']], url: h.public_url, name: h.name, live: true });
-      return 'stop';
+             steps: dyn || [['Generating your website', 'done'], ['Putting it online', 'done']], url: h.public_url, name: h.name, live: true });
+      // le test final de l'adresse publique peut encore tourner quelques secondes : on continue à suivre
+      return (dyn && pr.phase && pr.phase !== 'done' && pr.phase !== 'failed') ? 'continue' : 'stop';
     }
     if (h.status === 'failed') {
       show({ dot: 'failed', title: 'Deployment failed',
-             steps: [['Generating your website', 'done'], ['Putting it online', 'todo']], error: h.error_message || window._('Deployment failed.') });
+             steps: dyn || [['Generating your website', 'done'], ['Putting it online', 'todo']], error: h.error_message || window._('Deployment failed.') });
       return 'stop';
     }
     show({ dot: 'deploying', title: 'Putting your site online…', sub: 'This usually takes 1 to 3 minutes. You can leave this page open.',
-           steps: [['Generating your website', 'done'], ['Putting it online', 'now']], url: h.public_url, name: h.name });
+           steps: dyn || [['Generating your website', 'done'], ['Putting it online', 'now']], url: h.public_url, name: h.name });
     return 'continue';
   }
 
   /* ---------- polling ---------- */
-  function finish() { state.busy = false; $('go').disabled = false; loadSites(); }
+  function finish() { state.busy = false; $('go').disabled = false; $('repo-go').disabled = false; loadSites(); }
 
   function ackTask(taskId) { api(API.ack(taskId), { method: 'POST', body: {} }).catch(function () {}); }
 
@@ -409,6 +497,62 @@ window._ = function(text) {
       finish();
     });
   }
+
+  /* ---------- modifier un dépôt GitHub existant ---------- */
+  var repoPromise = null;
+  function loadRepos(preselect) {
+    var sel = $('repo-select');
+    function select(name) {
+      if (!name) return;
+      var low = String(name).toLowerCase(), found = false;
+      Array.prototype.forEach.call(sel.options, function (o) {
+        if (o.value && (o.value.toLowerCase() === low || o.value.toLowerCase().split('/').pop() === low)) { sel.value = o.value; found = true; }
+      });
+      if (!found) { var o = document.createElement('option'); o.value = name; o.textContent = name; sel.appendChild(o); sel.value = name; }
+    }
+    if (!repoPromise) {                                   // une seule requête, même si la page l'appelle deux fois
+      repoPromise = api(API.repos).then(function (d) {
+        sel.innerHTML = '';
+        var first = document.createElement('option'); first.value = ''; first.textContent = window._('Choose a repository'); sel.appendChild(first);
+        if (!d.success) { repoPromise = null; toast(d.error || window._('Could not load your repositories.')); return; }
+        (d.repositories || []).forEach(function (r) {
+          var o = document.createElement('option'); o.value = r.full_name; o.textContent = r.full_name + (r.private ? ' 🔒' : ''); sel.appendChild(o);
+        });
+        if (!(d.repositories || []).length) first.textContent = window._('No repository found. Connect GitHub in Plugins.');
+      }).catch(function () { repoPromise = null; toast(window._('Could not load your repositories.')); });
+    }
+    return repoPromise.then(function () { select(preselect); });
+  }
+
+  function openRepoPanel(name) {
+    $('repo-box').open = true;
+    loadRepos(name).then(function () { $('repo-prompt').focus(); });
+    $('repo-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function startRepo() {
+    if (state.busy) return;
+    var repo = $('repo-select').value, text = $('repo-prompt').value.trim();
+    if (!repo) { toast(window._('Choose a repository first.')); return; }
+    if (text.length < 5) { toast(window._('Describe what you want to change.')); $('repo-prompt').focus(); return; }
+    state.busy = true; state.completedAt = 0; $('go').disabled = true; $('repo-go').disabled = true;
+    show({ dot: 'pending', title: 'Starting…', steps: [] });
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    api(API.editRepo, { method: 'POST', body: { repository: repo, instructions: text, model_id: MODEL_ID } }).then(function (d) {
+      if (!d.success || !d.task_id) {
+        var msg = d.error || window._('Could not start the update.');
+        if (d._status === 402 || d.code === 'INSUFFICIENT_CREDITS') msg = window._('No forge credits remaining. Please upgrade your plan.');
+        show({ dot: 'failed', title: 'Could not start', steps: [], error: msg });
+        finish(); return;
+      }
+      poll(d.task_id, Date.now());
+    }).catch(function (e) {
+      show({ dot: 'failed', title: 'Could not start', steps: [], error: String(e && e.message || e) });
+      finish();
+    });
+  }
+  $('repo-go').addEventListener('click', startRepo);
+  $('repo-box').addEventListener('toggle', function () { if ($('repo-box').open) loadRepos(); });
 
   /* ---------- mes sites ---------- */
   var STATUS = { reserved: 'Preparing…', deploying: 'Deploying…', live: 'Live', failed: 'Failed' };
@@ -656,9 +800,8 @@ window._ = function(text) {
         show({ dot: 'failed', title: 'This site cannot be updated yet',
                sub: 'The site is not live right now. Wait until it is online, then try again.', steps: [] });
       } else {
-        show({ dot: 'failed', title: 'This project cannot be updated here',
-               sub: 'Only websites created with “Deploy a website” can be updated by the AI from this page. You can create a new site below.',
-               steps: [] });
+        openRepoPanel(repo);              // dépôt existant quelconque : l'IA peut maintenant le modifier
+        return true;
       }
       $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return true;
