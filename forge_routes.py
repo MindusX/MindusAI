@@ -33,6 +33,12 @@ logger = logging.getLogger(__name__)
 def _task_dict_with_hosting(task):
     """to_dict() de la tâche + état de la mise en ligne s'il y en a une."""
     d = task.to_dict()
+    d['progress'] = None
+    try:
+        import forge_jobs
+        d['progress'] = forge_jobs.progress_dict(task.id)   # phase, volume de code écrit, reprise éventuelle
+    except Exception as e:
+        logger.warning(f"Progression indisponible: {e}")
     d['hosting'] = None
     try:
         from models_hosting import HostedSite
@@ -128,6 +134,20 @@ def generate_project():
         task_uuid = new_task.task_uuid
         
         logger.info(f"Nouvelle tâche forge créée: {task_uuid} pour user {user_id}")
+
+        # État DURABLE : permet de reprendre la génération si le serveur redémarre, et de la retrouver
+        # quand l'utilisateur quitte la page puis revient. (Jamais de token enregistré.)
+        try:
+            import forge_jobs
+            from hosting_intent import detect_hosting_intent
+            wants_hosting = bool(host_site) if host_site is not None else bool(detect_hosting_intent(prompt))
+            forge_jobs.register(task_id, user_id, {
+                'prompt': prompt, 'platform': platform, 'repository_name': repo_name,
+                'project_context': project_context, 'branch': branch, 'workspace': workspace,
+                'generation_level': effective_level, 'host_site': host_site, 'model_id': model_id,
+            }, hosting=wants_hosting)
+        except Exception as e:
+            logger.warning(f"État durable non enregistré (la génération continue sans reprise possible): {e}")
         
         forge_engine = get_forge_engine()
         
@@ -492,6 +512,37 @@ def get_tasks():
     except Exception as e:
         logger.error(f"Erreur dans get_tasks: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@forge_bp.route('/tasks/active', methods=['GET'])
+@login_required
+def get_active_task():
+    """La dernière génération « mise en ligne » à montrer à l'utilisateur quand il revient sur la page :
+    en cours, ou terminée sans qu'il l'ait vue (jusqu'à 6 h). Permet de retrouver l'écran après avoir
+    quitté la plateforme ou fermé l'appareil."""
+    try:
+        from datetime import timedelta
+        from models_hosting import ForgeTaskState
+        user_id = session.get('user_id')
+        st = (ForgeTaskState.query
+              .filter(ForgeTaskState.user_id == user_id, ForgeTaskState.hosting.is_(True),
+                      ForgeTaskState.seen.is_(False),
+                      ForgeTaskState.started_at > datetime.utcnow() - timedelta(hours=6))
+              .order_by(ForgeTaskState.task_id.desc()).first())
+        task = ForgeTask.query.filter_by(id=st.task_id, user_id=user_id).first() if st else None
+        return jsonify({'success': True, 'task': _task_dict_with_hosting(task) if task else None})
+    except Exception as e:
+        logger.error(f"Erreur dans get_active_task: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@forge_bp.route('/tasks/<int:task_id>/ack', methods=['POST'])
+@login_required
+def ack_task(task_id):
+    """L'utilisateur a vu le résultat final : on ne le lui remontre plus au prochain retour."""
+    import forge_jobs
+    forge_jobs.mark_seen(task_id, session.get('user_id'))
+    return jsonify({'success': True})
 
 
 @forge_bp.route('/tasks/<int:task_id>', methods=['GET'])

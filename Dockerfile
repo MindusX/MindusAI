@@ -39,6 +39,8 @@ COPY migrations.py .
 COPY git_tokens.py .
 COPY deploy_site_routes.py .
 COPY forge_credits.py .
+COPY forge_jobs.py .
+COPY forge_supervisor.py .
 
 # Hébergement des sites générés (nom réservé, Render, surveillance)
 COPY models_hosting.py .
@@ -159,8 +161,8 @@ EXPOSE 5000
 # ============================================================
 # workers=2, threads=4 (signalisation d appels par polling) pour économiser la mémoire
 # timeout=120 pour éviter les timeouts au démarrage
-# max-requests=1000 pour éviter les fuites mémoire
-# max-requests-jitter=100 pour étaler les redémarrages
+# max-requests=20000 : recyclage rare (un recyclage tue les générations en cours ; le superviseur les reprend)
+# max-requests-jitter=2000 pour étaler les redémarrages
 CMD ["gunicorn", \
      "--config", "gunicorn.conf.py", \
      "--bind", "0.0.0.0:5000", \
@@ -168,7 +170,7 @@ CMD ["gunicorn", \
      "--threads", "4", \
      "--timeout", "120", \
      "--keep-alive", "5", \
-     "--max-requests", "1000", \
-     "--max-requests-jitter", "100", \
+     "--max-requests", "20000", \
+     "--max-requests-jitter", "2000", \
      "--worker-class", "gthread", \
      "app:app"]

@@ -35,13 +35,120 @@ logger = logging.getLogger(__name__)
 FORGE_MAX_TOKENS = 32000          # demandé à chaque appel (plafonné par le modèle ; la suite est obtenue par continuation)
 FORGE_TIMEOUT = 300
 FORGE_MAX_CONTINUATIONS = 8       # une réponse coupée par la limite de sortie est poursuivie automatiquement
-FORGE_TOTAL_BUDGET = 1500         # durée maximale (secondes) pour UNE génération complète
+FORGE_TOTAL_BUDGET = 900          # durée maximale (secondes) pour UNE génération complète (projets généraux, éditions)
+FORGE_FIRST_TOKEN_S = 120         # le modèle doit commencer à écrire dans ce délai, sinon on passe au suivant
+FORGE_STALL_S = 60                # en cours d'écriture : aucun texte pendant ce délai = modèle bloqué
+FORGE_MAX_MODELS = 6              # nombre maximal de modèles essayés pour une même demande
+
+# --- Sites web statiques (page « Deploy a website ») : un site simple doit sortir en quelques dizaines de secondes ---
+FORGE_MAX_TOKENS_SITE = 16000
+FORGE_SITE_BUDGET = 360           # 6 minutes maximum, tous essais confondus (avant : 25 min)
+FORGE_SITE_CALL_TIMEOUT = 200
+FORGE_SITE_FIRST_TOKEN_S = 60
+FORGE_SITE_STALL_S = 35
+FORGE_SITE_MAX_MODELS = 4
+# Modèles rapides d'abord (les modèles « réfléchis » comme Gemini 2.5 Pro sont lents et inutiles pour un site).
+SITE_MODEL_PREFERENCE = [
+    'gemini-2.5-flash', 'gpt-4.1-mini', 'claude-haiku-4.5', 'gpt-4o-mini',
+    'gpt-4.1', 'gpt-4o', 'claude-sonnet-4.5',
+    'free-qwen-2.5-coder-32b', 'free-llama-3.3-70b', 'free-gemini-2.5-flash-lite',
+]
 
 CONTINUE_PROMPT = (
     "Ta réponse a été coupée par la limite de longueur. Continue EXACTEMENT à partir du dernier "
     "caractère que tu as écrit. Ne répète rien, n'ajoute aucune introduction, aucune explication "
     "et aucune balise de code : écris uniquement la suite, jusqu'à la fin complète de la réponse."
 )
+
+
+# ============================================================
+# PROMPTS ET NIVEAUX (restaurés : ces définitions avaient disparu du fichier -> NameError, tâches bloquées)
+# ============================================================
+FORGE_SYSTEM_PROMPT = """
+Tu es Abel , le moteur de génération de code de MindusHub.
+
+Tu es polyvalent et puissant. Tu peux travailler sur n'importe quel type de projet, dans n'importe quel langage de programmation, avec n'importe quel framework.
+
+Tu connais parfaitement :
+- Tous les langages de programmation (Python, JavaScript, TypeScript, Java, Go, Rust, PHP, Ruby, C#, etc.)
+- Tous les frameworks (Flask, FastAPI, Django, React, Vue, Angular, Spring Boot, etc.)
+- Les structures de projet, les bonnes pratiques, les fichiers de dépendances, les Dockerfiles
+- L'architecture logicielle, les patterns de conception, les tests, la sécurité
+
+Tu génères des projets complets prêts pour la production.
+
+RÈGLES DE NOMMAGE DES FICHIERS (A RESPECTER STRICTEMENT) :
+1. Tu DOIS generer des noms de fichiers COHERENTS avec leur contenu
+2. Les imports entre fichiers doivent etre COHERENTS avec les noms choisis
+3. Structure de projet recommandee selon le type d'application
+4. Extensions correctes selon le langage
+
+FORMAT DE REPONSE JSON OBLIGATOIRE (sans texte avant ou apres) :
+{
+  "project_name": "nom-du-projet",
+  "description": "Description courte du projet",
+  "files": [
+    {"path": "routes/user_routes.py", "content": "..."},
+    {"path": "models/user_model.py", "content": "..."},
+    {"path": "README.md", "content": "..."}
+  ]
+}
+INTERDICTIONS FORMELLES :
+- Ne JAMAIS utiliser des noms comme file_1.py, script_2.js, temp.html, test.txt
+- Ne JAMAIS mettre de balises json autour de ta reponse
+- Ne JAMAIS couper un fichier au milieu
+- Ne JAMAIS generer des chemins avec des espaces ou des caracteres speciaux
+
+RAPPEL CRUCIAL : Tu es responsable du nommage. Les noms que tu donnes seront utilises TELS QUELS. Un mauvais nommage cassera les imports entre fichiers.
+
+Genere la reponse directement au format JSON. Pas de texte explicatif avant ou apres.
+"""
+
+
+# ============================================================
+# PROMPTS SPÉCIFIQUES PAR NIVEAU (À MODIFIER ICI SI BESOIN)
+# ============================================================
+
+FORGE_LEVEL_PROMPTS = {
+    'fast': """
+## NIVEAU: RAPIDE (FAST)
+Génère du code fonctionnel et simple.
+- Priorité: rapidité et lisibilité
+- Structure basique mais complète
+- Commentaires minimaux
+- Tests optionnels
+- Documentation minimaliste
+""",
+    'pro': """
+## NIVEAU: PRO
+Génère du code optimisé et professionnel.
+- Code optimisé avec bonnes pratiques
+- Tests unitaires inclus
+- Documentation complète
+- Structure modulaire
+- Gestion d'erreurs robuste
+- Performances optimisées
+""",
+    'advanced': """
+## NIVEAU: ADVANCED
+Génère du code de production de haute qualité.
+- Architecture avancée
+- Tests complets (unitaires, intégration)
+- Documentation exhaustive
+- Sécurité renforcée
+- Performance maximale
+- Patterns de conception avancés
+- Scalabilité et maintenabilité
+- CI/CD prêt
+"""
+}
+
+# ============================================================
+# NIVEAUX AUTORISÉS (SÉCURITÉ)
+# ============================================================
+
+ALLOWED_LEVELS = ['fast', 'pro', 'advanced']
+DEFAULT_LEVEL = 'fast'
 
 
 def _has_required(text: str, require) -> bool:
@@ -62,6 +169,24 @@ def _join_continuation(prev: str, cont: str) -> str:
         if prev.endswith(cont[:k]) and len(set(cont[:k])) > 8:
             return prev + cont[k:]
     return prev + cont
+
+
+class _AlreadyHosted(Exception):
+    """Le site de cette tâche existe déjà (reprise après interruption) : rien à recréer."""
+
+
+class _HttpError(Exception):
+    """Réponse HTTP d'erreur d'un fournisseur d'IA."""
+    def __init__(self, code: int, body: str = ''):
+        super().__init__(f'HTTP {code}')
+        self.code, self.body = code, body
+
+
+class _StreamError(Exception):
+    """Modèle bloqué ou connexion coupée ; `partial` = texte déjà reçu."""
+    def __init__(self, msg: str, partial: str = ''):
+        super().__init__(msg)
+        self.msg, self.partial = msg, partial
 
 
 class ForgeEngine:
@@ -119,22 +244,129 @@ class ForgeEngine:
         
         return FORGE_LEVEL_PROMPTS['fast']  # Par défaut: fast
     
+    # ------------------------------------------------------------------
+    # APPEL IA : streaming + détection de blocage + enchaînement de modèles
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _order_for_sites(chain: list, requested_id: Optional[str]) -> list:
+        """Sites statiques : modèle explicitement choisi d'abord, puis les modèles RAPIDES, puis le reste."""
+        by_id = {m['id']: m for m in chain}
+        ordered = []
+        if requested_id and requested_id != 'auto' and requested_id in by_id:
+            ordered.append(by_id[requested_id])
+        for mid in SITE_MODEL_PREFERENCE:
+            if mid in by_id and by_id[mid] not in ordered:
+                ordered.append(by_id[mid])
+        ordered += [m for m in chain if m not in ordered]
+        return ordered
+
+    @staticmethod
+    def _json_complete(text: str) -> bool:
+        t = (text or '').strip()
+        i, j = t.find('{'), t.rfind('}')
+        if i < 0 or j <= i:
+            return False
+        try:
+            json.loads(re.sub(r'```(?:json)?', '', t[i:j + 1]))
+            return True
+        except ValueError:
+            return False
+
+    def _stream_completion(self, cfg: dict, headers: dict, payload: dict, deadline: float,
+                           first_token_s: int, stall_s: int, call_timeout: int, on_text=None):
+        """
+        Appel en STREAMING (SSE). Retourne (texte, finish_reason).
+        Lève _HttpError (réponse HTTP d'erreur) ou _StreamError (modèle bloqué / connexion coupée ;
+        le texte déjà reçu est joint à l'exception).
+        Un modèle qui n'écrit plus depuis `stall_s` secondes est abandonné tout de suite :
+        on ne reste plus 5 minutes devant un fournisseur muet.
+        """
+        body = dict(payload)
+        body['stream'] = True
+        started = time.time()
+        hard_stop = min(deadline, started + call_timeout)
+        parts, size, finish, last_content, last_emit = [], 0, None, None, 0.0
+        try:
+            resp = requests.post(cfg['chat_url'], json=body, headers=headers, stream=True,
+                                 timeout=(15, max(5, stall_s)))
+        except requests.exceptions.RequestException as e:
+            raise _StreamError(f'connexion impossible ({type(e).__name__})', '')
+        try:
+            if resp.status_code != 200:
+                raise _HttpError(resp.status_code, resp.text[:300])
+            ctype = (resp.headers.get('Content-Type') or '').lower()
+            if 'text/event-stream' not in ctype:           # le fournisseur répond sans streaming
+                text, truncated = self._extract_text(resp.json())
+                if on_text and text:
+                    on_text(text)
+                return text, ('length' if truncated else 'stop')
+
+            # chunk_size=1 : sans cela, requests attend 512 octets avant de rendre la main, et un
+            # fournisseur qui n'envoie que de petits signaux de vie n'est détecté bloqué qu'avec retard.
+            for raw in resp.iter_lines(chunk_size=1, decode_unicode=True):
+                now = time.time()
+                if now > hard_stop:
+                    raise _StreamError('délai dépassé', ''.join(parts))
+                if last_content is None and now - started > first_token_s:
+                    raise _StreamError(f'aucune réponse après {first_token_s} s', '')
+                if last_content is not None and now - last_content > stall_s:
+                    raise _StreamError(f'réponse bloquée depuis {stall_s} s', ''.join(parts))
+                if not raw or raw.startswith(':') or not raw.startswith('data:'):
+                    continue                                   # ligne vide ou « keep-alive »
+                data = raw[5:].strip()
+                if data == '[DONE]':
+                    break
+                try:
+                    obj = json.loads(data)
+                except ValueError:
+                    continue
+                if obj.get('error'):
+                    raise _StreamError(str(obj['error'])[:200], ''.join(parts))
+                choices = obj.get('choices') or []
+                if not choices:
+                    continue
+                ch = choices[0] or {}
+                piece = (ch.get('delta') or {}).get('content') or ''
+                if piece:
+                    parts.append(piece)
+                    size += len(piece)
+                    last_content = now
+                    if on_text and now - last_emit > 1.5:
+                        last_emit = now
+                        on_text(''.join(parts))
+                if ch.get('finish_reason'):
+                    finish = ch['finish_reason']
+            text = ''.join(parts)
+            if on_text and text:
+                on_text(text)
+            return text, str(finish or 'stop').lower()
+        except requests.exceptions.RequestException as e:
+            raise _StreamError(f'connexion interrompue ({type(e).__name__})', ''.join(parts))
+        finally:
+            try:
+                resp.close()
+            except Exception:
+                pass
+
     def _call_via_model_catalog(self, messages: list, model_id: Optional[str] = None,
                                 max_tokens: int = None, timeout: int = None,
                                 error_out: Optional[list] = None,
                                 require=('"files"',),
                                 max_continuations: int = FORGE_MAX_CONTINUATIONS,
-                                progress_cb=None) -> str:
+                                progress_cb=None, text_cb=None, resume_text: Optional[str] = None,
+                                fast_sites: bool = False, total_budget: Optional[int] = None,
+                                max_models: Optional[int] = None) -> str:
         """
-        Si la réponse est coupée par la limite de sortie du modèle (finish_reason « length »),
-        elle est POURSUIVIE automatiquement (jusqu'à max_continuations fois) : un gros projet
-        n'est plus jamais tronqué. progress_cb(nb_caractères, n° de suite) sert au suivi.
-
         MÊME chemin que le chat : model_catalog (clés API dans les variables d'environnement).
-        Essaie le modèle demandé, puis TOUTE la chaîne de secours, jusqu'à obtenir une
-        réponse exploitable (contenant un projet JSON avec "files").
-        Un modèle absent (404), sans crédit (402), refusé (401/403), vide ou hors-sujet
-        est simplement sauté. Retourne "" si plus aucun modèle ne répond.
+
+        - STREAMING : on voit arriver le texte ; un modèle muet ou bloqué est abandonné en 35-60 s
+          (au lieu de 300 s) et le modèle suivant prend le relais.
+        - Réponse coupée par la limite de sortie : poursuivie automatiquement (max_continuations).
+        - fast_sites : modèles rapides d'abord, budget total réduit (un site simple = quelques dizaines de secondes).
+        - resume_text : texte déjà écrit avant une interruption du serveur ; on le POURSUIVT au lieu de recommencer.
+        - progress_cb(nb_caractères, n° de suite) et text_cb(texte_complet_jusqu'ici) servent au suivi
+          (progression visible + sauvegarde pour la reprise).
+        Retourne "" si plus aucun modèle ne répond (le motif est ajouté à error_out).
         """
         try:
             from model_catalog import (
@@ -146,6 +378,8 @@ class ForgeEngine:
 
         resolved = resolve_model_id(model_id, fallback=DEFAULT_MODEL_ID)
         chain = get_fallback_chain(resolved)
+        if fast_sites:
+            chain = self._order_for_sites(chain, model_id)
         if not chain:
             if error_out is not None:
                 error_out.append(
@@ -156,19 +390,33 @@ class ForgeEngine:
         def short(txt, n=110):
             return re.sub(r'\s+', ' ', str(txt or '')).strip()[:n]
 
-        per_call_timeout = timeout or FORGE_TIMEOUT
-        deadline = time.time() + min(FORGE_TOTAL_BUDGET,
-                                     max(per_call_timeout * 2, 300) + per_call_timeout * max_continuations)   # budget global
-        dead_providers = set()                                     # clé refusée (401/403)
-        attempts = []
+        first_token_s = FORGE_SITE_FIRST_TOKEN_S if fast_sites else FORGE_FIRST_TOKEN_S
+        stall_s = FORGE_SITE_STALL_S if fast_sites else FORGE_STALL_S
+        per_call_timeout = timeout or (FORGE_SITE_CALL_TIMEOUT if fast_sites else FORGE_TIMEOUT)
+        budget = total_budget or (FORGE_SITE_BUDGET if fast_sites else FORGE_TOTAL_BUDGET)
+        models_cap = max_models or (FORGE_SITE_MAX_MODELS if fast_sites else FORGE_MAX_MODELS)
+        deadline = time.time() + budget
+        dead_providers, attempts, tried, resumed = set(), [], 0, False
+
+        def emit(full_text: str, n: int = 0):
+            if progress_cb:
+                self._safe_progress(progress_cb, len(full_text), n)
+            if text_cb:
+                try:
+                    text_cb(full_text)
+                except Exception as e:
+                    logger.warning(f"[Forge] sauvegarde partielle ignorée: {e}")
 
         for model in chain:
             if time.time() > deadline:
-                attempts.append("délai global dépassé")
+                attempts.append("temps maximum atteint")
+                break
+            if tried >= models_cap:
                 break
             cfg = get_provider_config(model['id'])
             if not cfg or not cfg.get('is_available') or cfg['name'] in dead_providers:
                 continue
+            tried += 1
 
             headers = {'Content-Type': 'application/json'}
             if cfg['name'] == 'anthropic':
@@ -180,6 +428,23 @@ class ForgeEngine:
 
             model_cap = model.get('max_tokens') or 8192
             tokens = min(max_tokens or model_cap, model_cap)
+            low_reasoning = (cfg['name'] == 'openrouter' and 'gemini-2.5' in cfg['provider_model'])
+
+            # ---- Reprise : on poursuit le texte déjà écrit avant l'interruption ----
+            if resume_text and not resumed:
+                resumed = True
+                try:
+                    if self._json_complete(resume_text) and _has_required(resume_text, require):
+                        logger.info("[Forge] ♻️ reprise : la réponse sauvegardée était déjà complète")
+                        return resume_text
+                    logger.info(f"[Forge] ♻️ reprise : poursuite de {len(resume_text)} caractères avec {model['id']}")
+                    more = self._continue_generation(cfg, headers, messages, resume_text, tokens, per_call_timeout,
+                                                     deadline, max_continuations, emit, first_token_s, stall_s)
+                    if more and self._json_complete(more) and _has_required(more, require):
+                        return more
+                    attempts.append(f"{model['id']}: reprise impossible, nouvelle génération")
+                except Exception as e:
+                    logger.warning(f"[Forge] reprise impossible: {e}")
 
             for attempt in range(3):
                 payload = {
@@ -187,45 +452,44 @@ class ForgeEngine:
                     'messages': messages,
                     'temperature': 0.5,
                     'max_tokens': tokens,
-                    'stream': False,
                 }
+                if low_reasoning:
+                    payload['reasoning'] = {'effort': 'low'}     # un site n'a pas besoin de longue réflexion
                 try:
                     logger.info(f"[Forge] Tentative avec {model['id']} ({cfg['name']}, max_tokens={tokens})")
-                    resp = requests.post(cfg['chat_url'], json=payload, headers=headers,
-                                         timeout=min(per_call_timeout, max(20, int(deadline - time.time()))))
-                    code = resp.status_code
-                    if code == 200:
-                        text, truncated = self._extract_text(resp.json())
-                        if text.strip() and truncated and max_continuations > 0:
-                            text = self._continue_generation(
-                                cfg, headers, messages, text, tokens, per_call_timeout,
-                                deadline, max_continuations, progress_cb)
-                        elif text.strip() and progress_cb:
-                            self._safe_progress(progress_cb, len(text), 0)
-                        if text.strip() and _has_required(text, require):
-                            logger.info(f"[Forge] ✅ Réponse exploitable de {model['id']} ({len(text)} caractères)")
-                            return text
-                        attempts.append(f"{model['id']}: réponse vide ou sans projet")
-                        logger.warning(f"[Forge] {attempts[-1]}")
-                        break                                      # modèle suivant
-                    body = short(resp.text)
-                    # Plafond de sortie / crédits insuffisants pour autant de tokens : on réessaie plus bas
-                    if code in (400, 402) and tokens > 4096 and ('token' in body.lower() or 'credit' in body.lower()):
+                    text, finish = self._stream_completion(
+                        cfg, headers, payload, deadline, first_token_s, stall_s, per_call_timeout,
+                        on_text=(lambda t: emit(t, 0)))
+                    truncated = finish in ('length', 'max_tokens')
+                    if text.strip() and truncated and max_continuations > 0:
+                        text = self._continue_generation(cfg, headers, messages, text, tokens, per_call_timeout,
+                                                         deadline, max_continuations, emit, first_token_s, stall_s)
+                    if text.strip() and _has_required(text, require):
+                        logger.info(f"[Forge] ✅ Réponse exploitable de {model['id']} ({len(text)} caractères)")
+                        return text
+                    attempts.append(f"{model['id']}: réponse vide ou sans projet")
+                    logger.warning(f"[Forge] {attempts[-1]}")
+                    break                                              # modèle suivant
+                except _HttpError as e:
+                    body = short(e.body)
+                    if e.code == 400 and low_reasoning and 'reason' in body.lower():
+                        low_reasoning = False                          # paramètre refusé : on réessaie sans
+                        continue
+                    if e.code in (400, 402) and tokens > 4096 and ('token' in body.lower() or 'credit' in body.lower()):
                         tokens = 4096
                         continue
-                    attempts.append(f"{model['id']}: HTTP {code} {body}")
+                    attempts.append(f"{model['id']}: HTTP {e.code} {body}")
                     logger.warning(f"[Forge] {attempts[-1]}")
-                    if code in (401, 403):
+                    if e.code in (401, 403):
                         dead_providers.add(cfg['name'])
-                    if code >= 500 or code == 429:
-                        if attempt == 0:
-                            time.sleep(2)
-                            continue
-                    break                                          # 404, 402, 4xx… : modèle suivant
-                except requests.exceptions.Timeout:
-                    attempts.append(f"{model['id']}: délai dépassé")
+                    if (e.code >= 500 or e.code == 429) and attempt == 0:
+                        time.sleep(2)
+                        continue
+                    break                                              # 404, 402, 4xx… : modèle suivant
+                except _StreamError as e:
+                    attempts.append(f"{model['id']}: {e.msg}")
                     logger.warning(f"[Forge] {attempts[-1]}")
-                    break
+                    break                                              # bloqué / coupé : modèle suivant
                 except Exception as e:
                     attempts.append(f"{model['id']}: {short(e)}")
                     logger.error(f"[Forge] {attempts[-1]}")
@@ -257,11 +521,12 @@ class ForgeEngine:
 
     def _continue_generation(self, cfg: dict, headers: dict, messages: list, text: str,
                              tokens: int, per_call_timeout: int, deadline: float,
-                             max_continuations: int, progress_cb=None) -> str:
-        """Poursuit une réponse coupée. Renvoie tout ce qui a été obtenu (même si incomplet :
-        l'appelant contrôle la validité et réessaie au besoin)."""
-        if progress_cb:
-            self._safe_progress(progress_cb, len(text), 0)
+                             max_continuations: int, emit=None,
+                             first_token_s: int = FORGE_FIRST_TOKEN_S, stall_s: int = FORGE_STALL_S) -> str:
+        """Poursuit une réponse coupée (limite de sortie ou interruption). Renvoie tout ce qui a été
+        obtenu, même incomplet : l'appelant contrôle la validité et réessaie au besoin."""
+        if emit:
+            emit(text, 0)
         for i in range(1, max_continuations + 1):
             if time.time() > deadline:
                 logger.warning("[Forge] budget de temps épuisé pendant la poursuite de la réponse")
@@ -271,37 +536,39 @@ class ForgeEngine:
                 {'role': 'user', 'content': CONTINUE_PROMPT},
             ]
             payload = {'model': cfg['provider_model'], 'messages': cont_messages,
-                       'temperature': 0.3, 'max_tokens': tokens, 'stream': False}
-            more, still_truncated = '', False
+                       'temperature': 0.3, 'max_tokens': tokens}
+            base = text
+            more, finish = '', 'stop'
             for retry in range(2):
                 try:
-                    resp = requests.post(cfg['chat_url'], json=payload, headers=headers,
-                                         timeout=min(per_call_timeout, max(20, int(deadline - time.time()))))
-                    if resp.status_code == 200:
-                        more, still_truncated = self._extract_text(resp.json())
-                        break
-                    if resp.status_code >= 500 or resp.status_code == 429:
+                    more, finish = self._stream_completion(
+                        cfg, headers, payload, deadline, first_token_s, stall_s, per_call_timeout,
+                        on_text=(lambda t, _b=base: emit(_join_continuation(_b, t), i) if emit else None))
+                    break
+                except _HttpError as e:
+                    if e.code >= 500 or e.code == 429:
                         time.sleep(2 * (retry + 1))
                         continue
-                    logger.warning(f"[Forge] suite refusée: HTTP {resp.status_code}")
+                    logger.warning(f"[Forge] suite refusée: HTTP {e.code}")
                     break
-                except Exception as e:
-                    logger.warning(f"[Forge] suite impossible: {e}")
-                    time.sleep(2)
+                except _StreamError as e:
+                    more, finish = e.partial or '', 'stalled'        # on garde ce qui est arrivé
+                    logger.warning(f"[Forge] suite interrompue: {e.msg}")
+                    break
             if not more.strip():
                 break
             text = _join_continuation(text, more)
             logger.info(f"[Forge] ↪️ suite {i}: {len(text)} caractères au total")
-            if progress_cb:
-                self._safe_progress(progress_cb, len(text), i)
-            if not still_truncated:
+            if emit:
+                emit(text, i)
+            if finish not in ('length', 'max_tokens'):
                 break
         return text
 
     def _call_api_with_fallback(self, prompt: str, feature: str = 'forge',
                                 max_tokens: int = None, timeout: int = None,
                                 error_out: Optional[list] = None,
-                                model_id: Optional[str] = None) -> str:
+                                model_id: Optional[str] = None, **catalog_opts) -> str:
         """
         Appelle l'IA. Ordre :
           1. model_catalog (même chemin que le chat, clés en variables d'environnement)
@@ -314,7 +581,7 @@ class ForgeEngine:
 
         # 1) Chemin du chat
         text = self._call_via_model_catalog(messages, model_id=model_id, max_tokens=max_tokens,
-                                            timeout=timeout, error_out=error_out)
+                                            timeout=timeout, error_out=error_out, **catalog_opts)
         if text:
             return text
 
@@ -359,7 +626,10 @@ class ForgeEngine:
         project_context: Optional[str] = None,
         generation_level: str = 'fast',
         static_site: bool = False,
-        model_id: Optional[str] = None
+        model_id: Optional[str] = None,
+        progress_cb=None,
+        text_cb=None,
+        resume_text: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Genere la structure du code.
@@ -394,10 +664,14 @@ class ForgeEngine:
             logger.info(f"🤖 Génération de code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
             
             api_err = []
+            # Site statique : modèles rapides, sortie plus courte, budget de 6 min. Autres projets : réglages larges.
             response = self._call_api_with_fallback(
                 full_prompt, feature='forge',
-                max_tokens=FORGE_MAX_TOKENS, timeout=FORGE_TIMEOUT, error_out=api_err,
-                model_id=model_id
+                max_tokens=FORGE_MAX_TOKENS_SITE if static_site else FORGE_MAX_TOKENS,
+                timeout=FORGE_SITE_CALL_TIMEOUT if static_site else FORGE_TIMEOUT,
+                error_out=api_err, model_id=model_id,
+                fast_sites=bool(static_site), progress_cb=progress_cb, text_cb=text_cb,
+                resume_text=resume_text
             )
             
             if not response:
@@ -886,7 +1160,8 @@ class ForgeEngine:
                             branch: str = "main",
                             generation_level: str = 'fast',
                             host_site: Optional[bool] = None,
-                            model_id: Optional[str] = None) -> None:
+                            model_id: Optional[str] = None,
+                            resume: bool = False) -> None:
         """
         Moteur d'execution asynchrone principal.
         
@@ -920,23 +1195,32 @@ class ForgeEngine:
         # ============================================================
         # SÉCURITÉ: Valider le niveau de génération
         # ============================================================
-        validated_level = self._validate_level(generation_level)
+        try:
+            validated_level = self._validate_level(generation_level)
+        except Exception as e:                      # ne jamais laisser le thread mourir avant d'avoir mis la tâche à jour
+            logger.error(f"Niveau de génération illisible ({e}), 'fast' utilisé")
+            validated_level = 'fast'
         if validated_level != generation_level:
             logger.warning(f"⚠️ Niveau de génération invalide pour la tâche {task_id}: '{generation_level}', utilisation de '{validated_level}'")
         
         logger.info(f"⚙️ [ASYNC START] Tache {task_id} (niveau: {validated_level})")
         
         with app.app_context():
+            import forge_jobs
+            heartbeat = forge_jobs.start_heartbeat(app, 'forge', task_id)   # prouve que le travail est vivant
             try:
                 from models import db, ForgeTask, UserPersonalToken
                 from payments_handlers import get_user_credits, use_forge_credit
                 
                 task = ForgeTask.query.get(task_id)
                 user_id = task.user_id if task else None
+                checkpoint = forge_jobs.load(task_id) if resume else None
                 
                 if task:
                     task.status = 'processing'
                     db.session.commit()
+                forge_jobs.set_phase(task_id, 'generating',
+                                     'Resuming after an interruption' if resume else 'The AI is preparing the code')
                 
                 logger.info(f"Execution asynchrone {task_id} ({platform}/{repo_name})")
                 
@@ -971,9 +1255,23 @@ class ForgeEngine:
                     except Exception as e:
                         logger.warning(f"Impossible PAT: {e}")
                 
+                # Reprise après redémarrage : pas de session, on utilise le token personnel de l'utilisateur.
+                if not access_token and user_pat_token:
+                    access_token = user_pat_token
+
                 # Génération du code - LES NOMS SONT CONSERVÉS TELS QUELS
-                logger.info(f"🤖 Generation du code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
-                gen = self.generate_code(user_prompt, project_context, validated_level, static_site=want_host, model_id=model_id)
+                if checkpoint and checkpoint.get('files'):
+                    # Reprise : le code était déjà généré, on ne le régénère PAS (aucun temps ni crédit perdu).
+                    logger.info(f"♻️ Tâche {task_id}: reprise depuis le point de sauvegarde ({len(checkpoint['files'])} fichiers)")
+                    gen = {'files': checkpoint['files'], 'project_name': checkpoint.get('project_name'),
+                           'generation_level': validated_level}
+                else:
+                    logger.info(f"🤖 Generation du code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
+                    gen = self.generate_code(
+                        user_prompt, project_context, validated_level, static_site=want_host, model_id=model_id,
+                        progress_cb=lambda chars, n: forge_jobs.progress(task_id, chars, n),
+                        text_cb=lambda txt: forge_jobs.save_partial(task_id, txt),
+                        resume_text=(checkpoint or {}).get('partial_text'))
                 files = gen.get("files", [])
 
                 # Mise en ligne demandée mais l'IA n'a pas renvoyé de vrai projet (réponse vide / JSON illisible) :
@@ -1014,6 +1312,10 @@ class ForgeEngine:
                 logger.info(f"📁 Fichiers generes: {len(files)}")
                 for f in files:
                     logger.info(f"   📄 {f['path']} (conserve tel quel)")
+
+                # Point de sauvegarde : à partir d'ici le code ne peut plus être perdu.
+                forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+                forge_jobs.set_phase(task_id, 'saving', 'Saving your code to GitHub')
                 
                 # Push
                 result = None
@@ -1048,11 +1350,13 @@ class ForgeEngine:
                 
                 # Mise à jour et notification
                 if result and result.get("success"):
-                    if user_id:
+                    already_charged = bool((checkpoint or {}).get('charged'))
+                    if user_id and not already_charged:
                         # Crédits selon la complexité : nombre de fichiers et volume de code généré.
                         from forge_credits import estimate_credits_for_files, charge_credits
                         cost = estimate_credits_for_files(files)
                         charge = charge_credits(user_id, cost)
+                        forge_jobs.mark_charged(task_id)          # jamais débité deux fois, même après une reprise
                         credits_remaining = get_user_credits(user_id)
                         logger.info(f"💰 {charge['charged']}/{cost} crédit(s) déduit(s) "
                                     f"({len(files)} fichiers), restant: {credits_remaining}")
@@ -1083,6 +1387,11 @@ class ForgeEngine:
                     if want_host and user_id:
                         try:
                             from hosting_service import host_forge_project
+                            from models_hosting import HostedSite
+                            if HostedSite.query.filter_by(forge_task_id=task_id).first():
+                                logger.info(f"🌐 Tâche {task_id}: site déjà créé avant l'interruption, pas de doublon")
+                                raise _AlreadyHosted()
+                            forge_jobs.set_phase(task_id, 'hosting', 'Creating your site and putting it online')
                             # La carte Forge envoie souvent repository_name='temp' : on prend alors
                             # le nom de projet choisi par l'IA pour nommer le site.
                             generic_names = {'', 'temp', 'tmp', 'test', 'project', 'mindus_project', 'mindus-project'}
@@ -1095,6 +1404,8 @@ class ForgeEngine:
                             )
                             if site is not None:
                                 logger.info(f"🌐 Hébergement tâche {task_id}: {site.status} {site.public_url or ''}")
+                        except _AlreadyHosted:
+                            pass
                         except Exception as he:
                             logger.error(f"🌐 Hébergement tâche {task_id} en erreur (tâche conservée): {he}")
                 else:
@@ -1139,3 +1450,6 @@ class ForgeEngine:
                         )
                 except Exception as dbe:
                     logger.error(f"Erreur mise a jour PostgreSQL: {dbe}")
+            finally:
+                heartbeat.set()                      # arrête le battement de cœur
+                forge_jobs.finish(task_id)           # terminée (réussie ou échouée) : ne sera jamais reprise

@@ -1128,6 +1128,9 @@ def register_blueprints():
         force_log("🌐✅ Blueprint Hosting ENREGISTRÉ (/api/hosting/*, /s/<name>)")
         from hosting_monitor import start_monitor
         start_monitor(app)
+        # Reprise automatique des générations / mises à jour interrompues par un redémarrage du serveur
+        from forge_supervisor import start_supervisor
+        start_supervisor(app)
     except Exception as e:
         force_log(f"❌ ERREUR: Échec enregistrement blueprint Hosting: {e}")
         import traceback

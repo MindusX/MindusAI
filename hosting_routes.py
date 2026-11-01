@@ -13,6 +13,7 @@ Blueprint /api/hosting pour héberger les sites générés par Mindus Forge.
   POST /api/hosting/sites/<id>/edit            -> l'IA met le site à jour (202 + job)
   GET  /api/hosting/sites/<id>/edit/<job_id>   -> progression de la mise à jour
   GET  /api/hosting/sites/<id>/edit/latest     -> dernière mise à jour (reprise après rechargement)
+  GET  /api/hosting/edit-jobs/active           -> mise à jour à montrer au retour de l'utilisateur
   DELETE /api/hosting/sites/<id>               -> suppression DÉFINITIVE (Render + GitHub + plateforme)
   GET  /s/<name>                               -> redirection vers l'adresse actuelle
 """
@@ -285,6 +286,35 @@ def edit_status(site_id, job_id):
         d['status'], d['error'] = 'failed', "La mise à jour s'est interrompue. Votre site n'a pas été modifié."
     d['site'] = site.to_dict()
     return jsonify({'success': True, 'job': d})
+
+
+@hosting_bp.route('/api/hosting/edit-jobs/active', methods=['GET'])
+@api_login_required
+def active_edit_job():
+    """Dernière mise à jour par l'IA à montrer au retour de l'utilisateur : en cours, ou terminée
+    sans qu'il l'ait vue (jusqu'à 6 h)."""
+    uid = session['user_id']
+    job = (SiteEditJob.query
+           .filter(SiteEditJob.user_id == uid, SiteEditJob.seen.is_(False),
+                   SiteEditJob.created_at > datetime.utcnow() - timedelta(hours=6))
+           .order_by(SiteEditJob.id.desc()).first())
+    if not job:
+        return jsonify({'success': True, 'job': None})
+    site = HostedSite.query.get(job.site_id)
+    d = job.to_dict()
+    if job.status == 'running' and job.updated_at < datetime.utcnow() - EDIT_STALE_AFTER:
+        d['status'], d['error'] = 'failed', "La mise à jour s'est interrompue. Votre site n'a pas été modifié."
+    d['site'] = site.to_dict() if site else None
+    return jsonify({'success': True, 'job': d})
+
+
+@hosting_bp.route('/api/hosting/edit-jobs/<int:job_id>/ack', methods=['POST'])
+@api_login_required
+def ack_edit_job(job_id):
+    """Résultat vu par l'utilisateur : il ne lui sera plus remontré."""
+    SiteEditJob.query.filter_by(id=job_id, user_id=session['user_id']).update({'seen': True})
+    db.session.commit()
+    return jsonify({'success': True})
 
 
 # ------------------------------------------------------------

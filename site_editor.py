@@ -30,7 +30,8 @@ from datetime import datetime
 from models import db
 from models_hosting import HostedSite, SiteVersion, SiteEditJob
 from hosting_providers import ProviderError
-from hosting_service import _build_adapter, _run_deploy, save_version, clean_files
+from hosting_service import _build_adapter, _run_deploy, save_version, clean_files, resolve_github_token
+import forge_jobs
 from site_editor_prompts import (
     SITE_EDIT_SYSTEM_PROMPT, SITE_SELECT_SYSTEM_PROMPT,
     build_edit_user_message, build_select_user_message,
@@ -114,6 +115,7 @@ def start_edit(app, site_id: int, user_id: int, instructions: str, github_token:
     job = SiteEditJob(
         site_id=site_id, user_id=user_id, instructions=instructions.strip()[:4000],
         status='running', steps_json=json.dumps(fresh_steps()), base_version=site.current_version,
+        model_id=model_id, attempts=0, seen=False,
     )
     db.session.add(job)
     db.session.commit()
@@ -379,16 +381,76 @@ def _merge(text_files: list, binaries: list, ai: dict, instructions: str) -> dic
 # ============================================================
 # TÂCHE PRINCIPALE
 # ============================================================
-def _run_edit(app, job_id: int, github_token: str, model_id: str = None):
+def _publish_and_finish(app, rep, job_id, site_id, version_number, base_version, user_id,
+                        github_token, summary, info):
+    """Publie la nouvelle version (GitHub + hébergement) et conclut la tâche.
+    Utilisé aussi à la REPRISE : si le serveur a redémarré pendant la publication, il ne reste
+    qu'à terminer celle-ci (la version est déjà enregistrée, l'IA n'est pas relancée)."""
+    rep.step('publish', 'now', 'Updating GitHub and your hosting')
+    db.session.expire_all()
+    site = HostedSite.query.get(site_id)
+    if not (site.status == 'live' and site.current_version == version_number):
+        _run_deploy(app, site_id, version_number, user_id, github_token)
+        db.session.expire_all()
+        site = HostedSite.query.get(site_id)
+
+    if site.status == 'live' and site.current_version == version_number:
+        credits_used = info.get('credits_used')
+        if credits_used is None:                      # débité UNE seule fois, même après une reprise
+            try:
+                from forge_credits import charge_credits
+                credits_used = charge_credits(user_id, info.get('cost', 1)).get('charged', 0)
+            except Exception as e:
+                logger.warning(f'site_editor: crédits non débités: {e}')
+                credits_used = 0
+            info['credits_used'] = credits_used
+            SiteEditJob.query.filter_by(id=job_id).update({'changed_json': json.dumps(info)})
+            db.session.commit()
+        rep.step('publish', 'done', f"Version {version_number} is live"
+                 + (f" · {credits_used} credit(s) used" if credits_used else ''))
+        rep.finish('done', summary=summary or 'Your site has been updated.', changed_json=json.dumps(info))
+        return
+
+    # Échec de publication : on remet la version précédente.
+    reason = (site.error_message or 'Deployment failed')[:300]
+    rep.step('publish', 'failed', reason)
+    restored = False
+    if base_version:
+        _run_deploy(app, site_id, base_version, user_id, github_token)
+        db.session.expire_all()
+        back = HostedSite.query.get(site_id)
+        restored = bool(back and back.status == 'live' and back.current_version == base_version)
+    raise EditFailed("La mise à jour n'a pas pu être publiée (" + reason + "). " +
+                     ("Votre version précédente a été restaurée." if restored else
+                      "La restauration de la version précédente a aussi échoué : relancez un déploiement."))
+
+
+def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume: bool = False):
     with app.app_context():
         rep = _Reporter(job_id)
+        heartbeat = forge_jobs.start_heartbeat(app, 'edit', job_id)   # prouve que le travail est vivant
         try:
             job = SiteEditJob.query.get(job_id)
             site = HostedSite.query.get(job.site_id)
             user_id, instructions = job.user_id, job.instructions
-            site_id, base_version = site.id, site.current_version
+            site_id, base_version = site.id, (job.base_version or site.current_version)
+            model_id = model_id or job.model_id
+            github_token = github_token or resolve_github_token(user_id)     # reprise : pas de session
             if not site.provider_service_id or not site.repo_full_name:
                 raise EditFailed("Ce site n'est pas (encore) hébergé : rien à mettre à jour.")
+
+            if resume and job.new_version and job.changed_json:
+                # La nouvelle version est déjà enregistrée : on termine seulement la publication.
+                info = json.loads(job.changed_json)
+                logger.info(f'site_editor: reprise de la publication (tâche {job_id}, v{job.new_version})')
+                _publish_and_finish(app, rep, job_id, site_id, job.new_version, base_version, user_id,
+                                    github_token, job.summary, info)
+                return
+            if resume:
+                # Interruption pendant le travail de l'IA : on repart proprement (rien n'a été modifié chez l'utilisateur).
+                job.steps_json = json.dumps(fresh_steps())
+                job.error = None
+                db.session.commit()
 
             # ---- 1. lecture ----
             rep.step('read', 'now')
@@ -468,47 +530,27 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None):
                 [{'path': p, 'content': c} for p, c in merged['current'].items()]
                 + [dict(b) for b in binaries]
             )
-            rep.step('publish', 'now', 'Saving the new version, then updating GitHub and your hosting')
+            rep.step('publish', 'now', 'Saving the new version')
             site = HostedSite.query.get(site_id)
             version = save_version(site, final_files,
                                    note=('AI update: ' + (merged['summary'] or instructions))[:250])
-            SiteEditJob.query.filter_by(id=job_id).update({'new_version': version.version})
+            written = merged['changed'] + merged['created']
+            try:
+                from forge_credits import estimate_credits
+                cost = estimate_credits(len(written), sum(len(merged['current'][p]) for p in written))
+            except Exception:
+                cost = 1
+            info = {'changed': merged['changed'], 'created': merged['created'],
+                    'deleted': merged['deleted'], 'kept': kept, 'cost': cost}
+            # Enregistré AVANT de publier : si le serveur redémarre, la reprise n'a plus qu'à publier.
+            SiteEditJob.query.filter_by(id=job_id).update(
+                {'new_version': version.version, 'summary': merged['summary'] or None,
+                 'changed_json': json.dumps(info)})
             db.session.commit()
 
-            _run_deploy(app, site_id, version.version, user_id, github_token)
-
-            db.session.expire_all()
-            site = HostedSite.query.get(site_id)
-            if site.status == 'live' and site.current_version == version.version:
-                credits_used = 0
-                try:
-                    from forge_credits import estimate_credits, charge_credits
-                    written = merged['changed'] + merged['created']
-                    chars = sum(len(merged['current'][p]) for p in written)
-                    cost = estimate_credits(len(written), chars)
-                    credits_used = charge_credits(user_id, cost).get('charged', 0)
-                except Exception as e:
-                    logger.warning(f'site_editor: crédits non débités: {e}')
-                rep.step('publish', 'done', f"Version {version.version} is live"
-                         + (f" · {credits_used} credit(s) used" if credits_used else ''))
-                rep.finish('done', summary=merged['summary'] or 'Your site has been updated.',
-                           changed_json=json.dumps({'changed': merged['changed'], 'created': merged['created'],
-                                                    'deleted': merged['deleted'], 'kept': kept,
-                                                    'credits_used': credits_used}))
-                return
-
-            # Échec de publication : on remet la version précédente.
-            reason = (site.error_message or 'Deployment failed')[:300]
-            rep.step('publish', 'failed', reason)
-            restored = False
-            if base_version:
-                _run_deploy(app, site_id, base_version, user_id, github_token)
-                db.session.expire_all()
-                back = HostedSite.query.get(site_id)
-                restored = bool(back and back.status == 'live' and back.current_version == base_version)
-            raise EditFailed("La mise à jour n'a pas pu être publiée (" + reason + "). " +
-                             ("Votre version précédente a été restaurée." if restored else
-                              "La restauration de la version précédente a aussi échoué : relancez un déploiement."))
+            _publish_and_finish(app, rep, job_id, site_id, version.version, base_version, user_id,
+                                github_token, merged['summary'], info)
+            return
 
         except EditFailed as e:
             logger.warning(f'site_editor: tâche {job_id} échouée: {e}')
@@ -520,6 +562,8 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None):
             except Exception:
                 pass
             rep.finish('failed', error=f"Erreur inattendue : {e}")
+        finally:
+            heartbeat.set()
 
 
 # ============================================================

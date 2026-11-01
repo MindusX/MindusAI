@@ -10,12 +10,12 @@ worker_connections = 1000
 
 # Timeout augmenté pour éviter les timeouts au démarrage
 timeout = 120
-graceful_timeout = 30
+graceful_timeout = 120
 keepalive = 5
 
 # Limites de mémoire
-max_requests = 1000
-max_requests_jitter = 100
+max_requests = 20000
+max_requests_jitter = 2000
 
 # Bind
 port = os.environ.get('PORT', '5000')

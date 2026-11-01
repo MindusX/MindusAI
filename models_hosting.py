@@ -142,6 +142,11 @@ class SiteEditJob(db.Model):
     new_version = db.Column(db.Integer, nullable=True)
     changed_json = db.Column(db.Text, nullable=True)  # {changed, created, deleted, kept}
 
+    # Reprise après redémarrage du serveur / affichage au retour de l'utilisateur
+    model_id = db.Column(db.String(100), nullable=True)
+    attempts = db.Column(db.Integer, default=0)       # nombre de reprises automatiques
+    seen = db.Column(db.Boolean, default=False)       # résultat déjà montré à l'utilisateur
+
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -166,18 +171,52 @@ class SiteEditJob(db.Model):
         }
 
 
+class ForgeTaskState(db.Model):
+    """État DURABLE d'une génération Forge (la table forge_tasks reste inchangée).
+
+    Pourquoi : la génération tourne dans un thread. Si le serveur redémarre (déploiement,
+    recyclage d'un worker...), le thread disparaît. Avec cet état, un superviseur
+    (forge_supervisor.py) détecte l'absence de battement de cœur et REPREND la tâche
+    là où elle en était : texte déjà écrit par l'IA, puis fichiers générés (checkpoint).
+    """
+    __tablename__ = 'forge_task_state'
+    __table_args__ = {'extend_existing': True}
+
+    task_id = db.Column(db.Integer, primary_key=True)          # = forge_tasks.id
+    user_id = db.Column(db.Integer, nullable=False, index=True)
+    params_json = db.Column(db.Text, nullable=False, default='{}')   # demande + options (jamais de token)
+    hosting = db.Column(db.Boolean, default=False)             # génération + mise en ligne
+    phase = db.Column(db.String(24), default='queued')         # queued|generating|saving|hosting|done|failed
+    detail = db.Column(db.String(300), nullable=True)          # phrase affichée à l'utilisateur
+    chars = db.Column(db.Integer, default=0)                   # volume de code écrit par l'IA
+    partial_text = db.Column(db.Text, nullable=True)           # réponse de l'IA en cours (reprise)
+    files_json = db.Column(db.Text, nullable=True)             # fichiers générés (checkpoint)
+    project_name = db.Column(db.String(255), nullable=True)
+    charged = db.Column(db.Boolean, default=False)             # crédits déjà débités (jamais deux fois)
+    attempts = db.Column(db.Integer, default=0)                # reprises automatiques
+    seen = db.Column(db.Boolean, default=False)                # résultat déjà montré à l'utilisateur
+
+    started_at = db.Column(db.DateTime, default=datetime.utcnow)
+    heartbeat_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 def ensure_hosting_tables():
     """Crée les tables si besoin (à appeler dans un app_context)."""
     try:
         HostedSite.__table__.create(db.engine, checkfirst=True)
         SiteVersion.__table__.create(db.engine, checkfirst=True)
         SiteEditJob.__table__.create(db.engine, checkfirst=True)
+        ForgeTaskState.__table__.create(db.engine, checkfirst=True)
         # Bases déjà créées avant ces colonnes : ajout sans casse (PostgreSQL).
         from sqlalchemy import text
         for ddl in (
             "ALTER TABLE hosted_sites ADD COLUMN IF NOT EXISTS forge_task_id INTEGER",
             "ALTER TABLE hosted_sites ADD COLUMN IF NOT EXISTS consecutive_failures INTEGER NOT NULL DEFAULT 0",
             "CREATE INDEX IF NOT EXISTS idx_hosted_site_forge_task ON hosted_sites(forge_task_id)",
+            "ALTER TABLE site_edit_jobs ADD COLUMN IF NOT EXISTS model_id VARCHAR(100)",
+            "ALTER TABLE site_edit_jobs ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE site_edit_jobs ADD COLUMN IF NOT EXISTS seen BOOLEAN NOT NULL DEFAULT FALSE",
         ):
             try:
                 db.session.execute(text(ddl))
@@ -185,7 +224,7 @@ def ensure_hosting_tables():
             except Exception as e:
                 db.session.rollback()
                 logger.warning(f"hosting migration ignorée: {e}")
-        logger.info("✅ Tables hosted_sites / site_versions / site_edit_jobs prêtes")
+        logger.info("✅ Tables hosted_sites / site_versions / site_edit_jobs / forge_task_state prêtes")
         return True
     except Exception as e:
         logger.error(f"❌ ensure_hosting_tables: {e}")
