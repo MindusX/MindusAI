@@ -196,6 +196,13 @@ class ForgeTaskState(db.Model):
     attempts = db.Column(db.Integer, default=0)                # reprises automatiques
     seen = db.Column(db.Boolean, default=False)                # résultat déjà montré à l'utilisateur
 
+    # Étapes VISIBLES par l'utilisateur (ce que l'IA et le système sont en train de faire) :
+    # [{key, label, state: todo|now|done|failed|skipped, detail}]
+    steps_json = db.Column(db.Text, nullable=True)
+    # generate = nouveau projet ; edit_repo = modification d'un dépôt existant
+    kind = db.Column(db.String(16), default='generate', nullable=False)
+    result_json = db.Column(db.Text, nullable=True)            # résultat final (résumé, fichiers touchés, commit)
+
     started_at = db.Column(db.DateTime, default=datetime.utcnow)
     heartbeat_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -217,6 +224,9 @@ def ensure_hosting_tables():
             "ALTER TABLE site_edit_jobs ADD COLUMN IF NOT EXISTS model_id VARCHAR(100)",
             "ALTER TABLE site_edit_jobs ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE site_edit_jobs ADD COLUMN IF NOT EXISTS seen BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE forge_task_state ADD COLUMN IF NOT EXISTS steps_json TEXT",
+            "ALTER TABLE forge_task_state ADD COLUMN IF NOT EXISTS kind VARCHAR(16) NOT NULL DEFAULT 'generate'",
+            "ALTER TABLE forge_task_state ADD COLUMN IF NOT EXISTS result_json TEXT",
         ):
             try:
                 db.session.execute(text(ddl))

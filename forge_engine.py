@@ -1132,6 +1132,23 @@ class ForgeEngine:
             logger.error(f"Exception push_to_bitbucket: {str(e)}")
             return {"success": False, "error": str(e)}
 
+    def make_ask_ai(self, model_id: Optional[str] = None, fast: bool = False):
+        """Fonction (messages, require) -> texte, utilisée par forge_verifier / repo_editor pour demander
+        une correction à l'IA. Retourne '' si aucun modèle ne répond (jamais d'exception)."""
+        def ask(messages, require, progress_cb=None):
+            errs = []
+            try:
+                return self._call_via_model_catalog(
+                    messages, model_id=model_id,
+                    max_tokens=FORGE_MAX_TOKENS_SITE if fast else FORGE_MAX_TOKENS,
+                    timeout=FORGE_SITE_CALL_TIMEOUT if fast else FORGE_TIMEOUT,
+                    error_out=errs, require=require, progress_cb=progress_cb,
+                    fast_sites=fast, total_budget=300) or ''
+            except Exception as e:
+                logger.warning(f"[Forge] demande de correction impossible: {e}")
+                return ''
+        return ask
+
     def _create_forge_notification(self, user_id: int, task_id: int, repo_name: str, 
                                     success: bool, files_count: int = 0) -> None:
         """
@@ -1208,6 +1225,7 @@ class ForgeEngine:
         with app.app_context():
             import forge_jobs
             heartbeat = forge_jobs.start_heartbeat(app, 'forge', task_id)   # prouve que le travail est vivant
+            forge_jobs.ensure_steps(task_id, forge_jobs.steps_for('generate', bool(want_host)))   # étapes visibles
             try:
                 from models import db, ForgeTask, UserPersonalToken
                 from payments_handlers import get_user_credits, use_forge_credit
@@ -1267,6 +1285,7 @@ class ForgeEngine:
                            'generation_level': validated_level}
                 else:
                     logger.info(f"🤖 Generation du code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
+                    forge_jobs.step(task_id, 'write', 'now', 'The AI is preparing the code')
                     gen = self.generate_code(
                         user_prompt, project_context, validated_level, static_site=want_host, model_id=model_id,
                         progress_cb=lambda chars, n: forge_jobs.progress(task_id, chars, n),
@@ -1315,7 +1334,48 @@ class ForgeEngine:
 
                 # Point de sauvegarde : à partir d'ici le code ne peut plus être perdu.
                 forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+                forge_jobs.step(task_id, 'write', 'done', f"{len(files)} file(s) written")
+
+                # ========================================================
+                # TEST DE BOUT EN BOUT AVANT TOUT PUSH : contrôle du code, ouverture dans un vrai navigateur
+                # (ordinateur + téléphone), l'IA REGARDE les captures, corrige s'il le faut (forge_verifier.py).
+                # Rien n'est poussé ni mis en ligne tant que ça ne passe pas.
+                # ========================================================
+                try:
+                    import forge_verifier
+                    if forge_verifier.enabled() and not gen.get('fallback'):
+                        forge_jobs.set_phase(task_id, 'verifying', 'Testing your project before saving it')
+                        vres = forge_verifier.verify_and_repair(
+                            files, user_prompt, ask_ai=self.make_ask_ai(model_id, fast=bool(want_host)),
+                            report=forge_jobs.reporter(task_id), model_id=model_id,
+                            kind='web' if want_host else 'auto')
+                        if vres.get('files') is not files:
+                            files = vres['files']
+                            forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+                        if not vres.get('passed'):
+                            if forge_verifier.strict():
+                                logger.error(f"❌ Tâche {task_id}: le projet ne passe pas les tests ({vres.get('message')})")
+                                if task:
+                                    task.status = 'failed'
+                                    task.error_message = (
+                                        "The project did not pass the automated tests, even after the AI tried to fix it: "
+                                        f"{vres.get('message') or 'unknown problem'}. "
+                                        "Nothing was pushed or published and no credit was used: try again, or choose another model.")[:1000]
+                                    task.completed_at = datetime.utcnow()
+                                    db.session.commit()
+                                if user_id:
+                                    self._create_forge_notification(user_id=user_id, task_id=task_id,
+                                                                    repo_name=repo_name, success=False)
+                                return
+                            logger.warning(f"⚠️ Tâche {task_id}: tests non réussis, FORGE_VERIFY_STRICT=0 : push quand même")
+                    else:
+                        for k in ('check', 'open', 'look', 'fix'):
+                            forge_jobs.step(task_id, k, 'skipped', 'Automatic tests are turned off')
+                except Exception as ve:                       # un bug du vérificateur ne doit JAMAIS bloquer la tâche
+                    logger.error(f"Vérification de la tâche {task_id} en erreur (ignorée): {ve}", exc_info=True)
+
                 forge_jobs.set_phase(task_id, 'saving', 'Saving your code to GitHub')
+                forge_jobs.step(task_id, 'save', 'now', 'Saving your code to GitHub')
                 
                 # Push
                 result = None
@@ -1350,6 +1410,7 @@ class ForgeEngine:
                 
                 # Mise à jour et notification
                 if result and result.get("success"):
+                    forge_jobs.step(task_id, 'save', 'done', f"{len(files)} file(s) saved to your repository")
                     already_charged = bool((checkpoint or {}).get('charged'))
                     if user_id and not already_charged:
                         # Crédits selon la complexité : nombre de fichiers et volume de code généré.
@@ -1390,8 +1451,10 @@ class ForgeEngine:
                             from models_hosting import HostedSite
                             if HostedSite.query.filter_by(forge_task_id=task_id).first():
                                 logger.info(f"🌐 Tâche {task_id}: site déjà créé avant l'interruption, pas de doublon")
+                                forge_jobs.step(task_id, 'host', 'done', 'The site was already created')
                                 raise _AlreadyHosted()
                             forge_jobs.set_phase(task_id, 'hosting', 'Creating your site and putting it online')
+                            forge_jobs.step(task_id, 'host', 'now', 'Creating your site and building it (1 to 3 min)')
                             # La carte Forge envoie souvent repository_name='temp' : on prend alors
                             # le nom de projet choisi par l'IA pour nommer le site.
                             generic_names = {'', 'temp', 'tmp', 'test', 'project', 'mindus_project', 'mindus-project'}
@@ -1404,12 +1467,31 @@ class ForgeEngine:
                             )
                             if site is not None:
                                 logger.info(f"🌐 Hébergement tâche {task_id}: {site.status} {site.public_url or ''}")
+                                if site.status == 'live' and site.public_url:
+                                    forge_jobs.step(task_id, 'host', 'done', 'Your site is online')
+                                    # Test final de l'adresse PUBLIQUE (page, feuilles de style, scripts)
+                                    forge_jobs.step(task_id, 'live', 'now', 'Opening the public address')
+                                    try:
+                                        import forge_verifier
+                                        lv = forge_verifier.check_live(site.public_url)
+                                        forge_jobs.step(task_id, 'live', 'done' if lv['ok'] else 'failed',
+                                                        'The live site answers correctly' if lv['ok']
+                                                        else '; '.join(lv['problems'])[:200])
+                                    except Exception as le:
+                                        forge_jobs.step(task_id, 'live', 'skipped', 'Live test unavailable')
+                                        logger.warning(f"Test du site en ligne impossible: {le}")
+                                else:
+                                    forge_jobs.step(task_id, 'host', 'failed',
+                                                    (site.error_message or 'Deployment failed')[:200])
+                            else:
+                                forge_jobs.step(task_id, 'host', 'failed', 'Could not create the site')
                         except _AlreadyHosted:
                             pass
                         except Exception as he:
                             logger.error(f"🌐 Hébergement tâche {task_id} en erreur (tâche conservée): {he}")
                 else:
                     error = result.get("error", "Push failed") if result else "Internal error"
+                    forge_jobs.step(task_id, 'save', 'failed', str(error)[:200])
                     if task:
                         task.status = 'failed'
                         task.error_message = error

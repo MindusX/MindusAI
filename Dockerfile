@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y \
     gcc \
     libpq-dev \
     libffi-dev \
+    nodejs \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
@@ -21,6 +22,17 @@ COPY requirements.txt .
 
 # Installer les dépendances Python
 RUN pip install --no-cache-dir -r requirements.txt
+
+# ============================================================
+# NAVIGATEUR POUR LES TESTS DE BOUT EN BOUT (forge_verifier.py)
+# Chromium sans écran : le système ouvre le site généré (ordinateur + téléphone), l'IA regarde les captures.
+# Si cette étape est retirée, l'application fonctionne toujours : l'étape « ouvrir dans un navigateur » est
+# simplement marquée « skipped » (les autres contrôles continuent).
+# nodejs (ci-dessus) sert uniquement à analyser la syntaxe JavaScript (node --check) ; le code généré n'est jamais exécuté.
+# ============================================================
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
 
 # ============================================================
 # COPIER TOUS LES FICHIERS DE L'APPLICATION
@@ -41,6 +53,11 @@ COPY deploy_site_routes.py .
 COPY forge_credits.py .
 COPY forge_jobs.py .
 COPY forge_supervisor.py .
+
+# Tests de bout en bout, yeux de l'IA et modification des dépôts existants
+COPY forge_edit_core.py .
+COPY forge_verifier.py .
+COPY repo_editor.py .
 
 # Hébergement des sites générés (nom réservé, Render, surveillance)
 COPY models_hosting.py .

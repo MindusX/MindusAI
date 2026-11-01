@@ -40,6 +40,13 @@ def _resume_generation(app, task_id: int):
         return
     p = st['params']
     from hosting_service import resolve_github_token
+    if st.get('kind') == 'edit_repo' or p.get('mode') == 'edit_repo':
+        import repo_editor
+        logger.warning(f"♻️ supervisor: reprise de la modification de dépôt {task_id} (reprise n°{st['attempts']})")
+        threading.Thread(target=repo_editor.run_repo_edit,
+                         args=(app, task_id, resolve_github_token(st['user_id']), True),
+                         daemon=True, name=f'repo-edit-resume-{task_id}').start()
+        return
     from handlers import get_forge_engine
     engine = get_forge_engine()
     if not engine:

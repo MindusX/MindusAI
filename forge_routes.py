@@ -193,6 +193,74 @@ def generate_project():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@forge_bp.route('/edit-repo', methods=['POST'])
+@login_required
+def edit_repo():
+    """L'IA MODIFIE un dépôt GitHub EXISTANT : lecture, analyse, réécriture des seuls fichiers concernés, tests de bout en
+    bout (navigateur + yeux de l'IA + corrections), puis UN commit. Même suivi que /forge/generate :
+    GET /forge/tasks/<id> -> progress.steps (étapes visibles) et progress.result (résumé, fichiers, commit)."""
+    try:
+        import re
+        import forge_jobs
+        import repo_editor
+        data = request.get_json(silent=True) or {}
+        repository = (data.get('repository') or '').strip()
+        instructions = (data.get('instructions') or '').strip()
+        branch = (data.get('branch') or '').strip()
+        model_id = (data.get('model_id') or '').strip() or None
+        platform = (data.get('platform') or 'github').lower()
+
+        if platform != 'github':
+            return jsonify({'success': False, 'error': 'Only GitHub repositories can be updated by the AI for now.'}), 400
+        if not re.match(r'^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$', repository):
+            return jsonify({'success': False, 'error': 'Invalid repository name.'}), 400
+        if len(instructions) < 5:
+            return jsonify({'success': False, 'error': 'Describe what you want to change.'}), 400
+        if branch and not re.match(r'^[A-Za-z0-9_./-]{1,100}$', branch):
+            return jsonify({'success': False, 'error': 'Invalid branch name.'}), 400
+
+        user_id = session.get('user_id')
+        token = get_user_pat_token(user_id, 'github') if user_id else None
+        if not token and session.get('user_platform') == 'github':
+            token = session.get('access_token')
+        if not user_id or not token:
+            return jsonify({'success': False, 'error': 'Connect GitHub in Plugins first.', 'code': 'NO_GITHUB_TOKEN'}), 400
+
+        from payments_handlers import get_user_credits
+        if get_user_credits(user_id) <= 0:
+            return jsonify({'success': False, 'error': 'No forge credits remaining. Please upgrade your plan.',
+                            'code': 'INSUFFICIENT_CREDITS', 'upgrade_url': '/pricing'}), 402
+
+        # Une seule mise à jour de dépôt à la fois par utilisateur (évite deux commits concurrents).
+        from models_hosting import ForgeTaskState
+        running = (db.session.query(ForgeTask.id)
+                   .join(ForgeTaskState, ForgeTaskState.task_id == ForgeTask.id)
+                   .filter(ForgeTask.user_id == user_id, ForgeTaskState.kind == 'edit_repo',
+                           ForgeTask.status.in_(['pending', 'processing'])).first())
+        if running:
+            return jsonify({'success': False, 'error': 'A repository update is already running. Wait for it to finish.',
+                            'task_id': running[0]}), 409
+
+        task = ForgeTask(user_id=user_id, platform='github', repository_name=repository.split('/')[-1],
+                         status='pending', created_at=datetime.utcnow(), updated_at=datetime.utcnow())
+        db.session.add(task)
+        db.session.commit()
+        forge_jobs.register(task.id, user_id, {
+            'mode': 'edit_repo', 'platform': 'github', 'repository': repository, 'branch': branch,
+            'instructions': instructions[:4000], 'model_id': model_id,
+        }, hosting=False, kind='edit_repo')
+
+        app_instance = current_app._get_current_object()
+        threading.Thread(target=repo_editor.run_repo_edit, args=(app_instance, task.id, token),
+                         daemon=True, name=f'repo-edit-{task.id}').start()
+        return jsonify({'success': True, 'task_id': task.id, 'status': 'pending',
+                        'status_url': f'/forge/tasks/{task.id}'}), 202
+    except Exception as e:
+        logger.error(f"Erreur dans edit_repo: {str(e)}")
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @forge_bp.route('/push-direct', methods=['POST'])
 @login_required
 def push_direct():
@@ -522,10 +590,12 @@ def get_active_task():
     quitté la plateforme ou fermé l'appareil."""
     try:
         from datetime import timedelta
+        from sqlalchemy import or_
         from models_hosting import ForgeTaskState
         user_id = session.get('user_id')
         st = (ForgeTaskState.query
-              .filter(ForgeTaskState.user_id == user_id, ForgeTaskState.hosting.is_(True),
+              .filter(ForgeTaskState.user_id == user_id,
+                      or_(ForgeTaskState.hosting.is_(True), ForgeTaskState.kind == 'edit_repo'),
                       ForgeTaskState.seen.is_(False),
                       ForgeTaskState.started_at > datetime.utcnow() - timedelta(hours=6))
               .order_by(ForgeTaskState.task_id.desc()).first())
