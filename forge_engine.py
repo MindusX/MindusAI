@@ -54,6 +54,11 @@ FORGE_SITE_CALL_TIMEOUT = 200
 FORGE_SITE_FIRST_TOKEN_S = 60
 FORGE_SITE_STALL_S = 35
 FORGE_SITE_MAX_MODELS = 4
+# IndpnsAI (Space Hugging Face, CPU) : plus lent -> délais élargis uniquement pour ce modèle
+FORGE_INDPNS_FIRST_TOKEN_S = 240   # lecture d'un long prompt sur 2 CPU
+FORGE_INDPNS_STALL_S = 240         # = délai de lecture réseau : doit couvrir la lecture du prompt
+FORGE_INDPNS_CALL_TIMEOUT = 900
+FORGE_INDPNS_BUDGET = 900          # 15 min accordées quand on arrive à IndpnsAI
 # Modèles rapides d'abord (les modèles « réfléchis » comme Gemini 2.5 Pro sont lents et inutiles pour un site).
 SITE_MODEL_PREFERENCE = [
     'gemini-2.5-flash', 'gpt-4.1-mini', 'claude-haiku-4.5', 'gpt-4o-mini',
@@ -465,6 +470,14 @@ class ForgeEngine:
                 continue
             tried += 1
 
+            # IndpnsAI (petit modèle sur CPU) : lecture du prompt + écriture bien plus lentes que les API cloud.
+            # On lui laisse plus de temps avant de le déclarer bloqué, et un budget plus large pour cette étape.
+            if cfg['name'] == 'indpns':
+                first_token_s = max(first_token_s, FORGE_INDPNS_FIRST_TOKEN_S)
+                stall_s = max(stall_s, FORGE_INDPNS_STALL_S)
+                per_call_timeout = max(per_call_timeout, FORGE_INDPNS_CALL_TIMEOUT)
+                deadline = max(deadline, time.time() + FORGE_INDPNS_BUDGET)
+
             headers = {'Content-Type': 'application/json'}
             if cfg['name'] == 'anthropic':
                 headers['x-api-key'] = cfg['api_key']
@@ -531,6 +544,12 @@ class ForgeEngine:
                     logger.warning(f"[Forge] {attempts[-1]}")
                     if e.code in (401, 403):
                         dead_providers.add(cfg['name'])
+                    if e.code in (402, 429) and any(w in body.lower() for w in (
+                            'no credit', 'credits', 'insufficient', 'quota', 'billing', 'balance')):
+                        # Compte sans crédit : inutile de réessayer ce provider (ni ses autres modèles)
+                        dead_providers.add(cfg['name'])
+                        logger.warning(f"[Forge] provider {cfg['name']} écarté (crédits/quota épuisés)")
+                        break
                     if (e.code >= 500 or e.code == 429) and attempt == 0:
                         time.sleep(2)
                         continue
@@ -544,6 +563,17 @@ class ForgeEngine:
                     logger.error(f"[Forge] {attempts[-1]}")
                     break
 
+        try:
+            from indpns_keepalive import status as _indpns_status
+            _st = _indpns_status()
+            if not any(a.startswith('indpnsai') for a in attempts):
+                if not _st.get('configured'):
+                    attempts.append("indpnsai: non essayé (INDPNSAI_BASE_URL absent sur Render)")
+                elif not _st.get('ready'):
+                    attempts.append("indpnsai: non essayé (Space pas prêt : "
+                                    f"{_st.get('last_error') or 'modèle en cours de chargement'})")
+        except Exception:
+            pass
         if error_out is not None:
             error_out.append(" | ".join(attempts[-6:]) or "Tous les modèles ont échoué")
         return ""
