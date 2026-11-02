@@ -95,6 +95,8 @@ COPY agent_engine.py .
 COPY chat_stream_routes.py .
 COPY model_catalog.py .
 COPY model_routes.py .
+# IndpnsAI : garde le modèle Hugging Face éveillé + suivi de son état
+COPY indpns_keepalive.py .
 # ============================================================
 # SYSTÈME DE NOTIFICATIONS (NOUVEAU)
 # ============================================================

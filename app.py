@@ -1137,6 +1137,19 @@ def register_blueprints():
         traceback.print_exc()
 
     # ============================================================
+    # 🧠 INDPNSAI (modèle par défaut, hébergé sur Hugging Face)
+    # Garde le Space éveillé + modèle chargé, et suit son état (INDPNSAI_BASE_URL requis)
+    # ============================================================
+    try:
+        from indpns_keepalive import start_keepalive as start_indpnsai_keepalive
+        if start_indpnsai_keepalive():
+            force_log("🧠✅ IndpnsAI keep-alive démarré")
+        else:
+            force_log("🧠⚠️ IndpnsAI keep-alive inactif (INDPNSAI_BASE_URL absent ou INDPNSAI_KEEPALIVE=0)")
+    except Exception as e:
+        force_log(f"⚠️ IndpnsAI keep-alive non démarré: {e}")
+
+    # ============================================================
     # 🤖 BLUEPRINT AGENT CHAT (réflexion en direct + fichiers joints)
     # ============================================================
     try:

@@ -17,7 +17,7 @@ Structure d'un modèle :
     {
         'id':                ID envoyé par le frontend (ex: 'gpt-4o-mini')
         'display_name':      Nom affiché à l'utilisateur (ex: 'GPT-4o mini')
-        'provider':          Slug du provider (openai | anthropic | groq | google | openrouter | deepseek)
+        'provider':          Slug du provider (openai | anthropic | groq | google | openrouter | deepseek | indpns)
         'provider_model':    Nom technique utilisé par l'API du provider
         'is_free':           True si le modèle est gratuit
         'supports_streaming':True si le streaming SSE est supporté
@@ -26,6 +26,8 @@ Structure d'un modèle :
         'credit_cost':       Coût en crédits Forge (1 = standard)
         'max_tokens':        Limite de tokens en sortie
         'context_window':    Fenêtre de contexte (info UI)
+        'fallback_last':     (optionnel) True = modèle lent/léger : jamais utilisé en secours avant les autres,
+                             uniquement s'il est choisi explicitement ou par défaut
     }
 
 ⚠️ AJOUTER UN MODÈLE = AJOUTER UNE LIGNE DANS MODEL_CATALOG.
@@ -90,6 +92,20 @@ PROVIDERS = {
         'name': 'Google AI Studio',
         'base_url': 'https://generativelanguage.googleapis.com/v1beta/openai',
         'env_key': 'GEMINI_API_KEY',
+        'auth_header': 'Authorization',
+        'auth_prefix': 'Bearer',
+        'extra_headers': {},
+        'chat_path': '/chat/completions',
+    },
+    'indpns': {
+        # IndpnsAI = Space Hugging Face « ERNESTMIND 2.5 » (Qwen2.5-Coder 1.5B, CPU), API compatible OpenAI.
+        # L'URL du Space vient de INDPNSAI_BASE_URL (pas d'URL en dur) ; la clé INDPNSAI_API_KEY est la même
+        # que API_KEY dans les secrets du Space. La clé est facultative (si le Space n'a pas d'API_KEY).
+        'name': 'IndpnsAI (Hugging Face)',
+        'base_url': '',
+        'base_url_env': 'INDPNSAI_BASE_URL',
+        'env_key': 'INDPNSAI_API_KEY',
+        'key_optional': True,
         'auth_header': 'Authorization',
         'auth_prefix': 'Bearer',
         'extra_headers': {},
@@ -268,6 +284,24 @@ MODEL_CATALOG = [
     # --- Google AI Studio : palier gratuit limité (clé GEMINI_API_KEY) ---
     # Les quotas exacts (requêtes/minute, requêtes/jour) sont visibles dans
     # https://aistudio.google.com/rate-limit et peuvent changer.
+    # --- IndpnsAI : notre propre modèle (Hugging Face Space, Qwen2.5-Coder 1.5B Q4_K_M, CPU) ---
+    # Modèle PAR DÉFAUT de Mindus Forge. Léger : max 2048 tokens par appel (les générations longues
+    # continuent par continuation automatique), pas de tool calling. Si le Space est endormi, injoignable
+    # ou trop lent, la chaîne de secours passe aux autres modèles (voir get_fallback_chain).
+    {
+        'id': 'indpnsai',
+        'display_name': 'IndpnsAI',
+        'provider': 'indpns',
+        'provider_model': 'ernestmind-qwen-1.5b',
+        'is_free': True,
+        'supports_streaming': True,
+        'supports_tools': False,
+        'tier': 'free',
+        'credit_cost': 0,
+        'max_tokens': 2048,
+        'context_window': int(os.environ.get('INDPNSAI_CONTEXT', '4096') or 4096),
+        'fallback_last': True,
+    },
     {
         'id': 'free-gemini-2.5-flash',
         'display_name': 'Gemini 2.5 Flash (Free)',
@@ -370,7 +404,8 @@ _MODELS_BY_TIER = {}
 for _m in MODEL_CATALOG:
     _MODELS_BY_TIER.setdefault(_m['tier'], []).append(_m)
 
-DEFAULT_MODEL_ID = 'gpt-4o'
+DEFAULT_MODEL_ID = 'indpnsai'          # modèle par défaut = IndpnsAI
+BACKUP_DEFAULT_ID = 'gpt-4o'           # ancien défaut : utilisé si IndpnsAI n'est pas prêt
 FALLBACK_MODEL_ID = 'free-llama-3.3-70b'
 
 
@@ -409,13 +444,47 @@ def get_all_models() -> list:
 
 
 def get_default_model() -> dict:
-    """Retourne le modèle par défaut (GPT-4o)."""
+    """Retourne le modèle par défaut (IndpnsAI)."""
     return get_model_by_id(DEFAULT_MODEL_ID) or MODEL_CATALOG[0]
+
+
+def get_effective_default_id() -> str:
+    """Défaut réellement utilisable maintenant : IndpnsAI s'il est prêt, sinon l'ancien défaut, sinon un modèle dispo."""
+    for mid in (DEFAULT_MODEL_ID, BACKUP_DEFAULT_ID, FALLBACK_MODEL_ID):
+        if get_model_by_id(mid) and is_model_available(mid):
+            return mid
+    available = get_available_models()
+    return available[0]['id'] if available else DEFAULT_MODEL_ID
 
 
 # ============================================================
 # HELPERS — CONFIGURATION PROVIDER
 # ============================================================
+
+def _dynamic_base_url(provider_slug: str) -> str:
+    """URL de base d'un provider dont l'adresse vient de l'environnement (IndpnsAI)."""
+    if provider_slug == 'indpns':
+        try:
+            from indpns_keepalive import get_api_url
+            return get_api_url()
+        except Exception:
+            url = (os.environ.get('INDPNSAI_BASE_URL') or '').strip().rstrip('/')
+            if url.endswith('/v1'):
+                url = url[:-3]
+            return f'{url}/v1' if url else ''
+    return ''
+
+
+def _provider_ready(provider_slug: str) -> bool:
+    """Santé temps réel (uniquement IndpnsAI ; les autres providers sont toujours considérés prêts)."""
+    if provider_slug == 'indpns':
+        try:
+            from indpns_keepalive import is_ready
+            return bool(is_ready())
+        except Exception:
+            return True      # module absent : on ne bloque pas, la requête tentera sa chance
+    return True
+
 
 def get_provider_config(model_id: str) -> dict:
     """
@@ -448,17 +517,30 @@ def get_provider_config(model_id: str) -> dict:
 
     api_key = os.environ.get(provider_cfg['env_key'], '').strip()
 
+    # URL dynamique (IndpnsAI : variable d'environnement) ou fixe (autres providers)
+    base_url = provider_cfg['base_url']
+    if provider_cfg.get('base_url_env'):
+        base_url = _dynamic_base_url(provider_slug)
+
+    if provider_cfg.get('key_optional'):
+        configured = bool(base_url)           # la clé est facultative, l'URL est obligatoire
+    else:
+        configured = bool(api_key)
+    # Un provider "léger" (IndpnsAI) peut être endormi / pas encore chargé : on le saute tout de suite
+    available = configured and _provider_ready(provider_slug)
+
     return {
         'name': provider_slug,
-        'base_url': provider_cfg['base_url'],
+        'base_url': base_url,
         'env_key': provider_cfg['env_key'],
         'api_key': api_key,
         'auth_header': provider_cfg['auth_header'],
         'auth_prefix': provider_cfg['auth_prefix'],
         'extra_headers': dict(provider_cfg['extra_headers']),
-        'chat_url': f"{provider_cfg['base_url']}{provider_cfg['chat_path']}",
+        'chat_url': f"{base_url}{provider_cfg['chat_path']}",
         'provider_model': model['provider_model'],
-        'is_available': bool(api_key),
+        'is_configured': configured,
+        'is_available': available,
     }
 
 
@@ -500,21 +582,27 @@ def get_fallback_chain(model_id: str) -> list:
     chain = []
     seen = set()
 
-    def _try_add(m):
-        if m and m['id'] not in seen and is_model_available(m['id']):
+    def _try_add(m, allow_last=False):
+        # Les modèles 'fallback_last' (IndpnsAI) ne servent de secours qu'en toute fin de chaîne
+        if not m or m['id'] in seen:
+            return
+        if m.get('fallback_last') and not allow_last:
+            return
+        if is_model_available(m['id']):
             chain.append(m)
             seen.add(m['id'])
 
-    # 1. Modèle demandé
-    _try_add(requested)
+    # 1. Modèle demandé (même 'fallback_last' : c'est un choix explicite ou le défaut)
+    _try_add(requested, allow_last=True)
 
     # 2. Même tier
     if requested:
         for m in get_models_by_tier(requested['tier']):
             _try_add(m)
 
-    # 3. Modèle par défaut
+    # 3. Modèle par défaut (+ ancien défaut)
     _try_add(get_model_by_id(DEFAULT_MODEL_ID))
+    _try_add(get_model_by_id(BACKUP_DEFAULT_ID))
 
     # 4. Modèles gratuits (fallback économique)
     for m in get_free_models():
@@ -523,6 +611,10 @@ def get_fallback_chain(model_id: str) -> list:
     # 5. Tous les autres modèles disponibles
     for m in MODEL_CATALOG:
         _try_add(m)
+
+    # 6. En dernier recours : les modèles légers (IndpnsAI)
+    for m in MODEL_CATALOG:
+        _try_add(m, allow_last=True)
 
     if not chain:
         logger.error(
@@ -545,7 +637,7 @@ def to_public_dict(model: dict) -> dict:
     """
     if not model:
         return {}
-    return {
+    data = {
         'id': model['id'],
         'display_name': model['display_name'],
         'tier': model['tier'],
@@ -556,6 +648,15 @@ def to_public_dict(model: dict) -> dict:
         'context_window': model['context_window'],
         'is_available': is_model_available(model['id']),
     }
+    if model.get('provider') == 'indpns':
+        # État temps réel du Space (sans URL ni clé)
+        try:
+            from indpns_keepalive import status as _indpns_status
+            st = _indpns_status()
+            data['runtime'] = {k: st.get(k) for k in ('configured', 'reachable', 'loaded', 'loading', 'ready')}
+        except Exception:
+            pass
+    return data
 
 
 def get_public_models_grouped() -> dict:
@@ -566,7 +667,7 @@ def get_public_models_grouped() -> dict:
         'versatile': [...],
         'powerful': [...],
         'free': [...],
-        'default_id': 'gpt-4o',
+        'default_id': 'indpnsai',   # = défaut réellement utilisable (sinon 'gpt-4o')
         'available_count': 12,
         'total_count': 16,
     }
@@ -576,7 +677,7 @@ def get_public_models_grouped() -> dict:
         'versatile': [to_public_dict(m) for m in get_models_by_tier('versatile')],
         'powerful': [to_public_dict(m) for m in get_models_by_tier('powerful')],
         'free': [to_public_dict(m) for m in get_models_by_tier('free')],
-        'default_id': DEFAULT_MODEL_ID,
+        'default_id': get_effective_default_id(),
         'available_count': len(get_available_models()),
         'total_count': len(MODEL_CATALOG),
     }
@@ -612,6 +713,11 @@ def resolve_model_id(model_id: str, fallback: str = None) -> str:
     # Cas 3 : DEFAULT_MODEL_ID valide et disponible
     if get_model_by_id(DEFAULT_MODEL_ID) and is_model_available(DEFAULT_MODEL_ID):
         return DEFAULT_MODEL_ID
+
+    # Cas 3 bis : ancien défaut (IndpnsAI endormi / pas configuré), puis modèle gratuit de secours
+    for backup in (BACKUP_DEFAULT_ID, FALLBACK_MODEL_ID):
+        if get_model_by_id(backup) and is_model_available(backup):
+            return backup
 
     # Cas 4 : premier modèle disponible
     available = get_available_models()
@@ -653,10 +759,10 @@ def log_catalog_status():
 
     missing = [p for p in PROVIDERS if p not in by_provider]
     for prov in missing:
-        env_key = PROVIDERS[prov]['env_key']
+        env_key = PROVIDERS[prov].get('base_url_env') or PROVIDERS[prov]['env_key']
         logger.info(f"      ⚠️  {prov:12s} : ❌ désactivé ({env_key} manquante)")
 
-    logger.info(f"   Défaut : {DEFAULT_MODEL_ID}")
+    logger.info(f"   Défaut : {DEFAULT_MODEL_ID} (utilisable maintenant : {get_effective_default_id()})")
     logger.info(f"   Fallback final : {FALLBACK_MODEL_ID}")
     logger.info("=" * 60)
 
