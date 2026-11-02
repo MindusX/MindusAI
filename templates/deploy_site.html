@@ -89,6 +89,11 @@ h2{margin-top:28px;font-size:18px;font-weight:600}
 .repo-box[open]>summary::after{content:'–'}
 .repo-box .inner{padding:0 14px 14px}
 .repo-box .hint{font-size:14px;color:var(--mut);margin:0 2px 10px;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.opts label{display:block;min-width:0;font-size:12.5px;color:var(--mut)}
+.opts select,.opts input{display:block;width:100%;margin-top:4px;background:var(--btn);color:inherit;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px;padding:9px 10px;outline:0}
+.opts input.wide{grid-column:1/-1}
+.opts option{background:#1c1c1e;color:#f5f5f7}
 .repo-box select{width:100%;box-sizing:border-box;background:var(--pill);color:inherit;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;padding:11px 12px;margin-bottom:10px}
 </style>
 <style id="mf-light-auto">
@@ -111,6 +116,19 @@ html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,
     <input id="project-name" type="text" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"
            placeholder="{{ _('Project name (optional, e.g. my-restaurant)') }}" aria-label="{{ _('Project name') }}"
            style="width:100%;box-sizing:border-box;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:16px;padding:6px 2px 12px;margin-bottom:10px;outline:none">
+    <div class="opts" id="opts">
+      <label>{{ _("Save the code to") }}
+        <select id="git-platform" aria-label="{{ _('Git platform') }}">
+          <option value="github">GitHub</option><option value="gitlab">GitLab</option><option value="bitbucket">Bitbucket</option>
+        </select></label>
+      <label>{{ _("Host the site on") }}
+        <select id="host-provider" aria-label="{{ _('Hosting platform') }}">
+          <option value="">{{ _("Automatic") }}</option><option value="render">Render</option><option value="vercel">Vercel</option>
+          <option value="netlify">Netlify</option><option value="cloudflare">Cloudflare Pages</option>
+        </select></label>
+      <input class="wide" id="bb-workspace" type="text" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" hidden
+             placeholder="{{ _('Bitbucket workspace (leave empty to detect it)') }}" aria-label="{{ _('Bitbucket workspace') }}">
+    </div>
     <textarea id="prompt" maxlength="4000" placeholder="{{ _('Generate a showcase website for a restaurant and host it') }}" aria-label="{{ _('Describe your website') }}"></textarea>
     <div class="bar">
       <button class="btn primary" id="go" type="button">{{ _("Generate and deploy") }}</button>
@@ -123,11 +141,14 @@ html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,
     <button class="chip" type="button" data-ex="{{ _('Generate a landing page for a mobile app and deploy it') }}">{{ _("App landing page") }}</button>
   </div>
 
-  <!-- MODIFIER UN DÉPÔT GITHUB EXISTANT -->
+  <!-- MODIFIER UN DÉPÔT GIT EXISTANT (GitHub, GitLab, Bitbucket) -->
   <details class="repo-box" id="repo-box">
-    <summary>{{ _("Modify an existing GitHub repository") }}</summary>
+    <summary>{{ _("Modify an existing repository (GitHub, GitLab, Bitbucket)") }}</summary>
     <div class="inner">
       <p class="hint">{{ _("The AI reads your repository, changes only the files that need to change, tests the result (a real browser for websites) and then commits it. Nothing is pushed if the tests fail.") }}</p>
+      <select id="repo-platform" aria-label="{{ _('Git platform') }}">
+        <option value="github">GitHub</option><option value="gitlab">GitLab</option><option value="bitbucket">Bitbucket</option>
+      </select>
       <select id="repo-select" aria-label="{{ _('Repository') }}"><option value="">{{ _("Loading your repositories…") }}</option></select>
       <div class="box" style="margin-top:0">
         <textarea id="repo-prompt" maxlength="4000" placeholder="{{ _('Add a dark mode toggle to the header, or fix the contact form…') }}" aria-label="{{ _('Describe the changes') }}"></textarea>
@@ -231,7 +252,8 @@ window._ = function(text) {
     editActive: '/api/hosting/edit-jobs/active',
     editAck:  function (id) { return '/api/hosting/edit-jobs/' + id + '/ack'; },
     sites:    '/api/hosting/sites',
-    repos:    '/forge/repositories?platform=github',
+    repos:    function (platform) { return '/forge/repositories?platform=' + encodeURIComponent(platform || 'github'); },
+    providers: '/api/hosting/providers',
     editRepo: '/forge/edit-repo'
   };
   var PAYLOAD_KEY = 'mf_deploy_payload';
@@ -307,7 +329,10 @@ window._ = function(text) {
     if (o.error) {
       err.hidden = false;
       var msg = o.error;
-      if (/github/i.test(msg)) msg += '\n\n' + window._('Connect GitHub in Plugins, then try again.');
+      var named = msg.match(/github|gitlab|bitbucket|vercel|netlify|cloudflare|render/i);
+      if (named && /token|connect|plugin|permission|expired|invalid/i.test(msg) && !/in Plugins/i.test(msg)) {
+        msg += '\n\n' + window._('Check your connection in Plugins, then try again:') + ' ' + named[0];
+      }
       err.textContent = msg;
     } else { err.hidden = true; }
   }
@@ -355,7 +380,8 @@ window._ = function(text) {
       if ((res.deleted || []).length) parts.push(window._('Removed') + ': ' + res.deleted.join(', '));
       show({ dot: 'live', title: n ? 'Your repository is updated' : 'No change was needed', steps: dyn,
              sub: '', subExtra: [res.summary || '', parts.join(' · ')].filter(Boolean).join('\n'),
-             url: res.commit_url || null, openLabel: 'View the commit on GitHub' });
+             url: res.commit_url || null,
+             openLabel: 'View the commit on ' + ({ gitlab: 'GitLab', bitbucket: 'Bitbucket' }[res.platform] || 'GitHub') });
       return 'stop';
     }
     var t = phaseText(pr.phase || 'generating', true);
@@ -390,7 +416,7 @@ window._ = function(text) {
         show({ dot: 'deploying', title: 'Putting your site online…',
                sub: 'Your code is written. You can leave this page: it keeps going on our servers.',
                steps: [['Generating your website', 'done'],
-                       ['Putting it online', 'now', window._(phase === 'saving' ? 'Saving your code to GitHub' : 'Creating your site and building it (1 to 3 min)') + took + resumed]] });
+                       ['Putting it online', 'now', window._(phase === 'saving' ? 'Saving your code to your Git repository' : 'Creating your site and putting it online') + took + resumed]] });
         return 'continue';
       }
       var kb = pr.chars ? Math.max(1, Math.round(pr.chars / 1024)) : 0;
@@ -412,7 +438,7 @@ window._ = function(text) {
       show({ dot: 'failed', title: 'Website generated, but not deployed',
              sub: 'No deployment was started for this project.',
              steps: dyn || [['Generating your website', 'done'], ['Putting it online', 'todo']],
-             error: window._('The code was generated and saved, but hosting did not start. Try again, or check your GitHub connection in Plugins.') });
+             error: window._('The code was generated and saved, but hosting did not start. Try again, or check your Git and hosting connections in Plugins.') });
       return 'stop';
     }
 
@@ -479,7 +505,9 @@ window._ = function(text) {
 
     api(API.generate, { method: 'POST', body: {
       prompt: prompt,
-      platform: 'github',
+      platform: $('git-platform').value || 'github',
+      provider: $('host-provider').value || undefined,       // vide = automatique (Render, Vercel, Netlify ou Cloudflare selon vos connexions)
+      workspace: ($('git-platform').value === 'bitbucket' && $('bb-workspace').value.trim()) || undefined,
       repository_name: projectName || 'temp',   // nom saisi ; sinon provisoire : le système prend le nom choisi par l'IA
       model_id: MODEL_ID,
       generation_level: 'fast',
@@ -498,8 +526,8 @@ window._ = function(text) {
     });
   }
 
-  /* ---------- modifier un dépôt GitHub existant ---------- */
-  var repoPromise = null;
+  /* ---------- modifier un dépôt Git existant (GitHub, GitLab, Bitbucket) ---------- */
+  var repoPromise = null, repoPlatform = 'github';
   function loadRepos(preselect) {
     var sel = $('repo-select');
     function select(name) {
@@ -510,15 +538,17 @@ window._ = function(text) {
       });
       if (!found) { var o = document.createElement('option'); o.value = name; o.textContent = name; sel.appendChild(o); sel.value = name; }
     }
-    if (!repoPromise) {                                   // une seule requête, même si la page l'appelle deux fois
-      repoPromise = api(API.repos).then(function (d) {
+    var wanted = $('repo-platform').value || 'github';
+    if (wanted !== repoPlatform) { repoPromise = null; repoPlatform = wanted; }
+    if (!repoPromise) {                                   // une seule requête par plateforme, même si la page l'appelle deux fois
+      repoPromise = api(API.repos(wanted)).then(function (d) {
         sel.innerHTML = '';
         var first = document.createElement('option'); first.value = ''; first.textContent = window._('Choose a repository'); sel.appendChild(first);
         if (!d.success) { repoPromise = null; toast(d.error || window._('Could not load your repositories.')); return; }
         (d.repositories || []).forEach(function (r) {
           var o = document.createElement('option'); o.value = r.full_name; o.textContent = r.full_name + (r.private ? ' 🔒' : ''); sel.appendChild(o);
         });
-        if (!(d.repositories || []).length) first.textContent = window._('No repository found. Connect GitHub in Plugins.');
+        if (!(d.repositories || []).length) first.textContent = window._('No repository found. Connect this platform in Plugins.');
       }).catch(function () { repoPromise = null; toast(window._('Could not load your repositories.')); });
     }
     return repoPromise.then(function () { select(preselect); });
@@ -538,7 +568,7 @@ window._ = function(text) {
     state.busy = true; state.completedAt = 0; $('go').disabled = true; $('repo-go').disabled = true;
     show({ dot: 'pending', title: 'Starting…', steps: [] });
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    api(API.editRepo, { method: 'POST', body: { repository: repo, instructions: text, model_id: MODEL_ID } }).then(function (d) {
+    api(API.editRepo, { method: 'POST', body: { repository: repo, instructions: text, model_id: MODEL_ID, platform: $('repo-platform').value || 'github' } }).then(function (d) {
       if (!d.success || !d.task_id) {
         var msg = d.error || window._('Could not start the update.');
         if (d._status === 402 || d.code === 'INSUFFICIENT_CREDITS') msg = window._('No forge credits remaining. Please upgrade your plan.');
@@ -552,6 +582,7 @@ window._ = function(text) {
     });
   }
   $('repo-go').addEventListener('click', startRepo);
+  $('repo-platform').addEventListener('change', function () { repoPromise = null; $('repo-select').innerHTML = '<option value="">' + window._('Loading your repositories…') + '</option>'; loadRepos(); });
   $('repo-box').addEventListener('toggle', function () { if ($('repo-box').open) loadRepos(); });
 
   /* ---------- mes sites ---------- */
@@ -601,7 +632,7 @@ window._ = function(text) {
     acts.hidden = true;
     var box = document.createElement('div'); box.className = 'confirm';
     var p = document.createElement('p');
-    p.textContent = window._('Delete this site permanently? This removes the GitHub repository, the hosting service and the site from this platform. This cannot be undone.');
+    p.textContent = window._('Delete this site permanently? This removes the repository created for this site (if any), the hosting service and the site from this platform. This cannot be undone.');
     var row = document.createElement('div'); row.className = 'row-btns'; row.style.marginTop = '0';
     var no = document.createElement('button'); no.type = 'button'; no.className = 'btn small'; no.textContent = window._('Cancel');
     var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn small danger solid'; yes.textContent = window._('Delete permanently');
@@ -718,7 +749,7 @@ window._ = function(text) {
     if (text.length < 5) { toast(window._('Describe the change you want first.')); $('edit-prompt').focus(); return; }
     lockEdit(true);
     renderEdit({ status: 'running', steps: [
-      { state: 'now', label: 'Reading your project on GitHub' },
+      { state: 'now', label: 'Reading your project' },
       { state: 'todo', label: 'Analyzing the structure and the code' },
       { state: 'todo', label: 'Rewriting only the files that need to change' },
       { state: 'todo', label: 'Checking that nothing is broken' },
@@ -770,6 +801,32 @@ window._ = function(text) {
       if (p && p.prompt) $('prompt').value = p.prompt;
     }
   } catch (e) {}
+
+  /* ---------- options : plateforme Git, hébergeur (mémorisés sur cet appareil) ---------- */
+  var OPTS_KEY = 'mf_deploy_opts';
+  function syncOpts() { $('bb-workspace').hidden = $('git-platform').value !== 'bitbucket'; }
+  try {
+    var saved = JSON.parse(localStorage.getItem(OPTS_KEY) || '{}');
+    if (saved.git) $('git-platform').value = saved.git;
+    if (saved.host != null) $('host-provider').value = saved.host;
+    if (saved.ws) $('bb-workspace').value = saved.ws;
+  } catch (e) {}
+  syncOpts();
+  ['git-platform', 'host-provider', 'bb-workspace'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      syncOpts();
+      try { localStorage.setItem(OPTS_KEY, JSON.stringify({ git: $('git-platform').value, host: $('host-provider').value, ws: $('bb-workspace').value.trim() })); } catch (e) {}
+    });
+  });
+  /* Les hébergeurs connectés dans Plugins sont marqués d'un ✓ ; les autres indiquent qu'il faut les connecter. */
+  api(API.providers).then(function (d) {
+    if (!d || !d.success) return;
+    (d.providers || []).forEach(function (pv) {
+      Array.prototype.forEach.call($('host-provider').options, function (o) {
+        if (o.value === pv.slug) o.textContent = pv.label + (pv.connected ? ' ✓' : ' (' + window._('connect in Plugins') + ')');
+      });
+    });
+  }).catch(function () {});
 
   loadSites();
 
