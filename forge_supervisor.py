@@ -52,7 +52,9 @@ def _resume_generation(app, task_id: int):
     if not engine:
         logger.error(f'supervisor: moteur Forge indisponible, tâche {task_id} non reprise')
         return
-    token = resolve_github_token(st['user_id'])      # pas de session : token personnel (plugin GitHub)
+    # pas de session : token personnel (plugin). Le token GitHub ne vaut QUE pour GitHub ; GitLab / Bitbucket
+    # retrouvent leur propre token dans le moteur.
+    token = resolve_github_token(st['user_id']) if (p.get('platform') or 'github') == 'github' else None
     logger.warning(f"♻️ supervisor: reprise de la génération {task_id} (reprise n°{st['attempts']})")
     threading.Thread(
         target=engine.execute_forge_async,
@@ -60,7 +62,8 @@ def _resume_generation(app, task_id: int):
               p.get('repository_name', 'temp'), token),
         kwargs={'workspace': p.get('workspace'), 'project_context': p.get('project_context'),
                 'branch': p.get('branch') or 'main', 'generation_level': p.get('generation_level') or 'fast',
-                'host_site': p.get('host_site'), 'model_id': p.get('model_id'), 'resume': True},
+                'host_site': p.get('host_site'), 'model_id': p.get('model_id'), 'resume': True,
+                'provider': p.get('provider')},
         daemon=True, name=f'forge-resume-{task_id}',
     ).start()
 

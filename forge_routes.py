@@ -79,6 +79,12 @@ def generate_project():
         host_site = data.get('host_site', None)
         if host_site is not None:
             host_site = bool(host_site)
+        # provider : hébergeur choisi (render, vercel, netlify, cloudflare) ; absent = le premier que l'utilisateur a connecté
+        provider = (data.get('provider') or '').strip().lower() or None
+        if provider:
+            from hosting_providers import available_providers
+            if provider not in available_providers():
+                return jsonify({'success': False, 'error': f'Unsupported hosting provider: {provider}'}), 400
         
         if not prompt:
             return jsonify({'success': False, 'error': 'Prompt is required'}), 400
@@ -86,14 +92,22 @@ def generate_project():
         if platform not in ['github', 'gitlab', 'bitbucket']:
             return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
         
-        if platform == 'bitbucket' and not workspace:
-            return jsonify({'success': False, 'error': 'Workspace is required for Bitbucket'}), 400
-        
         user_id = session.get('user_id')
-        access_token = session.get('access_token')
+        # Le token de connexion (OAuth) n'est valable QUE pour la plateforme avec laquelle l'utilisateur s'est connecté.
+        # Pour les autres, le moteur utilise le token personnel / plugin de la plateforme choisie.
+        access_token = session.get('access_token') if platform == session.get('user_platform') else None
         
-        if not user_id or not access_token:
+        if not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        if not access_token:
+            try:
+                from handlers import get_user_pat_token
+                if not get_user_pat_token(user_id, platform):
+                    label = {'github': 'GitHub', 'gitlab': 'GitLab', 'bitbucket': 'Bitbucket'}[platform]
+                    return jsonify({'success': False, 'code': f'NO_{platform.upper()}_TOKEN',
+                                    'error': f'Connect {label} in Plugins first: your code is saved in your {label} repository.'}), 400
+            except Exception as e:
+                logger.warning(f"Vérification du token {platform} impossible: {e}")
         
         # ============================================================
         # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
@@ -145,6 +159,7 @@ def generate_project():
                 'prompt': prompt, 'platform': platform, 'repository_name': repo_name,
                 'project_context': project_context, 'branch': branch, 'workspace': workspace,
                 'generation_level': effective_level, 'host_site': host_site, 'model_id': model_id,
+                'provider': provider,
             }, hosting=wants_hosting)
         except Exception as e:
             logger.warning(f"État durable non enregistré (la génération continue sans reprise possible): {e}")
@@ -169,7 +184,8 @@ def generate_project():
                 'branch': branch,
                 'generation_level': effective_level,
                 'host_site': host_site,
-                'model_id': model_id
+                'model_id': model_id,
+                'provider': provider
             }
         )
         thread.daemon = True
@@ -196,7 +212,7 @@ def generate_project():
 @forge_bp.route('/edit-repo', methods=['POST'])
 @login_required
 def edit_repo():
-    """L'IA MODIFIE un dépôt GitHub EXISTANT : lecture, analyse, réécriture des seuls fichiers concernés, tests de bout en
+    """L'IA MODIFIE un dépôt EXISTANT (GitHub, GitLab ou Bitbucket) : lecture, analyse, réécriture des seuls fichiers concernés, tests de bout en
     bout (navigateur + yeux de l'IA + corrections), puis UN commit. Même suivi que /forge/generate :
     GET /forge/tasks/<id> -> progress.steps (étapes visibles) et progress.result (résumé, fichiers, commit)."""
     try:
@@ -210,9 +226,11 @@ def edit_repo():
         model_id = (data.get('model_id') or '').strip() or None
         platform = (data.get('platform') or 'github').lower()
 
-        if platform != 'github':
-            return jsonify({'success': False, 'error': 'Only GitHub repositories can be updated by the AI for now.'}), 400
-        if not re.match(r'^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$', repository):
+        import git_providers
+        if platform not in git_providers.supported_platforms():
+            return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
+        label = git_providers.PLATFORM_LABELS[platform]
+        if not re.match(git_providers.repo_name_pattern(platform), repository):
             return jsonify({'success': False, 'error': 'Invalid repository name.'}), 400
         if len(instructions) < 5:
             return jsonify({'success': False, 'error': 'Describe what you want to change.'}), 400
@@ -220,11 +238,12 @@ def edit_repo():
             return jsonify({'success': False, 'error': 'Invalid branch name.'}), 400
 
         user_id = session.get('user_id')
-        token = get_user_pat_token(user_id, 'github') if user_id else None
-        if not token and session.get('user_platform') == 'github':
+        token = get_user_pat_token(user_id, platform) if user_id else None
+        if not token and session.get('user_platform') == platform:
             token = session.get('access_token')
         if not user_id or not token:
-            return jsonify({'success': False, 'error': 'Connect GitHub in Plugins first.', 'code': 'NO_GITHUB_TOKEN'}), 400
+            return jsonify({'success': False, 'error': f'Connect {label} in Plugins first.',
+                            'code': f'NO_{platform.upper()}_TOKEN'}), 400
 
         from payments_handlers import get_user_credits
         if get_user_credits(user_id) <= 0:
@@ -241,12 +260,12 @@ def edit_repo():
             return jsonify({'success': False, 'error': 'A repository update is already running. Wait for it to finish.',
                             'task_id': running[0]}), 409
 
-        task = ForgeTask(user_id=user_id, platform='github', repository_name=repository.split('/')[-1],
+        task = ForgeTask(user_id=user_id, platform=platform, repository_name=repository.split('/')[-1],
                          status='pending', created_at=datetime.utcnow(), updated_at=datetime.utcnow())
         db.session.add(task)
         db.session.commit()
         forge_jobs.register(task.id, user_id, {
-            'mode': 'edit_repo', 'platform': 'github', 'repository': repository, 'branch': branch,
+            'mode': 'edit_repo', 'platform': platform, 'repository': repository, 'branch': branch,
             'instructions': instructions[:4000], 'model_id': model_id,
         }, hosting=False, kind='edit_repo')
 

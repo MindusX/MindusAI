@@ -11,6 +11,12 @@ Un « adaptateur » par fournisseur d'hébergement. Tous exposent les mêmes act
 Le code métier (hosting_service.py) ne change pas quand on ajoute un fournisseur :
 il suffit d'écrire un adaptateur et de l'ajouter à ADAPTERS.
 
+Fournisseurs disponibles : Render, Vercel, Netlify, Cloudflare Pages.
+  - Render n'héberge que depuis un dépôt Git : l'adaptateur pousse un snapshot dans un dépôt GitHub dédié.
+  - Vercel, Netlify et Cloudflare Pages reçoivent les fichiers DIRECTEMENT par leur API (aucun dépôt Git
+    nécessaire) : le déploiement est de quelques secondes. Les fichiers de référence restent chez nous
+    (site_versions), donc modifier / revenir en arrière fonctionne partout de la même façon.
+
 Render (sites statiques) :
   Render déploie depuis un dépôt Git. L'adaptateur pousse donc un SNAPSHOT exact
   des fichiers dans un dépôt GitHub dédié du compte de l'utilisateur
@@ -23,9 +29,17 @@ Fiabilité :
     (réponse perdue, timeout), il est repris au lieu d'être dupliqué.
 """
 
+import base64
+import hashlib
+import io
+import json
 import logging
+import mimetypes
+import posixpath
+import re
 import secrets
 import time
+import zipfile
 
 import requests
 
@@ -52,6 +66,13 @@ class BaseAdapter:
 
     def read_url(self, service_id: str):
         raise NotImplementedError
+
+    def read_repo_files(self, repo_full_name: str) -> list:
+        """Fournisseurs sans dépôt Git : l'éditeur lit alors la dernière version enregistrée chez nous."""
+        raise ProviderError("Ce fournisseur n'a pas de dépôt : la version enregistrée est utilisée.")
+
+    def delete_project(self, site) -> dict:
+        return {'service': 'none', 'repo': 'none', 'errors': []}
 
     def health(self, url: str) -> bool:
         try:
@@ -420,13 +441,460 @@ class RenderAdapter(BaseAdapter):
         return self._extract_url(r.json())
 
 
+
+# ============================================================
+# BASE POUR LES FOURNISSEURS « ENVOI DIRECT DES FICHIERS »
+# ============================================================
+class DirectUploadAdapter(BaseAdapter):
+    """Vercel / Netlify / Cloudflare : pas de dépôt Git, les fichiers partent directement vers l'API."""
+    RETRY_STATUS = (429, 500, 502, 503, 504)
+    NAME = 'Provider'
+
+    def _req(self, method, url, **kw):
+        """Requête avec relances (réseau, 429, 5xx) et attente croissante."""
+        kw.setdefault('timeout', 30)
+        last = None
+        for i in range(4):
+            wait = 0
+            try:
+                r = requests.request(method.upper(), url, **kw)
+                if r.status_code not in self.RETRY_STATUS:
+                    return r
+                last = r
+                try:
+                    wait = min(float(r.headers.get('Retry-After', 0)), 15)
+                except (TypeError, ValueError):
+                    wait = 0
+            except (requests.Timeout, requests.ConnectionError) as e:
+                last = e
+            if i < 3:
+                time.sleep(max(wait, min(2 ** i, 8)))
+        if hasattr(last, 'status_code'):
+            return last
+        raise ProviderError(f'{self.NAME}: network unavailable ({last})')
+
+    @staticmethod
+    def _raw(f: dict) -> bytes:
+        if f.get('encoding') == 'base64':
+            return base64.b64decode(f.get('content') or '')
+        return (f.get('content') or '').encode('utf-8')
+
+    @staticmethod
+    def _clean_name(name: str, limit: int = 58) -> str:
+        s = re.sub(r'[^a-z0-9-]+', '-', (name or '').lower())
+        s = re.sub(r'-{2,}', '-', s).strip('-')
+        return (s or 'mindus-site')[:limit].strip('-')
+
+    @staticmethod
+    def _snippet(r) -> str:
+        try:
+            return re.sub(r'\s+', ' ', r.text or '')[:200]
+        except Exception:
+            return ''
+
+
+# ============================================================
+# VERCEL
+# ============================================================
+class VercelAdapter(DirectUploadAdapter):
+    slug = 'vercel'
+    label = 'Vercel'
+    NAME = 'Vercel'
+    API = 'https://api.vercel.com'
+    READY_TIMEOUT_S = 120
+
+    def __init__(self, token: str):
+        if not token:
+            raise ProviderError('Connect Vercel in Plugins first (a Vercel token is needed).')
+        self.token = token
+        self._team = None            # None = pas encore cherché ; '' = compte personnel
+
+    def _h(self):
+        return {'Authorization': f'Bearer {self.token}', 'Content-Type': 'application/json'}
+
+    def _params(self, extra=None):
+        p = dict(extra or {})
+        if self._team:
+            p['teamId'] = self._team
+        return p
+
+    def _find_team(self):
+        """Un token « scopé » à une équipe est refusé sur /v2/user : on prend alors la première équipe accessible."""
+        if self._team is not None:
+            return
+        self._team = ''
+        r = self._req('get', f'{self.API}/v2/user', headers=self._h(), timeout=20)
+        if r.status_code == 401:
+            raise ProviderError('Vercel token invalid or expired. Reconnect Vercel in Plugins.')
+        if r.status_code == 403:
+            t = self._req('get', f'{self.API}/v2/teams', headers=self._h(), timeout=20)
+            if t.status_code == 200:
+                teams = [x.get('id') for x in (t.json().get('teams') or []) if x.get('id')]
+                if teams:
+                    self._team = teams[0]
+
+    @staticmethod
+    def _err(r) -> str:
+        try:
+            e = r.json().get('error') or {}
+            return f"{e.get('code', '')}: {e.get('message', '')}".strip(': ') or (r.text or '')[:200]
+        except Exception:
+            return (r.text or '')[:200]
+
+    def _vfiles(self, files: list) -> list:
+        out = []
+        for f in files:
+            if f.get('encoding') == 'base64':
+                out.append({'file': f['path'], 'data': f['content'], 'encoding': 'base64'})
+            else:
+                out.append({'file': f['path'], 'data': f.get('content') or '', 'encoding': 'utf-8'})
+        return out
+
+    def _wait_ready(self, deployment_id: str) -> dict:
+        deadline = time.time() + self.READY_TIMEOUT_S
+        last = {}
+        while time.time() < deadline:
+            r = self._req('get', f'{self.API}/v13/deployments/{deployment_id}', headers=self._h(),
+                          params=self._params(), timeout=20)
+            if r.status_code == 200:
+                last = r.json()
+                state = last.get('readyState') or last.get('status')
+                if state in ('READY', 'ERROR', 'CANCELED'):
+                    return last
+            time.sleep(2.5)
+        return last
+
+    def _deploy_files(self, name: str, files: list) -> dict:
+        self._find_team()
+        payload = {
+            'name': name, 'files': self._vfiles(files), 'target': 'production',
+            'projectSettings': {'framework': None, 'buildCommand': None, 'outputDirectory': None, 'installCommand': None},
+        }
+        r = self._req('post', f'{self.API}/v13/deployments', headers=self._h(), timeout=90,
+                      params=self._params({'forceNew': '1', 'skipAutoDetectionConfirmation': '1'}), json=payload)
+        if r.status_code == 401:
+            raise ProviderError('Vercel token invalid or expired. Reconnect Vercel in Plugins.')
+        if r.status_code == 402:
+            raise ProviderError('Vercel: plan limit reached (payment required).')
+        if r.status_code not in (200, 201):
+            raise ProviderError(f'Vercel refused the deployment (HTTP {r.status_code}): {self._err(r)}')
+        d = r.json()
+        state = d.get('readyState') or d.get('status')
+        if d.get('id') and state not in ('READY', 'ERROR', 'CANCELED'):
+            d = self._wait_ready(d['id']) or d
+            state = d.get('readyState') or d.get('status')
+        if state in ('ERROR', 'CANCELED'):
+            detail = d.get('errorMessage') or (d.get('error') or {}).get('message') or 'build failed'
+            raise ProviderError(f'Vercel build failed ({state}): {detail}')
+        return d
+
+    @staticmethod
+    def _public_host(d: dict, name: str) -> str:
+        pat = re.compile(r'^' + re.escape(name) + r'(-[a-z0-9]{3,12})?\.vercel\.app$')
+        aliases = [a for a in (d.get('alias') or []) if isinstance(a, str)]
+        for a in sorted(aliases, key=len):
+            if pat.match(a):
+                return a
+        return f'{name}.vercel.app'
+
+    def create_project(self, name: str, files: list) -> dict:
+        vname = self._clean_name(name, 100)
+        d = self._deploy_files(vname, files)
+        return {'service_id': vname, 'url': f'https://{self._public_host(d, vname)}', 'repo': None}
+
+    def deploy(self, site, files: list) -> dict:
+        vname = site.provider_service_id or site.provider_project_name or self._clean_name(site.name, 100)
+        d = self._deploy_files(vname, files)
+        return {'deploy_id': d.get('id')}
+
+    def read_url(self, service_id: str):
+        return None          # l'adresse ne change pas : on garde celle déjà enregistrée
+
+    def delete_project(self, site) -> dict:
+        out = {'service': 'none', 'repo': 'none', 'errors': []}
+        name = site.provider_service_id or site.provider_project_name
+        if not name:
+            return out
+        self._find_team()
+        r = self._req('delete', f'{self.API}/v9/projects/{name}', headers=self._h(), params=self._params(), timeout=30)
+        if r.status_code in (200, 202, 204):
+            out['service'] = 'deleted'
+        elif r.status_code == 404:
+            out['service'] = 'already_gone'
+        else:
+            out['service'] = 'error'
+            out['errors'].append(f'Vercel: deleting the project was refused (HTTP {r.status_code}).')
+        return out
+
+
+# ============================================================
+# NETLIFY
+# ============================================================
+class NetlifyAdapter(DirectUploadAdapter):
+    slug = 'netlify'
+    label = 'Netlify'
+    NAME = 'Netlify'
+    API = 'https://api.netlify.com/api/v1'
+    READY_TIMEOUT_S = 150
+
+    def __init__(self, token: str):
+        if not token:
+            raise ProviderError('Connect Netlify in Plugins first (a Netlify token is needed).')
+        self.token = token
+
+    def _h(self, ctype='application/json'):
+        return {'Authorization': f'Bearer {self.token}', 'Content-Type': ctype}
+
+    @staticmethod
+    def _zip(files: list) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+            for f in files:
+                z.writestr(f['path'], DirectUploadAdapter._raw(f))
+        return buf.getvalue()
+
+    def _site_url(self, site: dict, name: str) -> str:
+        return site.get('ssl_url') or site.get('url') or f'https://{site.get("name") or name}.netlify.app'
+
+    def _find_own_site(self, name: str):
+        r = self._req('get', f'{self.API}/sites', headers=self._h(), params={'name': name, 'filter': 'all', 'per_page': 100}, timeout=30)
+        if r.status_code == 200:
+            for s in r.json() or []:
+                if s.get('name') == name:
+                    return s
+        return None
+
+    def _publish(self, site_id: str, files: list) -> dict:
+        r = self._req('post', f'{self.API}/sites/{site_id}/deploys', headers=self._h('application/zip'),
+                      data=self._zip(files), timeout=120)
+        if r.status_code == 401:
+            raise ProviderError('Netlify token invalid or expired. Reconnect Netlify in Plugins.')
+        if r.status_code not in (200, 201):
+            raise ProviderError(f'Netlify refused the deployment (HTTP {r.status_code}): {self._snippet(r)}')
+        d = r.json()
+        deadline = time.time() + self.READY_TIMEOUT_S
+        while d.get('state') not in ('ready', 'error') and time.time() < deadline:
+            time.sleep(2.5)
+            g = self._req('get', f'{self.API}/deploys/{d.get("id")}', headers=self._h(), timeout=20)
+            if g.status_code == 200:
+                d = g.json()
+        if d.get('state') == 'error':
+            raise ProviderError(f'Netlify build failed: {d.get("error_message") or "unknown error"}')
+        return d
+
+    def create_project(self, name: str, files: list) -> dict:
+        nname = self._clean_name(name, 63)
+        r = self._req('post', f'{self.API}/sites', headers=self._h(), json={'name': nname}, timeout=40)
+        if r.status_code == 401:
+            raise ProviderError('Netlify token invalid or expired. Reconnect Netlify in Plugins.')
+        if r.status_code in (200, 201):
+            site = r.json()
+        else:
+            own = self._find_own_site(nname)          # reprise sans doublon (réponse perdue à l'essai précédent)
+            if own:
+                site = own
+            elif r.status_code in (400, 409, 422):
+                raise NameTakenError(f'Netlify refuses the name « {nname} » (already taken).')
+            elif r.status_code == 402:
+                raise ProviderError('Netlify: plan limit reached (payment required).')
+            else:
+                raise ProviderError(f'Netlify: could not create the site (HTTP {r.status_code}): {self._snippet(r)}')
+        self._publish(site['id'], files)
+        return {'service_id': site['id'], 'url': self._site_url(site, nname), 'repo': None}
+
+    def deploy(self, site, files: list) -> dict:
+        if not site.provider_service_id:
+            raise ProviderError('Site not created at Netlify: nothing to redeploy.')
+        d = self._publish(site.provider_service_id, files)
+        return {'deploy_id': d.get('id')}
+
+    def read_url(self, service_id: str):
+        r = self._req('get', f'{self.API}/sites/{service_id}', headers=self._h(), timeout=20)
+        if r.status_code != 200:
+            return None
+        s = r.json()
+        return s.get('ssl_url') or s.get('url')
+
+    def delete_project(self, site) -> dict:
+        out = {'service': 'none', 'repo': 'none', 'errors': []}
+        if not site.provider_service_id:
+            return out
+        r = self._req('delete', f'{self.API}/sites/{site.provider_service_id}', headers=self._h(), timeout=30)
+        if r.status_code in (200, 204):
+            out['service'] = 'deleted'
+        elif r.status_code == 404:
+            out['service'] = 'already_gone'
+        else:
+            out['service'] = 'error'
+            out['errors'].append(f'Netlify: deleting the site was refused (HTTP {r.status_code}).')
+        return out
+
+
+# ============================================================
+# CLOUDFLARE PAGES (envoi direct, même protocole que « wrangler pages deploy »)
+# ============================================================
+class CloudflareAdapter(DirectUploadAdapter):
+    slug = 'cloudflare'
+    label = 'Cloudflare Pages'
+    NAME = 'Cloudflare'
+    API = 'https://api.cloudflare.com/client/v4'
+    MAX_BATCH_BYTES = 20 * 1024 * 1024
+
+    def __init__(self, token: str, account_id: str = None):
+        if not token:
+            raise ProviderError('Connect Cloudflare Pages in Plugins first (an API token is needed).')
+        self.token = token
+        self.account_id = (account_id or '').strip() or None
+
+    def _h(self, bearer=None, json_body=True):
+        h = {'Authorization': f'Bearer {bearer or self.token}'}
+        if json_body:
+            h['Content-Type'] = 'application/json'
+        return h
+
+    @staticmethod
+    def _msg(r) -> str:
+        try:
+            errs = r.json().get('errors') or []
+            return '; '.join(str(e.get('message')) for e in errs if e.get('message'))[:200] or (r.text or '')[:200]
+        except Exception:
+            return (r.text or '')[:200]
+
+    def _account(self) -> str:
+        if self.account_id:
+            return self.account_id
+        r = self._req('get', f'{self.API}/accounts', headers=self._h(), params={'per_page': 20}, timeout=20)
+        if r.status_code in (401, 403):
+            raise ProviderError('Cloudflare token invalid or without access to your account. '
+                                'Create a token with « Cloudflare Pages: Edit » and « Account Settings: Read ».')
+        res = (r.json().get('result') or []) if r.status_code == 200 else []
+        if not res:
+            raise ProviderError('Cloudflare: no account found for this token (add « Account Settings: Read »).')
+        self.account_id = res[0].get('id')
+        return self.account_id
+
+    @staticmethod
+    def _hash(raw: bytes, path: str) -> str:
+        """Même empreinte que wrangler : blake3(base64(contenu) + extension), 32 premiers caractères hexadécimaux."""
+        ext = posixpath.splitext(posixpath.basename(path))[1].lstrip('.')
+        data = (base64.b64encode(raw).decode('ascii') + ext).encode('utf-8')
+        try:
+            import blake3
+            return blake3.blake3(data).hexdigest()[:32]
+        except ImportError:
+            return hashlib.sha256(data).hexdigest()[:32]
+
+    def _ensure_project(self, name: str) -> dict:
+        acc = self._account()
+        r = self._req('get', f'{self.API}/accounts/{acc}/pages/projects/{name}', headers=self._h(), timeout=30)
+        if r.status_code == 200:
+            return r.json().get('result') or {}
+        c = self._req('post', f'{self.API}/accounts/{acc}/pages/projects', headers=self._h(), timeout=40,
+                      json={'name': name, 'production_branch': 'main'})
+        if c.status_code in (200, 201):
+            return c.json().get('result') or {}
+        if c.status_code in (401, 403):
+            raise ProviderError('Cloudflare refused to create the project: the token needs « Cloudflare Pages: Edit ».')
+        again = self._req('get', f'{self.API}/accounts/{acc}/pages/projects/{name}', headers=self._h(), timeout=30)
+        if again.status_code == 200:
+            return again.json().get('result') or {}
+        raise ProviderError(f'Cloudflare: could not create the Pages project (HTTP {c.status_code}): {self._msg(c)}')
+
+    def _upload(self, name: str, files: list) -> dict:
+        acc = self._account()
+        t = self._req('get', f'{self.API}/accounts/{acc}/pages/projects/{name}/upload-token', headers=self._h(), timeout=30)
+        jwt = ((t.json().get('result') or {}).get('jwt')) if t.status_code == 200 else None
+        if not jwt:
+            raise ProviderError(f'Cloudflare: upload token refused (HTTP {t.status_code}): {self._msg(t)}')
+
+        entries = {}                                   # hash -> (octets, type mime)
+        manifest = {}
+        for f in files:
+            raw = self._raw(f)
+            h = self._hash(raw, f['path'])
+            manifest['/' + f['path']] = h
+            entries[h] = (raw, mimetypes.guess_type(f['path'])[0] or 'application/octet-stream')
+
+        hashes = list(entries)
+        cm = self._req('post', f'{self.API}/pages/assets/check-missing', headers=self._h(jwt), json={'hashes': hashes}, timeout=30)
+        missing = (cm.json().get('result') or hashes) if cm.status_code == 200 else hashes
+
+        batch, size = [], 0
+
+        def flush():
+            nonlocal batch, size
+            if not batch:
+                return
+            u = self._req('post', f'{self.API}/pages/assets/upload', headers=self._h(jwt), json=batch, timeout=120)
+            if u.status_code not in (200, 201):
+                raise ProviderError(f'Cloudflare: file upload failed (HTTP {u.status_code}): {self._msg(u)}')
+            batch, size = [], 0
+
+        for h in missing:
+            raw, mime = entries[h]
+            batch.append({'key': h, 'value': base64.b64encode(raw).decode('ascii'), 'metadata': {'contentType': mime}, 'base64': True})
+            size += len(raw)
+            if size >= self.MAX_BATCH_BYTES:
+                flush()
+        flush()
+        self._req('post', f'{self.API}/pages/assets/upsert-hashes', headers=self._h(jwt), json={'hashes': hashes}, timeout=30)
+
+        d = self._req('post', f'{self.API}/accounts/{acc}/pages/projects/{name}/deployments', headers=self._h(json_body=False),
+                      files={'manifest': (None, json.dumps(manifest)), 'branch': (None, 'main')}, timeout=120)
+        if d.status_code not in (200, 201):
+            raise ProviderError(f'Cloudflare refused the deployment (HTTP {d.status_code}): {self._msg(d)}')
+        return d.json().get('result') or {}
+
+    def create_project(self, name: str, files: list) -> dict:
+        cname = self._clean_name(name, 58)
+        proj = self._ensure_project(cname)
+        self._upload(cname, files)
+        host = proj.get('subdomain') or f'{cname}.pages.dev'
+        return {'service_id': cname, 'url': f'https://{host}', 'repo': None}
+
+    def deploy(self, site, files: list) -> dict:
+        cname = site.provider_service_id or self._clean_name(site.name, 58)
+        d = self._upload(cname, files)
+        return {'deploy_id': d.get('id')}
+
+    def read_url(self, service_id: str):
+        acc = self._account()
+        r = self._req('get', f'{self.API}/accounts/{acc}/pages/projects/{service_id}', headers=self._h(), timeout=20)
+        if r.status_code != 200:
+            return None
+        sub = (r.json().get('result') or {}).get('subdomain')
+        return f'https://{sub}' if sub else None
+
+    def delete_project(self, site) -> dict:
+        out = {'service': 'none', 'repo': 'none', 'errors': []}
+        if not site.provider_service_id:
+            return out
+        acc = self._account()
+        r = self._req('delete', f'{self.API}/accounts/{acc}/pages/projects/{site.provider_service_id}', headers=self._h(), timeout=60)
+        if r.status_code in (200, 204):
+            out['service'] = 'deleted'
+        elif r.status_code == 404:
+            out['service'] = 'already_gone'
+        else:
+            out['service'] = 'error'
+            out['errors'].append(f'Cloudflare: deleting the project was refused (HTTP {r.status_code}): {self._msg(r)}')
+        return out
+
+
 # ============================================================
 # REGISTRE
 # ============================================================
 # Pour ajouter un fournisseur : écrire un adaptateur + une entrée ici.
 ADAPTERS = {
     'render': RenderAdapter,
+    'vercel': VercelAdapter,
+    'netlify': NetlifyAdapter,
+    'cloudflare': CloudflareAdapter,
 }
+
+# Ordre de préférence quand l'utilisateur laisse le système choisir (parmi ceux qu'il a connectés).
+PROVIDER_PREFERENCE = ['render', 'vercel', 'netlify', 'cloudflare']
+PROVIDER_LABELS = {'render': 'Render', 'vercel': 'Vercel', 'netlify': 'Netlify', 'cloudflare': 'Cloudflare Pages'}
 
 
 def available_providers() -> list:

@@ -4,6 +4,7 @@ hosting_routes.py
 Blueprint /api/hosting pour héberger les sites générés par Mindus Forge.
 
   GET  /api/hosting/check-name?name=...        -> disponibilité + variantes
+  GET  /api/hosting/providers                  -> hébergeurs disponibles (Render, Vercel, Netlify, Cloudflare Pages) + connecté ou non
   POST /api/hosting/sites                      -> réserve le nom, déploie (202)
   GET  /api/hosting/sites                      -> mes sites
   GET  /api/hosting/sites/<id>                 -> statut (à interroger en boucle)
@@ -27,10 +28,10 @@ from flask import Blueprint, request, jsonify, session, current_app, redirect, a
 
 from models import db
 from models_hosting import HostedSite, SiteVersion, SiteEditJob
-from hosting_providers import available_providers
+from hosting_providers import available_providers, PROVIDER_LABELS, PROVIDER_PREFERENCE
 from hosting_service import (
     slugify_name, validate_slug, suggest_variants, reserve_name, clean_files,
-    save_version, start_deploy, resolve_github_token,
+    save_version, start_deploy, resolve_github_token, pick_provider, connected_providers,
 )
 
 logger = logging.getLogger(__name__)
@@ -88,6 +89,23 @@ def check_name():
 
 
 # ------------------------------------------------------------
+@hosting_bp.route('/api/hosting/providers', methods=['GET'])
+@api_login_required
+def list_providers():
+    """Hébergeurs proposés sur la page « Deploy a website », avec l'état de connexion de l'utilisateur."""
+    user_id = session['user_id']
+    try:
+        connected = set(connected_providers(user_id))
+    except Exception as e:
+        logger.warning(f'hosting: connexions illisibles: {e}')
+        connected = set()
+    providers = [{'slug': s, 'label': PROVIDER_LABELS.get(s, s), 'connected': s in connected,
+                  'needs_github': s == 'render'}
+                 for s in PROVIDER_PREFERENCE if s in available_providers()]
+    return jsonify({'success': True, 'providers': providers, 'default': pick_provider(user_id)})
+
+
+# ------------------------------------------------------------
 @hosting_bp.route('/api/hosting/sites', methods=['POST'])
 @api_login_required
 def create_site():
@@ -99,10 +117,11 @@ def create_site():
     if problem:
         return _err(problem, 400)
 
-    provider = (data.get('provider') or 'render').lower()
-    if provider not in available_providers():
-        return _err(f'Fournisseur non supporté : {provider}', 400,
+    requested = (data.get('provider') or '').strip().lower()
+    if requested and requested not in available_providers():
+        return _err(f'Fournisseur non supporté : {requested}', 400,
                     providers=available_providers())
+    provider = pick_provider(user_id, requested)
 
     try:
         files = clean_files(data.get('files'))
@@ -231,7 +250,7 @@ def edit_site(site_id):
     site = _my_site(site_id)
     if not site:
         return _err('Site introuvable', 404)
-    if site.status != 'live' or not site.provider_service_id or not site.repo_full_name:
+    if site.status != 'live' or not site.provider_service_id:
         return _err("Seul un site en ligne peut être mis à jour.", 409)
     if _is_busy(site) or _running_edit(site.id):
         return _err('Une mise à jour ou un déploiement est déjà en cours pour ce site.', 409)
@@ -253,7 +272,7 @@ def edit_site(site_id):
         logger.warning(f'hosting: vérification des crédits impossible: {e}')
 
     github_token = resolve_github_token(user_id, session.get('access_token'))
-    if not github_token:
+    if not github_token and site.provider == 'render':      # seul Render déploie depuis un dépôt GitHub
         return _err("Connectez GitHub (Plugins) : le dépôt du site doit être lu et mis à jour.", 400)
 
     from site_editor import start_edit

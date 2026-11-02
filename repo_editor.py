@@ -1,7 +1,7 @@
 """
 repo_editor.py
 ==============
-L'IA MODIFIE UN DÉPÔT GITHUB EXISTANT (celui de l'utilisateur, pas seulement les sites créés par Forge).
+L'IA MODIFIE UN DÉPÔT GIT EXISTANT (GitHub, GitLab ou Bitbucket ; celui de l'utilisateur, pas seulement les sites créés par Forge).
 
 Même rigueur qu'une génération neuve, avec les étapes affichées sur la carte « Deploy a website » :
 
@@ -21,7 +21,7 @@ Règles de sécurité :
   - crédits débités UNE fois, après succès, selon la complexité (forge_credits.py) ;
   - le code du dépôt est traité comme DES DONNÉES, jamais comme des instructions pour l'IA.
 
-Plateforme prise en charge ici : GitHub. (GitLab / Bitbucket : même flux, à brancher sur leur API.)
+Plateformes prises en charge : GitHub, GitLab, Bitbucket (même flux, un client par plateforme : git_providers.py).
 """
 
 import base64
@@ -36,11 +36,13 @@ from datetime import datetime
 import requests
 
 import forge_jobs
+import git_providers
 from forge_edit_core import EditProblem, parse_response, merge_changes, diff_files, parse_json
 
 logger = logging.getLogger(__name__)
 
-API = 'https://api.github.com'
+API = 'https://api.github.com'          # conservé pour compatibilité
+UNKNOWN_SIZE_MAX_READ = 150             # plateformes sans taille de fichier dans l'arbre : au-delà, l'IA choisit d'abord
 CONTEXT_BUDGET_CHARS = 120_000          # au-delà : l'IA choisit d'abord les fichiers utiles
 MAX_SELECTED_FILES = 16
 MAX_TREE_ENTRIES = 3000
@@ -103,111 +105,36 @@ class RepoEditFailed(Exception):
 
 
 # ============================================================
-# CLIENT GITHUB (minimal)
+# CLIENTS GIT : voir git_providers.py (GitHub, GitLab, Bitbucket ; même interface)
 # ============================================================
-class GitHub:
-    def __init__(self, token: str):
-        self.h = {'Authorization': f'token {token}', 'Accept': 'application/vnd.github+json',
-                  'User-Agent': 'MindusForge-RepoEditor'}
+GitHub = git_providers.GitHubClient        # alias de compatibilité
 
-    def req(self, method, url, **kw):
-        kw.setdefault('timeout', 25)
-        last = None
-        for attempt in range(3):
-            try:
-                r = requests.request(method, url, headers=self.h, **kw)
-                if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
-                    time.sleep(2 * (attempt + 1))
-                    continue
-                return r
-            except requests.RequestException as e:
-                last = e
-                time.sleep(1.5)
-        raise RepoEditFailed(f"GitHub est injoignable ({type(last).__name__}). Rien n'a été modifié.")
 
-    def login(self) -> str:
-        r = self.req('get', f'{API}/user')
-        if r.status_code != 200:
-            raise RepoEditFailed("Your GitHub token is invalid or expired. Reconnect GitHub in Plugins, then try again.")
-        return r.json().get('login') or ''
+def _client(platform: str, token: str):
+    try:
+        return git_providers.get_client(platform, token)
+    except git_providers.GitError as e:
+        raise RepoEditFailed(str(e))
 
-    def repo(self, full: str) -> dict:
-        r = self.req('get', f'{API}/repos/{full}')
-        if r.status_code == 404:
-            raise RepoEditFailed(f"The repository {full} was not found, or your GitHub token cannot access it "
-                                 f"(it needs the \"repo\" permission).")
-        if r.status_code != 200:
-            raise RepoEditFailed(f'GitHub refused to open {full} (HTTP {r.status_code}).')
-        info = r.json()
-        perms = info.get('permissions') or {}
-        if perms and not (perms.get('push') or perms.get('admin') or perms.get('maintain')):
-            raise RepoEditFailed(f'You do not have write access to {full}.')
-        return info
 
-    def branch_sha(self, full: str, branch: str):
-        r = self.req('get', f'{API}/repos/{full}/git/ref/heads/{branch}')
-        return r.json()['object']['sha'] if r.status_code == 200 else None
-
-    def ensure_branch(self, full: str, branch: str, default_branch: str) -> str:
-        sha = self.branch_sha(full, branch)
-        if sha:
-            return sha
-        base = self.branch_sha(full, default_branch)
-        if not base:
-            raise RepoEditFailed(f'The branch {default_branch} was not found.')
-        c = self.req('post', f'{API}/repos/{full}/git/refs', json={'ref': f'refs/heads/{branch}', 'sha': base})
-        if c.status_code not in (200, 201):
-            raise RepoEditFailed(f'Could not create the branch {branch} (HTTP {c.status_code}).')
-        return base
-
-    def tree(self, full: str, sha: str) -> list:
-        c = self.req('get', f'{API}/repos/{full}/git/commits/{sha}')
-        if c.status_code != 200:
-            raise RepoEditFailed(f'Could not read the repository (HTTP {c.status_code}).')
-        t = self.req('get', f'{API}/repos/{full}/git/trees/{c.json()["tree"]["sha"]}', params={'recursive': '1'}, timeout=40)
-        if t.status_code != 200:
-            raise RepoEditFailed(f'Could not list the repository files (HTTP {t.status_code}).')
-        data = t.json()
-        if data.get('truncated'):
-            raise RepoEditFailed('This repository is too large to be analyzed automatically.')
-        return [{'path': e['path'], 'size': int(e.get('size') or 0), 'sha': e['sha'], 'mode': e.get('mode') or '100644'}
-                for e in data.get('tree', []) if e.get('type') == 'blob']
-
-    def blob(self, full: str, sha: str) -> bytes:
-        r = self.req('get', f'{API}/repos/{full}/git/blobs/{sha}', timeout=40)
-        if r.status_code != 200:
-            raise RepoEditFailed(f'Could not read a file (HTTP {r.status_code}).')
-        return base64.b64decode(r.json().get('content') or '')
-
-    def commit(self, full: str, branch: str, base_sha: str, changes: dict, modes: dict, message: str) -> str:
-        """changes : {chemin: texte | ('base64', données) | None (suppression)}. Un seul commit, jamais de force-push."""
-        base = f'{API}/repos/{full}'
-        c = self.req('get', f'{base}/git/commits/{base_sha}')
-        if c.status_code != 200:
-            raise RepoEditFailed(f'GitHub: cannot read the current commit (HTTP {c.status_code}).')
-        entries = []
-        for path, val in changes.items():
-            mode = modes.get(path, '100644')
-            if val is None:
-                entries.append({'path': path, 'mode': mode, 'type': 'blob', 'sha': None})
-                continue
-            payload = {'content': val[1], 'encoding': 'base64'} if isinstance(val, tuple) else {'content': val, 'encoding': 'utf-8'}
-            b = self.req('post', f'{base}/git/blobs', json=payload, timeout=40)
-            if b.status_code != 201:
-                raise RepoEditFailed(f'GitHub: could not upload {path} (HTTP {b.status_code}).')
-            entries.append({'path': path, 'mode': mode, 'type': 'blob', 'sha': b.json()['sha']})
-        t = self.req('post', f'{base}/git/trees', json={'base_tree': c.json()['tree']['sha'], 'tree': entries}, timeout=40)
-        if t.status_code != 201:
-            raise RepoEditFailed(f'GitHub: could not build the new tree (HTTP {t.status_code}).')
-        n = self.req('post', f'{base}/git/commits', json={'message': message, 'tree': t.json()['sha'], 'parents': [base_sha]})
-        if n.status_code != 201:
-            raise RepoEditFailed(f'GitHub: could not create the commit (HTTP {n.status_code}).')
-        sha = n.json()['sha']
-        u = self.req('patch', f'{base}/git/refs/heads/{branch}', json={'sha': sha, 'force': False})
-        if u.status_code != 200:
-            raise RepoEditFailed("The branch changed while the AI was working (someone pushed). Nothing was overwritten: "
-                                 "run the update again.")
-        return sha
+def _resolve_token(platform: str, user_id, passed_token: str = None) -> str:
+    """Token Git pour CETTE plateforme : celui fourni (GitHub seulement), sinon personnel / plugin."""
+    if passed_token and platform == 'github':
+        return passed_token
+    try:
+        from handlers import get_user_pat_token
+        tok = get_user_pat_token(user_id, platform) if user_id else ''
+        if tok:
+            return tok
+    except Exception as e:
+        logger.warning(f'repo_editor: token {platform} illisible: {e}')
+    if platform == 'github':
+        try:
+            from hosting_service import resolve_github_token
+            return resolve_github_token(user_id) or ''
+        except Exception:
+            return ''
+    return ''
 
 
 # ============================================================
@@ -221,7 +148,7 @@ def _is_text_candidate(e: dict) -> bool:
     if low.endswith(('.min.js', '.min.css', '.map')):
         return False
     ext = posixpath.splitext(low)[1]
-    return ext not in BINARY_EXT and e['size'] <= MAX_TEXT_FILE_BYTES
+    return ext not in BINARY_EXT and (e['size'] is None or e['size'] <= MAX_TEXT_FILE_BYTES)
 
 
 def _decode(raw: bytes):
@@ -233,10 +160,12 @@ def _decode(raw: bytes):
         return None
 
 
-def _fetch(gh: GitHub, full: str, entries: list, workers: int = 6) -> list:
-    """[{'path','content'[, 'encoding']}] ; un fichier illisible en texte est ignoré (reste « non chargé »)."""
+def _fetch(gh, full: str, entries: list, workers: int = 6) -> list:
+    """[{'path','content'[, 'encoding']}] ; un fichier illisible en texte (ou trop gros) est ignoré (reste « non chargé »)."""
     def one(e):
-        raw = gh.blob(full, e['sha'])
+        raw = gh.blob(full, e, max_bytes=MAX_TEXT_FILE_BYTES)
+        if raw is None:
+            return None
         txt = _decode(raw)
         return {'path': e['path'], 'content': txt} if txt is not None else None
     out = []
@@ -247,19 +176,22 @@ def _fetch(gh: GitHub, full: str, entries: list, workers: int = 6) -> list:
     return out
 
 
-def _fetch_assets(gh: GitHub, full: str, entries: list) -> list:
+def _fetch_assets(gh, full: str, entries: list) -> list:
     chosen, total = [], 0
     for e in entries:
         ext = posixpath.splitext(e['path'].lower())[1]
-        if ext in BINARY_EXT and e['size'] <= MAX_ASSET_BYTES and not any(e['path'].lower().startswith(d) for d in SKIP_DIRS) \
+        size = e['size'] if e['size'] is not None else MAX_ASSET_BYTES
+        if ext in BINARY_EXT and size <= MAX_ASSET_BYTES and not any(e['path'].lower().startswith(d) for d in SKIP_DIRS) \
                 and ext not in ('.zip', '.gz', '.exe', '.dll', '.so', '.bin', '.jar', '.pyc', '.class', '.db', '.sqlite', '.psd'):
-            if total + e['size'] > MAX_ASSET_TOTAL:
+            if total + size > MAX_ASSET_TOTAL:
                 continue
-            total += e['size']
+            total += size
             chosen.append(e)
     out = []
     with ThreadPoolExecutor(max_workers=6) as ex:
-        for e, raw in zip(chosen, ex.map(lambda x: gh.blob(full, x['sha']), chosen)):
+        for e, raw in zip(chosen, ex.map(lambda x: gh.blob(full, x, max_bytes=MAX_ASSET_BYTES), chosen)):
+            if raw is None:
+                continue
             out.append({'path': e['path'], 'content': base64.b64encode(raw).decode('ascii'), 'encoding': 'base64'})
     return out
 
@@ -267,7 +199,7 @@ def _fetch_assets(gh: GitHub, full: str, entries: list) -> list:
 def _select(entries: list, instructions: str, ask_ai) -> list:
     """Gros dépôt : l'IA choisit les fichiers à lire ; repli sur des règles simples."""
     paths = {e['path'] for e in entries}
-    manifest = '\n'.join(f"- {e['path']} ({e['size']} octets)" for e in entries[:1500])
+    manifest = '\n'.join(f"- {e['path']}" + (f" ({e['size']} octets)" if e['size'] is not None else '') for e in entries[:1500])
     chosen = []
     try:
         txt = ask_ai([{'role': 'system', 'content': REPO_SELECT_SYSTEM_PROMPT},
@@ -279,7 +211,7 @@ def _select(entries: list, instructions: str, ask_ai) -> list:
         logger.warning(f'repo_editor: sélection par l\'IA ignorée: {e}')
     if not chosen:                                    # repli : mots de la demande + fichiers clés
         words = {w for w in re.findall(r'[a-zA-Z_]{4,}', instructions.lower())}
-        scored = sorted(entries, key=lambda e: (-sum(1 for w in words if w in e['path'].lower()), e['size']))
+        scored = sorted(entries, key=lambda e: (-sum(1 for w in words if w in e['path'].lower()), e['size'] or 0))
         chosen = [e['path'] for e in scored[:8]]
     for e in entries:                                 # fichiers clés toujours utiles
         if posixpath.basename(e['path']).lower() in KEY_FILES and '/' not in e['path'] and e['path'] not in chosen:
@@ -321,6 +253,8 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             if not state:
                 return
             p, user_id = state['params'], state['user_id']
+            platform = (p.get('platform') or 'github').lower()
+            label = git_providers.PLATFORM_LABELS.get(platform, platform)
             full = p.get('repository') or ''
             repo_name = full.split('/')[-1]
             instructions = (p.get('instructions') or '').strip()
@@ -340,11 +274,9 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             from payments_handlers import get_user_credits
             if user_id and get_user_credits(user_id) <= 0:
                 raise RepoEditFailed('No forge credits remaining. Please upgrade your plan.')
+            access_token = _resolve_token(platform, user_id, access_token)
             if not access_token:
-                from hosting_service import resolve_github_token
-                access_token = resolve_github_token(user_id)
-            if not access_token:
-                raise RepoEditFailed('Connect GitHub in Plugins first (a token is needed to read and update your repository).')
+                raise RepoEditFailed(f'Connect {label} in Plugins first (a token is needed to read and update your repository).')
 
             from handlers import get_forge_engine
             engine = get_forge_engine()
@@ -352,7 +284,7 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                 raise RepoEditFailed('The AI engine is not available.')
             ask_ai = engine.make_ask_ai(model_id, fast=False)
 
-            gh = GitHub(access_token)
+            gh = _client(platform, access_token)
             forge_jobs.set_phase(task_id, 'generating', 'Reading your repository')
 
             # ---------------- 1. lecture ----------------
@@ -361,6 +293,7 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                 full = f'{gh.login()}/{full}'
                 repo_name = full.split('/')[-1]
             info = gh.repo(full)
+            full = info.get('full_name') or full
             default_branch = info.get('default_branch') or 'main'
             branch = (p.get('branch') or '').strip() or default_branch
             base_sha = gh.ensure_branch(full, branch, default_branch)
@@ -370,20 +303,30 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             modes = {e['path']: e['mode'] for e in entries}
             all_paths = {e['path'] for e in entries}
             cand = [e for e in entries if _is_text_candidate(e)]
-            total = sum(e['size'] for e in cand)
+            sizes_known = all(e['size'] is not None for e in cand)
+            total = sum(e['size'] or 0 for e in cand)
             is_site = 'index.html' in all_paths
             report('read', 'done', f"{len(entries)} files found on branch {branch}")
 
             # ---------------- 2. analyse ----------------
             report('analyze', 'now')
-            if total <= CONTEXT_BUDGET_CHARS:
+            if sizes_known and total <= CONTEXT_BUDGET_CHARS:
                 to_read = cand
                 detail = f'{len(cand)} text files read in full'
+            elif not sizes_known and len(cand) <= UNKNOWN_SIZE_MAX_READ:
+                to_read = cand                      # tailles inconnues (GitLab) : on lit, puis on vérifie le volume
+                detail = f'{len(cand)} text files read'
             else:
                 chosen = set(_select(cand, instructions, ask_ai))
                 to_read = [e for e in cand if e['path'] in chosen]
                 detail = f'large repository: reading the {len(to_read)} relevant files out of {len(cand)}'
             text_files = _fetch(gh, full, to_read)
+            if sum(len(f['content']) for f in text_files) > CONTEXT_BUDGET_CHARS and len(to_read) > MAX_SELECTED_FILES:
+                # trop de texte pour l'IA : elle choisit parmi les fichiers déjà lus
+                pool = [{'path': f['path'], 'size': len(f['content'])} for f in text_files]
+                keep = set(_select(pool, instructions, ask_ai))
+                text_files = [f for f in text_files if f['path'] in keep]
+                detail = f'large repository: reading the {len(text_files)} relevant files out of {len(cand)}'
             binaries = _fetch_assets(gh, full, entries) if is_site else []
             loaded = {f['path'] for f in text_files} | {f['path'] for f in binaries}
             not_loaded = sorted(all_paths - loaded)                      # existent mais non chargés
@@ -393,8 +336,8 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
 
             # ---------------- 3 + 4. écriture puis contrôles ----------------
             from site_editor_prompts import build_edit_user_message
-            size_of = {e['path']: e['size'] for e in entries}
-            not_provided = [(pth, size_of.get(pth, 0)) for pth in not_loaded if pth in {e['path'] for e in cand}][:200]
+            size_of = {e['path']: e['size'] for e in entries}                     # None = taille inconnue
+            not_provided = [(pth, size_of.get(pth) or 0) for pth in not_loaded if pth in {e['path'] for e in cand}][:200]
             messages = [{'role': 'system', 'content': REPO_EDIT_SYSTEM_PROMPT},
                         {'role': 'user', 'content': build_edit_user_message(
                             instructions, text_files, not_provided, [b['path'] for b in binaries])}]
@@ -430,7 +373,7 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                 for k in ('open', 'look', 'fix', 'save'):
                     report(k, 'skipped', 'Nothing to do')
                 result = {'summary': merged['summary'] or 'No change was needed in your repository.',
-                          'changed': [], 'created': [], 'deleted': [], 'repo': full, 'branch': branch}
+                          'changed': [], 'created': [], 'deleted': [], 'repo': full, 'branch': branch, 'platform': platform}
                 forge_jobs.set_result(task_id, result)
                 _finish_success(app, task_id, user_id, repo_name, result, charged=True, no_change=True)
                 return
@@ -455,22 +398,22 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             d = diff_files(originals, final)
 
             # ---------------- 6. un seul commit ----------------
-            forge_jobs.set_phase(task_id, 'saving', 'Committing the changes to GitHub')
-            report('save', 'now', f"Committing {len(d['changed']) + len(d['created']) + len(d['deleted'])} file(s) to {branch}")
+            forge_jobs.set_phase(task_id, 'saving', f'Committing the changes to {label}')
+            report('save', 'now', f"Committing {len(d['changed']) + len(d['created']) + len(d['deleted'])} file(s) to {branch} on {label}")
             changes = {pth: final[pth] for pth in d['changed'] + d['created']}
             changes.update({pth: None for pth in d['deleted']})
             msg = ('Mindus Forge: ' + (merged['summary'] or instructions)).strip().replace('\n', ' ')[:70]
-            sha = gh.commit(full, branch, base_sha, changes, modes, msg)
+            sha = gh.commit(full, branch, base_sha, changes, modes, msg, existing=set(all_paths))
             result = {'summary': merged['summary'] or 'Your repository has been updated.',
                       'changed': d['changed'], 'created': d['created'], 'deleted': d['deleted'],
-                      'repo': full, 'branch': branch, 'commit_sha': sha,
-                      'commit_url': f'https://github.com/{full}/commit/{sha}',
+                      'repo': full, 'branch': branch, 'commit_sha': sha, 'platform': platform,
+                      'commit_url': gh.commit_url(full, sha),
                       'chars': sum(len(final[x]) for x in d['changed'] + d['created'])}
             forge_jobs.set_result(task_id, result)               # enregistré AVANT de conclure : une reprise ne recommit pas
             report('save', 'done', f'Committed {sha[:7]} on {branch}')
             _finish_success(app, task_id, user_id, repo_name, result, charged=state.get('charged'))
 
-        except RepoEditFailed as e:
+        except (RepoEditFailed, git_providers.GitError) as e:
             logger.warning(f'repo_editor: tâche {task_id} échouée: {e}')
             _fail(task_id, str(e), user_id, repo_name)
         except Exception as e:

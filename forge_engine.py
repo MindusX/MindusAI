@@ -10,6 +10,13 @@ AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS POUR LES TÂCHES FORGE
 AVEC VÉRIFICATION DE SÉCURITÉ POUR LES NIVEAUX DE GÉNÉRATION
 VERSION CORRIGÉE : Ajout du contexte d'application pour les notifications.
+
+FIABILITÉ DES SITES GÉNÉRÉS (novembre 2026) :
+  - réponse de l'IA par blocs <<<FILE: chemin>>> (plus de JSON à échapper ; un fichier coupé n'emporte pas les autres)
+  - chemins nettoyés (« ./style.css », « /script.js »...) et liens cassés réparés SANS IA (forge_autofix.py)
+  - tests + corrections par l'IA (forge_verifier.py), puis UN second essai complet avec un autre modèle
+  - GitLab et Bitbucket : un seul commit par push (git_providers.py)
+  - hébergeurs : Render, Vercel, Netlify, Cloudflare Pages (hosting_providers.py)
 """
 
 import os
@@ -41,8 +48,8 @@ FORGE_STALL_S = 60                # en cours d'écriture : aucun texte pendant c
 FORGE_MAX_MODELS = 6              # nombre maximal de modèles essayés pour une même demande
 
 # --- Sites web statiques (page « Deploy a website ») : un site simple doit sortir en quelques dizaines de secondes ---
-FORGE_MAX_TOKENS_SITE = 16000
-FORGE_SITE_BUDGET = 360           # 6 minutes maximum, tous essais confondus (avant : 25 min)
+FORGE_MAX_TOKENS_SITE = 20000
+FORGE_SITE_BUDGET = 420           # 7 minutes maximum par génération, tous modèles confondus
 FORGE_SITE_CALL_TIMEOUT = 200
 FORGE_SITE_FIRST_TOKEN_S = 60
 FORGE_SITE_STALL_S = 35
@@ -102,6 +109,32 @@ INTERDICTIONS FORMELLES :
 RAPPEL CRUCIAL : Tu es responsable du nommage. Les noms que tu donnes seront utilises TELS QUELS. Un mauvais nommage cassera les imports entre fichiers.
 
 Genere la reponse directement au format JSON. Pas de texte explicatif avant ou apres.
+"""
+
+
+# Prompt système des SITES STATIQUES : réponse par blocs de fichiers (jamais de JSON : rien à échapper, rien à casser).
+FORGE_SITE_SYSTEM_PROMPT = """Tu es Abel, le moteur de génération de sites web de MindusHub. Tu écris des sites statiques complets, soignés et PROFESSIONNELS (HTML, CSS, JavaScript), prêts à être mis en ligne tels quels.
+
+FORMAT DE RÉPONSE OBLIGATOIRE — pas de JSON, pas de ```, aucun texte en dehors des balises :
+
+<<<PROJECT: nom-court-en-minuscules-avec-tirets>>>
+<<<FILE: index.html>>>
+...contenu complet du fichier, brut...
+<<<END FILE>>>
+<<<FILE: style.css>>>
+...contenu complet...
+<<<END FILE>>>
+<<<FILE: script.js>>>
+...contenu complet...
+<<<END FILE>>>
+
+RÈGLES ABSOLUES
+1. Un bloc <<<FILE: chemin>>> ... <<<END FILE>>> par fichier, contenu COMPLET et brut (jamais de « ... », jamais d'extrait, jamais entouré de ```).
+2. Le chemin est écrit sans « ./ » ni « / » au début, en minuscules, sans espace. Il est IDENTIQUE au chemin utilisé dans le lien <link href>, <script src>, <a href> ou <img src> qui appelle ce fichier.
+3. TOUT fichier appelé par une page doit être écrit dans ta réponse. Si tu n'as pas la place d'écrire un fichier séparé, intègre son contenu dans index.html (<style>, <script>) et ne mets aucun lien vers lui.
+4. Écris index.html en premier, puis style.css, puis script.js, puis les autres pages.
+5. Termine TOUJOURS chaque fichier par <<<END FILE>>> : sans cette balise le fichier est considéré comme coupé.
+6. Aucun nom générique (file_1.js, temp.html, test.txt). Les noms décrivent le contenu.
 """
 
 
@@ -272,6 +305,14 @@ class ForgeEngine:
         except ValueError:
             return False
 
+    @classmethod
+    def _response_complete(cls, text: str) -> bool:
+        """Réponse entière : JSON valide, ou blocs <<<FILE>>> tous refermés."""
+        t = (text or '').strip()
+        if '<<<FILE:' in t:
+            return t.count('<<<FILE:') == t.count('<<<END FILE>>>') and t.count('<<<END FILE>>>') > 0
+        return cls._json_complete(t)
+
     def _stream_completion(self, cfg: dict, headers: dict, payload: dict, deadline: float,
                            first_token_s: int, stall_s: int, call_timeout: int, on_text=None):
         """
@@ -355,7 +396,8 @@ class ForgeEngine:
                                 max_continuations: int = FORGE_MAX_CONTINUATIONS,
                                 progress_cb=None, text_cb=None, resume_text: Optional[str] = None,
                                 fast_sites: bool = False, total_budget: Optional[int] = None,
-                                max_models: Optional[int] = None) -> str:
+                                max_models: Optional[int] = None, used_out: Optional[list] = None,
+                                deprioritize: Optional[list] = None) -> str:
         """
         MÊME chemin que le chat : model_catalog (clés API dans les variables d'environnement).
 
@@ -364,6 +406,8 @@ class ForgeEngine:
         - Réponse coupée par la limite de sortie : poursuivie automatiquement (max_continuations).
         - fast_sites : modèles rapides d'abord, budget total réduit (un site simple = quelques dizaines de secondes).
         - resume_text : texte déjà écrit avant une interruption du serveur ; on le POURSUIVT au lieu de recommencer.
+        - used_out : liste qui reçoit l'identifiant du modèle dont la réponse a été retenue.
+        - deprioritize : modèles à n'essayer qu'en dernier (second essai après l'échec d'un modèle).
         - progress_cb(nb_caractères, n° de suite) et text_cb(texte_complet_jusqu'ici) servent au suivi
           (progression visible + sauvegarde pour la reprise).
         Retourne "" si plus aucun modèle ne répond (le motif est ajouté à error_out).
@@ -380,6 +424,9 @@ class ForgeEngine:
         chain = get_fallback_chain(resolved)
         if fast_sites:
             chain = self._order_for_sites(chain, model_id)
+        if deprioritize:
+            late = set(deprioritize)
+            chain = [m for m in chain if m['id'] not in late] + [m for m in chain if m['id'] in late]
         if not chain:
             if error_out is not None:
                 error_out.append(
@@ -434,13 +481,13 @@ class ForgeEngine:
             if resume_text and not resumed:
                 resumed = True
                 try:
-                    if self._json_complete(resume_text) and _has_required(resume_text, require):
+                    if self._response_complete(resume_text) and _has_required(resume_text, require):
                         logger.info("[Forge] ♻️ reprise : la réponse sauvegardée était déjà complète")
                         return resume_text
                     logger.info(f"[Forge] ♻️ reprise : poursuite de {len(resume_text)} caractères avec {model['id']}")
                     more = self._continue_generation(cfg, headers, messages, resume_text, tokens, per_call_timeout,
                                                      deadline, max_continuations, emit, first_token_s, stall_s)
-                    if more and self._json_complete(more) and _has_required(more, require):
+                    if more and self._response_complete(more) and _has_required(more, require):
                         return more
                     attempts.append(f"{model['id']}: reprise impossible, nouvelle génération")
                 except Exception as e:
@@ -466,6 +513,8 @@ class ForgeEngine:
                                                          deadline, max_continuations, emit, first_token_s, stall_s)
                     if text.strip() and _has_required(text, require):
                         logger.info(f"[Forge] ✅ Réponse exploitable de {model['id']} ({len(text)} caractères)")
+                        if used_out is not None:
+                            used_out.append(model['id'])
                         return text
                     attempts.append(f"{model['id']}: réponse vide ou sans projet")
                     logger.warning(f"[Forge] {attempts[-1]}")
@@ -568,14 +617,15 @@ class ForgeEngine:
     def _call_api_with_fallback(self, prompt: str, feature: str = 'forge',
                                 max_tokens: int = None, timeout: int = None,
                                 error_out: Optional[list] = None,
-                                model_id: Optional[str] = None, **catalog_opts) -> str:
+                                model_id: Optional[str] = None, system_prompt: Optional[str] = None,
+                                **catalog_opts) -> str:
         """
         Appelle l'IA. Ordre :
           1. model_catalog (même chemin que le chat, clés en variables d'environnement)
           2. ancienne chaîne en base (api_providers_handlers.call_with_fallback), en dernier recours
         """
         messages = [
-            {"role": "system", "content": FORGE_SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt or FORGE_SYSTEM_PROMPT},
             {"role": "user", "content": prompt}
         ]
 
@@ -629,28 +679,31 @@ class ForgeEngine:
         model_id: Optional[str] = None,
         progress_cb=None,
         text_cb=None,
-        resume_text: Optional[str] = None
+        resume_text: Optional[str] = None,
+        used_out: Optional[list] = None,
+        avoid_models: Optional[list] = None
     ) -> Dict[str, Any]:
         """
         Genere la structure du code.
-        VERSION CORRIGÉE: Garde les noms de fichiers EXACTEMENT comme donnés par l'IA.
-        AUCUN RENOMMAGE AUTOMATIQUE.
-        
+        Les noms de fichiers donnés par l'IA sont gardés, après un NETTOYAGE DES CHEMINS seulement
+        (« ./style.css » et « /style.css » deviennent « style.css » : sinon la page ne retrouve pas ses fichiers).
+
+        Sites statiques : l'IA répond par blocs <<<FILE: chemin>>> ... <<<END FILE>>> (aucun échappement JSON possible
+        à rater ; si la réponse est coupée, les fichiers COMPLETS déjà reçus sont gardés). Autres projets : JSON.
+
         Args:
             user_prompt: La description du projet
             project_context: Contexte supplémentaire du projet
             generation_level: Niveau de génération ('fast', 'pro', 'advanced')
+            used_out: liste qui reçoit l'identifiant du modèle qui a répondu
+            avoid_models: modèles à n'essayer qu'en dernier (second essai après un échec)
         """
-        # ============================================================
-        # SÉCURITÉ: Valider le niveau de génération
-        # ============================================================
         validated_level = self._validate_level(generation_level)
         if validated_level != generation_level:
             logger.warning(f"⚠️ Niveau de génération invalide: '{generation_level}', utilisation de '{validated_level}'")
         
         fail_reason = None
         try:
-            # Construire le prompt complet avec le niveau validé
             level_instructions = self._get_level_instructions(validated_level)
             
             if static_site:
@@ -664,109 +717,102 @@ class ForgeEngine:
             logger.info(f"🤖 Génération de code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
             
             api_err = []
-            # Site statique : modèles rapides, sortie plus courte, budget de 6 min. Autres projets : réglages larges.
+            site_opts = {}
+            if static_site:
+                site_opts = {'system_prompt': FORGE_SITE_SYSTEM_PROMPT, 'require': ('<<<FILE:', '"files"')}
             response = self._call_api_with_fallback(
                 full_prompt, feature='forge',
                 max_tokens=FORGE_MAX_TOKENS_SITE if static_site else FORGE_MAX_TOKENS,
                 timeout=FORGE_SITE_CALL_TIMEOUT if static_site else FORGE_TIMEOUT,
                 error_out=api_err, model_id=model_id,
                 fast_sites=bool(static_site), progress_cb=progress_cb, text_cb=text_cb,
-                resume_text=resume_text
+                resume_text=resume_text, used_out=used_out, deprioritize=avoid_models, **site_opts
             )
             
             if not response:
                 logger.warning("Aucune reponse de l'API, utilisation du projet par defaut")
                 return self._default_project(
                     user_prompt, f"Aucune réponse de l'API ({api_err[0][:600] if api_err else 'erreur inconnue'})")
-            
-            start = response.find('{')
-            end = response.rfind('}')
-            if start != -1 and end != -1:
-                json_str = response[start:end+1]
-                json_str = re.sub(r'```json\s*', '', json_str)
-                json_str = re.sub(r'```\s*', '', json_str)
-                json_str = json_str.strip()
-                
-                try:
-                    try:
-                        result = json.loads(json_str)
-                    except json.JSONDecodeError:
-                        # Réponse coupée ? On récupère les fichiers COMPLETS déjà reçus.
-                        result = self._salvage_json(json_str)
-                        if result is None:
-                            raise
-                        logger.warning(f"⚠️ JSON tronqué : {len(result['files'])} fichier(s) complet(s) récupéré(s)")
-                    
-                    if 'files' not in result or not isinstance(result['files'], list):
-                        result['files'] = []
-                        logger.warning("La reponse ne contient pas de liste 'files'")
-                    
-                    # ============================================================
-                    # VALIDATION UNIQUEMENT - PAS DE RENOMMAGE
-                    # On garde les chemins EXACTEMENT comme fournis par l'IA
-                    # ============================================================
-                    valid_files = []
-                    generic_names_count = 0
-                    
-                    for f in result.get('files', []):
-                        if isinstance(f, dict) and f.get('path') and f.get('content') is not None:
-                            path = str(f.get('path'))
-                            content = str(f.get('content'))
-                            
-                            # Détecter les noms génériques (warning seulement, pas de renommage)
-                            if re.match(r'^file_\d+\.\w+$', path) or re.match(r'^script_\d+\.\w+$', path):
-                                generic_names_count += 1
-                                logger.warning(f"⚠️ Nom generique detecte (mais conserve tel quel): {path}")
-                            
-                            # Validation basique: pas de chemins dangereux
-                            if '..' in path or path.startswith('/'):
-                                logger.warning(f"⚠️ Chemin suspect ignore: {path}")
-                                continue
-                            
-                            # GARDER LE NOM EXACT DONNÉ PAR L'IA
-                            valid_files.append({
-                                "path": path,      # CONSERVATION STRICTE
-                                "content": content
-                            })
-                            logger.info(f"📄 Fichier conserve tel quel: {path}")
-                    
-                    if valid_files:
-                        result['files'] = valid_files
-                        
-                        if 'project_name' not in result:
-                            result['project_name'] = "mindus_project"
-                        
-                        logger.info(f"✅ Generation terminee: {len(result['files'])} fichiers crees (noms originaux conserves)")
-                        if generic_names_count > 0:
-                            logger.warning(f"   ⚠️ Attention: {generic_names_count} fichier(s) avec nom generique detecte(s) mais conserves")
-                        
-                        # Log de tous les fichiers pour debug
-                        for f in result['files']:
-                            logger.info(f"   📄 {f['path']}")
-                        
-                        # Ajouter le niveau de génération aux métadonnées
-                        result['generation_level'] = validated_level
-                        
-                        return result
-                    else:
-                        logger.warning("Aucun fichier valide trouve dans la reponse")
-                        
-                except json.JSONDecodeError as je:
-                    fail_reason = "Réponse de l'IA illisible ou coupée (JSON invalide) : le site est probablement trop long pour ce modèle."
-                    logger.error(f"Echec du decodage JSON: {je}")
-                    logger.error(f"JSON string (debut): {json_str[:500]}")
-            else:
-                fail_reason = "L'IA n'a pas répondu au format JSON attendu."
-                logger.warning("Aucun objet JSON trouve dans la reponse")
-                logger.warning(f"Reponse (debut): {response[:500]}")
-            
-            return self._default_project(user_prompt, fail_reason)
-            
+
+            result, fail_reason = self._read_project(response)
+            if result is None:
+                return self._default_project(user_prompt, fail_reason)
+
+            # ============================================================
+            # VALIDATION + NETTOYAGE DES CHEMINS (jamais de renommage « intelligent »)
+            # ============================================================
+            import forge_autofix
+            raw_files = [{'path': str(f.get('path')), 'content': str(f.get('content'))}
+                         for f in result.get('files', [])
+                         if isinstance(f, dict) and f.get('path') and f.get('content') is not None]
+            valid_files, notes = forge_autofix.normalize_files(raw_files)
+            for n in notes:
+                logger.info(f"🧹 chemin corrigé: {n}")
+            generic = sum(1 for f in valid_files if re.match(r'^(file|script)_\d+\.\w+$', f['path']))
+            if generic:
+                logger.warning(f"   ⚠️ {generic} fichier(s) avec nom générique conservé(s)")
+
+            if valid_files:
+                result['files'] = valid_files
+                result.setdefault('project_name', "mindus_project")
+                if not result.get('project_name'):
+                    result['project_name'] = "mindus_project"
+                result['generation_level'] = validated_level
+                logger.info(f"✅ Generation terminee: {len(valid_files)} fichiers")
+                for f in valid_files:
+                    logger.info(f"   📄 {f['path']}")
+                if result.get('cut'):
+                    logger.warning(f"⚠️ fichier(s) coupé(s) non gardé(s): {result['cut']}")
+                return result
+
+            logger.warning("Aucun fichier valide trouve dans la reponse")
+            return self._default_project(user_prompt, "L'IA n'a renvoyé aucun fichier exploitable.")
+
         except Exception as e:
             logger.error(f"Erreur dans generate_code: {e}")
             import traceback
             traceback.print_exc()
             return self._default_project(user_prompt, f"Erreur pendant la génération : {e}")
+
+    def _read_project(self, response: str):
+        """Réponse de l'IA -> ({'project_name','files',...}, None) ou (None, motif de l'échec)."""
+        if '<<<FILE:' in response:
+            import forge_autofix
+            pb = forge_autofix.parse_blocks(response)
+            if not pb['files']:
+                return None, "Réponse de l'IA coupée avant la fin du premier fichier."
+            out = {'project_name': pb['project_name'] or "mindus_project", 'files': pb['files']}
+            if pb['cut']:
+                out['cut'] = pb['cut']
+            return out, None
+
+        start, end = response.find('{'), response.rfind('}')
+        if start == -1 or end == -1:
+            logger.warning("Aucun objet JSON trouve dans la reponse")
+            logger.warning(f"Reponse (debut): {response[:500]}")
+            return None, "L'IA n'a pas répondu au format attendu."
+        json_str = response[start:end + 1]
+        json_str = re.sub(r'```json\s*', '', json_str)
+        json_str = re.sub(r'```\s*', '', json_str).strip()
+        try:
+            try:
+                result = json.loads(json_str)
+            except json.JSONDecodeError:
+                # Réponse coupée ? On récupère les fichiers COMPLETS déjà reçus.
+                result = self._salvage_json(json_str)
+                if result is None:
+                    raise
+                logger.warning(f"⚠️ JSON tronqué : {len(result['files'])} fichier(s) complet(s) récupéré(s)")
+        except json.JSONDecodeError as je:
+            logger.error(f"Echec du decodage JSON: {je}")
+            logger.error(f"JSON string (debut): {json_str[:500]}")
+            return None, "Réponse de l'IA illisible ou coupée (JSON invalide) : le site est probablement trop long pour ce modèle."
+        if not isinstance(result, dict):
+            return None, "L'IA n'a pas répondu au format attendu."
+        if 'files' not in result or not isinstance(result['files'], list):
+            result['files'] = []
+            logger.warning("La reponse ne contient pas de liste 'files'")
+        return result, None
     
     @staticmethod
     def _salvage_json(json_str: str) -> Optional[Dict[str, Any]]:
@@ -949,134 +995,15 @@ class ForgeEngine:
     def push_to_gitlab(self, token: str, project_id: str, files: List[Dict], 
                       branch: str = "main", msg: str = "AI Update",
                       user_pat_token: str = None) -> Dict:
-        """Push vers GitLab."""
+        """Push vers GitLab : crée le projet privé si besoin, puis UN seul commit (voir git_providers.py)."""
         try:
+            import git_providers
             effective_token = user_pat_token if user_pat_token else token
-            
             if not effective_token:
-                return {"success": False, "error": "Aucun token valide pour GitLab"}
-            
-            headers = {"Authorization": f"Bearer {effective_token}", "Content-Type": "application/json"}
-            
-            if '/' in project_id and not project_id.isdigit():
-                namespace = project_id.split('/')[0]
-                project_name = '/'.join(project_id.split('/')[1:])
-            else:
-                namespace = None
-                project_name = project_id
-            
-            logger.info(f"📤 Push GitLab: namespace={namespace}, project_name={project_name}")
-            
-            # Récupérer ou créer le projet
-            project_info = None
-            project_found = False
-            
-            if namespace:
-                encoded_path = quote(f"{namespace}/{project_name}", safe='')
-                search_url = f"https://gitlab.com/api/v4/projects/{encoded_path}"
-                search_res = requests.get(search_url, headers=headers, timeout=10)
-                
-                if search_res.status_code == 200:
-                    project_info = search_res.json()
-                    project_found = True
-                    project_id = str(project_info.get('id'))
-                    logger.info(f"✅ Projet existant: {project_info.get('path_with_namespace')}")
-            
-            if not project_found:
-                list_url = "https://gitlab.com/api/v4/projects"
-                list_params = {'search': project_name, 'per_page': 20}
-                list_res = requests.get(list_url, headers=headers, params=list_params, timeout=10)
-                
-                if list_res.status_code == 200:
-                    for p in list_res.json():
-                        if p.get('name') == project_name or p.get('path') == project_name:
-                            project_info = p
-                            project_found = True
-                            project_id = str(p.get('id'))
-                            logger.info(f"✅ Projet trouve par recherche: {p.get('path_with_namespace')}")
-                            break
-            
-            if not project_found:
-                logger.info(f"📁 Creation du projet: {project_name}")
-                create_url = "https://gitlab.com/api/v4/projects"
-                project_data = {
-                    "name": project_name,
-                    "visibility": "private",
-                    "description": "Genere par Mindus Forge"
-                }
-                
-                create_res = requests.post(create_url, headers=headers, json=project_data, timeout=15)
-                
-                if create_res.status_code == 201:
-                    project_info = create_res.json()
-                    project_id = str(project_info.get('id'))
-                    logger.info(f"✅ Projet cree: {project_info.get('path_with_namespace')}")
-                elif create_res.status_code == 400:
-                    error_data = create_res.json()
-                    if 'has already been taken' in str(error_data):
-                        alt_search = requests.get(
-                            f"https://gitlab.com/api/v4/projects?search={quote(project_name, safe='')}",
-                            headers=headers,
-                            timeout=10
-                        )
-                        if alt_search.status_code == 200:
-                            for p in alt_search.json():
-                                if p.get('name') == project_name:
-                                    project_info = p
-                                    project_found = True
-                                    project_id = str(p.get('id'))
-                                    logger.info(f"✅ Projet existant trouve: {p.get('path_with_namespace')}")
-                                    break
-                        
-                        if not project_found:
-                            return {"success": False, "error": f"Le projet '{project_name}' existe deja"}
-                    else:
-                        return {"success": False, "error": f"Creation impossible: {create_res.text}"}
-                else:
-                    return {"success": False, "error": f"Creation impossible: {create_res.text}"}
-            
-            # Push des fichiers
-            success_count = 0
-            failed_files = []
-            
-            for file_data in files:
-                file_path = file_data["path"]
-                file_content = file_data["content"]
-                encoded_path = quote(file_path, safe='')
-                
-                file_url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/files/{encoded_path}"
-                file_check = requests.head(file_url, headers=headers, params={'ref': branch}, timeout=10)
-                file_exists = file_check.status_code == 200
-                
-                action = 'update' if file_exists else 'create'
-                
-                file_payload = {
-                    "branch": branch,
-                    "content": file_content,
-                    "commit_message": f"{msg} - {file_path}",
-                    "encoding": "text"
-                }
-                
-                if action == 'create':
-                    file_res = requests.post(file_url, headers=headers, json=file_payload, timeout=30)
-                else:
-                    file_res = requests.put(file_url, headers=headers, json=file_payload, timeout=30)
-                
-                if file_res.status_code in [200, 201]:
-                    success_count += 1
-                    logger.info(f"   ✅ {action}: {file_path}")
-                else:
-                    failed_files.append(file_path)
-                    logger.error(f"   ❌ Echec {action}: {file_path}")
-            
-            if success_count == len(files):
-                logger.info(f"✅ Push GitLab reussi: {success_count}/{len(files)} fichiers")
-                return {"success": True, "files_count": success_count}
-            elif success_count > 0:
-                return {"success": True, "message": f"Partiel: {success_count}/{len(files)} fichiers", "files_count": success_count}
-            else:
-                return {"success": False, "error": "Echec du push GitLab"}
-                
+                return {"success": False, "error": "Connect GitLab in Plugins first (a token is needed to create the project)."}
+            client = git_providers.get_client('gitlab', effective_token)
+            logger.info(f"📤 Push GitLab: {project_id} ({len(files)} fichiers)")
+            return client.push_project(project_id, files, branch, msg)
         except Exception as e:
             logger.error(f"Exception push_to_gitlab: {str(e)}")
             return {"success": False, "error": str(e)}
@@ -1084,69 +1011,41 @@ class ForgeEngine:
     def push_to_bitbucket(self, token: str, workspace: str, repo: str, files: List[Dict], 
                           branch: str = "main", msg: str = "AI Update",
                           user_pat_token: str = None) -> Dict:
-        """Push vers Bitbucket."""
+        """Push vers Bitbucket : crée le dépôt privé si besoin, puis UN seul commit (voir git_providers.py)."""
         try:
+            import git_providers
             effective_token = user_pat_token if user_pat_token else token
-            
             if not effective_token:
-                return {"success": False, "error": "Aucun token valide pour Bitbucket"}
-            
-            headers = {"Authorization": f"Bearer {effective_token}"}
-            check_url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}"
-            check_res = requests.get(check_url, headers=headers, timeout=10)
-            
-            if check_res.status_code == 404:
-                logger.info(f"Depot {workspace}/{repo} non trouve, creation...")
-                create_url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}"
-                repo_data = {
-                    "scm": "git",
-                    "is_private": True,
-                    "project": {"key": "PROJ"}
-                }
-                create_res = requests.post(create_url, headers=headers, json=repo_data, timeout=15)
-                if create_res.status_code not in [200, 201]:
-                    return {"success": False, "error": f"Creation impossible: {create_res.text}"}
-                logger.info(f"Depot {workspace}/{repo} cree")
-            
-            files_to_upload = []
-            for f in files:
-                files_to_upload.append(('files', (f['path'], f['content'].encode('utf-8'), 'application/octet-stream')))
-            files_to_upload.append(('message', (None, msg)))
-            files_to_upload.append(('branch', (None, branch)))
-            
-            url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}/src"
-            
-            upload = requests.post(
-                url,
-                headers={"Authorization": f"Bearer {effective_token}"},
-                files=files_to_upload,
-                timeout=30
-            )
-            if upload.status_code == 201:
-                logger.info(f"✅ Push Bitbucket reussi: {len(files)} fichiers")
-                return {"success": True}
-            
-            logger.error(f"Bitbucket API Error: {upload.status_code}")
-            return {"success": False, "error": f"Erreur Bitbucket: {upload.status_code}"}
+                return {"success": False, "error": "Connect Bitbucket in Plugins first (a token is needed to create the repository)."}
+            client = git_providers.get_client('bitbucket', effective_token)
+            logger.info(f"📤 Push Bitbucket: {workspace or '(auto)'}/{repo} ({len(files)} fichiers)")
+            return client.push_project(repo, files, branch, msg, workspace=workspace)
         except Exception as e:
             logger.error(f"Exception push_to_bitbucket: {str(e)}")
             return {"success": False, "error": str(e)}
 
     def make_ask_ai(self, model_id: Optional[str] = None, fast: bool = False):
         """Fonction (messages, require) -> texte, utilisée par forge_verifier / repo_editor pour demander
-        une correction à l'IA. Retourne '' si aucun modèle ne répond (jamais d'exception)."""
+        une correction à l'IA. Retourne '' si aucun modèle ne répond (jamais d'exception).
+        Le motif du dernier échec est lu avec ask.last_error (affiché à l'utilisateur au lieu d'un vague « l'IA n'a pas répondu »)."""
         def ask(messages, require, progress_cb=None):
             errs = []
+            ask.last_error = ''
             try:
-                return self._call_via_model_catalog(
+                text = self._call_via_model_catalog(
                     messages, model_id=model_id,
                     max_tokens=FORGE_MAX_TOKENS_SITE if fast else FORGE_MAX_TOKENS,
                     timeout=FORGE_SITE_CALL_TIMEOUT if fast else FORGE_TIMEOUT,
                     error_out=errs, require=require, progress_cb=progress_cb,
                     fast_sites=fast, total_budget=300) or ''
+                if not text:
+                    ask.last_error = (errs[0] if errs else 'no model answered')[:300]
+                return text
             except Exception as e:
+                ask.last_error = str(e)[:300]
                 logger.warning(f"[Forge] demande de correction impossible: {e}")
                 return ''
+        ask.last_error = ''
         return ask
 
     def _create_forge_notification(self, user_id: int, task_id: int, repo_name: str, 
@@ -1171,6 +1070,153 @@ class ForgeEngine:
         except Exception as e:
             logger.warning(f"⚠️ Erreur lors de la création de la notification Forge: {e}")
 
+    # ------------------------------------------------------------------
+    # PRODUIRE UN PROJET FIABLE : générer -> réparer les chemins -> tester -> (2e essai avec un autre modèle)
+    # ------------------------------------------------------------------
+    RETRY_HINT = (
+        "\n\n[SECOND ESSAI] La tentative précédente a été REFUSÉE par les tests automatiques : {reason}. "
+        "Cette fois : écris TOUS les fichiers appelés par les pages (style.css, script.js, autres pages...) avec EXACTEMENT "
+        "les mêmes chemins que dans les liens, sans « ./ » ni dossier en préfixe. Si tu as le moindre doute, intègre le CSS "
+        "et le JavaScript directement dans index.html (balises <style> et <script>) : un seul fichier ne peut pas avoir de lien cassé."
+    )
+
+    def _fail_task(self, task_id: int, user_id: Optional[int], repo_name: str, message: str) -> None:
+        """Tâche en échec : statut, message affiché à l'utilisateur, notification. Aucun crédit n'est débité."""
+        from models import db, ForgeTask
+        task = ForgeTask.query.get(task_id)
+        if task:
+            task.status = 'failed'
+            task.error_message = str(message)[:1000]
+            task.completed_at = datetime.utcnow()
+            db.session.commit()
+        if user_id:
+            self._create_forge_notification(user_id=user_id, task_id=task_id, repo_name=repo_name, success=False)
+
+    def _produce_project(self, task_id: int, user_prompt: str, project_context: Optional[str], level: str,
+                         want_host: bool, model_id: Optional[str], checkpoint: Optional[dict]):
+        """
+        Retourne (files, gen, erreur). erreur = None : le projet est prêt à être enregistré.
+
+        1. génération (ou reprise d'un point de sauvegarde)
+        2. réparations SÛRES sans IA (chemins, dossier racine, index.html, liens) -> forge_autofix
+        3. tests + corrections par l'IA (forge_verifier)
+        4. si le projet échoue encore : UN second essai complet avec un AUTRE modèle (FORGE_REGEN_ON_FAIL=0 pour désactiver)
+        """
+        import forge_jobs
+        import forge_autofix
+        report = forge_jobs.reporter(task_id)
+        regen_on = (os.environ.get('FORGE_REGEN_ON_FAIL', '1').strip().lower() not in ('0', 'false', 'no', 'off'))
+        max_attempts = 2 if regen_on else 1
+        used: List[str] = []
+        last_error = 'unknown problem'
+        tried_twice = False
+
+        for attempt in range(1, max_attempts + 1):
+            ctx = project_context
+            if attempt > 1:
+                tried_twice = True
+                ctx = (project_context or '') + self.RETRY_HINT.format(reason=re.sub(r'\s+', ' ', last_error)[:400])
+                forge_jobs.set_phase(task_id, 'generating', 'Second try with another AI model')
+                forge_jobs.step(task_id, 'write', 'now', 'Second try with another AI model')
+                for k in ('check', 'open', 'look', 'fix'):
+                    forge_jobs.step(task_id, k, 'todo', '')
+
+            # ---------------- 1. génération ----------------
+            if attempt == 1 and checkpoint and checkpoint.get('files'):
+                # Reprise : le code était déjà généré, on ne le régénère PAS (aucun temps ni crédit perdu).
+                logger.info(f"♻️ Tâche {task_id}: reprise depuis le point de sauvegarde ({len(checkpoint['files'])} fichiers)")
+                gen = {'files': checkpoint['files'], 'project_name': checkpoint.get('project_name'),
+                       'generation_level': level}
+            else:
+                logger.info(f"🤖 Generation du code (niveau: {level}, essai {attempt}) pour: {user_prompt[:100]}...")
+                forge_jobs.step(task_id, 'write', 'now', 'The AI is preparing the code' if attempt == 1 else 'Second try with another AI model')
+                gen = self.generate_code(
+                    user_prompt, ctx, level, static_site=want_host, model_id=model_id,
+                    progress_cb=lambda chars, n: forge_jobs.progress(task_id, chars, n),
+                    text_cb=lambda txt: forge_jobs.save_partial(task_id, txt),
+                    resume_text=(checkpoint or {}).get('partial_text') if attempt == 1 else None,
+                    used_out=used, avoid_models=(list(used) if attempt > 1 else None))
+            files = gen.get('files', [])
+
+            # Mise en ligne demandée mais l'IA n'a pas renvoyé de vrai projet : on ne pousse pas un simple README.
+            if want_host and gen.get('fallback'):
+                last_error = f"the AI did not return a usable project ({gen.get('fallback_reason') or 'invalid answer'})"
+                logger.error(f"❌ Tâche {task_id}: génération en échec (essai {attempt}): {last_error}")
+                if attempt < max_attempts:
+                    continue
+                return [], gen, (f"The AI did not return a usable project: {gen.get('fallback_reason') or 'invalid answer'}. "
+                                 "No credit was used: try again, or choose another model.")
+
+            if not files:
+                logger.warning("Aucun fichier genere, utilisation du projet par defaut")
+                files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt: {user_prompt}"}]
+
+            # ---------------- 2. réparations sûres (sans IA) ----------------
+            if not gen.get('fallback'):
+                files, fix_notes, _left = forge_autofix.prepare_files(files)
+                for n in fix_notes:
+                    logger.info(f"🧹 Tâche {task_id}: {n}")
+            else:
+                fix_notes = []
+            if want_host and not any(f['path'] == 'index.html' for f in files):
+                last_error = 'the website has no "index.html" at the root of the project'
+                logger.warning(f"⚠️ Tâche {task_id}: {last_error} (essai {attempt})")
+                if attempt < max_attempts:
+                    continue
+                return [], gen, (f"The project did not pass the automated tests: {last_error}. "
+                                 "Nothing was pushed or published and no credit was used: try again, or choose another model.")
+
+            logger.info(f"📁 Fichiers generes: {len(files)}")
+            for f in files:
+                logger.info(f"   📄 {f['path']}")
+
+            # Point de sauvegarde : à partir d'ici le code ne peut plus être perdu.
+            forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+            forge_jobs.step(task_id, 'write', 'done',
+                            f"{len(files)} file(s) written" + (f" · {len(fix_notes)} path fix(es)" if fix_notes else ''))
+
+            # ---------------- 3. tests de bout en bout ----------------
+            passed, message = True, ''
+            try:
+                import forge_verifier
+                if forge_verifier.enabled() and not gen.get('fallback'):
+                    forge_jobs.set_phase(task_id, 'verifying', 'Testing your project before saving it')
+                    vres = forge_verifier.verify_and_repair(
+                        files, user_prompt, ask_ai=self.make_ask_ai(model_id, fast=bool(want_host)),
+                        report=report, model_id=model_id,
+                        kind='web' if want_host else 'auto')
+                    if vres.get('files') is not files:
+                        files = vres['files']
+                        forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+                    if not vres.get('passed'):
+                        passed, message = False, vres.get('message') or 'unknown problem'
+                else:
+                    for k in ('check', 'open', 'look', 'fix'):
+                        forge_jobs.step(task_id, k, 'skipped', 'Automatic tests are turned off')
+            except Exception as ve:                       # un bug du vérificateur ne doit JAMAIS bloquer la tâche
+                logger.error(f"Vérification de la tâche {task_id} en erreur (ignorée): {ve}", exc_info=True)
+
+            if passed:
+                return files, gen, None
+
+            last_error = message
+            try:
+                import forge_verifier
+                strict = forge_verifier.strict()
+            except Exception:
+                strict = True
+            if not strict:
+                logger.warning(f"⚠️ Tâche {task_id}: tests non réussis, FORGE_VERIFY_STRICT=0 : push quand même")
+                return files, gen, None
+            logger.error(f"❌ Tâche {task_id}: le projet ne passe pas les tests (essai {attempt}): {message}")
+            if attempt < max_attempts:
+                continue
+
+        return [], {}, ("The project did not pass the automated tests, even after the AI tried to fix it"
+                        + (" and after a second try with another AI model" if tried_twice else '')
+                        + f": {last_error}. Nothing was pushed or published and no credit was used: "
+                          "try again, or choose another model.")
+
     def execute_forge_async(self, app, task_id: int, user_prompt: str, platform: str, 
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
@@ -1178,7 +1224,8 @@ class ForgeEngine:
                             generation_level: str = 'fast',
                             host_site: Optional[bool] = None,
                             model_id: Optional[str] = None,
-                            resume: bool = False) -> None:
+                            resume: bool = False,
+                            provider: Optional[str] = None) -> None:
         """
         Moteur d'execution asynchrone principal.
         
@@ -1186,28 +1233,34 @@ class ForgeEngine:
             app: Instance de l'application Flask
             task_id: ID de la tâche
             user_prompt: Prompt de l'utilisateur
-            platform: Plateforme (github, gitlab, bitbucket)
+            platform: Plateforme Git (github, gitlab, bitbucket)
             repo_name: Nom du dépôt
             access_token: Token d'accès OAuth
-            workspace: Workspace pour Bitbucket
+            workspace: Workspace pour Bitbucket (détecté automatiquement s'il est absent)
             project_context: Contexte du projet
             branch: Branche cible
             generation_level: Niveau de génération ('fast', 'pro', 'advanced')
             host_site: True = génère ET met en ligne ; False = génère seulement ;
                        None (défaut) = le système lit le texte de l'utilisateur et décide.
+            provider: hébergeur choisi (render, vercel, netlify, cloudflare) ; None = celui nommé dans la demande,
+                      sinon le premier hébergeur connecté par l'utilisateur.
         """
         # ============================================================
         # INTENTION : génération seule, ou génération + mise en ligne ?
         # ============================================================
         want_host = False
+        hosting_provider = (provider or '').strip().lower() or None
         try:
-            from hosting_intent import detect_hosting_intent, HOSTING_GENERATION_HINT
+            from hosting_intent import detect_hosting_intent, detect_provider, HOSTING_GENERATION_HINT
             want_host = bool(host_site) if host_site is not None else detect_hosting_intent(user_prompt)
             if want_host:
                 project_context = (project_context or '') + HOSTING_GENERATION_HINT
+                if not hosting_provider:
+                    hosting_provider = detect_provider(user_prompt)
         except Exception as e:
             logger.warning(f"Détection d'intention d'hébergement indisponible: {e}")
-        logger.info(f"🎯 Tâche {task_id}: mise en ligne {'DEMANDÉE' if want_host else 'non demandée'}")
+        logger.info(f"🎯 Tâche {task_id}: mise en ligne {'DEMANDÉE' if want_host else 'non demandée'}"
+                    f"{' chez ' + hosting_provider if (want_host and hosting_provider) else ''}")
 
         # ============================================================
         # SÉCURITÉ: Valider le niveau de génération
@@ -1221,6 +1274,7 @@ class ForgeEngine:
             logger.warning(f"⚠️ Niveau de génération invalide pour la tâche {task_id}: '{generation_level}', utilisation de '{validated_level}'")
         
         logger.info(f"⚙️ [ASYNC START] Tache {task_id} (niveau: {validated_level})")
+        platform = (platform or 'github').lower()
         
         with app.app_context():
             import forge_jobs
@@ -1229,10 +1283,12 @@ class ForgeEngine:
             try:
                 from models import db, ForgeTask, UserPersonalToken
                 from payments_handlers import get_user_credits, use_forge_credit
+                import git_providers
                 
                 task = ForgeTask.query.get(task_id)
                 user_id = task.user_id if task else None
                 checkpoint = forge_jobs.load(task_id) if resume else None
+                git_label = git_providers.PLATFORM_LABELS.get(platform, platform)
                 
                 if task:
                     task.status = 'processing'
@@ -1248,19 +1304,7 @@ class ForgeEngine:
                     credits_before = get_user_credits(user_id)
                     if credits_before <= 0:
                         logger.warning(f"⚠️ Pas de credits user {user_id}")
-                        if task:
-                            task.status = 'failed'
-                            task.error_message = 'No forge credits remaining'
-                            task.completed_at = datetime.utcnow()
-                            db.session.commit()
-                        
-                        # Créer une notification d'échec
-                        self._create_forge_notification(
-                            user_id=user_id,
-                            task_id=task_id,
-                            repo_name=repo_name,
-                            success=False
-                        )
+                        self._fail_task(task_id, user_id, repo_name, 'No forge credits remaining')
                         return
                     logger.info(f"💰 Credits avant: {credits_before}")
                 
@@ -1276,106 +1320,21 @@ class ForgeEngine:
                 # Reprise après redémarrage : pas de session, on utilise le token personnel de l'utilisateur.
                 if not access_token and user_pat_token:
                     access_token = user_pat_token
+                # Reprise : l'hébergeur et l'espace de travail choisis au départ sont relus dans l'état durable.
+                if checkpoint:
+                    saved = (checkpoint.get('params') or {})
+                    hosting_provider = hosting_provider or (saved.get('provider') or '').strip().lower() or None
+                    workspace = workspace or saved.get('workspace')
 
-                # Génération du code - LES NOMS SONT CONSERVÉS TELS QUELS
-                if checkpoint and checkpoint.get('files'):
-                    # Reprise : le code était déjà généré, on ne le régénère PAS (aucun temps ni crédit perdu).
-                    logger.info(f"♻️ Tâche {task_id}: reprise depuis le point de sauvegarde ({len(checkpoint['files'])} fichiers)")
-                    gen = {'files': checkpoint['files'], 'project_name': checkpoint.get('project_name'),
-                           'generation_level': validated_level}
-                else:
-                    logger.info(f"🤖 Generation du code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
-                    forge_jobs.step(task_id, 'write', 'now', 'The AI is preparing the code')
-                    gen = self.generate_code(
-                        user_prompt, project_context, validated_level, static_site=want_host, model_id=model_id,
-                        progress_cb=lambda chars, n: forge_jobs.progress(task_id, chars, n),
-                        text_cb=lambda txt: forge_jobs.save_partial(task_id, txt),
-                        resume_text=(checkpoint or {}).get('partial_text'))
-                files = gen.get("files", [])
-
-                # Mise en ligne demandée mais l'IA n'a pas renvoyé de vrai projet (réponse vide / JSON illisible) :
-                # on échoue clairement, sans pousser un simple README ni consommer de crédit.
-                if want_host and gen.get("fallback"):
-                    logger.error(f"❌ Tâche {task_id}: génération en échec (projet de secours), mise en ligne annulée")
-                    if task:
-                        task.status = 'failed'
-                        task.error_message = (f"L'IA n'a pas renvoyé de projet exploitable : {gen.get('fallback_reason') or 'réponse invalide'}. "
-                                              "Aucun crédit n'a été utilisé : réessayez, ou choisissez un autre modèle.")[:1000]
-                        task.completed_at = datetime.utcnow()
-                        db.session.commit()
-                    if user_id:
-                        self._create_forge_notification(user_id=user_id, task_id=task_id,
-                                                        repo_name=repo_name, success=False)
+                # ---------- code généré, réparé, testé (et au besoin régénéré par un autre modèle) ----------
+                files, gen, produce_error = self._produce_project(
+                    task_id, user_prompt, project_context, validated_level, want_host, model_id, checkpoint)
+                if produce_error:
+                    self._fail_task(task_id, user_id, repo_name, produce_error)
                     return
-                
-                # Mise en ligne demandée mais pas d'index.html exploitable : une seconde tentative, plus directive.
-                if want_host and files:
-                    try:
-                        from hosting_service import has_static_entry
-                        if not has_static_entry(files):
-                            logger.warning(f"⚠️ Tâche {task_id}: pas d'index.html à la racine, seconde tentative")
-                            retry_prompt = (user_prompt + "\n\nIMPORTANT : ta réponse précédente ne contenait pas de fichier "
-                                            "\"index.html\" à la racine. Recommence : site statique (HTML/CSS/JS), "
-                                            "avec \"index.html\" exactement à la racine, sans framework ni backend.")
-                            gen2 = self.generate_code(retry_prompt, project_context, validated_level, static_site=True, model_id=model_id)
-                            files2 = gen2.get("files", [])
-                            if not gen2.get("fallback") and has_static_entry(files2):
-                                gen, files = gen2, files2
-                    except Exception as re_err:
-                        logger.warning(f"Seconde tentative impossible: {re_err}")
-                
-                if not files:
-                    logger.warning("Aucun fichier genere, utilisation du projet par defaut")
-                    files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt: {user_prompt}"}]
-                
-                logger.info(f"📁 Fichiers generes: {len(files)}")
-                for f in files:
-                    logger.info(f"   📄 {f['path']} (conserve tel quel)")
 
-                # Point de sauvegarde : à partir d'ici le code ne peut plus être perdu.
-                forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
-                forge_jobs.step(task_id, 'write', 'done', f"{len(files)} file(s) written")
-
-                # ========================================================
-                # TEST DE BOUT EN BOUT AVANT TOUT PUSH : contrôle du code, ouverture dans un vrai navigateur
-                # (ordinateur + téléphone), l'IA REGARDE les captures, corrige s'il le faut (forge_verifier.py).
-                # Rien n'est poussé ni mis en ligne tant que ça ne passe pas.
-                # ========================================================
-                try:
-                    import forge_verifier
-                    if forge_verifier.enabled() and not gen.get('fallback'):
-                        forge_jobs.set_phase(task_id, 'verifying', 'Testing your project before saving it')
-                        vres = forge_verifier.verify_and_repair(
-                            files, user_prompt, ask_ai=self.make_ask_ai(model_id, fast=bool(want_host)),
-                            report=forge_jobs.reporter(task_id), model_id=model_id,
-                            kind='web' if want_host else 'auto')
-                        if vres.get('files') is not files:
-                            files = vres['files']
-                            forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
-                        if not vres.get('passed'):
-                            if forge_verifier.strict():
-                                logger.error(f"❌ Tâche {task_id}: le projet ne passe pas les tests ({vres.get('message')})")
-                                if task:
-                                    task.status = 'failed'
-                                    task.error_message = (
-                                        "The project did not pass the automated tests, even after the AI tried to fix it: "
-                                        f"{vres.get('message') or 'unknown problem'}. "
-                                        "Nothing was pushed or published and no credit was used: try again, or choose another model.")[:1000]
-                                    task.completed_at = datetime.utcnow()
-                                    db.session.commit()
-                                if user_id:
-                                    self._create_forge_notification(user_id=user_id, task_id=task_id,
-                                                                    repo_name=repo_name, success=False)
-                                return
-                            logger.warning(f"⚠️ Tâche {task_id}: tests non réussis, FORGE_VERIFY_STRICT=0 : push quand même")
-                    else:
-                        for k in ('check', 'open', 'look', 'fix'):
-                            forge_jobs.step(task_id, k, 'skipped', 'Automatic tests are turned off')
-                except Exception as ve:                       # un bug du vérificateur ne doit JAMAIS bloquer la tâche
-                    logger.error(f"Vérification de la tâche {task_id} en erreur (ignorée): {ve}", exc_info=True)
-
-                forge_jobs.set_phase(task_id, 'saving', 'Saving your code to GitHub')
-                forge_jobs.step(task_id, 'save', 'now', 'Saving your code to GitHub')
+                forge_jobs.set_phase(task_id, 'saving', f'Saving your code to {git_label}')
+                forge_jobs.step(task_id, 'save', 'now', f'Saving your code to {git_label}')
                 
                 # Push
                 result = None
@@ -1399,8 +1358,6 @@ class ForgeEngine:
                         user_pat_token=user_pat_token
                     )
                 elif platform == "bitbucket":
-                    if not workspace:
-                        raise Exception("Workspace requis pour Bitbucket")
                     result = self.push_to_bitbucket(
                         access_token, workspace, repo_name, files, branch, commit_msg,
                         user_pat_token=user_pat_token
@@ -1410,7 +1367,8 @@ class ForgeEngine:
                 
                 # Mise à jour et notification
                 if result and result.get("success"):
-                    forge_jobs.step(task_id, 'save', 'done', f"{len(files)} file(s) saved to your repository")
+                    forge_jobs.step(task_id, 'save', 'done', f"{len(files)} file(s) saved to your {git_label} repository")
+                    checkpoint = forge_jobs.load(task_id) or checkpoint
                     already_charged = bool((checkpoint or {}).get('charged'))
                     if user_id and not already_charged:
                         # Crédits selon la complexité : nombre de fichiers et volume de code généré.
@@ -1422,6 +1380,7 @@ class ForgeEngine:
                         logger.info(f"💰 {charge['charged']}/{cost} crédit(s) déduit(s) "
                                     f"({len(files)} fichiers), restant: {credits_remaining}")
                     
+                    task = ForgeTask.query.get(task_id)
                     if task:
                         task.status = 'completed'
                         task.files_count = len(files)
@@ -1447,14 +1406,19 @@ class ForgeEngine:
                     # ========================================================
                     if want_host and user_id:
                         try:
-                            from hosting_service import host_forge_project
+                            from hosting_service import host_forge_project, pick_provider
+                            from hosting_providers import PROVIDER_LABELS
                             from models_hosting import HostedSite
                             if HostedSite.query.filter_by(forge_task_id=task_id).first():
                                 logger.info(f"🌐 Tâche {task_id}: site déjà créé avant l'interruption, pas de doublon")
                                 forge_jobs.step(task_id, 'host', 'done', 'The site was already created')
                                 raise _AlreadyHosted()
-                            forge_jobs.set_phase(task_id, 'hosting', 'Creating your site and putting it online')
-                            forge_jobs.step(task_id, 'host', 'now', 'Creating your site and building it (1 to 3 min)')
+                            chosen = pick_provider(user_id, hosting_provider)
+                            host_label = PROVIDER_LABELS.get(chosen, chosen)
+                            forge_jobs.set_phase(task_id, 'hosting', f'Creating your site on {host_label} and putting it online')
+                            forge_jobs.step(task_id, 'host', 'now',
+                                            f'Creating your site on {host_label} and building it' +
+                                            (' (1 to 3 min)' if chosen == 'render' else ' (a few seconds)'))
                             # La carte Forge envoie souvent repository_name='temp' : on prend alors
                             # le nom de projet choisi par l'IA pour nommer le site.
                             generic_names = {'', 'temp', 'tmp', 'test', 'project', 'mindus_project', 'mindus-project'}
@@ -1464,11 +1428,12 @@ class ForgeEngine:
                             site = host_forge_project(
                                 app, user_id, task_id, name_hint, files,
                                 github_token=access_token if platform == 'github' else None,
+                                provider=chosen,
                             )
                             if site is not None:
                                 logger.info(f"🌐 Hébergement tâche {task_id}: {site.status} {site.public_url or ''}")
                                 if site.status == 'live' and site.public_url:
-                                    forge_jobs.step(task_id, 'host', 'done', 'Your site is online')
+                                    forge_jobs.step(task_id, 'host', 'done', f'Your site is online on {PROVIDER_LABELS.get(site.provider, site.provider)}')
                                     # Test final de l'adresse PUBLIQUE (page, feuilles de style, scripts)
                                     forge_jobs.step(task_id, 'live', 'now', 'Opening the public address')
                                     try:
@@ -1492,21 +1457,7 @@ class ForgeEngine:
                 else:
                     error = result.get("error", "Push failed") if result else "Internal error"
                     forge_jobs.step(task_id, 'save', 'failed', str(error)[:200])
-                    if task:
-                        task.status = 'failed'
-                        task.error_message = error
-                        task.completed_at = datetime.utcnow()
-                        db.session.commit()
-                    
-                    # Créer une notification d'échec
-                    if user_id:
-                        self._create_forge_notification(
-                            user_id=user_id,
-                            task_id=task_id,
-                            repo_name=repo_name,
-                            success=False
-                        )
-                    
+                    self._fail_task(task_id, user_id, repo_name, error)
                     logger.error(f"❌ Tache {task_id} echouee: {error}")
                     
             except Exception as e:
@@ -1515,6 +1466,7 @@ class ForgeEngine:
                 traceback.print_exc()
                 try:
                     from models import db, ForgeTask
+                    db.session.rollback()
                     task = ForgeTask.query.get(task_id)
                     if task:
                         task.status = 'failed'

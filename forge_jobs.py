@@ -41,14 +41,14 @@ _last_partial = {}            # task_id -> (horodatage, nb de caractères)  (par
 # ------------------------------------------------------------------
 # state : todo | now | done | failed | skipped
 _STEP_LABELS = {
-    'read':    'Reading your repository on GitHub',
+    'read':    'Reading your repository',
     'analyze': 'Analyzing the structure and the code',
     'write':   'The AI is writing the code',
     'check':   'Checking the code, files and links',
     'open':    'Opening it in a browser (computer and phone)',
     'look':    'The AI is looking at the result',
     'fix':     'Fixing anything that looks wrong',
-    'save':    'Saving your code to GitHub',
+    'save':    'Saving your code to your Git repository',
     'host':    'Putting it online',
     'live':    'Testing the live site',
 }
@@ -59,7 +59,7 @@ def steps_for(kind: str = 'generate', hosting: bool = False) -> list:
     if kind == 'edit_repo':
         keys = ['read', 'analyze', 'write', 'check', 'open', 'look', 'fix', 'save']
         labels = dict(_STEP_LABELS, write='Rewriting only the files that need to change',
-                      save='Committing the changes to GitHub')
+                      save='Committing the changes to your repository')
     else:
         keys = ['write', 'check', 'open', 'look', 'fix', 'save'] + (['host', 'live'] if hosting else [])
         labels = dict(_STEP_LABELS, write='The AI is writing your project')

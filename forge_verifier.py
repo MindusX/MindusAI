@@ -13,8 +13,10 @@ l'IA le REGARDE, et s'il y a un problème l'IA le CORRIGE — comme le ferait un
             déborde sur le côté, clic sur les boutons, navigation entre les pages.
   3. LOOK   des captures d'écran sont envoyées à un modèle IA capable de voir les images : texte coupé ou
             illisible, zones vides, mise en page cassée, images absentes...
-  4. FIX    l'IA reçoit la liste exacte des défauts et corrige UNIQUEMENT ce qui est en cause ; on reteste.
-            On garde toujours la MEILLEURE version (jamais une correction qui aggrave les choses).
+  4. FIX    d'abord SANS IA (forge_autofix.py) : chemins, dossier racine, liens cassés vers un fichier qui existe sous
+            un autre nom ; puis, pour un CSS/JS jamais écrit, UN petit appel ciblé à l'IA (et, en dernier recours, un
+            fichier de base). Ensuite l'IA reçoit la liste exacte des défauts restants et corrige UNIQUEMENT ce qui
+            est en cause ; on reteste. On garde toujours la MEILLEURE version (jamais une correction qui aggrave).
   5. LIVE   après la mise en ligne, un test rapide de l'adresse publique (check_live).
 
 Sécurité : le code généré n'est JAMAIS exécuté sur le serveur (ni Python, ni Node : Node ne sert qu'à
@@ -28,7 +30,7 @@ par accident.
 Réglages (variables d'environnement) :
   FORGE_VERIFY=1                 active la vérification (défaut : 1)
   FORGE_VERIFY_STRICT=1          1 = un projet qui échoue encore aux tests est refusé ; 0 = poussé avec avertissement
-  FORGE_VERIFY_MAX_FIXES=2       nombre de tours de correction
+  FORGE_VERIFY_MAX_FIXES=3       nombre de tours de correction par l'IA
   FORGE_VERIFY_BUDGET_S=300      durée maximale de toute la vérification
   FORGE_VERIFY_MAX_CONCURRENT=1  navigateurs simultanés par processus (mémoire)
   FORGE_VERIFY_MAX_PAGES=5       pages visitées (index + liens internes)
@@ -957,7 +959,8 @@ def _repair_once(files, issues, brief, ask_ai, web: bool, known_paths, problem=N
                                                     f"Recommence au même format (fichiers complets)."})
     text = ask_ai(messages, ('<<<FILE:', '<<<SUMMARY>>>'))
     if not text:
-        raise EditProblem("l'IA n'a pas répondu")
+        why = _short(getattr(ask_ai, 'last_error', ''), 110)
+        raise EditProblem('the AI did not answer' + (f' ({why})' if why else ''))
     ai = parse_response(text)
     merged = merge_changes(text_files, binaries, ai, 'fix defects', require_index=web, extra_paths=known_paths)
     new_files = [{'path': p, 'content': c} for p, c in merged['current'].items()] + [dict(b) for b in binaries]
@@ -969,6 +972,32 @@ def _repair_once(files, issues, brief, ask_ai, web: bool, known_paths, problem=N
 # ============================================================
 def _noop(*a, **k):
     return None
+
+
+def _prepare_new_project(files: list, brief: str, ask_ai, report) -> tuple:
+    """Réparations AVANT les tests, pour un projet NEUF (jamais pour la mise à jour d'un dépôt existant) :
+    chemins, dossier racine, index.html, liens cassés (sans IA) ; puis fichiers CSS/JS jamais écrits
+    (un appel IA ciblé, sinon fichier de base). Retourne (fichiers, notes). Ne lève jamais d'exception."""
+    notes = []
+    try:
+        import forge_autofix
+        files, n, left = forge_autofix.prepare_files(files)
+        notes += n
+        assets = [m for m in left if m['kind'] in ('css', 'js')]
+        if assets:
+            names = ', '.join(sorted({m['target'] for m in assets}))
+            report('check', 'now', f'Writing the missing file(s): {_short(names, 90)}')
+            files, n = forge_autofix.create_missing_assets(files, assets, brief, ask_ai)
+            notes += n
+            still = [m for m in forge_autofix.missing_refs(files) if m['kind'] in ('css', 'js')]
+            if still:
+                files, n = forge_autofix.fallback_assets(files, still)
+                notes += n
+        for line in notes:
+            logger.info(f'forge_verifier: réparation sans test : {line}')
+    except Exception as e:
+        logger.warning(f'forge_verifier: réparation préalable ignorée: {e}')
+    return files, notes
 
 
 def _inspect_all(files, brief, model_id, kind, known_paths, report, tag, with_vision, budget_s):
@@ -1063,11 +1092,14 @@ def verify_and_repair(files: list, brief: str, ask_ai, report=None, model_id: st
     report = report or _noop
     started = time.time()
     total_budget = budget_s or _env_int('FORGE_VERIFY_BUDGET_S', 300)
-    max_fixes = _env_int('FORGE_VERIFY_MAX_FIXES', 2) if max_fixes is None else max_fixes
+    max_fixes = _env_int('FORGE_VERIFY_MAX_FIXES', 3) if max_fixes is None else max_fixes
     files = [dict(f) for f in files or []]
+    pre_notes = []
+    if baseline_files is None and (kind == 'web' or has_web_entry(files) or any(f.get('path', '').lower().endswith(('.html', '.htm')) for f in files)):
+        files, pre_notes = _prepare_new_project(files, brief, ask_ai, report)
     kind = ('web' if has_web_entry(files) else 'code') if kind == 'auto' else kind
     known_paths = set(known_paths or ())
-    result = {'files': files, 'passed': True, 'blocking': [], 'warnings': [], 'rounds': 0, 'fixed': [],
+    result = {'files': files, 'passed': True, 'blocking': [], 'warnings': [], 'rounds': 0, 'fixed': list(pre_notes),
               'browser': False, 'visual': False, 'message': ''}
     try:
         best_files, best_issues, best_score, last_scan = files, None, None, None

@@ -7,7 +7,10 @@ Orchestration du plan d'hébergement :
   2. Enregistrement de la version (les fichiers restent chez nous).
   3. Création chez le fournisseur par API, puis déploiement.
   4. Test de santé, puis enregistrement de l'adresse réelle.
-     Échec -> nouvelle tentative, puis essai chez un 2e fournisseur (s'il existe).
+     Échec -> nouvelle tentative, puis essai chez un autre fournisseur CONNECTÉ (s'il y en a un).
+
+Fournisseurs : Render (via un dépôt GitHub dédié), Vercel, Netlify, Cloudflare Pages (envoi direct des fichiers).
+Un fournisseur est choisi par l'utilisateur ; sans choix, on prend le premier qu'il a connecté (voir pick_provider).
   5. Rollback = redéploiement d'une ancienne version stockée chez nous.
 """
 
@@ -26,6 +29,7 @@ from models import db
 from models_hosting import HostedSite, SiteVersion
 from hosting_providers import (
     ADAPTERS, ProviderError, NameTakenError, available_providers, provider_variant_name,
+    PROVIDER_PREFERENCE, PROVIDER_LABELS,
 )
 
 logger = logging.getLogger(__name__)
@@ -94,6 +98,11 @@ def reserve_name(user_id: int, slug: str, provider: str):
 # ============================================================
 # FICHIERS / VERSIONS
 # ============================================================
+def has_static_entry(files) -> bool:
+    """Le site a-t-il un index.html à la racine (point d'entrée obligatoire d'un site statique) ?"""
+    return any(isinstance(f, dict) and f.get('path') == 'index.html' for f in files or [])
+
+
 def clean_files(files) -> list:
     """Valide et normalise [{'path','content'}]. Lève ValueError si invalide."""
     if not isinstance(files, list) or not files:
@@ -141,19 +150,54 @@ def save_version(site: HostedSite, files: list, note: str = None) -> SiteVersion
 # ============================================================
 # ADAPTATEURS (construction avec les tokens de l'utilisateur)
 # ============================================================
+class NotConnectedError(ProviderError):
+    """L'utilisateur n'a pas connecté ce fournisseur dans les plugins."""
+
+
 def _build_adapter(slug: str, user_id: int, github_token: str):
     cls = ADAPTERS.get(slug)
     if not cls:
         raise ProviderError(f'Fournisseur non supporté : {slug}')
 
+    from plugins_handlers import get_user_connection, get_connection_token
+    label = PROVIDER_LABELS.get(slug, slug)
+    conn = get_user_connection(user_id, slug)
+    if not conn:
+        raise NotConnectedError(f'Connect {label} in Plugins first.')
+    token = get_connection_token(conn)
+
     if slug == 'render':
-        from plugins_handlers import get_user_connection, get_connection_token
-        conn = get_user_connection(user_id, 'render')
-        if not conn:
-            raise ProviderError("Connectez d'abord Render dans les plugins.")
-        return cls(get_connection_token(conn), github_token)
+        return cls(token, github_token)
+    if slug == 'cloudflare':
+        return cls(token, getattr(conn, 'account_id', None))
+    if slug in ('vercel', 'netlify'):
+        return cls(token)
 
     raise ProviderError(f'Fournisseur non configuré : {slug}')
+
+
+def connected_providers(user_id: int) -> list:
+    """Fournisseurs d'hébergement que l'utilisateur a connectés (ordre de préférence)."""
+    from plugins_handlers import get_user_connection
+    out = []
+    for slug in PROVIDER_PREFERENCE:
+        if slug not in ADAPTERS:
+            continue
+        try:
+            if get_user_connection(user_id, slug):
+                out.append(slug)
+        except Exception as e:
+            logger.warning(f'hosting: connexion {slug} illisible: {e}')
+    return out
+
+
+def pick_provider(user_id: int, requested: str = None) -> str:
+    """Le fournisseur demandé s'il existe ; sinon le premier connecté ; sinon Render (message « connectez-le » clair)."""
+    req = (requested or '').strip().lower()
+    if req in ADAPTERS:
+        return req
+    connected = connected_providers(user_id)
+    return connected[0] if connected else 'render'
 
 
 def resolve_github_token(user_id: int, fallback: str = None) -> str:
@@ -214,7 +258,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
             site.error_message = None
             db.session.commit()
 
-            last_error = None
+            last_error, first_error, preferred = None, None, site.provider
             for provider in _provider_order(site.provider):
                 # Changement de fournisseur : on repart de zéro chez le nouveau.
                 if site.provider != provider:
@@ -227,8 +271,16 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
 
                 try:
                     adapter = _build_adapter(provider, user_id, github_token)
+                except NotConnectedError as e:
+                    # Un fournisseur non connecté n'est une erreur que si c'est CELUI que l'utilisateur a choisi.
+                    logger.warning(f'hosting: {provider}: {e}')
+                    if provider == preferred and not first_error:
+                        first_error = str(e)
+                    continue
                 except ProviderError as e:
                     last_error = f'{provider}: {e}'
+                    if provider == preferred and not first_error:
+                        first_error = str(e)
                     logger.warning(f'hosting: {last_error}')
                     continue
 
@@ -265,19 +317,23 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
 
                     except ProviderError as e:
                         db.session.rollback()
-                        last_error = f'{provider} (essai {attempt}): {e}'
-                        logger.warning(f'hosting: {last_error}')
+                        last_error = f'{PROVIDER_LABELS.get(provider, provider)}: {e}'
+                        if provider == preferred:
+                            first_error = last_error
+                        logger.warning(f'hosting: {last_error} (essai {attempt})')
                         if attempt < MAX_ATTEMPTS_PER_PROVIDER:
                             time.sleep(RETRY_DELAY_S)
                     except Exception as e:  # réseau, timeout...
                         db.session.rollback()
-                        last_error = f'{provider} (essai {attempt}): {e}'
-                        logger.error(f'hosting: erreur inattendue {last_error}')
+                        last_error = f'{PROVIDER_LABELS.get(provider, provider)}: {e}'
+                        if provider == preferred:
+                            first_error = last_error
+                        logger.error(f'hosting: erreur inattendue {last_error} (essai {attempt})')
                         if attempt < MAX_ATTEMPTS_PER_PROVIDER:
                             time.sleep(RETRY_DELAY_S)
 
             site = HostedSite.query.get(site_id)
-            _fail(site, last_error)
+            _fail(site, first_error or last_error)
 
         except Exception as e:
             logger.error(f'❌ hosting: exception critique site {site_id}: {e}')
@@ -327,7 +383,7 @@ def reserve_available_name(user_id: int, name_hint: str, provider: str = 'render
 
 
 def host_forge_project(app, user_id: int, task_id: int, name_hint: str, files: list,
-                       github_token: str = None):
+                       github_token: str = None, provider: str = None):
     """
     Appelé par le moteur Forge, DANS son thread, après la génération.
     Ne lève jamais : un échec d'hébergement ne doit pas faire échouer la tâche Forge
@@ -336,7 +392,8 @@ def host_forge_project(app, user_id: int, task_id: int, name_hint: str, files: l
     """
     try:
         with app.app_context():
-            site = reserve_available_name(user_id, name_hint)
+            chosen = pick_provider(user_id, provider)
+            site = reserve_available_name(user_id, name_hint, chosen)
             if not site:
                 logger.error(f'hosting: aucun nom disponible pour la tâche {task_id}')
                 return None
@@ -364,17 +421,19 @@ def host_forge_project(app, user_id: int, task_id: int, name_hint: str, files: l
 
 
 def host_project_for_chat(user_id: int, project_name: str, files, framework: str = 'static',
-                          wait_url_s: int = 30) -> dict:
+                          wait_url_s: int = 30, provider: str = 'render') -> dict:
     """
-    Version « chat » (deploy_website sur Render). Retourne tout de suite avec l'adresse :
-    le site termine sa construction en arrière-plan (1 à 3 min chez Render).
+    Version « chat » (deploy_website sur Render / Netlify / Cloudflare Pages). Retourne tout de suite avec l'adresse :
+    le site termine sa construction en arrière-plan.
     Format de retour identique à deploy_to_platform().
     """
     from flask import current_app, request
 
+    provider = (provider or 'render').lower()
+    label = PROVIDER_LABELS.get(provider, provider)
     if (framework or 'static').lower() not in ('static', 'html', 'vanilla'):
         return {'success': False,
-                'error': "Render n'héberge ici que des sites statiques (HTML/CSS/JS). "
+                'error': f"{label} n'héberge ici que des sites statiques (HTML/CSS/JS). "
                          f"Framework demandé : {framework}."}
     try:
         files = clean_files(files)
@@ -382,12 +441,12 @@ def host_project_for_chat(user_id: int, project_name: str, files, framework: str
         return {'success': False, 'error': str(e)}
 
     token = resolve_github_token(user_id)
-    if not token:
+    if provider == 'render' and not token:
         return {'success': False,
                 'error': "Un token GitHub est nécessaire pour héberger sur Render "
                          "(le dépôt du site est créé automatiquement). Connectez GitHub dans /plugins."}
 
-    site = reserve_available_name(user_id, project_name)
+    site = reserve_available_name(user_id, project_name, provider)
     if not site:
         return {'success': False, 'error': "Impossible de réserver un nom pour ce site."}
 
@@ -409,13 +468,14 @@ def host_project_for_chat(user_id: int, project_name: str, files, framework: str
         stable = f'{request.host_url.rstrip("/")}/s/{site.name}'
     except Exception:
         stable = None
+    wait_txt = '1 à 3 minutes' if provider == 'render' else 'quelques instants'
     return {
         'success': True,
         'url': site.public_url or stable,
         'deployment_id': str(site.id),
         'project_name': site.name,
         'state': 'building',
-        'note': ("Le site est en cours de construction chez Render (1 à 3 minutes). "
+        'note': (f"Le site est en cours de construction chez {label} ({wait_txt}). "
                  f"Adresse stable : {stable}" if stable else
-                 "Le site est en cours de construction chez Render (1 à 3 minutes)."),
+                 f"Le site est en cours de construction chez {label} ({wait_txt})."),
     }

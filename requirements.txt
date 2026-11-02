@@ -53,6 +53,9 @@ marshmallow==3.20.1
 # ==================== JWT POUR API ====================
 PyJWT==2.8.0
 
+# ==================== HÉBERGEMENT : Cloudflare Pages (empreintes des fichiers) ====================
+blake3==0.4.1
+
 # ==================== SÉCURITÉ / ADMIN ====================
 bcrypt==4.0.1
 

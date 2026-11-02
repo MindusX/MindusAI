@@ -471,6 +471,9 @@ def _validate_gitlab(token: str) -> dict:
         headers={'Authorization': f'Bearer {token}'},
         timeout=DEFAULT_TIMEOUT,
     )
+    if r.status_code == 401:
+        # certains jetons personnels GitLab ne passent qu'avec l'en-tête PRIVATE-TOKEN
+        r = requests.get('https://gitlab.com/api/v4/user', headers={'PRIVATE-TOKEN': token}, timeout=DEFAULT_TIMEOUT)
     if r.status_code == 200:
         d = r.json()
         return {
@@ -549,18 +552,26 @@ def _validate_netlify(token: str) -> dict:
 
 
 def _validate_cloudflare(token: str) -> dict:
-    r = requests.get(
-        'https://api.cloudflare.com/client/v4/user/tokens/verify',
-        headers={'Authorization': f'Bearer {token}'},
-        timeout=DEFAULT_TIMEOUT,
-    )
+    h = {'Authorization': f'Bearer {token}'}
+    r = requests.get('https://api.cloudflare.com/client/v4/user/tokens/verify', headers=h, timeout=DEFAULT_TIMEOUT)
     if r.status_code == 200:
         d = r.json()
         if d.get('success'):
+            # Cloudflare Pages a besoin de l'identifiant du COMPTE : on le lit ici (permission « Account Settings: Read »).
+            account_id, account_name = None, 'Cloudflare Account'
+            try:
+                a = requests.get('https://api.cloudflare.com/client/v4/accounts', headers=h,
+                                 params={'per_page': 20}, timeout=DEFAULT_TIMEOUT)
+                if a.status_code == 200:
+                    res = a.json().get('result') or []
+                    if res:
+                        account_id, account_name = res[0].get('id'), res[0].get('name') or account_name
+            except requests.RequestException as e:
+                logger.warning(f'Cloudflare: comptes illisibles: {e}')
             return {
                 'valid': True,
-                'account_name': 'Cloudflare Account',
-                'account_id': None,
+                'account_name': account_name,
+                'account_id': account_id,
             }
     return {'valid': False, 'error': f'Cloudflare: HTTP {r.status_code}'}
 
@@ -586,18 +597,27 @@ def _validate_railway(token: str) -> dict:
 
 
 def _validate_bitbucket(token: str) -> dict:
-    r = requests.get(
-        'https://api.bitbucket.org/2.0/user',
-        headers={'Authorization': f'Bearer {token}'},
-        timeout=DEFAULT_TIMEOUT,
-    )
+    """Jeton Bitbucket : « identifiant:jeton_API » (ou mot de passe d'application) -> Basic ; jeton seul (accès au dépôt
+    / à l'espace de travail, OAuth) -> Bearer. Même règle que git_tokens.git_auth_headers (utilisée pour les dépôts)."""
+    from git_tokens import git_auth_headers
+    headers = git_auth_headers('bitbucket', token)
+    r = requests.get('https://api.bitbucket.org/2.0/user', headers=headers, timeout=DEFAULT_TIMEOUT)
     if r.status_code == 200:
         d = r.json()
         return {
             'valid': True,
             'account_id': d.get('uuid'),
-            'account_name': d.get('username') or d.get('display_name'),
+            'account_name': d.get('username') or d.get('nickname') or d.get('display_name'),
         }
+    if r.status_code in (401, 403) and ':' not in token:
+        # Un jeton d'accès à un dépôt / un espace de travail n'a pas de « compte » : /user le refuse, mais les dépôts répondent.
+        rr = requests.get('https://api.bitbucket.org/2.0/repositories', headers=headers,
+                          params={'role': 'member', 'pagelen': 1}, timeout=DEFAULT_TIMEOUT)
+        if rr.status_code == 200:
+            return {'valid': True, 'account_id': None, 'account_name': 'Bitbucket workspace token'}
+    if r.status_code == 401:
+        return {'valid': False, 'error': 'Bitbucket: token refused. Use « email:API-token » (Atlassian API token) '
+                                         'or a repository / workspace access token.'}
     return {'valid': False, 'error': f'Bitbucket: HTTP {r.status_code}'}
 
 
@@ -652,11 +672,11 @@ def deploy_to_platform(
         if slug == 'vercel':
             return _deploy_vercel(token, files, project_name, framework)
         elif slug == 'netlify':
-            return _deploy_netlify(token, files, project_name)
+            return _deploy_netlify(token, files, project_name, framework)
         elif slug == 'render':
             return _deploy_render(user_id, files, project_name, framework)
         elif slug == 'cloudflare':
-            return _deploy_cloudflare(token, files, project_name)
+            return _deploy_cloudflare(token, files, project_name, framework, getattr(conn, 'account_id', None))
         else:
             return {
                 'success': False,
@@ -907,49 +927,36 @@ def _deploy_vercel(
     return result
 
 
-def _deploy_netlify(token: str, files: list, project_name: str) -> dict:
-    """Déploie via l'API Netlify (create site + deploy files)."""
-    # 1. Crée un site
-    site_resp = requests.post(
-        'https://api.netlify.com/api/v1/sites',
-        headers={
-            'Authorization': f'Bearer {token}',
-            'Content-Type': 'application/json',
-        },
-        json={'name': project_name},
-        timeout=30,
-    )
-    if site_resp.status_code not in (200, 201):
-        return {
-            'success': False,
-            'error': f'Netlify site creation failed: HTTP {site_resp.status_code}',
-        }
+def _deploy_direct(slug: str, token: str, files: list, project_name: str, framework: str = 'static',
+                   account_id: str = None) -> dict:
+    """Netlify / Cloudflare Pages : mêmes adaptateurs que la page « Deploy a website » (hosting_providers.py).
+    Sites statiques uniquement ; un nom déjà pris chez le fournisseur reçoit un suffixe."""
+    from hosting_providers import ADAPTERS, ProviderError, NameTakenError, PROVIDER_LABELS, provider_variant_name
+    import forge_autofix
+    label = PROVIDER_LABELS.get(slug, slug)
+    if (framework or 'static').lower() not in ('static', 'html', 'vanilla'):
+        return {'success': False, 'error': f"{label} n'héberge ici que des sites statiques (HTML/CSS/JS). Framework demandé : {framework}."}
+    clean, _notes = forge_autofix.normalize_files([{'path': f.get('path'), 'content': f.get('content')} for f in files or []])
+    if not clean:
+        return {'success': False, 'error': 'Aucun fichier à déployer.'}
+    try:
+        adapter = ADAPTERS[slug](token, account_id) if slug == 'cloudflare' else ADAPTERS[slug](token)
+        base = _vercel_slugify(project_name)[:50]
+        name = base
+        for _attempt in range(4):
+            try:
+                res = adapter.create_project(name, clean)
+                return {'success': True, 'url': res['url'], 'deployment_id': res['service_id'], 'project_name': name}
+            except NameTakenError:
+                name = provider_variant_name(base)
+        return {'success': False, 'error': f"{label} : aucun nom de site disponible pour « {base} »."}
+    except ProviderError as e:
+        return {'success': False, 'error': str(e)}
 
-    site = site_resp.json()
-    site_id = site.get('id')
 
-    # 2. Upload les fichiers
-    files_dict = {f['path']: f['content'] for f in files}
-    deploy_resp = requests.post(
-        f'https://api.netlify.com/api/v1/sites/{site_id}/deploys',
-        headers={
-            'Authorization': f'Bearer {token}',
-            'Content-Type': 'application/json',
-        },
-        json={'files': files_dict},
-        timeout=60,
-    )
-    if deploy_resp.status_code in (200, 201):
-        d = deploy_resp.json()
-        return {
-            'success': True,
-            'url': d.get('ssl_url') or d.get('url'),
-            'deployment_id': d.get('id'),
-        }
-    return {
-        'success': False,
-        'error': f'Netlify deploy failed: HTTP {deploy_resp.status_code}',
-    }
+def _deploy_netlify(token: str, files: list, project_name: str, framework: str = 'static') -> dict:
+    """Netlify : envoi direct des fichiers (archive zip) par l'API, comme sur la page « Deploy a website »."""
+    return _deploy_direct('netlify', token, files, project_name, framework)
 
 
 def _deploy_render(
@@ -963,15 +970,8 @@ def _deploy_render(
     return host_project_for_chat(user_id, project_name, files, framework)
 
 
-def _deploy_cloudflare(token: str, files: list, project_name: str) -> dict:
-    """
-    Cloudflare Pages : nécessite l'account ID + project name.
-    On renvoie une erreur explicite pour l'instant.
-    """
-    return {
-        'success': False,
-        'error': (
-            'Cloudflare Pages nécessite un account_id et un project_name. '
-            'Configurez-les d\'abord dans les options du plugin.'
-        ),
-    }
+def _deploy_cloudflare(token: str, files: list, project_name: str, framework: str = 'static',
+                       account_id: str = None) -> dict:
+    """Cloudflare Pages : envoi direct des fichiers (protocole « wrangler pages deploy »). L'identifiant du compte est
+    lu à la connexion du plugin, ou retrouvé automatiquement."""
+    return _deploy_direct('cloudflare', token, files, project_name, framework, account_id)
