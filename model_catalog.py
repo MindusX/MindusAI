@@ -595,6 +595,9 @@ def get_fallback_chain(model_id: str) -> list:
     # 1. Modèle demandé (même 'fallback_last' : c'est un choix explicite ou le défaut)
     _try_add(requested, allow_last=True)
 
+    # 1 bis. IndpnsAI (notre modèle, gratuit) = premier secours, avant les modèles payants/externes
+    _try_add(get_model_by_id(DEFAULT_MODEL_ID), allow_last=True)
+
     # 2. Même tier
     if requested:
         for m in get_models_by_tier(requested['tier']):

@@ -58,6 +58,7 @@ FORGE_SITE_MAX_MODELS = 4
 FORGE_INDPNS_FIRST_TOKEN_S = 240   # lecture d'un long prompt sur 2 CPU
 FORGE_INDPNS_STALL_S = 240         # = délai de lecture réseau : doit couvrir la lecture du prompt
 FORGE_INDPNS_CALL_TIMEOUT = 900
+FORGE_INDPNS_FIRST = True         # True = IndpnsAI essayé en premier pour la génération de sites (False = en dernier)
 FORGE_INDPNS_BUDGET = 900          # 15 min accordées quand on arrive à IndpnsAI
 # Modèles rapides d'abord (les modèles « réfléchis » comme Gemini 2.5 Pro sont lents et inutiles pour un site).
 SITE_MODEL_PREFERENCE = [
@@ -290,7 +291,10 @@ class ForgeEngine:
         """Sites statiques : modèle explicitement choisi d'abord, puis les modèles RAPIDES, puis le reste."""
         by_id = {m['id']: m for m in chain}
         ordered = []
-        if requested_id and requested_id != 'auto' and requested_id in by_id:
+        # IndpnsAI (notre modèle, gratuit, toujours accessible) passe en premier quand il est disponible
+        if FORGE_INDPNS_FIRST and 'indpnsai' in by_id:
+            ordered.append(by_id['indpnsai'])
+        if requested_id and requested_id != 'auto' and requested_id in by_id and by_id[requested_id] not in ordered:
             ordered.append(by_id[requested_id])
         for mid in SITE_MODEL_PREFERENCE:
             if mid in by_id and by_id[mid] not in ordered:
@@ -463,10 +467,11 @@ class ForgeEngine:
             if time.time() > deadline:
                 attempts.append("temps maximum atteint")
                 break
-            if tried >= models_cap:
-                break
             cfg = get_provider_config(model['id'])
             if not cfg or not cfg.get('is_available') or cfg['name'] in dead_providers:
+                continue
+            # Limite de modèles essayés : IndpnsAI (gratuit, notre modèle) en est exempté
+            if tried >= models_cap and cfg['name'] != 'indpns':
                 continue
             tried += 1
 
@@ -542,10 +547,15 @@ class ForgeEngine:
                         continue
                     attempts.append(f"{model['id']}: HTTP {e.code} {body}")
                     logger.warning(f"[Forge] {attempts[-1]}")
+                    no_credit = e.code in (402, 429) and any(w in body.lower() for w in (
+                        'no credit', 'credits', 'insufficient', 'quota', 'billing', 'balance'))
+                    if e.code in (401, 402, 403, 404) or no_credit:
+                        # Échec immédiat (clé refusée, plus de crédit, modèle introuvable) : le modèle n'a rien
+                        # écrit, il ne doit pas consommer une des places de la limite de modèles essayés.
+                        tried = max(0, tried - 1)
                     if e.code in (401, 403):
                         dead_providers.add(cfg['name'])
-                    if e.code in (402, 429) and any(w in body.lower() for w in (
-                            'no credit', 'credits', 'insufficient', 'quota', 'billing', 'balance')):
+                    if no_credit:
                         # Compte sans crédit : inutile de réessayer ce provider (ni ses autres modèles)
                         dead_providers.add(cfg['name'])
                         logger.warning(f"[Forge] provider {cfg['name']} écarté (crédits/quota épuisés)")
