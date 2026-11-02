@@ -141,6 +141,9 @@ RÈGLES ABSOLUES
 4. Écris index.html en premier, puis style.css, puis script.js, puis les autres pages.
 5. Termine TOUJOURS chaque fichier par <<<END FILE>>> : sans cette balise le fichier est considéré comme coupé.
 6. Aucun nom générique (file_1.js, temp.html, test.txt). Les noms décrivent le contenu.
+7. AUCUN fichier image : n'écris jamais <img src="assets/..."> ni url(images/...). Pour les visuels, utilise des dégradés CSS, du SVG inline ou des emojis.
+8. Menu de navigation : dans le CSS, remets à zéro la liste (nav ul { list-style: none; margin: 0; padding: 0; }).
+9. Reste compact : CSS court avec variables, pas de répétition, pour que chaque fichier soit terminé.
 """
 
 

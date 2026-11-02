@@ -311,6 +311,85 @@ def fix_references(files: list):
     return out, notes, [m for m in missing_refs(out)]
 
 
+# ============================================================
+# 4 bis. IMAGES LOCALES INEXISTANTES + PUCES DE MENU (réparations SANS IA)
+# ============================================================
+_IMG_EXT = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.ico')
+_CSS_URL_RE = re.compile(r"""url\(\s*(?P<q>["']?)(?P<val>[^"')]+?)(?P=q)\s*\)""", re.I)
+
+
+def _placeholder_svg_uri(target: str) -> str:
+    """Image de remplacement (dégradé sobre) en data URI : aucun fichier binaire, jamais de 404."""
+    from urllib.parse import quote
+    name = posixpath.splitext(posixpath.basename(target))[0].replace('-', ' ').replace('_', ' ').strip()[:28]
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">'
+           '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+           '<stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>'
+           '<rect width="1200" height="700" fill="url(#g)"/>'
+           f'<text x="600" y="365" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" '
+           f'fill="#ffffff" fill-opacity="0.55">{name.replace("&", "").replace("<", "")}</text></svg>')
+    return 'data:image/svg+xml,' + quote(svg, safe="/:=,;()' %")
+
+
+def fix_missing_images(files: list):
+    """Image locale appelée (<img src>, url(...)) mais absente du projet -> remplacée par un SVG intégré.
+    Retourne (fichiers, notes)."""
+    paths = {f['path'] for f in files}
+    notes, out = [], []
+    for f in files:
+        low = f['path'].lower()
+        if is_bin(f) or not low.endswith(('.html', '.htm', '.css')):
+            out.append(f)
+            continue
+        content, count = f['content'], [0]
+
+        def _repl(path_of, val):
+            t = local_target(path_of, val)
+            if not t or not t.lower().endswith(_IMG_EXT) or t in paths:
+                return None
+            count[0] += 1
+            return _placeholder_svg_uri(t)
+
+        if low.endswith(('.html', '.htm')):
+            def sub_attr(m):
+                uri = _repl(f['path'], m.group('val'))
+                return m.group(0) if uri is None else f"{m.group('pre')}{m.group('q')}{uri}{m.group('q')}"
+            content = _ATTR_RE.sub(sub_attr, content)
+        def sub_url(m):
+            uri = _repl(f['path'], m.group('val'))
+            return m.group(0) if uri is None else f"url({m.group('q')}{uri}{m.group('q')})"
+        content = _CSS_URL_RE.sub(sub_url, content)
+        if count[0]:
+            g = dict(f)
+            g['content'] = content
+            out.append(g)
+            notes.append(f'{f["path"]}: {count[0]} image(s) that did not exist replaced by a built-in placeholder')
+        else:
+            out.append(f)
+    return out, notes
+
+
+_NAV_RESET = ('\n/* Menu : pas de puces */\nnav ul,nav ol,header ul,header ol,.nav ul,.navbar ul,.menu,.nav-links,.nav-menu'
+              '{list-style:none;margin:0;padding:0}\nnav li,header li{list-style:none}\n')
+
+
+def fix_nav_bullets(files: list):
+    """Puces parasites à côté des liens du menu : le CSS n'a pas de list-style -> on ajoute la remise à zéro.
+    Retourne (fichiers, notes)."""
+    has_nav_list = any(re.search(r'(?is)<(?:nav|header)\b.*?<(?:ul|ol)\b', h['content']) for h in _html_files(files))
+    if not has_nav_list:
+        return files, []
+    css = [f for f in files if f['path'].lower().endswith('.css') and not is_bin(f)]
+    if not css:
+        return files, []
+    if any(re.search(r'(?is)(nav|header|menu)[^{}]*\{[^{}]*list-style\s*:\s*none', f['content']) for f in css):
+        return files, []
+    target = next((f for f in css if posixpath.basename(f['path']).lower() in ('style.css', 'styles.css')), css[0])
+    out = [dict(f, content=f['content'] + _NAV_RESET) if f is target else f for f in files]
+    return out, [f'{target["path"]}: list bullets removed from the menu']
+
+
+
 def prepare_files(files: list):
     """Toutes les réparations sûres, dans l'ordre. Retourne (fichiers, notes, fichiers_encore_manquants)."""
     notes = []
@@ -321,6 +400,10 @@ def prepare_files(files: list):
     files, n = ensure_index(files)
     notes += n
     files, n, left = fix_references(files)
+    notes += n
+    files, n = fix_missing_images(files)
+    notes += n
+    files, n = fix_nav_bullets(files)
     notes += n
     return files, notes, left
 
