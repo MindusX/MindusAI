@@ -983,6 +983,9 @@ def _prepare_new_project(files: list, brief: str, ask_ai, report) -> tuple:
         import forge_autofix
         files, n, left = forge_autofix.prepare_files(files)
         notes += n
+        made = [x.split(' ')[2] for x in n if x.startswith('Created image')]
+        if made:
+            report('check', 'now', f'Creating the missing image(s): {_short(", ".join(made), 90)}')
         assets = [m for m in left if m['kind'] in ('css', 'js')]
         if assets:
             names = ', '.join(sorted({m['target'] for m in assets}))

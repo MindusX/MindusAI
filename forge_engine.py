@@ -141,7 +141,7 @@ RÈGLES ABSOLUES
 4. Écris index.html en premier, puis style.css, puis script.js, puis les autres pages.
 5. Termine TOUJOURS chaque fichier par <<<END FILE>>> : sans cette balise le fichier est considéré comme coupé.
 6. Aucun nom générique (file_1.js, temp.html, test.txt). Les noms décrivent le contenu.
-7. AUCUN fichier image : n'écris jamais <img src="assets/..."> ni url(images/...). Pour les visuels, utilise des dégradés CSS, du SVG inline ou des emojis.
+7. IMAGES, LOGO, ICÔNES : n'écris jamais de fichier .jpg/.png/.webp. Pour un logo ou une icône, écris le SVG directement dans le HTML (<svg>…</svg>) ou ajoute le fichier .svg dans ta liste de fichiers. Tout fichier que tu références (css, js, svg) DOIT exister dans ta liste. Pour les grands visuels, utilise des dégradés CSS.
 8. Menu de navigation : dans le CSS, remets à zéro la liste (nav ul { list-style: none; margin: 0; padding: 0; }).
 9. Reste compact : CSS court avec variables, pas de répétition, pour que chaque fichier soit terminé.
 """
@@ -1215,8 +1215,16 @@ class ForgeEngine:
 
             # Point de sauvegarde : à partir d'ici le code ne peut plus être perdu.
             forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
-            forge_jobs.step(task_id, 'write', 'done',
-                            f"{len(files)} file(s) written" + (f" · {len(fix_notes)} path fix(es)" if fix_notes else ''))
+            # Détail affiché dans l'interface : fichiers écrits, images créées par le système, autres corrections
+            img_notes = [n for n in fix_notes if n.startswith('Created image')]
+            other_notes = [n for n in fix_notes if not n.startswith('Created image')]
+            detail = f"{len(files)} file(s) written"
+            if img_notes:
+                names = ', '.join(n.split(' ')[2] for n in img_notes[:4]) + ('…' if len(img_notes) > 4 else '')
+                detail += f" · {len(img_notes)} missing image(s) created automatically ({names})"
+            if other_notes:
+                detail += f" · {len(other_notes)} fix(es)"
+            forge_jobs.step(task_id, 'write', 'done', detail)
 
             # ---------------- 3. tests de bout en bout ----------------
             passed, message = True, ''

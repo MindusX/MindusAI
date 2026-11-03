@@ -312,60 +312,142 @@ def fix_references(files: list):
 
 
 # ============================================================
-# 4 bis. IMAGES LOCALES INEXISTANTES + PUCES DE MENU (réparations SANS IA)
+# 4 bis. IMAGES / LOGOS / ICÔNES MANQUANTS : le système les CRÉE (sans IA)
 # ============================================================
-_IMG_EXT = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.ico')
+# L'IA référence souvent <img src="images/logo.svg"> ou url(assets/hero.jpg) sans jamais écrire le fichier.
+# On crée alors un vrai fichier SVG au chemin attendu (logo, icône, bannière, avatar, image générique) aux
+# couleurs du site. Les images .jpg/.png/.webp/.ico (binaires) sont remplacées par un .svg du même nom.
+_IMG_EXT = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.ico', '.svg')
+_RASTER_EXT_RE = re.compile(r'\.(?:png|jpe?g|gif|webp|avif|ico)(?=$|[?#])', re.I)
 _CSS_URL_RE = re.compile(r"""url\(\s*(?P<q>["']?)(?P<val>[^"')]+?)(?P=q)\s*\)""", re.I)
+_HEX_RE = re.compile(r'^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$')
 
 
-def _placeholder_svg_uri(target: str) -> str:
-    """Image de remplacement (dégradé sobre) en data URI : aucun fichier binaire, jamais de 404."""
-    from urllib.parse import quote
-    name = posixpath.splitext(posixpath.basename(target))[0].replace('-', ' ').replace('_', ' ').strip()[:28]
-    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">'
-           '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-           '<stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>'
-           '<rect width="1200" height="700" fill="url(#g)"/>'
-           f'<text x="600" y="365" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" '
-           f'fill="#ffffff" fill-opacity="0.55">{name.replace("&", "").replace("<", "")}</text></svg>')
-    return 'data:image/svg+xml,' + quote(svg, safe="/:=,;()' %")
+def _xml_escape(t: str) -> str:
+    return (t or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
 
 
-def fix_missing_images(files: list):
-    """Image locale appelée (<img src>, url(...)) mais absente du projet -> remplacée par un SVG intégré.
-    Retourne (fichiers, notes)."""
+def _darken(hex_color: str, factor: float = 0.72) -> str:
+    h = hex_color.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return '#{:02x}{:02x}{:02x}'.format(int(r * factor), int(g * factor), int(b * factor))
+
+
+def _site_palette(files: list):
+    """Couleur principale du site (variable CSS --primary/--accent/--brand...) sinon bleu par défaut."""
+    for f in files:
+        if f['path'].lower().endswith('.css') and not is_bin(f):
+            m = re.search(r'--(?:primary|accent|brand|main|color-primary|theme)[\w-]*\s*:\s*(#[0-9a-fA-F]{3,6})\b', f['content'])
+            if m and _HEX_RE.match(m.group(1)):
+                c = m.group(1)
+                return c, _darken(c)
+    return '#3b82f6', '#1d4ed8'
+
+
+def _site_name(files: list) -> str:
+    for f in _html_files(files):
+        m = re.search(r'(?is)<title[^>]*>(.*?)</title>', f['content'])
+        if m:
+            name = re.split(r'\s[-|\u2013\u2014]\s', re.sub(r'<[^>]+>', '', m.group(1)).strip())[0].strip()
+            if name:
+                return name[:40]
+    return 'Site'
+
+
+_GLYPHS = [
+    '<circle cx="128" cy="128" r="54" fill="none" stroke="#fff" stroke-width="12"/>'
+    '<path d="M102 130l18 18 36-40" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>',
+    '<polygon points="128,70 144,110 188,114 154,142 165,186 128,162 91,186 102,142 68,114 112,110" fill="#fff"/>',
+    '<polygon points="140,64 92,138 124,138 112,192 164,114 130,114" fill="#fff"/>',
+    '<path d="M128 184C70 142 76 96 108 92c12-2 20 8 20 8s8-10 20-8c32 4 38 50-20 92z" fill="#fff"/>',
+    '<path d="M128 66L186 88V130C186 160 160 182 128 194 96 182 70 160 70 130V88Z" fill="none" stroke="#fff" '
+    'stroke-width="12" stroke-linejoin="round"/>',
+    '<rect x="78" y="78" width="42" height="42" rx="8" fill="#fff"/><rect x="136" y="78" width="42" height="42" rx="8" fill="#fff" fill-opacity=".7"/>'
+    '<rect x="78" y="136" width="42" height="42" rx="8" fill="#fff" fill-opacity=".7"/><rect x="136" y="136" width="42" height="42" rx="8" fill="#fff"/>',
+]
+
+
+def _svg_for(target: str, palette, site_name: str) -> tuple:
+    """Retourne (contenu SVG, type) pour un chemin d'image manquant."""
+    c1, c2 = palette
+    base = posixpath.splitext(posixpath.basename(target))[0].lower()
+    seed = sum(ord(ch) for ch in base)
+    label = _xml_escape(base.replace('-', ' ').replace('_', ' '))
+    defs = (f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{c1}"/>'
+            f'<stop offset="1" stop-color="{c2}"/></linearGradient></defs>')
+
+    def svg(w, h, body):
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+                f'role="img" aria-label="{label}">{defs}{body}</svg>\n')
+
+    if any(k in base for k in ('logo', 'brand', 'marque', 'favicon')):
+        words = [w for w in re.split(r'\W+', site_name) if w]
+        initials = (''.join(w[0] for w in words[:2]) or 'S').upper()
+        return svg(128, 128, f'<rect width="128" height="128" rx="28" fill="url(#g)"/>'
+                             f'<text x="64" y="82" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" '
+                             f'font-size="52" font-weight="700" fill="#fff">{_xml_escape(initials)}</text>'), 'logo'
+    if any(k in base for k in ('hero', 'banner', 'bannière', 'cover', 'background', 'bg', 'header', 'slide', 'cta')):
+        return svg(1200, 700, '<rect width="1200" height="700" fill="url(#g)"/>'
+                              '<circle cx="1020" cy="140" r="260" fill="#fff" fill-opacity=".08"/>'
+                              '<circle cx="180" cy="620" r="320" fill="#fff" fill-opacity=".07"/>'
+                              '<circle cx="640" cy="360" r="160" fill="#fff" fill-opacity=".06"/>'), 'banner'
+    if any(k in base for k in ('avatar', 'team', 'person', 'user', 'profile', 'testimonial', 'client', 'portrait', 'member')):
+        return svg(256, 256, '<circle cx="128" cy="128" r="128" fill="url(#g)"/>'
+                             '<circle cx="128" cy="100" r="42" fill="#fff" fill-opacity=".92"/>'
+                             '<path d="M44 214c8-44 44-64 84-64s76 20 84 64a128 128 0 0 1-168 0z" fill="#fff" fill-opacity=".92"/>'), 'avatar'
+    if any(k in base for k in ('icon', 'ico', 'service', 'feature', 'step', 'benefit', 'badge', 'pictogram')):
+        return svg(256, 256, f'<rect width="256" height="256" rx="56" fill="url(#g)"/>{_GLYPHS[seed % len(_GLYPHS)]}'), 'icon'
+    return svg(800, 500, '<rect width="800" height="500" fill="url(#g)"/>'
+                         '<circle cx="610" cy="140" r="52" fill="#fff" fill-opacity=".75"/>'
+                         '<path d="M0 500L230 250l130 140 120-110 320 220z" fill="#fff" fill-opacity=".35"/>'), 'image'
+
+
+def create_missing_images(files: list):
+    """<img src>, <source>, favicon et url(...) pointant vers une image locale absente : le fichier est CRÉÉ.
+    Retourne (fichiers, notes). Les notes 'Created image …' sont affichées dans l'interface."""
     paths = {f['path'] for f in files}
-    notes, out = [], []
+    palette, name = _site_palette(files), _site_name(files)
+    created = {}                                   # chemin créé -> type
+    out = []
+
+    def handle(path_of, val):
+        t = local_target(path_of, val)
+        if not t or not t.lower().endswith(_IMG_EXT):
+            return None
+        new_t = _RASTER_EXT_RE.sub('.svg', t)
+        if t in paths and new_t == t:
+            return None                            # le fichier existe déjà
+        if t in paths:
+            return None                            # image binaire fournie : on ne touche à rien
+        if new_t not in paths and new_t not in created:
+            content, kind = _svg_for(new_t, palette, name)
+            created[new_t] = (content, kind)
+        return _RASTER_EXT_RE.sub('.svg', val)     # même référence, extension .svg
+
     for f in files:
         low = f['path'].lower()
         if is_bin(f) or not low.endswith(('.html', '.htm', '.css')):
             out.append(f)
             continue
-        content, count = f['content'], [0]
-
-        def _repl(path_of, val):
-            t = local_target(path_of, val)
-            if not t or not t.lower().endswith(_IMG_EXT) or t in paths:
-                return None
-            count[0] += 1
-            return _placeholder_svg_uri(t)
-
+        content = f['content']
         if low.endswith(('.html', '.htm')):
             def sub_attr(m):
-                uri = _repl(f['path'], m.group('val'))
-                return m.group(0) if uri is None else f"{m.group('pre')}{m.group('q')}{uri}{m.group('q')}"
+                new = handle(f['path'], m.group('val'))
+                return m.group(0) if new is None else f"{m.group('pre')}{m.group('q')}{new}{m.group('q')}"
             content = _ATTR_RE.sub(sub_attr, content)
+
         def sub_url(m):
-            uri = _repl(f['path'], m.group('val'))
-            return m.group(0) if uri is None else f"url({m.group('q')}{uri}{m.group('q')})"
+            new = handle(f['path'], m.group('val'))
+            return m.group(0) if new is None else f"url({m.group('q')}{new}{m.group('q')})"
         content = _CSS_URL_RE.sub(sub_url, content)
-        if count[0]:
-            g = dict(f)
-            g['content'] = content
-            out.append(g)
-            notes.append(f'{f["path"]}: {count[0]} image(s) that did not exist replaced by a built-in placeholder')
-        else:
-            out.append(f)
+        out.append(f if content == f['content'] else dict(f, content=content))
+
+    notes = []
+    for path, (content, kind) in created.items():
+        out.append({'path': path, 'content': content})
+        notes.append(f'Created image {path} ({kind})')
     return out, notes
 
 
@@ -401,7 +483,7 @@ def prepare_files(files: list):
     notes += n
     files, n, left = fix_references(files)
     notes += n
-    files, n = fix_missing_images(files)
+    files, n = create_missing_images(files)
     notes += n
     files, n = fix_nav_bullets(files)
     notes += n
