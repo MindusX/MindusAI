@@ -798,6 +798,7 @@ class AgentRunner:
         model_id: Optional[str] = None,
         user_id: Optional[int] = None,
         lang: Optional[str] = None,
+        site_ctx: Optional[Dict[str, Any]] = None,
     ) -> Generator[Dict[str, Any], None, None]:
         t0 = time.time()
         attachments = attachments or []
@@ -820,6 +821,23 @@ class AgentRunner:
                 attach_ctx = attachments_to_context(attachments)
                 yield {'type': 'step', 'id': 'files', 'label': tr(lang, 'files'), 'state': 'done',
                        'detail': tr(lang, 'files_detail', n=len(attachments), lines=total_lines)}
+
+            # 1 bis) Création d'un site web depuis le chat : on lance LE MÊME système que la page
+            #        « Deploy a website » (dépôt Git + hébergement si demandé) et on montre ses étapes en direct.
+            #        Le code n'est jamais écrit dans la conversation. Les autres messages ne sont pas concernés.
+            if user_id and site_ctx and site_ctx.get('app') is not None:
+                try:
+                    from chat_site_builder import wants_site_creation, run_site_job
+                    handled = wants_site_creation(prompt, attachments)
+                except Exception as site_err:
+                    logger.error(f"[Agent] Détection de création de site impossible: {site_err}")
+                    handled = False
+                if handled:
+                    for ev in run_site_job(site_ctx['app'], int(user_id), prompt, history, lang, generation_level,
+                                           model_id, site_ctx, cancel=site_ctx.get('cancel')):
+                        yield ev
+                    yield {'type': 'done', 'model': None, 'seconds': round(time.time() - t0, 1)}
+                    return
 
             # 2) Mode outils (déploiement)
             try:

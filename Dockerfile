@@ -93,6 +93,8 @@ COPY chat_tools.py .
 COPY chat_tools_handlers.py .
 COPY agent_engine.py .
 COPY chat_stream_routes.py .
+# Création de sites web depuis le chat (même système que « Deploy a website »)
+COPY chat_site_builder.py .
 COPY model_catalog.py .
 COPY model_routes.py .
 # IndpnsAI : garde le modèle Hugging Face éveillé + suivi de son état

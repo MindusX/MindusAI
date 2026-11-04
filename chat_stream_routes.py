@@ -144,7 +144,9 @@ def _agent_worker(
     level: str,
     model_id: Optional[str],
     lang: str,
+    site_ctx: Optional[Dict[str, Any]] = None,
 ) -> None:
+    site_state: Optional[Dict[str, Any]] = None
     thinking_parts: List[str] = []
     thinking_seconds: Optional[float] = None
     steps: Dict[str, Dict[str, Any]] = {}
@@ -156,7 +158,7 @@ def _agent_worker(
         runner = AgentRunner(engine)
         gen = runner.run(
             model_prompt, history, attachments=attachments, generation_level=level,
-            model_id=model_id, user_id=user_id, lang=lang,
+            model_id=model_id, user_id=user_id, lang=lang, site_ctx=site_ctx,
         )
         try:
             for ev in gen:
@@ -173,6 +175,8 @@ def _agent_worker(
                         'id': ev['id'], 'label': ev.get('label') or prev.get('label', ''),
                         'state': ev.get('state', 'done'), 'detail': ev.get('detail') or prev.get('detail', ''),
                     }
+                elif kind == 'site':
+                    site_state = ev.get('site') or site_state
                 elif kind == 'text':
                     text_parts.append(ev.get('text', ''))
                 elif kind == 'error':
@@ -194,14 +198,17 @@ def _agent_worker(
             if full_text.strip() and not failed:
                 meta: List[Dict[str, Any]] = []
                 thinking_text = ''.join(thinking_parts).strip()
-                if thinking_text or steps:
-                    meta.append({
+                if thinking_text or steps or site_state:
+                    entry = {
                         'kind': 'meta',
                         'thinking': thinking_text[:8000],
                         'thinking_seconds': thinking_seconds,
                         'steps': list(steps.values())[:30],
                         'model': used_model,
-                    })
+                    }
+                    if site_state:
+                        entry['site'] = site_state          # carte « création de site » (reprise après rechargement)
+                    meta.append(entry)
                 try:
                     save_chat_message(app, str(user_id), conversation_id, 'assistant', full_text,
                                       json.dumps(meta, ensure_ascii=False) if meta else '')
@@ -250,12 +257,21 @@ def _start_job(payload: Dict[str, Any]) -> Tuple[Optional["queue.Queue"], Option
 
     out_queue: "queue.Queue" = queue.Queue()
     cancel = threading.Event()
+    # Session lue dans la requête (le thread de l'agent n'y a pas accès) : sert à créer un site depuis le chat.
+    site_ctx = {
+        'app': app,
+        'access_token': session.get('access_token'),
+        'user_platform': session.get('user_platform'),
+        'origin': request.host_url.rstrip('/'),
+        'cancel': cancel,
+    }
     thread = threading.Thread(
         target=_agent_worker,
         args=(app, out_queue, cancel),
         kwargs=dict(
             engine=engine, user_id=int(user_id), conversation_id=conversation_id, model_prompt=model_prompt,
             history=history, attachments=attachments, level=level, model_id=payload['model_id'], lang=lang,
+            site_ctx=site_ctx,
         ),
         daemon=True,
         name=f"agent-{conversation_id[:8]}",
@@ -303,6 +319,25 @@ def agent_stream():
         )
     except Exception as e:
         logger.error(f"Error in agent_stream: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@agent_chat_bp.route('/api/chat/site-job/<int:task_id>', methods=['GET'])
+@login_required
+def site_job_status(task_id: int):
+    """État de la carte « création de site » d'une conversation (reprise après rechargement de la page)."""
+    try:
+        from chat_site_builder import snapshot, _mark_seen
+        user_id = session.get('user_id')
+        snap = snapshot(task_id, int(user_id))
+        if snap is None:
+            return jsonify({'success': False, 'error': 'Task not found'}), 404
+        state, final = snap
+        if final:
+            _mark_seen(task_id, int(user_id))
+        return jsonify({'success': True, 'site': state, 'final': final})
+    except Exception as e:
+        logger.error(f"Error in site_job_status: {e}", exc_info=True)
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
