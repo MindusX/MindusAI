@@ -1764,6 +1764,54 @@
                                         </div>
                                     </template>
 
+                                    <!-- Carte « création de site » : étapes en direct, puis le lien du site -->
+                                    <template x-if="message.site">
+                                        <div class="sb-card" :class="'is-' + siteTone(message.site)">
+                                            <div class="sb-head">
+                                                <span class="sb-badge">
+                                                    <svg x-show="siteTone(message.site) === 'run'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0"/><path d="M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg>
+                                                    <svg x-show="siteTone(message.site) === 'ok'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+                                                    <svg x-show="siteTone(message.site) === 'failed'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+                                                </span>
+                                                <div class="sb-title">
+                                                    <b x-text="siteTitle(message.site)"></b>
+                                                    <small x-text="siteSubtitle(message.site)"></small>
+                                                </div>
+                                            </div>
+                                            <div class="sb-bar"><i :style="'width:' + siteProgress(message.site) + '%'"></i></div>
+                                            <ol class="sb-steps">
+                                                <template x-for="st in message.site.steps" :key="st.key">
+                                                    <li class="sb-step" :class="'is-' + st.state" x-show="st.state !== 'skipped'">
+                                                        <span class="sb-dot">
+                                                            <span class="fc-spinner" x-show="st.state === 'now'"></span>
+                                                            <svg x-show="st.state === 'done'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                                            <svg x-show="st.state === 'failed'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                                                            <span class="sb-pending" x-show="st.state === 'todo'"></span>
+                                                        </span>
+                                                        <span class="sb-step-main">
+                                                            <span class="sb-step-label" :class="{'ag-shimmer': st.state === 'now'}" x-text="siteLabel(st.label)"></span>
+                                                            <span class="sb-step-detail" x-show="st.detail" x-text="st.detail"></span>
+                                                        </span>
+                                                    </li>
+                                                </template>
+                                            </ol>
+                                            <div class="sb-link" x-show="message.site.url">
+                                                <a class="sb-url" :href="message.site.url" target="_blank" rel="noopener noreferrer" x-text="message.site.url"></a>
+                                                <div class="sb-sub" x-show="message.site.name">
+                                                    <span x-text="i18n.siteStable"></span> : <a :href="siteStableLink(message.site)" target="_blank" rel="noopener noreferrer" x-text="siteStableLink(message.site)"></a>
+                                                </div>
+                                                <div class="sb-btns">
+                                                    <a class="sb-btn is-main" :href="message.site.url" target="_blank" rel="noopener noreferrer" x-text="i18n.siteOpen"></a>
+                                                    <button type="button" class="sb-btn" @click="copySiteLink(message.site.url)" x-text="i18n.siteCopy"></button>
+                                                </div>
+                                            </div>
+                                            <div class="sb-repo" x-show="message.site.repo_url && message.site.final && message.site.status !== 'failed'">
+                                                <span x-text="i18n.siteRepo"></span> : <a :href="message.site.repo_url" target="_blank" rel="noopener noreferrer" x-text="message.site.repo_url"></a>
+                                            </div>
+                                            <div class="sb-err" x-show="message.site.error" x-text="siteError(message.site.error)"></div>
+                                        </div>
+                                    </template>
+
                                     <!-- Texte + CARTES FICHIER (le code n'est jamais affiché en ligne) -->
                                     <div class="relative markdown-content" :class="{'message-collapsed': message.needsExpansion && !message.expanded}"
                                          x-html="renderAssistant(message)" @click="onMarkdownClick($event, index)"></div>
@@ -2109,7 +2157,22 @@
                     close: {{ _("Close")|tojson }},
                     noPreview: {{ _("No preview available for this file.")|tojson }},
                     lines: {{ _("lines")|tojson }},
-                    stopped: {{ _("Generation stopped by user.")|tojson }}
+                    stopped: {{ _("Generation stopped by user.")|tojson }},
+                    siteWriting: {{ _("Creating your website…")|tojson }},
+                    siteWritingSub: {{ _("The AI is writing the code. You can leave this page: it keeps going on our servers.")|tojson }},
+                    siteDeploying: {{ _("Putting your site online…")|tojson }},
+                    siteDeployingSub: {{ _("This usually takes 1 to 3 minutes.")|tojson }},
+                    siteLive: {{ _("Your site is live")|tojson }},
+                    siteLiveSub: {{ _("Anyone can open it with the link below.")|tojson }},
+                    siteDone: {{ _("Your site is ready")|tojson }},
+                    siteDoneSub: {{ _("The code is saved in your Git repository.")|tojson }},
+                    siteFailed: {{ _("Website creation failed")|tojson }},
+                    siteFailedSub: {{ _("Nothing was lost: you can try again.")|tojson }},
+                    siteOpen: {{ _("Open the site")|tojson }},
+                    siteCopy: {{ _("Copy link")|tojson }},
+                    siteCopied: {{ _("Link copied")|tojson }},
+                    siteStable: {{ _("Stable link")|tojson }},
+                    siteRepo: {{ _("Code repository")|tojson }}
                 },
 
                 sidebarOpen: false,
@@ -2706,9 +2769,11 @@
                                         thinkingOpen: false,
                                         thinkingLive: false,
                                         thinkingSeconds: meta ? meta.thinking_seconds : null,
-                                        steps: meta ? (meta.steps || []) : []
+                                        steps: meta ? (meta.steps || []) : [],
+                                        site: meta ? (meta.site || null) : null
                                     };
                                 });
+                                this.$nextTick(() => this.resumeSiteCards());
                                 if (this.messages.length > 0) {
                                     const firstUserMsg = this.messages.find(m => m.type === 'user');
                                     if (firstUserMsg && firstUserMsg.content) {
@@ -2873,7 +2938,7 @@
 
                     const aiIdx = this.messages.push({
                         type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true, status: 'streaming',
-                        thinking: '', thinkingOpen: true, thinkingLive: false, thinkingSeconds: null, steps: [], files: []
+                        thinking: '', thinkingOpen: true, thinkingLive: false, thinkingSeconds: null, steps: [], files: [], site: null
                     }) - 1;
                     this.scrollToNewMessage();
 
@@ -2934,6 +2999,7 @@
                         }
                         this.isStreaming = false;
                         this.abortController = null;
+                        this.resumeSiteCards();          // si la page a perdu le flux, la carte du site continue par interrogation
                         this.refreshViewer();
                         this.scrollToNewMessage();
                         await this.refreshConversations();
@@ -2967,6 +3033,9 @@
                             }
                             break;
                         }
+                        case 'site':
+                            if (ev.site) { m.site = ev.site; this.scrollToNewMessage(); }
+                            break;
                         case 'text':
                             if (m.thinkingLive) { m.thinkingLive = false; m.thinkingOpen = false; }
                             m.content += ev.text || '';
@@ -2979,6 +3048,68 @@
                             break;
                         default: break;   // start, ping, done
                     }
+                },
+
+                // ============================================================
+                // CARTE « CRÉATION DE SITE » (le chat lance le même système que la page Deploy a website)
+                // ============================================================
+                _siteTimers: {},
+                siteTone(s) {
+                    if (!s) return 'run';
+                    if (s.status === 'failed') return 'failed';
+                    return ((s.status === 'live' || s.status === 'done') && s.final) ? 'ok' : 'run';
+                },
+                siteTitle(s) {
+                    if (s.status === 'failed') return this.i18n.siteFailed;
+                    if (s.final) return s.status === 'live' ? this.i18n.siteLive : this.i18n.siteDone;
+                    return s.stage === 'deploying' ? this.i18n.siteDeploying : this.i18n.siteWriting;
+                },
+                siteSubtitle(s) {
+                    if (s.status === 'failed') return this.i18n.siteFailedSub;
+                    if (s.final) return s.status === 'live' ? this.i18n.siteLiveSub : this.i18n.siteDoneSub;
+                    return s.stage === 'deploying' ? this.i18n.siteDeployingSub : this.i18n.siteWritingSub;
+                },
+                siteProgress(s) {
+                    const steps = (s && s.steps || []).filter(st => st.state !== 'skipped');
+                    if (!steps.length) return 4;
+                    if (s.final && s.status !== 'failed') return 100;
+                    let score = 0;
+                    steps.forEach(st => { score += st.state === 'done' ? 1 : (st.state === 'now' ? 0.5 : 0); });
+                    return Math.max(4, Math.min(97, Math.round(score / steps.length * 100)));
+                },
+                siteLabel(label) {
+                    try { return (window._ ? window._(label) : label) || label; } catch (e) { return label; }
+                },
+                siteError(msg) { return this.siteLabel(msg); },
+                siteStableLink(s) { return s && s.name ? `${location.origin}/s/${s.name}` : ''; },
+                copySiteLink(url) {
+                    const done = () => this.showSuccessToast(this.i18n.siteCopied);
+                    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => {});
+                },
+                resumeSiteCards() {
+                    (this.messages || []).forEach((m) => {
+                        const s = m && m.site;
+                        if (!s || !s.task_id || s.final || this._siteTimers[s.task_id]) return;
+                        this._siteTimers[s.task_id] = true;
+                        this.pollSite(m, s.task_id, 0);
+                    });
+                },
+                async pollSite(m, taskId, fails) {
+                    if (!this.messages.some(x => x === m)) { delete this._siteTimers[taskId]; return; }   // autre conversation ouverte
+                    try {
+                        const r = await fetch(`/api/chat/site-job/${taskId}`, { credentials: 'same-origin' });
+                        if (r.status === 404) { delete this._siteTimers[taskId]; return; }
+                        if (r.ok) {
+                            const d = await r.json();
+                            if (d && d.success && d.site) {
+                                m.site = d.site;
+                                if (d.site.final) { delete this._siteTimers[taskId]; return; }
+                            }
+                            fails = 0;
+                        } else { fails++; }
+                    } catch (e) { fails++; }
+                    if (fails > 20) { delete this._siteTimers[taskId]; return; }
+                    setTimeout(() => this.pollSite(m, taskId, fails), 3000);
                 },
 
                 stopStreaming() {
@@ -3016,6 +3147,10 @@
                     const m = this.messages[this.messages.length - 1];
                     if (!m || m.type !== 'assistant' || !m.isStreaming) return this.i18n.generating;
                     if (m.thinkingLive) return this.i18n.thinking;
+                    if (m.site && m.site.status !== 'failed') {
+                        const cur = (m.site.steps || []).find(st => st.state === 'now');
+                        if (cur) return this.siteLabel(cur.label);
+                    }
                     const act = this.liveActivity(m);
                     if (act) return act;
                     const running = [...(m.steps || [])].reverse().find(st => st.state === 'running');
