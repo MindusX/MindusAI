@@ -116,7 +116,7 @@ def admin_login_page():
         admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
         error_msg = f"⛔ ACCÈS REFUSÉ - Email autorisé: {admin_email}"
         logger.warning(f"⛔ Accès refusé à /admin/login pour user {user_id}")
-        return render_template('admin_login.html', error=error_msg)
+        return render_template('admin_login.html', error=error_msg, denied=True)
     
     # Si déjà connecté, rediriger vers le dashboard
     if is_admin_session_valid(user_id):
@@ -128,6 +128,13 @@ def admin_login_page():
         if not access_code:
             return render_template('admin_login.html', error="Code d'accès requis")
         
+        if not os.environ.get('ADMIN_ACCESS_CODE', '').strip():
+            logger.error("❌ ADMIN_ACCESS_CODE n'est pas défini dans les variables d'environnement")
+            return render_template(
+                'admin_login.html',
+                error="ADMIN_ACCESS_CODE n'est pas configuré sur le serveur (variables d'environnement)."
+            )
+
         # Vérifier le code d'accès
         if verify_admin_access_code(access_code):
             if create_admin_session(user_id):
@@ -2206,4 +2213,76 @@ _Exported from the Mindus Forge admin dashboard._
             rollback_db_session()
         except:
             pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# ROUTES: MODÈLES IA DE LA PLATEFORME (sélection + quotas)
+# ============================================================
+
+@admin_bp.route('/api/ai-models', methods=['GET'])
+@admin_required
+def api_ai_models_overview():
+    """Catalogue, sélection courante, mode, requêtes restantes par modèle et alertes."""
+    rollback_db_session()
+    try:
+        import ai_model_settings
+        return jsonify({'success': True, **ai_model_settings.get_admin_overview()})
+    except Exception as e:
+        logger.error(f"Erreur api_ai_models_overview: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/ai-models/selection', methods=['PUT'])
+@admin_required
+def api_ai_models_set_selection():
+    """
+    Body: {"selected": ["free-llama-3.3-70b", "gpt-4o"]}
+    Ordre = priorité. 1 élément = mode unique, 2+ = bascule automatique, [] = mode auto (historique).
+    """
+    rollback_db_session()
+    try:
+        import ai_model_settings
+        data = request.get_json(silent=True) or {}
+        selected = data.get('selected')
+        if not isinstance(selected, list):
+            return jsonify({'success': False, 'error': "'selected' doit être une liste"}), 400
+        ok, err = ai_model_settings.set_selected_ids(selected, session.get('user_id'))
+        if not ok:
+            return jsonify({'success': False, 'error': err}), 400
+        return jsonify({'success': True, **ai_model_settings.get_admin_overview()})
+    except Exception as e:
+        logger.error(f"Erreur api_ai_models_set_selection: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/ai-models/<model_id>/limit', methods=['PUT'])
+@admin_required
+def api_ai_models_set_limit(model_id):
+    """Body: {"daily_limit": 1000 | null, "warn_percent": 80}"""
+    rollback_db_session()
+    try:
+        import ai_model_settings
+        data = request.get_json(silent=True) or {}
+        ok, err = ai_model_settings.set_model_limit(model_id, data.get('daily_limit'), data.get('warn_percent'))
+        if not ok:
+            return jsonify({'success': False, 'error': err}), 400
+        return jsonify({'success': True, **ai_model_settings.get_admin_overview()})
+    except Exception as e:
+        logger.error(f"Erreur api_ai_models_set_limit: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/ai-models/<model_id>/reset', methods=['POST'])
+@admin_required
+def api_ai_models_reset(model_id):
+    """Remet à zéro le compteur du jour et lève le blocage temporaire d'un modèle."""
+    rollback_db_session()
+    try:
+        import ai_model_settings
+        if not ai_model_settings.reset_model_counters(model_id):
+            return jsonify({'success': False, 'error': 'Erreur base de données'}), 500
+        return jsonify({'success': True, **ai_model_settings.get_admin_overview()})
+    except Exception as e:
+        logger.error(f"Erreur api_ai_models_reset: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500

@@ -345,6 +345,11 @@ class ForgeEngine:
         except requests.exceptions.RequestException as e:
             raise _StreamError(f'connexion impossible ({type(e).__name__})', '')
         try:
+            from ai_model_settings import record_requests_response
+            record_requests_response(cfg.get('name'), cfg.get('provider_model'), resp)
+        except Exception:
+            pass
+        try:
             if resp.status_code != 200:
                 raise _HttpError(resp.status_code, resp.text[:300])
             ctype = (resp.headers.get('Content-Type') or '').lower()
@@ -678,7 +683,17 @@ class ForgeEngine:
         if text:
             return text
 
-        # 2) Ancien système (providers en base)
+        # 2) Ancien système (providers en base) — NON utilisé si l'admin a choisi ses modèles :
+        #    ce chemin appellerait d'autres fournisseurs que ceux sélectionnés.
+        try:
+            from ai_model_settings import is_selection_active
+            if is_selection_active():
+                if error_out is not None and not error_out:
+                    error_out.append("Les modèles IA choisis par l'administrateur n'ont pas répondu "
+                                     "(limite atteinte ou fournisseur indisponible).")
+                return ""
+        except Exception:
+            pass
         try:
             from api_providers_handlers import call_with_fallback
             extra = {}

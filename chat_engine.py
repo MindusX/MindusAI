@@ -523,7 +523,15 @@ class ChatEngine:
         # ============================================================
         # CLIENT HTTP PARTAGÉ
         # ============================================================
-        self.http_client = httpx.Client(timeout=180.0)
+        # Hook de suivi : compte chaque appel IA par modèle et détecte les limites (429) pour la
+        # bascule automatique + l'onglet « AI Models » de l'admin. Ne lève jamais d'exception.
+        _hooks = {}
+        try:
+            from ai_model_settings import httpx_response_hook
+            _hooks = {'response': [httpx_response_hook]}
+        except Exception as _hook_err:
+            logger.warning(f"Suivi des quotas IA indisponible : {_hook_err}")
+        self.http_client = httpx.Client(timeout=180.0, event_hooks=_hooks)
 
         # Attributs legacy conservés pour compatibilité (peuvent être lus
         # par du code existant mais ne sont plus utilisés en interne)

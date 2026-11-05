@@ -802,7 +802,14 @@ def _vision_chain(preferred):
         ids.append(preferred)
     ids += [m for m in VISION_PREFERENCE if m not in ids]
     chain = []
+    try:
+        from ai_model_settings import get_selected_ids
+        allowed = set(get_selected_ids())          # vide = aucune sélection admin
+    except Exception:
+        allowed = set()
     for mid in ids:
+        if allowed and mid not in allowed:         # l'admin a limité les modèles de la plateforme
+            continue
         try:
             cfg = get_provider_config(mid)
         except Exception:
@@ -810,6 +817,15 @@ def _vision_chain(preferred):
         if cfg and cfg.get('is_available'):
             chain.append((mid, cfg))
     return chain
+
+
+def _track_vision(cfg: dict, resp) -> None:
+    """Compte l'appel dans les quotas du modèle (onglet admin « AI Models »)."""
+    try:
+        from ai_model_settings import record_requests_response
+        record_requests_response(cfg.get('name'), cfg.get('provider_model'), resp)
+    except Exception:
+        pass
 
 
 def _vision_call(cfg: dict, content: list, timeout: int = 75) -> str:
@@ -826,9 +842,11 @@ def _vision_call(cfg: dict, content: list, timeout: int = 75) -> str:
     if cfg['name'] == 'openrouter' and 'gemini-2.5' in cfg['provider_model']:
         payload['reasoning'] = {'effort': 'low'}
     r = requests.post(cfg['chat_url'], json=payload, headers=headers, timeout=timeout)
+    _track_vision(cfg, r)
     if r.status_code == 400 and 'reason' in r.text.lower() and 'reasoning' in payload:
         payload.pop('reasoning')
         r = requests.post(cfg['chat_url'], json=payload, headers=headers, timeout=timeout)
+        _track_vision(cfg, r)
     if r.status_code != 200:
         raise RuntimeError(f'HTTP {r.status_code} {_short(r.text, 120)}')
     data = r.json()

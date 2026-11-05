@@ -461,6 +461,13 @@ with app.app_context():
         db.create_all()
         force_log("✅ Tables PostgreSQL créées/vérifiées avec succès")
 
+        try:
+            from ai_model_settings import init_ai_model_settings
+            init_ai_model_settings(app)
+            force_log("🤖 Sélection des modèles IA (admin) initialisée")
+        except Exception as _ai_err:
+            force_log(f"⚠️ ai_model_settings non initialisé : {_ai_err}")
+
         force_log("=" * 60)
         force_log("🔄 APPEL DE LA FONCTION run_migrations() DEPUIS migrations.py")
         force_log("=" * 60)

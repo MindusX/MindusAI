@@ -409,6 +409,30 @@ BACKUP_DEFAULT_ID = 'gpt-4o'           # ancien défaut : utilisé si IndpnsAI n
 FALLBACK_MODEL_ID = 'free-llama-3.3-70b'
 
 
+
+# ============================================================
+# SÉLECTION ADMIN (ai_model_settings) — import paresseux, jamais bloquant
+# ============================================================
+def _admin_active_chain():
+    """
+    None  → aucune sélection admin : comportement d'origine.
+    list  → modèles imposés par l'admin (1 seul = mode unique, plusieurs = bascule automatique).
+    """
+    try:
+        import ai_model_settings
+        return ai_model_settings.get_active_chain()
+    except Exception as e:  # le module de sélection ne doit jamais casser l'IA
+        logger.debug(f"ai_model_settings indisponible : {e}")
+        return None
+
+
+def _admin_allows(model_id: str) -> bool:
+    try:
+        import ai_model_settings
+        return ai_model_settings.is_allowed(model_id)
+    except Exception:
+        return True
+
 # ============================================================
 # HELPERS — LECTURE DU CATALOGUE
 # ============================================================
@@ -450,6 +474,9 @@ def get_default_model() -> dict:
 
 def get_effective_default_id() -> str:
     """Défaut réellement utilisable maintenant : IndpnsAI s'il est prêt, sinon l'ancien défaut, sinon un modèle dispo."""
+    forced = _admin_active_chain()
+    if forced is not None:
+        return forced[0]['id'] if forced else DEFAULT_MODEL_ID
     for mid in (DEFAULT_MODEL_ID, BACKUP_DEFAULT_ID, FALLBACK_MODEL_ID):
         if get_model_by_id(mid) and is_model_available(mid):
             return mid
@@ -578,6 +605,15 @@ def get_fallback_chain(model_id: str) -> list:
     Returns:
         list[dict] — au moins 1 modèle si au moins un provider est configuré.
     """
+    # Sélection admin : elle PRIME sur le choix de l'utilisateur et sur la chaîne d'origine.
+    #   1 modèle   → on reste sur lui, sans aucun secours
+    #   plusieurs  → ordre de priorité de l'admin, un modèle épuisé est sauté automatiquement
+    forced = _admin_active_chain()
+    if forced is not None:
+        if not forced:
+            logger.error("❌ Les modèles choisis par l'admin ne sont pas utilisables (clé API manquante ?)")
+        return list(forced)
+
     requested = get_model_by_id(model_id)
     chain = []
     seen = set()
@@ -649,7 +685,7 @@ def to_public_dict(model: dict) -> dict:
         'supports_tools': model['supports_tools'],
         'credit_cost': model['credit_cost'],
         'context_window': model['context_window'],
-        'is_available': is_model_available(model['id']),
+        'is_available': is_model_available(model['id']) and _admin_allows(model['id']),
     }
     if model.get('provider') == 'indpns':
         # État temps réel du Space (sans URL ni clé)
@@ -705,6 +741,14 @@ def resolve_model_id(model_id: str, fallback: str = None) -> str:
     Returns:
         Un model_id valide et disponible (ou le premier disponible en dernier recours).
     """
+    # Cas 0 : sélection admin → le premier modèle de la chaîne imposée
+    forced = _admin_active_chain()
+    if forced is not None:
+        if forced:
+            return forced[0]['id']
+        logger.error("❌ Aucun modèle utilisable parmi la sélection admin")
+        return DEFAULT_MODEL_ID
+
     # Cas 1 : model_id valide et disponible
     if model_id and get_model_by_id(model_id) and is_model_available(model_id):
         return model_id
