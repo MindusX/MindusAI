@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  {% include '_public_theme_boot.html' %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>{{ _("Admin Access · Mindus Forge") }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:#0a0a0a;color:#ededed;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .card{width:100%;max-width:420px;background:#111;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:32px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+    .icon{width:52px;height:52px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+    h1{font-size:1.4rem;font-weight:700;margin-bottom:8px}
+    p.sub{font-size:.875rem;color:#a1a1a1;line-height:1.5;margin-bottom:22px}
+    input{width:100%;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:rgba(255,255,255,.03);color:#fff;font-family:'Roboto Mono',monospace;font-size:1.05rem;letter-spacing:.12em;text-align:center}
+    input:focus{outline:none;border-color:rgba(255,255,255,.35);box-shadow:0 0 0 4px rgba(255,255,255,.05)}
+    button.primary{width:100%;margin-top:16px;padding:12px;border:none;border-radius:4px;background:#fff;color:#0a0a0a;font-weight:600;font-size:.95rem;cursor:pointer;font-family:inherit}
+    button.primary:hover{background:#e5e5e5}
+    button.primary:disabled{opacity:.5;cursor:not-allowed}
+    .link{display:block;margin-top:14px;text-align:center;font-size:.8rem;color:#a1a1a1;text-decoration:underline}
+    .link:hover{color:#fff}
+    .error{margin-bottom:14px;padding:10px 12px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.1);color:#fca5a5;font-size:.82rem;border-radius:4px;line-height:1.45}
+  </style>
+  <style id="mf-light-auto">
+    html[data-theme="light"] body { background: #f4f7f3; color: #0f1a14; }
+    html[data-theme="light"] .card { background: #fefefd; border: 1px solid rgba(15,32,22,0.085); box-shadow: 0 8px 40px rgba(15,32,22,0.225); }
+    html[data-theme="light"] .icon { border: 1px solid rgba(15,32,22,0.102); background: rgba(15,32,22,0.051); }
+    html[data-theme="light"] p.sub { color: #4c5c52; }
+    html[data-theme="light"] input { border: 1px solid rgba(15,32,22,0.102); background: rgba(15,32,22,0.025); color: #0f1a14; }
+    html[data-theme="light"] input:focus { border-color: rgba(15,32,22,0.297); box-shadow: 0 0 0 4px rgba(15,32,22,0.017); }
+    html[data-theme="light"] button.primary { background: #0f1a14; color: #f0f4f0; }
+    html[data-theme="light"] button.primary:hover { background: #1f2e25; }
+    html[data-theme="light"] .link { color: #4c5c52; }
+    html[data-theme="light"] .link:hover { color: #0f1a14; }
+    html[data-theme="light"] .error { color: #a30505; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon"><i data-lucide="shield" style="width:24px;height:24px"></i></div>
+    <h1>{{ _("Admin Access") }}</h1>
+
+    {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+
+    {% if not denied %}
+    <p class="sub">{{ _("Enter the admin access code to open the dashboard.") }}</p>
+    <form method="post" action="{{ url_for('admin.admin_login_page') }}" autocomplete="off">
+      <input type="password" name="access_code" placeholder="••••••••" autocomplete="off" autofocus required>
+      <button type="submit" class="primary">{{ _("Unlock") }}</button>
+    </form>
+    {% endif %}
+
+    <a class="link" href="/dashboard">{{ _("Back to dashboard") }}</a>
+  </div>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>
