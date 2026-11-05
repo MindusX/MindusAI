@@ -55,6 +55,8 @@ COPY forge_jobs.py .
 COPY forge_supervisor.py .
 COPY forge_autofix.py .
 COPY git_providers.py .
+COPY ai_model_settings.py .
+
 
 # Tests de bout en bout, yeux de l'IA et modification des dépôts existants
 COPY forge_edit_core.py .
