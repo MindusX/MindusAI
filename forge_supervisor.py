@@ -63,7 +63,7 @@ def _resume_generation(app, task_id: int):
         kwargs={'workspace': p.get('workspace'), 'project_context': p.get('project_context'),
                 'branch': p.get('branch') or 'main', 'generation_level': p.get('generation_level') or 'fast',
                 'host_site': p.get('host_site'), 'model_id': p.get('model_id'), 'resume': True,
-                'provider': p.get('provider')},
+                'provider': p.get('provider'), 'static_site': p.get('static_site')},
         daemon=True, name=f'forge-resume-{task_id}',
     ).start()
 

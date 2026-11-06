@@ -26,6 +26,7 @@ import requests
 import re
 import time
 import base64
+import secrets
 from typing import Dict, List, Optional, Any
 from urllib.parse import quote
 from datetime import datetime
@@ -211,6 +212,11 @@ def _join_continuation(prev: str, cont: str) -> str:
         if prev.endswith(cont[:k]) and len(set(cont[:k])) > 8:
             return prev + cont[k:]
     return prev + cont
+
+
+# Noms envoyés par le chat / la page « Deploy a website » quand l'utilisateur n'en a pas choisi :
+# le moteur les remplace par le nom du projet donné par l'IA (voir ForgeEngine._resolve_repo_name).
+GENERIC_REPO_NAMES = {'', 'temp', 'tmp', 'test', 'project', 'mindus_project', 'mindus-project'}
 
 
 class _AlreadyHosted(Exception):
@@ -1040,7 +1046,8 @@ class ForgeEngine:
             )
             if update.status_code == 200:
                 logger.info(f"✅ Push GitHub reussi: {len(files)} fichiers")
-                return {"success": True, "commit_sha": commit_final_res.json()["sha"]}
+                return {"success": True, "commit_sha": commit_final_res.json()["sha"],
+                        "repo": f"{owner}/{repo}", "repo_url": f"https://github.com/{owner}/{repo}"}
             return {"success": False, "error": f"Echec mise a jour branche: {update.text}"}
             
         except requests.Timeout:
@@ -1149,6 +1156,90 @@ class ForgeEngine:
             db.session.commit()
         if user_id:
             self._create_forge_notification(user_id=user_id, task_id=task_id, repo_name=repo_name, success=False)
+
+    # ------------------------------------------------------------------
+    # NOM DU DÉPÔT : jamais « temp » ; un nom libre, tiré du projet donné par l'IA
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _repo_exists(client, platform: str, name: str, workspace: Optional[str]) -> bool:
+        """True si le dépôt existe déjà chez l'utilisateur. Lève une exception si on ne peut pas le savoir."""
+        import git_providers
+        if platform == 'github':
+            r = client.req('get', f"{git_providers.GITHUB_API}/repos/{client.login()}/{name}")
+        elif platform == 'gitlab':
+            full = f"{client.login()}/{name}"
+            r = client.req('get', f"{git_providers.GITLAB_API}/projects/{git_providers.GitLabClient.pid(full)}")
+        else:
+            r = client.req('get', f"{git_providers.BITBUCKET_API}/repositories/{workspace or client.default_workspace()}/{name}")
+        if r.status_code == 200:
+            return True
+        if r.status_code == 404:
+            return False
+        raise RuntimeError(f"HTTP {r.status_code}")
+
+    def _free_repo_name(self, platform: str, base: str, access_token: Optional[str],
+                        user_pat_token: Optional[str], workspace: Optional[str]) -> str:
+        """Premier nom libre : base, base-2, base-3... ; en cas de doute (réseau), un suffixe aléatoire (jamais d'écrasement)."""
+        try:
+            import git_providers
+            token = user_pat_token or access_token or (self.global_pat_token if platform == 'github' else None)
+            client = git_providers.get_client(platform, token)
+            for i in range(1, 11):
+                cand = base if i == 1 else f"{base[:74]}-{i}"
+                if not self._repo_exists(client, platform, cand, workspace):
+                    return cand
+        except Exception as e:
+            logger.warning(f"Vérification du nom de dépôt impossible ({e}) : suffixe aléatoire utilisé")
+        return f"{base[:74]}-{secrets.token_hex(2)}"
+
+    def _resolve_repo_name(self, task_id: int, repo_name: str, project_name: Optional[str], platform: str,
+                           access_token: Optional[str], user_pat_token: Optional[str],
+                           workspace: Optional[str]) -> str:
+        """
+        Nom RÉEL du dépôt.
+          - nom choisi par l'utilisateur -> gardé tel quel ;
+          - nom générique (« temp »...)   -> nom du projet donné par l'IA, rendu unique chez l'utilisateur ;
+          - reprise après interruption    -> le nom déjà choisi (jamais un second dépôt).
+        Le choix est enregistré dans la tâche (repository_name).
+        """
+        from models import db, ForgeTask
+        import git_providers
+        task = ForgeTask.query.get(task_id)
+        saved = ((task.repository_name if task else '') or '').strip()
+        if saved and saved.lower() not in GENERIC_REPO_NAMES:
+            return saved
+        if (repo_name or '').strip().lower() not in GENERIC_REPO_NAMES:
+            chosen = repo_name.strip()
+        else:
+            base = git_providers.slug_repo_name(project_name or '')
+            if base in GENERIC_REPO_NAMES or base == 'mindus-project':
+                base = f"site-{secrets.token_hex(3)}"
+            chosen = self._free_repo_name(platform, base, access_token, user_pat_token, workspace)
+        if task and chosen != saved:
+            try:
+                task.repository_name = chosen
+                db.session.commit()
+            except Exception as e:
+                db.session.rollback()
+                logger.warning(f"Nom de dépôt non enregistré: {e}")
+        logger.info(f"📁 Tâche {task_id}: dépôt {platform}/{chosen}")
+        return chosen
+
+    @staticmethod
+    def _repo_web_url(platform: str, result: Optional[dict], repo_name: str) -> str:
+        """Adresse web du dépôt, pour la carte du chat (« Code repository »)."""
+        result = result or {}
+        if result.get('repo_url'):
+            return result['repo_url']
+        full = result.get('repo') or ''
+        if not full:
+            return ''
+        if platform == 'gitlab':
+            import git_providers
+            return f"{git_providers.GITLAB_BASE}/{full}"
+        if platform == 'bitbucket':
+            return f"https://bitbucket.org/{full}"
+        return f"https://github.com/{full}"
 
     def _produce_project(self, task_id: int, user_prompt: str, project_context: Optional[str], level: str,
                          want_host: bool, model_id: Optional[str], checkpoint: Optional[dict]):
@@ -1291,7 +1382,8 @@ class ForgeEngine:
                             host_site: Optional[bool] = None,
                             model_id: Optional[str] = None,
                             resume: bool = False,
-                            provider: Optional[str] = None) -> None:
+                            provider: Optional[str] = None,
+                            static_site: Optional[bool] = None) -> None:
         """
         Moteur d'execution asynchrone principal.
         
@@ -1310,6 +1402,10 @@ class ForgeEngine:
                        None (défaut) = le système lit le texte de l'utilisateur et décide.
             provider: hébergeur choisi (render, vercel, netlify, cloudflare) ; None = celui nommé dans la demande,
                       sinon le premier hébergeur connecté par l'utilisateur.
+            static_site: True = le projet est TOUJOURS écrit comme un site statique prêt à héberger (index.html à la
+                         racine, HTML/CSS/JS seulement), même si la mise en ligne n'est pas demandée tout de suite
+                         (chat : le bouton « Héberger » de la carte le mettra en ligne plus tard, sans l'IA).
+                         None (défaut) = comme host_site.
         """
         # ============================================================
         # INTENTION : génération seule, ou génération + mise en ligne ?
@@ -1319,14 +1415,17 @@ class ForgeEngine:
         try:
             from hosting_intent import detect_hosting_intent, detect_provider, HOSTING_GENERATION_HINT
             want_host = bool(host_site) if host_site is not None else detect_hosting_intent(user_prompt)
-            if want_host:
+            want_static = bool(static_site) if static_site is not None else want_host
+            if want_static:
                 project_context = (project_context or '') + HOSTING_GENERATION_HINT
-                if not hosting_provider:
-                    hosting_provider = detect_provider(user_prompt)
+            if want_host and not hosting_provider:
+                hosting_provider = detect_provider(user_prompt)
         except Exception as e:
+            want_static = bool(static_site) if static_site is not None else want_host
             logger.warning(f"Détection d'intention d'hébergement indisponible: {e}")
         logger.info(f"🎯 Tâche {task_id}: mise en ligne {'DEMANDÉE' if want_host else 'non demandée'}"
-                    f"{' chez ' + hosting_provider if (want_host and hosting_provider) else ''}")
+                    f"{' chez ' + hosting_provider if (want_host and hosting_provider) else ''}"
+                    f"{' (site statique prêt à héberger)' if want_static else ''}")
 
         # ============================================================
         # SÉCURITÉ: Valider le niveau de génération
@@ -1393,11 +1492,18 @@ class ForgeEngine:
                     workspace = workspace or saved.get('workspace')
 
                 # ---------- code généré, réparé, testé (et au besoin régénéré par un autre modèle) ----------
+                # want_static : le projet DOIT être un site statique (index.html à la racine...), qu'il soit
+                # hébergé tout de suite (want_host) ou plus tard par le bouton « Héberger » de la carte.
                 files, gen, produce_error = self._produce_project(
-                    task_id, user_prompt, project_context, validated_level, want_host, model_id, checkpoint)
+                    task_id, user_prompt, project_context, validated_level, want_static, model_id, checkpoint)
                 if produce_error:
                     self._fail_task(task_id, user_id, repo_name, produce_error)
                     return
+
+                # Nom RÉEL du dépôt : jamais « temp » (un seul dépôt fourre-tout) mais le nom du projet.
+                requested_repo_name = repo_name
+                repo_name = self._resolve_repo_name(task_id, repo_name, gen.get('project_name'), platform,
+                                                    access_token, user_pat_token, workspace)
 
                 forge_jobs.set_phase(task_id, 'saving', f'Saving your code to {git_label}')
                 forge_jobs.step(task_id, 'save', 'now', f'Saving your code to {git_label}')
@@ -1433,7 +1539,9 @@ class ForgeEngine:
                 
                 # Mise à jour et notification
                 if result and result.get("success"):
-                    forge_jobs.step(task_id, 'save', 'done', f"{len(files)} file(s) saved to your {git_label} repository")
+                    repo_full = (result.get('repo') or repo_name)
+                    forge_jobs.step(task_id, 'save', 'done',
+                                    f"{len(files)} file(s) saved to your {git_label} repository ({repo_full})")
                     checkpoint = forge_jobs.load(task_id) or checkpoint
                     already_charged = bool((checkpoint or {}).get('charged'))
                     if user_id and not already_charged:
@@ -1451,6 +1559,8 @@ class ForgeEngine:
                         task.status = 'completed'
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
+                        task.repository_name = repo_name
+                        task.repository_url = self._repo_web_url(platform, result, repo_name)   # lien affiché dans la carte
                         db.session.commit()
                     
                     # Créer une notification de succès
@@ -1489,7 +1599,7 @@ class ForgeEngine:
                             # le nom de projet choisi par l'IA pour nommer le site.
                             generic_names = {'', 'temp', 'tmp', 'test', 'project', 'mindus_project', 'mindus-project'}
                             name_hint = repo_name
-                            if (repo_name or '').strip().lower() in generic_names:
+                            if (requested_repo_name or '').strip().lower() in generic_names:
                                 name_hint = gen.get('project_name') or repo_name
                             site = host_forge_project(
                                 app, user_id, task_id, name_hint, files,

@@ -341,6 +341,33 @@ def site_job_status(task_id: int):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@agent_chat_bp.route('/api/chat/site-job/<int:task_id>/host', methods=['POST'])
+@login_required
+def site_job_host(task_id: int):
+    """
+    Bouton vert « Héberger » de la carte : le SYSTÈME met en ligne le site déjà généré (aucun appel au modèle).
+    Corps JSON optionnel : {"provider": "render|vercel|netlify|cloudflare", "name": "mon-site"}.
+    Renvoie tout de suite (202) l'état de la carte ; le navigateur suit ensuite la mise en ligne par GET /site-job/<id>.
+    """
+    try:
+        from chat_site_builder import start_hosting
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        data = request.get_json(silent=True) or {}
+        github_token = session.get('access_token') if session.get('user_platform') == 'github' else None
+        result = start_hosting(
+            current_app._get_current_object(), int(user_id), task_id, lang=_browser_lang(),
+            github_token=github_token, provider=(data.get('provider') or None), name=(str(data.get('name') or '').strip() or None),
+        )
+        if not result.get('ok'):
+            return jsonify({'success': False, 'code': result.get('code'), 'error': result.get('error')}), result.get('status', 400)
+        return jsonify({'success': True, 'site': result['site'], 'final': result['final']}), 202
+    except Exception as e:
+        logger.error(f"Error in site_job_host: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @agent_chat_bp.route('/api/gemini/chat/message_with_files', methods=['POST'])
 @login_required
 def message_with_files():

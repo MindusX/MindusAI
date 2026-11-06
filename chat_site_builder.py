@@ -14,13 +14,20 @@ et affiche ces étapes EN DIRECT dans la conversation, puis le lien du site.
 
 Les messages qui ne demandent pas la création d'un site passent dans le chat normal, sans changement.
 
+MISE EN LIGNE PAR LE BOUTON (sans passer par le modèle) :
+    La carte affiche un bouton vert « Héberger » quand le site est prêt. Le clic appelle
+    POST /api/chat/site-job/<id>/host -> start_hosting() : le SYSTÈME relit les fichiers déjà générés (état durable),
+    réserve un nom (celui donné par l'IA, ou demandé par l'utilisateur), déploie, teste l'adresse publique.
+    Aucun appel à l'IA : « et héberge-le » écrit dans le chat n'est plus nécessaire.
+
 Événements produits (flux NDJSON du chat) :
     {'type': 'site', 'site': {...état de la carte...}, 'final': bool}
     {'type': 'text', 'text': '...'}              (phrase de lancement, puis résumé final avec le lien)
 
 État de la carte (identique en direct et en reprise) :
     {task_id, status: running|live|done|failed, stage: writing|deploying|None, hosting: bool,
-     steps: [{key,label,state(todo|now|done|failed|skipped),detail}], url, name, repo_url, error}
+     steps: [{key,label,state(todo|now|done|failed|skipped),detail}], url, name, repo_url, error,
+     can_host: bool (le bouton « Héberger » est proposé), host_failed: bool (la mise en ligne a échoué, le code est sauf)}
 """
 
 import logging
@@ -37,6 +44,8 @@ MAX_WAIT_S = 45 * 60            # au-delà, le chat arrête de suivre (la tâche
 NO_HOSTING_GRACE_S = 25         # même délai de grâce que la page « Deploy a website »
 LIVE_TEST_GRACE_S = 120         # le test final de l'adresse publique peut durer quelques secondes
 GIT_PLATFORMS = ('github', 'gitlab', 'bitbucket')
+HEARTBEAT_FRESH_S = 90          # un travail qui « bat » depuis moins de 90 s est encore vivant
+HOST_BUSY_STALE_S = 20 * 60     # un déploiement « en cours » depuis plus de 20 min est considéré perdu : on peut relancer
 
 
 # ============================================================
@@ -97,6 +106,17 @@ def wants_site_creation(prompt: str, attachments: Optional[list] = None) -> bool
     return False
 
 
+_NAME_ASK = re.compile(
+    r"(?is)\b(?:appel+[ée]e?s?|nomm[ée]e?s?|intitul[ée]e?s?|named|called|llamad[oa]s?|titulad[oa]s?)\s+"
+    r"(?:[«\"“'‘]\s*)?([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 _\-]{1,38}?)\s*(?:[»\"”'’]|[.,;:!?\n]|\s+(?:et|and|y|avec|with|con|pour|for|en|on|sur|chez)\b|$)")
+
+
+def extract_requested_name(prompt: str) -> str:
+    """Nom de site demandé explicitement (« appelé Le Gourmet », « named acme »), sinon ''. L'IA choisit sinon."""
+    m = _NAME_ASK.search(prompt or '')
+    return re.sub(r'\s+', ' ', m.group(1)).strip() if m else ''
+
+
 # ============================================================
 # 2. ÉTAT DE LA CARTE (fonction pure, testable)
 # ============================================================
@@ -112,6 +132,17 @@ _DEFAULT_LABELS = {
 def _default_steps(wants_hosting: bool) -> List[Dict[str, str]]:
     keys = _DEFAULT_STEPS + (['host', 'live'] if wants_hosting else [])
     return [{'key': k, 'label': _DEFAULT_LABELS[k], 'state': 'todo', 'detail': ''} for k in keys]
+
+
+def _heartbeat_age(progress: Optional[Dict[str, Any]]) -> Optional[float]:
+    """Secondes depuis le dernier « battement » du travail (None si inconnu)."""
+    try:
+        raw = (progress or {}).get('heartbeat_at')
+        if not raw:
+            return None
+        return max(0.0, (datetime.utcnow() - datetime.fromisoformat(str(raw))).total_seconds())
+    except Exception:
+        return None
 
 
 def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosting: Optional[Dict[str, Any]],
@@ -130,6 +161,7 @@ def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosti
     state: Dict[str, Any] = {
         'task_id': task.get('id'), 'status': 'running', 'stage': 'writing', 'hosting': bool(wants_hosting),
         'steps': steps, 'url': '', 'name': '', 'repo_url': task.get('repository_url') or '', 'error': '',
+        'can_host': False, 'host_failed': False,
     }
 
     if status == 'failed':
@@ -144,15 +176,16 @@ def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosti
         return state, False
 
     # ----- génération terminée -----
-    if not wants_hosting:
-        state.update(status='done', stage=None)
+    if not wants_hosting and not hosting:
+        # Code prêt et enregistré : le bouton vert « Héberger » de la carte le met en ligne (sans l'IA).
+        state.update(status='done', stage=None, can_host=True)
         return state, True
 
     if not hosting:
         if completed_age_s is not None and completed_age_s < NO_HOSTING_GRACE_S:
             state['stage'] = 'deploying'
             return state, False
-        state.update(status='failed', stage=None,
+        state.update(status='failed', stage=None, can_host=True, host_failed=True,
                      error='The code was generated and saved, but hosting did not start. Try again, or check your '
                            'Git and hosting connections in Plugins.')
         return state, True
@@ -162,13 +195,20 @@ def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosti
     hstatus = hosting.get('status')
     if hstatus == 'live':
         still_testing = bool(pr.get('phase')) and pr.get('phase') not in ('done', 'failed')
-        if still_testing and (completed_age_s is None or completed_age_s < LIVE_TEST_GRACE_S):
+        hb_age = _heartbeat_age(pr)
+        if hb_age is not None:
+            alive = hb_age < HEARTBEAT_FRESH_S                       # le test de l'adresse publique est vivant
+        else:
+            alive = completed_age_s is None or completed_age_s < LIVE_TEST_GRACE_S
+        if still_testing and alive:
             state.update(status='live', stage='deploying')
             return state, False
         state.update(status='live', stage=None)
         return state, True
     if hstatus == 'failed':
-        state.update(status='failed', stage=None, error=hosting.get('error_message') or 'Deployment failed.')
+        # Le code est sauf (dépôt Git) : seule la mise en ligne a échoué -> le bouton propose de réessayer.
+        state.update(status='failed', stage=None, can_host=True, host_failed=True,
+                     error=hosting.get('error_message') or 'Deployment failed.')
         return state, True
     state['stage'] = 'deploying'
     return state, False
@@ -193,7 +233,16 @@ _TXT = {
         'live_stable': "Lien stable : {stable}",
         'done': "✅ Votre site est prêt. Le code est enregistré dans votre dépôt Git : {repo}",
         'done_norepo': "✅ Votre site est prêt. Le code est enregistré dans votre dépôt Git.",
-        'host_hint': "Pour le mettre en ligne, redemandez-le en ajoutant « et héberge-le ».",
+        'host_hint': "Pour le mettre en ligne, cliquez sur le bouton vert « Héberger » de la carte ci-dessus.",
+        'host_failed': "❌ La mise en ligne a échoué : {error}",
+        'host_retry': "Votre code est en sécurité dans votre dépôt Git. Cliquez sur « Réessayer l'hébergement » dans la carte.",
+        'no_host': "Pour héberger votre site, connectez d'abord Render, Vercel, Netlify ou Cloudflare Pages dans Plugins. Lien : /plugins",
+        'not_found': "Ce site est introuvable.",
+        'not_ready': "Le site n'est pas encore prêt : attendez la fin de la création.",
+        'no_files': "Les fichiers de ce projet ne sont plus disponibles. Relancez la création du site.",
+        'not_static': "Ce projet n'est pas un site statique (il n'a pas de fichier index.html à la racine) : il ne peut pas être hébergé ici.",
+        'need_github': "Un token GitHub est nécessaire pour héberger sur Render (le dépôt du site est créé automatiquement). Connectez GitHub dans Plugins : /plugins",
+        'no_name': "Impossible de réserver un nom pour ce site. Réessayez dans un instant.",
         'failed': "❌ La création du site a échoué : {error}",
         'retry': "Vous pouvez réessayer ou choisir un autre modèle.",
         'no_git': "Pour que je crée votre site, connectez d'abord GitHub, GitLab ou Bitbucket dans Plugins : votre code sera enregistré dans votre dépôt. Lien : /plugins",
@@ -208,7 +257,16 @@ _TXT = {
         'live_stable': "Stable link: {stable}",
         'done': "✅ Your site is ready. The code is saved in your Git repository: {repo}",
         'done_norepo': "✅ Your site is ready. The code is saved in your Git repository.",
-        'host_hint': "To put it online, ask again and add “and host it”.",
+        'host_hint': "To put it online, click the green “Host” button in the card above.",
+        'host_failed': "❌ Putting the site online failed: {error}",
+        'host_retry': "Your code is safe in your Git repository. Click “Try hosting again” in the card.",
+        'no_host': "To host your site, first connect Render, Vercel, Netlify or Cloudflare Pages in Plugins. Link: /plugins",
+        'not_found': "This site was not found.",
+        'not_ready': "The site is not ready yet: wait until the creation is finished.",
+        'no_files': "The files of this project are no longer available. Create the site again.",
+        'not_static': "This project is not a static site (it has no index.html at the root): it cannot be hosted here.",
+        'need_github': "A GitHub token is needed to host on Render (the site's repository is created automatically). Connect GitHub in Plugins: /plugins",
+        'no_name': "Could not reserve a name for this site. Try again in a moment.",
         'failed': "❌ Website creation failed: {error}",
         'retry': "You can try again or choose another model.",
         'no_git': "To create your site, first connect GitHub, GitLab or Bitbucket in Plugins: your code is saved in your repository. Link: /plugins",
@@ -223,7 +281,16 @@ _TXT = {
         'live_stable': "Enlace estable: {stable}",
         'done': "✅ Su sitio está listo. El código está guardado en su repositorio Git: {repo}",
         'done_norepo': "✅ Su sitio está listo. El código está guardado en su repositorio Git.",
-        'host_hint': "Para publicarlo, vuelva a pedirlo añadiendo «y alójalo».",
+        'host_hint': "Para publicarlo, pulse el botón verde «Alojar» de la tarjeta de arriba.",
+        'host_failed': "❌ La publicación falló: {error}",
+        'host_retry': "Su código está a salvo en su repositorio Git. Pulse «Reintentar el alojamiento» en la tarjeta.",
+        'no_host': "Para alojar su sitio, conecte primero Render, Vercel, Netlify o Cloudflare Pages en Plugins. Enlace: /plugins",
+        'not_found': "No se encontró este sitio.",
+        'not_ready': "El sitio aún no está listo: espere a que termine la creación.",
+        'no_files': "Los archivos de este proyecto ya no están disponibles. Vuelva a crear el sitio.",
+        'not_static': "Este proyecto no es un sitio estático (no tiene index.html en la raíz): no se puede alojar aquí.",
+        'need_github': "Se necesita un token de GitHub para alojar en Render (el repositorio del sitio se crea automáticamente). Conecte GitHub en Plugins: /plugins",
+        'no_name': "No se pudo reservar un nombre para este sitio. Inténtelo de nuevo en un momento.",
         'failed': "❌ La creación del sitio falló: {error}",
         'retry': "Puede intentarlo de nuevo o elegir otro modelo.",
         'no_git': "Para crear su sitio, conecte primero GitHub, GitLab o Bitbucket en Plugins: su código se guarda en su repositorio. Enlace: /plugins",
@@ -257,6 +324,8 @@ def final_text(state: Dict[str, Any], lang: str, origin: str = '') -> str:
         body = _t(lang, 'done', repo=state['repo_url']) if state.get('repo_url') else _t(lang, 'done_norepo')
         return body + '\n\n' + _t(lang, 'host_hint')
     err = re.sub(r'\s+', ' ', str(state.get('error') or '')).strip()[:300]
+    if state.get('host_failed'):
+        return _t(lang, 'host_failed', error=err) + '\n\n' + _t(lang, 'host_retry')
     return _t(lang, 'failed', error=err) + '\n\n' + _t(lang, 'retry')
 
 
@@ -292,7 +361,9 @@ def snapshot(task_id: int, user_id: int, wants_hosting: Optional[bool] = None) -
             logger.warning(f"[ChatSite] état hébergement indisponible: {e}")
         task_d = {'id': task.id, 'status': task.status, 'error_message': task.error_message,
                   'repository_url': task.repository_url}
-        return build_state(task_d, progress, hosting, bool(wants_hosting), _completed_age(task))
+        # Un site existe pour cette tâche (mise en ligne demandée dans le texte OU bouton « Héberger ») :
+        # la carte suit la mise en ligne, même si la tâche avait été lancée sans hébergement.
+        return build_state(task_d, progress, hosting, bool(wants_hosting) or bool(hosting), _completed_age(task))
     except Exception as e:
         logger.warning(f"[ChatSite] snapshot impossible: {e}")
         return None
@@ -367,6 +438,11 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
         except Exception:
             provider = None
     project_context = _conversation_context(history)
+    asked_name = extract_requested_name(prompt)
+    if asked_name:
+        project_context = (project_context + ' ' if project_context else '') + (
+            f"Nom du projet demandé par l'utilisateur : « {asked_name} » : utilise-le (minuscules et tirets) "
+            f"dans la balise <<<PROJECT: ...>>>.")
 
     try:
         task = ForgeTask(user_id=user_id, platform=platform, repository_name='temp', status='pending',
@@ -379,7 +455,7 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
                 'prompt': prompt, 'platform': platform, 'repository_name': 'temp',
                 'project_context': project_context, 'branch': 'main', 'workspace': None,
                 'generation_level': effective_level, 'host_site': wants_hosting, 'model_id': model_id,
-                'provider': provider,
+                'provider': provider, 'static_site': True, 'site_name': asked_name or '',
             }, hosting=wants_hosting)
         except Exception as e:
             logger.warning(f"[ChatSite] état durable non enregistré: {e}")
@@ -389,7 +465,8 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
             args=(app, task_id, prompt, platform, 'temp', access_token),
             kwargs={'workspace': None, 'project_context': project_context, 'branch': 'main',
                     'generation_level': effective_level, 'host_site': wants_hosting,
-                    'model_id': model_id, 'provider': provider},
+                    'model_id': model_id, 'provider': provider,
+                    'static_site': True},          # toujours un site statique : le bouton « Héberger » le mettra en ligne
             daemon=True, name=f"chat-site-{task_id}",
         )
         thread.start()
@@ -402,6 +479,195 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
         except Exception:
             pass
         return None, f'error:{e}'
+
+
+# ============================================================
+# 5b. MISE EN LIGNE PAR LE BOUTON « Héberger » (le SYSTÈME agit seul : aucun appel au modèle)
+# ============================================================
+_hosting_lock = threading.Lock()
+_hosting_now: set = set()        # tâches dont la mise en ligne tourne dans CE processus (anti double-clic)
+
+
+def _refuse(code: str, lang: str, status: int) -> Dict[str, Any]:
+    return {'ok': False, 'code': code, 'status': status, 'error': _t(lang, code)}
+
+
+def _accepted(task_id: int, user_id: int, lang: str) -> Dict[str, Any]:
+    snap = snapshot(task_id, user_id)
+    if snap is None:
+        return _refuse('not_found', lang, 404)
+    state, final = snap
+    return {'ok': True, 'site': state, 'final': final}
+
+
+def _mark_hosting_durable(task_id: int) -> None:
+    """La tâche devient « génération + mise en ligne » dans l'état durable : si le serveur redémarre pendant la
+    mise en ligne, le superviseur la reprend et la termine (forge_jobs.claim_stale_generations)."""
+    from models import db
+    try:
+        import json
+        from models_hosting import ForgeTaskState
+        st = ForgeTaskState.query.get(task_id)
+        if st is None:
+            return
+        params = json.loads(st.params_json or '{}')
+        params['host_site'] = True
+        st.params_json = json.dumps(params, ensure_ascii=False)
+        st.hosting = True
+        st.phase, st.detail = 'hosting', 'Putting your site online'
+        st.heartbeat_at = datetime.utcnow()
+        db.session.commit()
+    except Exception as e:
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        logger.warning(f"[ChatSite] état durable (hébergement) non mis à jour: {e}")
+
+
+def _hosting_worker(app, user_id: int, task_id: int, site_id: int, version: int, github_token: str) -> None:
+    """Thread : déploie le site, teste l'adresse publique et alimente les étapes de la carte."""
+    with app.app_context():
+        import forge_jobs
+        from models import db
+        from models_hosting import HostedSite
+        from hosting_service import _run_deploy, PROVIDER_LABELS
+        heartbeat = forge_jobs.start_heartbeat(app, 'forge', task_id)       # prouve que le travail est vivant
+        try:
+            _run_deploy(app, site_id, version, user_id, github_token)       # synchrone : on est déjà dans un thread
+            db.session.expire_all()
+            site = HostedSite.query.get(site_id)
+            if site is not None and site.status == 'live' and site.public_url:
+                forge_jobs.step(task_id, 'host', 'done',
+                                f'Your site is online on {PROVIDER_LABELS.get(site.provider, site.provider)}')
+                forge_jobs.step(task_id, 'live', 'now', 'Opening the public address')
+                try:
+                    import forge_verifier
+                    lv = forge_verifier.check_live(site.public_url)
+                    forge_jobs.step(task_id, 'live', 'done' if lv['ok'] else 'failed',
+                                    'The live site answers correctly' if lv['ok'] else '; '.join(lv['problems'])[:200])
+                except Exception as le:
+                    forge_jobs.step(task_id, 'live', 'skipped', 'Live test unavailable')
+                    logger.warning(f"[ChatSite] test du site en ligne impossible: {le}")
+            else:
+                forge_jobs.step(task_id, 'host', 'failed',
+                                ((site.error_message if site else '') or 'Deployment failed')[:200])
+        except Exception as e:
+            logger.error(f"[ChatSite] hébergement tâche {task_id} en erreur: {e}", exc_info=True)
+            try:
+                db.session.rollback()
+                site = HostedSite.query.get(site_id)
+                if site is not None and site.status != 'live':
+                    site.status = 'failed'
+                    site.error_message = str(e)[:1000]
+                    db.session.commit()
+                forge_jobs.step(task_id, 'host', 'failed', str(e)[:200])
+            except Exception:
+                pass
+        finally:
+            heartbeat.set()
+            forge_jobs.finish(task_id)                       # plus rien « en cours » : la carte devient finale
+            with _hosting_lock:
+                _hosting_now.discard(task_id)
+
+
+def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_token: Optional[str] = None,
+                  provider: Optional[str] = None, name: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Clic sur le bouton vert « Héberger » : met en ligne le site DÉJÀ généré, sans repasser par l'IA.
+      {'ok': True,  'site': état de la carte, 'final': bool}
+      {'ok': False, 'code': ..., 'status': HTTP, 'error': message dans la langue de l'utilisateur}
+    Idempotent : site déjà en ligne ou déjà en cours -> renvoie simplement l'état ; site échoué -> réessai (même nom).
+    """
+    from models import db, ForgeTask
+    import forge_jobs
+    from models_hosting import HostedSite
+    from hosting_service import (clean_files, connected_providers, reserve_available_name, resolve_github_token,
+                                 save_version, PROVIDER_LABELS)
+
+    started = False
+    claimed = False
+    try:
+        db.session.expire_all()
+        task = ForgeTask.query.filter_by(id=task_id, user_id=user_id).first()
+        if not task:
+            return _refuse('not_found', lang, 404)
+        if task.status != 'completed':
+            return _refuse('not_ready', lang, 409)
+
+        site = HostedSite.query.filter_by(forge_task_id=task_id).order_by(HostedSite.id.desc()).first()
+        if site is not None and site.user_id != user_id:
+            return _refuse('not_found', lang, 404)
+        if site is not None and site.status == 'live':
+            return _accepted(task_id, user_id, lang)                       # déjà en ligne
+        if site is not None and site.status in ('reserved', 'deploying'):
+            ref = site.updated_at or site.created_at or datetime.utcnow()
+            if (datetime.utcnow() - ref).total_seconds() < HOST_BUSY_STALE_S:
+                return _accepted(task_id, user_id, lang)                   # déjà en cours : pas de doublon
+
+        with _hosting_lock:
+            if task_id in _hosting_now:
+                return _accepted(task_id, user_id, lang)
+            _hosting_now.add(task_id)
+            claimed = True
+
+        loaded = forge_jobs.load(task_id) or {}
+        if not loaded.get('files'):
+            return _refuse('no_files', lang, 410)
+        try:
+            files = clean_files(loaded['files'])
+        except ValueError:
+            return _refuse('not_static', lang, 422)
+
+        params = loaded.get('params') or {}
+        connected = connected_providers(user_id)
+        wanted = (provider or params.get('provider') or '').strip().lower()
+        chosen = wanted if wanted in connected else (connected[0] if connected else None)
+        if not chosen:
+            return _refuse('no_host', lang, 400)
+        token = resolve_github_token(user_id, github_token)
+        if chosen == 'render' and not token:
+            return _refuse('need_github', lang, 400)
+
+        # ---- le nom : celui demandé, sinon celui donné par l'IA, sinon le nom du dépôt ----
+        name_hint = (name or params.get('site_name') or loaded.get('project_name') or task.repository_name or 'site')
+        if site is not None:                                               # réessai : même site, même nom
+            if site.provider != chosen:
+                site.provider, site.provider_service_id, site.provider_project_name = chosen, None, None
+                site.repo_full_name, site.public_url = None, None
+            site.status, site.error_message = 'reserved', None
+            db.session.commit()
+        else:
+            site = reserve_available_name(user_id, name_hint, chosen)
+            if not site:
+                return _refuse('no_name', lang, 503)
+            site.forge_task_id = task_id
+            db.session.commit()
+
+        ver = save_version(site, files, note='Hébergement depuis la carte du chat')
+
+        # ---- état visible + durable, PUIS le thread (la carte passe tout de suite en « mise en ligne ») ----
+        label = PROVIDER_LABELS.get(chosen, chosen)
+        _mark_hosting_durable(task_id)
+        forge_jobs.step(task_id, 'host', 'now', f'Creating your site on {label} and building it' +
+                        (' (1 to 3 min)' if chosen == 'render' else ' (a few seconds)'))
+        forge_jobs.step(task_id, 'live', 'todo', '')
+        threading.Thread(target=_hosting_worker, args=(app, user_id, task_id, site.id, ver.version, token),
+                         daemon=True, name=f'chat-host-{task_id}').start()
+        started = True
+        logger.info(f"[ChatSite] hébergement tâche {task_id} lancé par le bouton (site {site.name}, {chosen})")
+        return _accepted(task_id, user_id, lang)
+    except Exception as e:
+        logger.error(f"[ChatSite] start_hosting tâche {task_id}: {e}", exc_info=True)
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return {'ok': False, 'code': 'error', 'status': 500, 'error': re.sub(r'\s+', ' ', str(e))[:300]}
+    finally:
+        if claimed and not started:
+            with _hosting_lock:
+                _hosting_now.discard(task_id)
 
 
 # ============================================================
