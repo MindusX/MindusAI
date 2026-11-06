@@ -2580,6 +2580,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
             </div>
             <div class="flex items-center gap-1 flex-shrink-0">
               ${order}
+              <button class="btn-outline text-xs" title="Send a real test request" onclick="aiTestModel('${m.id}', this)" ${m.is_available ? '' : 'disabled'}>Test</button>
               <button class="btn-icon" title="Limit and counter" onclick="aiToggleLimit('${m.id}')"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i></button>
             </div>
           </div>
@@ -2677,6 +2678,16 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
         aiData = data; renderAiModels();
         showToast('Limit saved');
       } catch (e) { showToast(e.message, true); }
+    }
+
+    async function aiTestModel(id, btn) {
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = '...';
+      try {
+        const data = await aiFetch('/admin/api/ai-models/' + encodeURIComponent(id) + '/test', { method: 'POST' });
+        aiData = data; renderAiModels();
+        showToast((data.test.ok ? 'OK — ' : 'Failed — ') + data.test.detail, !data.test.ok);
+      } catch (e) { showToast(e.message, true); btn.disabled = false; btn.textContent = label; }
     }
 
     async function aiResetCounter(id) {
