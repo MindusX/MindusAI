@@ -1795,6 +1795,15 @@
                                                     </li>
                                                 </template>
                                             </ol>
+                                            <!-- Bouton vert : le système met le site en ligne, sans repasser par le modèle -->
+                                            <div class="sb-host" x-show="message.site.can_host && message.site.final && !message.site.url">
+                                                <button type="button" class="sb-btn is-host" :disabled="message.site._hosting" @click="hostSite(message)">
+                                                    <span class="fc-spinner" x-show="message.site._hosting"></span>
+                                                    <svg x-show="!message.site._hosting" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                                    <span x-text="message.site._hosting ? i18n.siteHostBusy : (message.site.host_failed ? i18n.siteHostRetry : i18n.siteHost)"></span>
+                                                </button>
+                                                <div class="sb-sub" x-text="i18n.siteHostHint"></div>
+                                            </div>
                                             <div class="sb-link" x-show="message.site.url">
                                                 <a class="sb-url" :href="message.site.url" target="_blank" rel="noopener noreferrer" x-text="message.site.url"></a>
                                                 <div class="sb-sub" x-show="message.site.name">
@@ -2172,7 +2181,14 @@
                     siteCopy: {{ _("Copy link")|tojson }},
                     siteCopied: {{ _("Link copied")|tojson }},
                     siteStable: {{ _("Stable link")|tojson }},
-                    siteRepo: {{ _("Code repository")|tojson }}
+                    siteRepo: {{ _("Code repository")|tojson }},
+                    siteHost: {{ _("Host my site")|tojson }},
+                    siteHostRetry: {{ _("Try hosting again")|tojson }},
+                    siteHostBusy: {{ _("Starting…")|tojson }},
+                    siteHostHint: {{ _("One click: the system puts your site online. No need to ask the AI.")|tojson }},
+                    siteHostFailed: {{ _("Hosting failed")|tojson }},
+                    siteHostFailedSub: {{ _("Your code is safe in your Git repository. You can try again.")|tojson }},
+                    siteHostError: {{ _("Hosting could not start. Try again.")|tojson }}
                 },
 
                 sidebarOpen: false,
@@ -3054,18 +3070,19 @@
                 // CARTE « CRÉATION DE SITE » (le chat lance le même système que la page Deploy a website)
                 // ============================================================
                 _siteTimers: {},
+                _siteChecked: {},
                 siteTone(s) {
                     if (!s) return 'run';
                     if (s.status === 'failed') return 'failed';
                     return ((s.status === 'live' || s.status === 'done') && s.final) ? 'ok' : 'run';
                 },
                 siteTitle(s) {
-                    if (s.status === 'failed') return this.i18n.siteFailed;
+                    if (s.status === 'failed') return s.host_failed ? this.i18n.siteHostFailed : this.i18n.siteFailed;
                     if (s.final) return s.status === 'live' ? this.i18n.siteLive : this.i18n.siteDone;
                     return s.stage === 'deploying' ? this.i18n.siteDeploying : this.i18n.siteWriting;
                 },
                 siteSubtitle(s) {
-                    if (s.status === 'failed') return this.i18n.siteFailedSub;
+                    if (s.status === 'failed') return s.host_failed ? this.i18n.siteHostFailedSub : this.i18n.siteFailedSub;
                     if (s.final) return s.status === 'live' ? this.i18n.siteLiveSub : this.i18n.siteDoneSub;
                     return s.stage === 'deploying' ? this.i18n.siteDeployingSub : this.i18n.siteWritingSub;
                 },
@@ -3089,10 +3106,45 @@
                 resumeSiteCards() {
                     (this.messages || []).forEach((m) => {
                         const s = m && m.site;
-                        if (!s || !s.task_id || s.final || this._siteTimers[s.task_id]) return;
+                        if (!s || !s.task_id || this._siteTimers[s.task_id]) return;
+                        if (s.final) {
+                            // Carte déjà terminée (conversation rouverte) : UNE relecture, car le site a pu être mis en
+                            // ligne entre-temps avec le bouton « Héberger » (la carte enregistrée est restée « prête »).
+                            if (s.status === 'live' || this._siteChecked[s.task_id]) return;
+                            this._siteChecked[s.task_id] = true;
+                        }
                         this._siteTimers[s.task_id] = true;
                         this.pollSite(m, s.task_id, 0);
                     });
+                },
+                // Bouton vert « Héberger » : le serveur met le site en ligne SANS passer par le modèle.
+                async hostSite(message) {
+                    const s0 = message && message.site;
+                    if (!s0 || !s0.task_id || s0._hosting) return;
+                    const taskId = s0.task_id;
+                    s0._hosting = true; s0.error = '';
+                    try {
+                        const r = await fetch(`/api/chat/site-job/${taskId}/host`, {
+                            method: 'POST', credentials: 'same-origin',
+                            headers: { 'Content-Type': 'application/json' }, body: '{}'
+                        });
+                        const d = await r.json().catch(() => ({}));
+                        const m = (this.messages || []).find(x => x && x.site && x.site.task_id === taskId) || message;
+                        if (r.ok && d && d.success && d.site) {
+                            m.site = d.site;                                   // la carte passe en « mise en ligne »
+                            if (!d.site.final) {
+                                delete this._siteTimers[taskId];
+                                this._siteTimers[taskId] = true;
+                                this.pollSite(m, taskId, 0);
+                            }
+                            return;
+                        }
+                        m.site._hosting = false;
+                        m.site.error = (d && d.error) || this.i18n.siteHostError;
+                    } catch (e) {
+                        const m = (this.messages || []).find(x => x && x.site && x.site.task_id === taskId) || message;
+                        if (m && m.site) { m.site._hosting = false; m.site.error = this.i18n.siteHostError; }
+                    }
                 },
                 async pollSite(m, taskId, fails) {
                     if (!this.messages.some(x => x === m)) { delete this._siteTimers[taskId]; return; }   // autre conversation ouverte
