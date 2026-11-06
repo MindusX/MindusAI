@@ -28,6 +28,7 @@ et le comportement retombe sur le catalogue d'origine.
 
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -112,9 +113,42 @@ def init_ai_model_settings(app):
         with app.app_context():
             AiModelConfig.__table__.create(db.engine, checkfirst=True)
             AiModelQuota.__table__.create(db.engine, checkfirst=True)
+            _seed_default_selection()
+            invalidate_cache()
         logger.info("✅ ai_model_settings prêt (tables ai_model_config / ai_model_quota)")
     except Exception as e:
         logger.error(f"❌ ai_model_settings : création des tables impossible : {e}")
+
+
+DEFAULT_PROVIDER = (os.environ.get('AI_DEFAULT_PROVIDER') or 'groq').strip().lower()   # 'none' = désactivé
+DEFAULT_GROQ_MODELS = ['groq-gpt-oss-120b', 'groq-gpt-oss-20b']
+
+
+def _seed_default_selection():
+    """
+    Premier démarrage (aucune sélection jamais enregistrée) : la plateforme utilise UNIQUEMENT Groq
+    (modèles de DEFAULT_GROQ_MODELS, dans cet ordre) si GROQ_API_KEY est configurée.
+    Dès que l'admin enregistre une sélection (même vide), ce réglage n'est plus jamais réécrit.
+    """
+    if DEFAULT_PROVIDER in ('', 'none', 'off'):
+        return
+    mc = _catalog()
+    ids = [m['id'] for m in mc.MODEL_CATALOG
+           if m['provider'] == DEFAULT_PROVIDER and m['id'] in DEFAULT_GROQ_MODELS and mc.is_model_available(m['id'])]
+    ids.sort(key=DEFAULT_GROQ_MODELS.index)
+    if not ids:
+        logger.warning(f"[ai_model_settings] sélection par défaut '{DEFAULT_PROVIDER}' ignorée : "
+                       f"clé API absente (GROQ_API_KEY) ?")
+        return
+    with _session() as s:
+        if s.get(AiModelConfig, CONFIG_KEY_SELECTED) is not None:
+            return                                   # l'admin a déjà choisi : on n'y touche pas
+        try:
+            s.add(AiModelConfig(key=CONFIG_KEY_SELECTED, value=json.dumps(ids), updated_by=None))
+            s.commit()
+            logger.info(f"🤖 Sélection IA par défaut : Groq uniquement → {ids}")
+        except IntegrityError:
+            s.rollback()                             # un autre worker l'a déjà fait
 
 
 def _utcnow():
@@ -231,9 +265,10 @@ def get_selected_ids():
     mc = _catalog()
     out, seen = [], set()
     for mid in selected:
-        if mid not in seen and mc.get_model_by_id(mid):
-            out.append(mid)
-            seen.add(mid)
+        m = mc.get_model_by_id(mid)               # accepte aussi les anciens identifiants (alias)
+        if m and m['id'] not in seen:
+            out.append(m['id'])
+            seen.add(m['id'])
     return out
 
 
@@ -252,13 +287,13 @@ def set_selected_ids(ids, admin_user_id=None):
     mc = _catalog()
     clean, seen = [], set()
     for mid in ids or []:
-        mid = str(mid)
-        if mid in seen:
-            continue
-        if not mc.get_model_by_id(mid):
+        m = mc.get_model_by_id(str(mid))
+        if not m:
             return False, f"Modèle inconnu : {mid}"
-        clean.append(mid)
-        seen.add(mid)
+        if m['id'] in seen:
+            continue
+        clean.append(m['id'])
+        seen.add(m['id'])
     # Garde-fou : on refuse une sélection qui couperait toute l'IA de la plateforme
     if clean and not any(mc.is_model_available(m) for m in clean):
         return False, ("Aucun des modèles sélectionnés n'est utilisable (clé API ou URL du fournisseur "
@@ -690,3 +725,62 @@ def reset_model_counters(model_id):
         return False
     invalidate_cache()
     return True
+
+
+def test_model(model_id):
+    """
+    Envoie une toute petite requête réelle au modèle (clé API du serveur) et renvoie le résultat :
+    {'ok': bool, 'status': int|None, 'latency_ms': int, 'model': str, 'detail': str}
+    La clé n'est jamais renvoyée. L'appel est compté dans les requêtes du modèle.
+    """
+    import requests
+    mc = _catalog()
+    m = mc.get_model_by_id(model_id)
+    if not m:
+        return {'ok': False, 'status': None, 'latency_ms': 0, 'model': model_id, 'detail': 'Modèle inconnu'}
+    cfg = mc.get_provider_config(m['id'])
+    if not cfg or not cfg.get('is_available'):
+        env = cfg.get('env_key') if cfg else '?'
+        return {'ok': False, 'status': None, 'latency_ms': 0, 'model': m['id'],
+                'detail': f"Fournisseur non configuré : variable d'environnement {env} absente ou vide"}
+
+    headers = {'Content-Type': 'application/json'}
+    if cfg['name'] == 'anthropic':
+        headers['x-api-key'] = cfg['api_key']
+    else:
+        headers['Authorization'] = f"Bearer {cfg['api_key']}"
+    for k, v in (cfg.get('extra_headers') or {}).items():
+        headers.setdefault(k, v)
+    payload = {'model': cfg['provider_model'], 'max_tokens': 128, 'temperature': 0,
+               'messages': [{'role': 'user', 'content': 'Reply with the single word: OK'}]}
+
+    t0 = time.time()
+    try:
+        r = requests.post(cfg['chat_url'], json=payload, headers=headers, timeout=45)
+    except requests.exceptions.RequestException as e:
+        return {'ok': False, 'status': None, 'latency_ms': int((time.time() - t0) * 1000), 'model': m['id'],
+                'detail': f"Connexion impossible ({type(e).__name__})"}
+    ms = int((time.time() - t0) * 1000)
+    record_response(cfg['name'], cfg['provider_model'], r.status_code, r.headers, model_id=m['id'])
+
+    if r.status_code == 200:
+        try:
+            msg = (r.json().get('choices') or [{}])[0].get('message') or {}
+            txt = (msg.get('content') or '').strip()
+        except ValueError:
+            txt = ''
+        return {'ok': True, 'status': 200, 'latency_ms': ms, 'model': m['id'],
+                'detail': f"Réponse reçue en {ms} ms" + (f" : « {txt[:60]} »" if txt else '')}
+    try:
+        err = (r.json().get('error') or {})
+        detail = err.get('message') if isinstance(err, dict) else str(err)
+    except ValueError:
+        detail = r.text
+    detail = (detail or '')[:300]
+    hints = {401: ' → la clé API est refusée (vérifie GROQ_API_KEY).',
+             404: ' → modèle introuvable chez le fournisseur.',
+             429: ' → limite de requêtes atteinte.'}
+    if r.status_code == 400 and 'decommission' in detail.lower():
+        hints[400] = ' → ce modèle a été retiré par le fournisseur.'
+    return {'ok': False, 'status': r.status_code, 'latency_ms': ms, 'model': m['id'],
+            'detail': f"HTTP {r.status_code} : {detail}{hints.get(r.status_code, '')}"}

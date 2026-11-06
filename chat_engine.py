@@ -566,7 +566,7 @@ class ChatEngine:
         Returns None si le modèle ou le provider est indisponible.
 
         Args:
-            model_id: ID du modèle (ex: 'gpt-4o-mini', 'free-llama-3.3-70b')
+            model_id: ID du modèle (ex: 'gpt-4o-mini', 'groq-gpt-oss-120b')
             messages: liste de messages au format OpenAI
             **kwargs: temperature, max_tokens, stream, tools, tool_choice
 
@@ -1665,7 +1665,7 @@ class ChatEngine:
             # Utilise un modèle gratuit pour cette tâche utilitaire
             response = self._call_api(
                 messages,
-                model_id='free-llama-3.3-70b',
+                model_id='groq-gpt-oss-20b',
                 max_retries=2,
                 temperature=0.1,
                 max_tokens=500,

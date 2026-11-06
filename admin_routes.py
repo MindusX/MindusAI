@@ -2237,7 +2237,7 @@ def api_ai_models_overview():
 @admin_required
 def api_ai_models_set_selection():
     """
-    Body: {"selected": ["free-llama-3.3-70b", "gpt-4o"]}
+    Body: {"selected": ["groq-gpt-oss-120b", "groq-gpt-oss-20b"]}
     Ordre = priorité. 1 élément = mode unique, 2+ = bascule automatique, [] = mode auto (historique).
     """
     rollback_db_session()
@@ -2285,4 +2285,18 @@ def api_ai_models_reset(model_id):
         return jsonify({'success': True, **ai_model_settings.get_admin_overview()})
     except Exception as e:
         logger.error(f"Erreur api_ai_models_reset: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/ai-models/<model_id>/test', methods=['POST'])
+@admin_required
+def api_ai_models_test(model_id):
+    """Envoie une requête de test réelle au modèle et renvoie le résultat (la clé API n'est jamais exposée)."""
+    rollback_db_session()
+    try:
+        import ai_model_settings
+        result = ai_model_settings.test_model(model_id)
+        return jsonify({'success': True, 'test': result, **ai_model_settings.get_admin_overview()})
+    except Exception as e:
+        logger.error(f"Erreur api_ai_models_test: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500

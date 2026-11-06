@@ -328,57 +328,51 @@ MODEL_CATALOG = [
         'max_tokens': 8192,
         'context_window': 1000000,
     },
+    # ------------------------------------------------------------------
+    # GROQ — modèles ACTIFS (vérifié sur console.groq.com/docs/deprecations, nov. 2026).
+    # RETIRÉS par Groq (l'API répond 400 « model_decommissioned ») : llama-3.3-70b-versatile et
+    # llama-3.1-8b-instant (16/08/2026), mixtral-8x7b-32768, gemma2-9b-it, qwen-2.5-coder-32b.
+    # Leurs anciens identifiants restent acceptés via LEGACY_MODEL_ALIASES (plus bas).
+    # Plan gratuit : 30 requêtes/min, 1 000 requêtes/jour par modèle.
+    # ------------------------------------------------------------------
     {
-        'id': 'free-llama-3.3-70b',
-        'display_name': 'Llama 3.3 70B (Free)',
+        'id': 'groq-gpt-oss-120b',
+        'display_name': 'GPT-OSS 120B (Groq)',
         'provider': 'groq',
-        'provider_model': 'llama-3.3-70b-versatile',
-        'is_free': True,
-        'supports_streaming': True,
-        'supports_tools': True,   # Groq supporte le tool calling natif
-        'tier': 'free',
-        'credit_cost': 0,         # GRATUIT : ne consomme AUCUN crédit Forge
-        'max_tokens': 8192,
-        'context_window': 128000,
-    },
-    {
-        'id': 'free-mixtral-8x7b',
-        'display_name': 'Mixtral 8x7B (Free)',
-        'provider': 'groq',
-        'provider_model': 'mixtral-8x7b-32768',
-        'is_free': True,
-        'supports_streaming': True,
-        'supports_tools': True,
-        'tier': 'free',
-        'credit_cost': 0,
-        'max_tokens': 32768,
-        'context_window': 32768,
-    },
-    {
-        'id': 'free-gemma-2-9b',
-        'display_name': 'Gemma 2 9B (Free)',
-        'provider': 'groq',
-        'provider_model': 'gemma2-9b-it',
-        'is_free': True,
-        'supports_streaming': True,
-        'supports_tools': False,  # Gemma 2 ne supporte pas le tool calling
-        'tier': 'free',
-        'credit_cost': 0,
-        'max_tokens': 8192,
-        'context_window': 8192,
-    },
-    {
-        'id': 'free-qwen-2.5-coder-32b',
-        'display_name': 'Qwen 2.5 Coder 32B (Free)',
-        'provider': 'groq',
-        'provider_model': 'qwen-2.5-coder-32b-instruct',
+        'provider_model': 'openai/gpt-oss-120b',
         'is_free': True,
         'supports_streaming': True,
         'supports_tools': True,
         'tier': 'free',
         'credit_cost': 0,
         'max_tokens': 8192,
-        'context_window': 32768,
+        'context_window': 131072,
+    },
+    {
+        'id': 'groq-gpt-oss-20b',
+        'display_name': 'GPT-OSS 20B (Groq)',
+        'provider': 'groq',
+        'provider_model': 'openai/gpt-oss-20b',
+        'is_free': True,
+        'supports_streaming': True,
+        'supports_tools': True,
+        'tier': 'free',
+        'credit_cost': 0,
+        'max_tokens': 8192,
+        'context_window': 131072,
+    },
+    {
+        'id': 'groq-qwen3.6-27b',
+        'display_name': 'Qwen 3.6 27B (Groq)',
+        'provider': 'groq',
+        'provider_model': 'qwen/qwen3.6-27b',
+        'is_free': True,
+        'supports_streaming': True,
+        'supports_tools': True,
+        'tier': 'free',
+        'credit_cost': 0,
+        'max_tokens': 8192,
+        'context_window': 131072,
     },
     {
         'id': 'free-deepseek-chat',
@@ -404,9 +398,18 @@ _MODELS_BY_TIER = {}
 for _m in MODEL_CATALOG:
     _MODELS_BY_TIER.setdefault(_m['tier'], []).append(_m)
 
+# Anciens identifiants (modèles Groq retirés) → modèle actuel équivalent.
+# Garde les conversations / réglages déjà enregistrés fonctionnels.
+LEGACY_MODEL_ALIASES = {
+    'free-llama-3.3-70b':      'groq-gpt-oss-120b',
+    'free-mixtral-8x7b':       'groq-gpt-oss-20b',
+    'free-gemma-2-9b':         'groq-gpt-oss-20b',
+    'free-qwen-2.5-coder-32b': 'groq-qwen3.6-27b',
+}
+
 DEFAULT_MODEL_ID = 'indpnsai'          # modèle par défaut = IndpnsAI
 BACKUP_DEFAULT_ID = 'gpt-4o'           # ancien défaut : utilisé si IndpnsAI n'est pas prêt
-FALLBACK_MODEL_ID = 'free-llama-3.3-70b'
+FALLBACK_MODEL_ID = 'groq-gpt-oss-120b'
 
 
 
@@ -442,14 +445,14 @@ def get_model_by_id(model_id: str) -> dict:
     Retourne le modèle correspondant à `model_id`, ou None.
     
     Args:
-        model_id: ID du modèle (ex: 'gpt-4o-mini', 'free-llama-3.3-70b')
+        model_id: ID du modèle (ex: 'gpt-4o-mini', 'groq-gpt-oss-120b')
     
     Returns:
         dict du modèle ou None si inconnu.
     """
     if not model_id:
         return None
-    return _MODELS_BY_ID.get(model_id)
+    return _MODELS_BY_ID.get(model_id) or _MODELS_BY_ID.get(LEGACY_MODEL_ALIASES.get(model_id))
 
 
 def get_models_by_tier(tier: str) -> list:

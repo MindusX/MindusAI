@@ -64,7 +64,7 @@ FORGE_INDPNS_BUDGET = 900          # 15 min accordées quand on arrive à Indpns
 SITE_MODEL_PREFERENCE = [
     'gemini-2.5-flash', 'gpt-4.1-mini', 'claude-haiku-4.5', 'gpt-4o-mini',
     'gpt-4.1', 'gpt-4o', 'claude-sonnet-4.5',
-    'free-qwen-2.5-coder-32b', 'free-llama-3.3-70b', 'free-gemini-2.5-flash-lite',
+    'groq-gpt-oss-120b', 'groq-gpt-oss-20b', 'groq-qwen3.6-27b', 'free-gemini-2.5-flash-lite',
 ]
 
 CONTINUE_PROMPT = (
