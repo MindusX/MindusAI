@@ -1805,6 +1805,15 @@
                                                     <span x-text="message.site._hosting ? i18n.siteHostBusy : (message.site.host_failed ? i18n.siteHostRetry : i18n.siteHost)"></span>
                                                 </button>
                                                 <div class="sb-sub" x-text="i18n.siteHostHint"></div>
+                                                <!-- Pourquoi le clic n'a pas abouti : message visible juste sous le bouton + plugins à connecter -->
+                                                <div class="sb-host-err" x-show="message.site._hostError" x-cloak>
+                                                    <div class="sb-host-err-t" x-text="siteError(message.site._hostError)"></div>
+                                                    <div class="sb-host-conn" x-show="(message.site._connect || []).length">
+                                                        <template x-for="p in (message.site._connect || [])" :key="p.slug">
+                                                            <a class="sb-btn" :href="connectHref(p)" x-text="i18n.siteConnect + ' ' + p.name"></a>
+                                                        </template>
+                                                    </div>
+                                                </div>
                                             </div>
                                             <div class="sb-link" x-show="message.site.url">
                                                 <a class="sb-url" :href="message.site.url" target="_blank" rel="noopener noreferrer" x-text="message.site.url"></a>
@@ -2191,6 +2200,8 @@
                     siteHostFailed: {{ _("Hosting failed")|tojson }},
                     siteHostFailedSub: {{ _("Your code is safe in your Git repository. You can try again.")|tojson }},
                     siteHostError: {{ _("Hosting could not start. Try again.")|tojson }},
+                    siteConnect: {{ _("Connect")|tojson }},
+                    siteHostLogin: {{ _("Your session has expired. Reload the page and sign in again.")|tojson }},
                     siteEditing: {{ _("Updating your site")|tojson }},
                     siteEditingSub: {{ _("The AI applies your changes, tests them, then replaces the live version.")|tojson }},
                     siteEdited: {{ _("Your site is updated")|tojson }},
@@ -3252,14 +3263,34 @@
                     const s0 = message && message.site;
                     if (!s0 || !s0.task_id || s0._hosting) return;
                     const taskId = s0.task_id;
-                    s0._hosting = true; s0.error = '';
+                    const findCard = () => (this.messages || []).find(x => x && x.site && x.site.task_id === taskId && x.site.kind !== 'edit') || message;
+                    s0._hosting = true; s0.error = ''; s0._hostError = ''; s0._connect = [];
+                    const fail = (text, connect) => {
+                        const m = findCard();
+                        if (!m || !m.site) return;
+                        m.site._hosting = false;
+                        m.site._hostError = text || this.i18n.siteHostError;
+                        m.site._connect = Array.isArray(connect) ? connect : [];
+                        // le message doit être VU : on fait défiler jusqu'à lui
+                        setTimeout(() => {
+                            const els = Array.from(document.querySelectorAll('.sb-host-err')).filter(x => x.offsetParent !== null);
+                            const el = els[els.length - 1];
+                            if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                        }, 60);
+                    };
                     try {
-                        const r = await fetch(`/api/chat/site-job/${taskId}/host`, {
-                            method: 'POST', credentials: 'same-origin',
-                            headers: { 'Content-Type': 'application/json' }, body: '{}'
-                        });
+                        const ctrl = new AbortController();
+                        const timer = setTimeout(() => ctrl.abort(), 45000);          // serveur qui se réveille : on ne reste pas bloqué
+                        let r;
+                        try {
+                            r = await fetch(`/api/chat/site-job/${taskId}/host`, {
+                                method: 'POST', credentials: 'same-origin', signal: ctrl.signal,
+                                headers: { 'Content-Type': 'application/json' }, body: '{}'
+                            });
+                        } finally { clearTimeout(timer); }
+                        if (r.status === 401 || r.redirected) { fail(this.i18n.siteHostLogin); return; }
                         const d = await r.json().catch(() => ({}));
-                        const m = (this.messages || []).find(x => x && x.site && x.site.task_id === taskId && x.site.kind !== 'edit') || message;
+                        const m = findCard();
                         if (r.ok && d && d.success && d.site) {
                             m.site = d.site;                                   // la carte passe en « mise en ligne »
                             if (!d.site.final) {
@@ -3270,12 +3301,14 @@
                             }
                             return;
                         }
-                        m.site._hosting = false;
-                        m.site.error = (d && d.error) || this.i18n.siteHostError;
+                        fail((d && d.error) || this.i18n.siteHostError, d && d.connect && d.connect.plugins);
                     } catch (e) {
-                        const m = (this.messages || []).find(x => x && x.site && x.site.task_id === taskId && x.site.kind !== 'edit') || message;
-                        if (m && m.site) { m.site._hosting = false; m.site.error = this.i18n.siteHostError; }
+                        fail(this.i18n.siteHostError);
                     }
+                },
+                connectHref(p) {
+                    const next = encodeURIComponent(location.pathname + location.search);
+                    return `${p.url || ('/plugins?connect=' + p.slug)}&next=${next}`;
                 },
                 async pollSite(m, key, fails) {
                     if (!this.messages.some(x => x === m)) { delete this._siteTimers[key]; return; }   // autre conversation ouverte
