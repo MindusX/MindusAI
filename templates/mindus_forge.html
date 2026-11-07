@@ -1023,6 +1023,11 @@
     <link rel="stylesheet" href="/static/css/forge_chat_ui.css">
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
+    <!-- Connexion internet coupée : affichée ici, la reprise est automatique au retour du réseau -->
+    <div x-cloak x-show="netState !== 'ok'" class="net-banner" :class="'is-' + netState" role="status" aria-live="polite">
+        <span class="fc-spinner"></span>
+        <span x-text="netState === 'offline' ? i18n.netOffline : i18n.netResuming"></span>
+    </div>
 
     <!-- ANALYSIS OVERLAY -->
     <div class="analyzing-overlay" :class="{'active': isAnalyzingFull}">
@@ -1716,9 +1721,6 @@
                         <!-- ======================= MESSAGE ASSISTANT ======================= -->
                         <template x-if="message.type === 'assistant'">
                             <div class="flex gap-3 w-full assistant-message-container">
-                                <div class="w-8 h-8 rounded-[8px] bg-[var(--bg-hover)] flex items-center justify-center shrink-0 border border-[var(--border-color)]">
-                                    <i data-lucide="bot" class="w-5 h-5 text-[var(--text-muted)]"></i>
-                                </div>
                                 <div class="flex-1 space-y-2 text-[var(--text-primary)] leading-relaxed text-[15px] min-w-0" :class="{'streaming-active': message.isStreaming}">
 
                                     <!-- Réflexion + étapes en direct -->
@@ -1737,8 +1739,8 @@
                                                 </div>
                                             </template>
 
-                                            <div class="ag-steps" x-show="message.steps && message.steps.length > 0">
-                                                <template x-for="st in message.steps" :key="st.id">
+                                            <div class="ag-steps" x-show="visibleSteps(message).length > 0">
+                                                <template x-for="st in visibleSteps(message)" :key="st.id">
                                                     <div class="ag-step" :class="'is-' + st.state" x-show="!(st.id === 'write' && st.state === 'running' && liveActivity(message))">
                                                         <span class="ag-step-ico">
                                                             <span class="fc-spinner" x-show="st.state === 'running'"></span>
@@ -2188,7 +2190,17 @@
                     siteHostHint: {{ _("One click: the system puts your site online. No need to ask the AI.")|tojson }},
                     siteHostFailed: {{ _("Hosting failed")|tojson }},
                     siteHostFailedSub: {{ _("Your code is safe in your Git repository. You can try again.")|tojson }},
-                    siteHostError: {{ _("Hosting could not start. Try again.")|tojson }}
+                    siteHostError: {{ _("Hosting could not start. Try again.")|tojson }},
+                    siteEditing: {{ _("Updating your site")|tojson }},
+                    siteEditingSub: {{ _("The AI applies your changes, tests them, then replaces the live version.")|tojson }},
+                    siteEdited: {{ _("Your site is updated")|tojson }},
+                    siteEditedSub: {{ _("Anyone can see the new version with the link below.")|tojson }},
+                    siteEditFailed: {{ _("The update failed")|tojson }},
+                    siteEditFailedSub: {{ _("Your site was not modified.")|tojson }},
+                    projectDone: {{ _("Your project is ready")|tojson }},
+                    projectDoneSub: {{ _("The code is saved in your Git repository.")|tojson }},
+                    netOffline: {{ _("Connection lost. Everything resumes automatically as soon as the network is back.")|tojson }},
+                    netResuming: {{ _("Connection restored. Resuming…")|tojson }}
                 },
 
                 sidebarOpen: false,
@@ -2206,6 +2218,7 @@
                 selectedModelIsFree: false,
 
                 importMenuOpen: false, importedFiles: [], messages: [], isLoading: false,
+                netState: 'ok', _streamSeen: 0, _netDropped: false,      // ok | offline | resuming
                 isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
                 chatManagementOpen: false, chatInputFocused: false, currentChatTitle: 'New chat',
                 currentConversationId: null, chatManagementPosition: { x: 0, y: 0 },
@@ -2710,7 +2723,64 @@
                     this.loadSavedGenerationLevel();
                     this.handleResize();
                     window.addEventListener('resize', () => this.handleResize());
+                    this.setupNetworkWatch();
                     setTimeout(() => initLucide(), 100);
+                },
+
+                // ---------------- CONNEXION INTERNET : affichée, puis reprise automatique ----------------
+                setupNetworkWatch() {
+                    window.addEventListener('offline', () => {
+                        this.netState = 'offline';
+                        if (this.isStreaming && this.abortController) {       // le flux est mort : on passe en reprise
+                            this._netDropped = true;
+                            try { this.abortController.abort(); } catch (e) {}
+                        }
+                    });
+                    window.addEventListener('online', () => {
+                        if (!this.isStreaming) this.netState = 'ok';
+                        else if (this.netState === 'offline') this.netState = 'resuming';
+                        this.resumeSiteCards();                                // les cartes de site reprennent leur suivi
+                    });
+                    // Le serveur envoie un signe de vie toutes les 10 s : 45 s de silence = connexion morte.
+                    setInterval(() => {
+                        if (this.isStreaming && this.abortController && this._streamSeen && (Date.now() - this._streamSeen) > 45000) {
+                            this._netDropped = true;
+                            try { this.abortController.abort(); } catch (e) {}
+                        }
+                    }, 5000);
+                    if (navigator.onLine === false) this.netState = 'offline';
+                },
+                isNetworkError(e) {
+                    if (!e) return false;
+                    if (navigator.onLine === false) return true;
+                    const msg = String(e.message || e).toLowerCase();
+                    return (e instanceof TypeError) || /network|failed to fetch|load failed|connection|timeout|err_/.test(msg);
+                },
+                // Résout dès que le serveur répond de nouveau (ou si l'utilisateur appuie sur Stop).
+                waitOnline() {
+                    return new Promise((resolve) => {
+                        let done = false;
+                        let timer = null;
+                        const finish = () => {
+                            if (done) return;
+                            done = true;
+                            window.removeEventListener('online', check);
+                            if (timer) clearInterval(timer);
+                            resolve();
+                        };
+                        const check = async () => {
+                            if (done) return;
+                            if (this.abortController && this.abortController.signal.aborted) return finish();
+                            if (navigator.onLine === false) return;
+                            try {
+                                await fetch('/static/js/forge_chat_ui.js', { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' });
+                                finish();
+                            } catch (e) { /* toujours hors ligne */ }
+                        };
+                        window.addEventListener('online', check);
+                        timer = setInterval(check, 3000);
+                        check();
+                    });
                 },
 
                 showSuccessToast(message) {
@@ -2962,36 +3032,76 @@
                     const conversationId = this.currentConversationId;
 
                     try {
-                        let init;
-                        if (filesToSend.length > 0) {
-                            const fd = new FormData();
-                            fd.append('prompt', message);
-                            fd.append('context', context);
-                            fd.append('conversation_id', conversationId);
-                            fd.append('generation_level', this.generationLevel);
-                            fd.append('model_id', this.selectedModelId);
-                            for (const f of filesToSend) { if (f.file) fd.append('files', f.file, f.name); }
-                            init = { method: 'POST', body: fd, signal: this.abortController.signal };
-                        } else {
-                            init = {
+                        // Corps de la requête (reconstruit à chaque essai : un renvoi automatique ne duplique pas le message).
+                        const buildInit = (resume) => {
+                            if (filesToSend.length > 0) {
+                                const fd = new FormData();
+                                fd.append('prompt', message);
+                                fd.append('context', context);
+                                fd.append('conversation_id', conversationId);
+                                fd.append('generation_level', this.generationLevel);
+                                fd.append('model_id', this.selectedModelId);
+                                if (resume) fd.append('resume', '1');
+                                for (const f of filesToSend) { if (f.file) fd.append('files', f.file, f.name); }
+                                return { method: 'POST', body: fd, signal: this.abortController.signal };
+                            }
+                            return {
                                 method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: this.abortController.signal,
                                 body: JSON.stringify({
                                     prompt: message, context: context, conversation_id: conversationId,
-                                    generation_level: this.generationLevel, model_id: this.selectedModelId
+                                    generation_level: this.generationLevel, model_id: this.selectedModelId, resume: !!resume
                                 })
                             };
-                        }
+                        };
 
-                        const response = await fetch(this.API_AGENT_STREAM_URL, init);
-                        const ctype = response.headers.get('content-type') || '';
-                        if (!response.ok || !ctype.includes('ndjson')) {
-                            let detail = '';
-                            try { if (ctype.includes('json')) { const b = await response.json(); detail = b.error || ''; } } catch (e) {}
-                            if (!response.ok) throw new Error(`HTTP ${response.status}${detail ? ' - ' + detail : ''}`);
-                            throw new Error('Unexpected response (session expired?). Please reload the page.');
+                        let attempt = 0;
+                        for (;;) {
+                            try {
+                                this._streamSeen = Date.now();
+                                this._netDropped = false;
+                                const response = await fetch(this.API_AGENT_STREAM_URL, buildInit(attempt > 0));
+                                const ctype = response.headers.get('content-type') || '';
+                                if (!response.ok || !ctype.includes('ndjson')) {
+                                    let detail = '';
+                                    try { if (ctype.includes('json')) { const b = await response.json(); detail = b.error || ''; } } catch (e) {}
+                                    if (!response.ok) throw new Error(`HTTP ${response.status}${detail ? ' - ' + detail : ''}`);
+                                    throw new Error('Unexpected response (session expired?). Please reload the page.');
+                                }
+                                const first = this.messages[aiIdx];
+                                if (first) first._done = false;
+                                await ForgeChat.readNdjson(response, (ev) => {
+                                    this._streamSeen = Date.now();
+                                    if (this.netState !== 'ok') this.netState = 'ok';          // le flux est revenu
+                                    this.handleAgentEvent(aiIdx, ev);
+                                });
+                                const fin = this.messages[aiIdx];
+                                // Le flux s'est arrêté sans « done » ni erreur : connexion coupée en route.
+                                if (fin && !fin._done && fin.status !== 'failed' && !(fin.site && (fin.site.task_id || fin.site.edit_job_id))) {
+                                    throw new TypeError('network connection lost');
+                                }
+                                break;
+                            } catch (e) {
+                                const userStopped = e && e.name === 'AbortError' && !this._netDropped;
+                                if (userStopped || !(this._netDropped || this.isNetworkError(e))) throw e;
+                                // Connexion coupée : affichée dans l'interface, puis reprise AUTOMATIQUE au retour du réseau.
+                                const mc = this.messages[aiIdx];
+                                this.netState = 'offline';
+                                this.abortController = new AbortController();
+                                const siteRunning = !!(mc && mc.site && (mc.site.task_id || mc.site.edit_job_id));
+                                if (!siteRunning) {
+                                    attempt++;
+                                    if (attempt > 8) throw e;
+                                }
+                                await this.waitOnline();
+                                if (this.abortController && this.abortController.signal.aborted) {
+                                    const stopped = new Error('Aborted'); stopped.name = 'AbortError'; throw stopped;
+                                }
+                                if (siteRunning) { this.netState = 'ok'; break; }   // la carte du site est suivie côté serveur
+                                this.netState = 'resuming';
+                                if (mc) { mc.content = ''; mc.steps = []; mc.thinking = ''; mc.thinkingLive = false; mc.status = 'streaming'; mc.site = null; }
+                            }
                         }
-
-                        await ForgeChat.readNdjson(response, (ev) => this.handleAgentEvent(aiIdx, ev));
+                        this.netState = 'ok';
 
                         const m = this.messages[aiIdx];
                         if (m && m.status !== 'failed') { m.status = 'completed'; this.showSuccessToast('✅ Generation complete!'); }
@@ -3015,6 +3125,7 @@
                         }
                         this.isStreaming = false;
                         this.abortController = null;
+                        if (this.netState === 'resuming') this.netState = 'ok';
                         this.resumeSiteCards();          // si la page a perdu le flux, la carte du site continue par interrogation
                         this.refreshViewer();
                         this.scrollToNewMessage();
@@ -3038,6 +3149,8 @@
                             break;
                         case 'thinking_end':
                             m.thinkingLive = false; m.thinkingSeconds = ev.seconds; m.thinkingOpen = false; break;
+                        case 'thinking_reset':      // la « réflexion » était en fait la réponse : on vide la carte
+                            m.thinking = ''; m.thinkingLive = false; m.thinkingOpen = false; m.thinkingSeconds = null; break;
                         case 'step': {
                             const existing = m.steps.find(st => st.id === ev.id);
                             if (existing) {
@@ -3062,7 +3175,9 @@
                             m.content = (m.content ? m.content + '\n\n' : '') + `⚠️ ${ev.message || 'Error'}`;
                             m.status = 'failed';
                             break;
-                        default: break;   // start, ping, done
+                        case 'done':
+                            m._done = true; break;
+                        default: break;   // start, ping
                     }
                 },
 
@@ -3077,12 +3192,22 @@
                     return ((s.status === 'live' || s.status === 'done') && s.final) ? 'ok' : 'run';
                 },
                 siteTitle(s) {
+                    if (s.kind === 'edit') {
+                        if (s.status === 'failed') return this.i18n.siteEditFailed;
+                        return s.final ? this.i18n.siteEdited : this.i18n.siteEditing;
+                    }
                     if (s.status === 'failed') return s.host_failed ? this.i18n.siteHostFailed : this.i18n.siteFailed;
+                    if (s.final && s.kind === 'project') return this.i18n.projectDone;
                     if (s.final) return s.status === 'live' ? this.i18n.siteLive : this.i18n.siteDone;
                     return s.stage === 'deploying' ? this.i18n.siteDeploying : this.i18n.siteWriting;
                 },
                 siteSubtitle(s) {
+                    if (s.kind === 'edit') {
+                        if (s.status === 'failed') return this.i18n.siteEditFailedSub;
+                        return s.final ? this.i18n.siteEditedSub : this.i18n.siteEditingSub;
+                    }
                     if (s.status === 'failed') return s.host_failed ? this.i18n.siteHostFailedSub : this.i18n.siteFailedSub;
+                    if (s.final && s.kind === 'project') return this.i18n.projectDoneSub;
                     if (s.final) return s.status === 'live' ? this.i18n.siteLiveSub : this.i18n.siteDoneSub;
                     return s.stage === 'deploying' ? this.i18n.siteDeployingSub : this.i18n.siteWritingSub;
                 },
@@ -3103,18 +3228,23 @@
                     const done = () => this.showSuccessToast(this.i18n.siteCopied);
                     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => {});
                 },
+                siteKey(s) {
+                    if (!s) return '';
+                    return s.poll_url || (s.task_id ? `/api/chat/site-job/${s.task_id}` : '');
+                },
                 resumeSiteCards() {
                     (this.messages || []).forEach((m) => {
                         const s = m && m.site;
-                        if (!s || !s.task_id || this._siteTimers[s.task_id]) return;
+                        const key = this.siteKey(s);
+                        if (!key || this._siteTimers[key]) return;
                         if (s.final) {
                             // Carte déjà terminée (conversation rouverte) : UNE relecture, car le site a pu être mis en
                             // ligne entre-temps avec le bouton « Héberger » (la carte enregistrée est restée « prête »).
-                            if (s.status === 'live' || this._siteChecked[s.task_id]) return;
-                            this._siteChecked[s.task_id] = true;
+                            if (s.status === 'live' || this._siteChecked[key]) return;
+                            this._siteChecked[key] = true;
                         }
-                        this._siteTimers[s.task_id] = true;
-                        this.pollSite(m, s.task_id, 0);
+                        this._siteTimers[key] = true;
+                        this.pollSite(m, key, 0);
                     });
                 },
                 // Bouton vert « Héberger » : le serveur met le site en ligne SANS passer par le modèle.
@@ -3129,39 +3259,45 @@
                             headers: { 'Content-Type': 'application/json' }, body: '{}'
                         });
                         const d = await r.json().catch(() => ({}));
-                        const m = (this.messages || []).find(x => x && x.site && x.site.task_id === taskId) || message;
+                        const m = (this.messages || []).find(x => x && x.site && x.site.task_id === taskId && x.site.kind !== 'edit') || message;
                         if (r.ok && d && d.success && d.site) {
                             m.site = d.site;                                   // la carte passe en « mise en ligne »
                             if (!d.site.final) {
-                                delete this._siteTimers[taskId];
-                                this._siteTimers[taskId] = true;
-                                this.pollSite(m, taskId, 0);
+                                const key = this.siteKey(d.site);
+                                delete this._siteTimers[key];
+                                this._siteTimers[key] = true;
+                                this.pollSite(m, key, 0);
                             }
                             return;
                         }
                         m.site._hosting = false;
                         m.site.error = (d && d.error) || this.i18n.siteHostError;
                     } catch (e) {
-                        const m = (this.messages || []).find(x => x && x.site && x.site.task_id === taskId) || message;
+                        const m = (this.messages || []).find(x => x && x.site && x.site.task_id === taskId && x.site.kind !== 'edit') || message;
                         if (m && m.site) { m.site._hosting = false; m.site.error = this.i18n.siteHostError; }
                     }
                 },
-                async pollSite(m, taskId, fails) {
-                    if (!this.messages.some(x => x === m)) { delete this._siteTimers[taskId]; return; }   // autre conversation ouverte
+                async pollSite(m, key, fails) {
+                    if (!this.messages.some(x => x === m)) { delete this._siteTimers[key]; return; }   // autre conversation ouverte
                     try {
-                        const r = await fetch(`/api/chat/site-job/${taskId}`, { credentials: 'same-origin' });
-                        if (r.status === 404) { delete this._siteTimers[taskId]; return; }
+                        const r = await fetch(key, { credentials: 'same-origin' });
+                        if (r.status === 404) { delete this._siteTimers[key]; return; }
                         if (r.ok) {
                             const d = await r.json();
                             if (d && d.success && d.site) {
                                 m.site = d.site;
-                                if (d.site.final) { delete this._siteTimers[taskId]; return; }
+                                if (d.site.final) { delete this._siteTimers[key]; return; }
                             }
                             fails = 0;
                         } else { fails++; }
-                    } catch (e) { fails++; }
-                    if (fails > 20) { delete this._siteTimers[taskId]; return; }
-                    setTimeout(() => this.pollSite(m, taskId, fails), 3000);
+                    } catch (e) {
+                        if (navigator.onLine === false) {              // hors ligne : on attend le réseau, on n'abandonne pas
+                            await this.waitOnline();
+                            fails = 0;
+                        } else { fails++; }
+                    }
+                    if (fails > 20) { delete this._siteTimers[key]; return; }
+                    setTimeout(() => this.pollSite(m, key, fails), 3000);
                 },
 
                 stopStreaming() {
@@ -3182,7 +3318,13 @@
                 // AFFICHAGE : réflexion, étapes, cartes fichier
                 // ============================================================
                 hasAgentUi(message) {
-                    return !!(message.thinking || message.thinkingLive || (message.steps && message.steps.length));
+                    return !!(message.thinking || message.thinkingLive || this.visibleSteps(message).length);
+                },
+                // « Génération du code » n'a de sens que si l'IA écrit réellement du code dans sa réponse.
+                visibleSteps(message) {
+                    const steps = (message && message.steps) || [];
+                    const hasCode = /```/.test((message && message.content) || '');
+                    return steps.filter(st => !(st.id === 'write' && !hasCode));
                 },
                 thinkingTitle(message) {
                     if (message.thinkingLive) return this.i18n.thinking;
