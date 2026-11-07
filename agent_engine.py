@@ -457,6 +457,22 @@ _TOOL_LABEL_KEYS = {
 }
 
 
+def user_can_reason(user_id: Optional[int]) -> bool:
+    """
+    La réflexion de l'IA (carte « Thought for… » et phase de planification) est réservée aux comptes
+    PAYANTS : abonnement, code VIP ou licence (les deux activent un abonnement non gratuit ->
+    handlers.is_paid_user). Les comptes gratuits reçoivent directement la réponse.
+    """
+    if not user_id:
+        return False
+    try:
+        from handlers import is_paid_user
+        return bool(is_paid_user(int(user_id)))
+    except Exception as e:
+        logger.warning(f"[Agent] droit à la réflexion indéterminé ({e}) : réflexion désactivée")
+        return False
+
+
 def should_think(prompt: str, attachments: List[Dict[str, Any]], generation_level: str) -> bool:
     text = (prompt or '').strip()
     if attachments:
@@ -525,6 +541,19 @@ class AgentRunner:
     def __init__(self, chat_engine):
         self.engine = chat_engine
 
+    def _safe_chain(self, model_id: Optional[str], tried: set) -> List[Dict[str, Any]]:
+        """
+        Modèles de SECOURS (clés API présentes), hors sélection admin, pas encore essayés.
+        Sert quand le modèle imposé par l'admin échoue (retiré chez le fournisseur -> HTTP 404, clé sans accès...) :
+        sans cela, tout le chat tombait en « Aucun fournisseur IA n'a pu répondre » alors que les clés fonctionnent.
+        """
+        try:
+            from model_catalog import get_fallback_chain
+            return [m for m in get_fallback_chain(model_id or '', ignore_admin=True) if m['id'] not in tried]
+        except Exception as e:
+            logger.warning(f"[Agent] chaîne de secours indisponible: {e}")
+            return []
+
     # ---------- streaming bas niveau avec fallback de providers ----------
     def _stream_chat(
         self,
@@ -540,7 +569,19 @@ class AgentRunner:
         chain = engine._get_provider_chain(resolved)
         errors: List[str] = []
 
-        for model in chain:
+        pending = list(chain)
+        extended = False
+        idx = 0
+        while True:
+            if idx >= len(pending):
+                if extended:
+                    break
+                extended = True          # une seule fois : on ajoute les modèles de secours
+                pending += self._safe_chain(resolved, {m['id'] for m in pending})
+                if idx >= len(pending):
+                    break
+            model = pending[idx]
+            idx += 1
             candidate = model['id']
             if not model.get('supports_streaming', True):
                 continue
@@ -686,7 +727,8 @@ class AgentRunner:
         tools = get_tools_definition()
         full_messages = [{'role': 'system', 'content': engine.system_prompt}] + messages
         resolved = engine._resolve_model_id(model_id)
-        chain = engine._get_provider_chain(resolved)
+        chain = list(engine._get_provider_chain(resolved))
+        chain += self._safe_chain(resolved, {m['id'] for m in chain})      # secours si le modèle imposé échoue
         history_calls: List[Dict[str, Any]] = []
         final_content = ''
         used_model = resolved
@@ -822,19 +864,20 @@ class AgentRunner:
                 yield {'type': 'step', 'id': 'files', 'label': tr(lang, 'files'), 'state': 'done',
                        'detail': tr(lang, 'files_detail', n=len(attachments), lines=total_lines)}
 
-            # 1 bis) Création d'un site web depuis le chat : on lance LE MÊME système que la page
-            #        « Deploy a website » (dépôt Git + hébergement si demandé) et on montre ses étapes en direct.
-            #        Le code n'est jamais écrit dans la conversation. Les autres messages ne sont pas concernés.
+            # 1 bis) Le chat utilise LE MÊME système que la page « Deploy a website » pour CRÉER un site / un projet,
+            #        le MODIFIER (site déjà créé dans cette conversation) et le METTRE EN LIGNE (« héberge-le »).
+            #        Le code n'est jamais écrit dans la conversation : une carte montre les étapes en direct.
             if user_id and site_ctx and site_ctx.get('app') is not None:
+                decision = {'kind': None}
                 try:
-                    from chat_site_builder import wants_site_creation, run_site_job
-                    handled = wants_site_creation(prompt, attachments)
+                    from chat_site_builder import classify_request
+                    decision = classify_request(prompt, attachments, history, site_ctx.get('last_site'))
                 except Exception as site_err:
-                    logger.error(f"[Agent] Détection de création de site impossible: {site_err}")
-                    handled = False
-                if handled:
-                    for ev in run_site_job(site_ctx['app'], int(user_id), prompt, history, lang, generation_level,
-                                           model_id, site_ctx, cancel=site_ctx.get('cancel')):
+                    logger.error(f"[Agent] Détection d'une demande de projet impossible: {site_err}")
+                if decision.get('kind'):
+                    from chat_site_builder import run_project_request
+                    for ev in run_project_request(site_ctx['app'], int(user_id), prompt, history, lang, generation_level,
+                                                  model_id, site_ctx, decision, cancel=site_ctx.get('cancel')):
                         yield ev
                     yield {'type': 'done', 'model': None, 'seconds': round(time.time() - t0, 1)}
                     return
@@ -862,16 +905,16 @@ class AgentRunner:
                     yield {'type': 'done', 'model': used_model, 'seconds': round(time.time() - t0, 1)}
                     return
 
-            # 3) Réflexion
+            # 3) Réflexion : réservée aux comptes payants / code VIP / licence
+            can_reason = user_can_reason(user_id)
             plan = ''
-            if should_think(prompt, attachments, generation_level):
+            if can_reason and should_think(prompt, attachments, generation_level):
                 for ev in self._think(prompt, history, attach_ctx, generation_level, lang, model_id):
                     if ev['type'] == 'thinking_end':
                         plan = ev.pop('_plan', '')
                     yield ev
 
             # 4) Génération finale
-            yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'running'}
             full_prompt = prompt + (("\n\n" + attach_ctx) if attach_ctx else '')
             messages = engine._build_messages(full_prompt, history, None, generation_level, user_id)
             system = AGENT_SYSTEM_PROMPT
@@ -883,8 +926,20 @@ class AgentRunner:
             filt = _ThinkTagFilter()
             thinking_open = False
             thinking_started = time.time()
+            thought_parts: List[str] = []    # tout ce que le modèle a « pensé » (même non affiché)
+            answer = ''
             wrote = False
+            code_step = False                # « Génération du code » : seulement si du code est réellement écrit
             failure: Optional[str] = None
+
+            def _feed_answer(piece: str):
+                """Texte de réponse -> événements ; ouvre l'étape « Génération du code » au premier bloc de code."""
+                nonlocal answer, code_step
+                answer += piece
+                if not code_step and '```' in answer:
+                    code_step = True
+                    return [{'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'running'}]
+                return []
 
             for kind, text in self._stream_chat(messages, model_id, temperature, 8192, timeout=150.0):
                 if kind == 'model':
@@ -893,7 +948,10 @@ class AgentRunner:
                 if kind == 'error':
                     failure = text
                     break
-                if kind == 'reasoning' and not plan:
+                if kind == 'reasoning':
+                    thought_parts.append(text)
+                    if plan or not can_reason:
+                        continue             # comptes gratuits : aucune carte de réflexion
                     if not thinking_open:
                         thinking_open = True
                         thinking_started = time.time()
@@ -903,7 +961,8 @@ class AgentRunner:
                 if kind == 'content':
                     for k2, piece in filt.feed(text):
                         if k2 == 'thinking':
-                            if plan:
+                            thought_parts.append(piece)
+                            if plan or not can_reason:
                                 continue
                             if not thinking_open:
                                 thinking_open = True
@@ -915,20 +974,47 @@ class AgentRunner:
                                 thinking_open = False
                                 yield {'type': 'thinking_end', 'seconds': round(time.time() - thinking_started, 1)}
                             wrote = True
+                            for ev in _feed_answer(piece):
+                                yield ev
                             yield {'type': 'text', 'text': piece}
             for k2, piece in filt.flush():
                 if k2 == 'text':
                     wrote = True
+                    for ev in _feed_answer(piece):
+                        yield ev
                     yield {'type': 'text', 'text': piece}
+                else:
+                    thought_parts.append(piece)
             if thinking_open:
                 yield {'type': 'thinking_end', 'seconds': round(time.time() - thinking_started, 1)}
 
+            # La réponse a parfois atterri DANS la réflexion (balise <think> jamais refermée, ou modèle qui n'écrit
+            # que dans « reasoning ») : on va chercher une vraie réponse, et la carte de réflexion est vidée.
+            if not wrote and not failure and ''.join(thought_parts).strip():
+                recovered = ''
+                try:
+                    raw = engine._call_api(messages, model_id=engine._resolve_model_id(model_id), temperature=0.5,
+                                           max_tokens=4096, use_system_prompt=False)
+                    recovered = re.sub(r'(?is)<think>.*?(?:</think>|$)', '', raw or '').strip()
+                except Exception as rec_err:
+                    logger.warning(f"[Agent] Récupération de la réponse impossible: {rec_err}")
+                if not recovered:
+                    recovered = re.sub(r'(?is)</?think>', '', ''.join(thought_parts)).strip()
+                if recovered:
+                    yield {'type': 'thinking_reset'}
+                    wrote = True
+                    for ev in _feed_answer(recovered):
+                        yield ev
+                    yield {'type': 'text', 'text': recovered}
+
             if failure and not wrote:
-                yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'error'}
+                if code_step:
+                    yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'error'}
                 yield {'type': 'error', 'message': failure}
                 return
 
-            yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'done'}
+            if code_step:
+                yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'done'}
             yield {'type': 'done', 'model': used_model, 'seconds': round(time.time() - t0, 1)}
 
         except GeneratorExit:

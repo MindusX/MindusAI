@@ -472,9 +472,68 @@ def fix_nav_bullets(files: list):
 
 
 
+# ============================================================
+# ENCODAGE : texte corrompu (« cachÃ©s ») et balise <meta charset>
+# ============================================================
+# UTF-8 lu comme ISO-8859-1 / Windows-1252 : « é » (C3 A9) devient « Ã© », « ’ » devient « â€™ ».
+_MOJI_LATIN1 = re.compile('(?:[\u00c2-\u00f4][\u0080-\u00bf]{1,3})+')
+_MOJI_CP1252 = re.compile(
+    '(?:[\u00c2-\u00f4][\u0080-\u00bf\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152'
+    '\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]{1,3})+')
+
+
+def fix_mojibake(text: str) -> str:
+    """Répare les passages « UTF-8 lu en Latin-1 / cp1252 ». Un passage n'est remplacé que s'il redevient de l'UTF-8 valide."""
+    if not text or not any('\u00c2' <= ch <= '\u00f4' for ch in text):
+        return text
+
+    def _fixer(codec):
+        def _fix(m):
+            try:
+                return m.group(0).encode(codec).decode('utf-8')
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                return m.group(0)
+        return _fix
+
+    text = _MOJI_LATIN1.sub(_fixer('latin-1'), text)
+    return _MOJI_CP1252.sub(_fixer('cp1252'), text)
+
+
+_CHARSET_RE = re.compile(r'(?i)<meta[^>]+(?:charset\s*=|http-equiv\s*=\s*["\']?content-type)')
+
+
+def fix_text_encoding(files: list):
+    """Texte corrompu réparé + <meta charset="UTF-8"> dans chaque page HTML (sans lui, un hébergeur qui n'envoie pas
+    de charset fait afficher « cachÃ©s »). Les fichiers binaires ne sont jamais touchés."""
+    notes, out = [], []
+    for f in files or []:
+        if not isinstance(f, dict) or is_bin(f) or not isinstance(f.get('content'), str):
+            out.append(f)
+            continue
+        content = fix_mojibake(f['content'])
+        changed = content != f['content']
+        if f.get('path', '').lower().endswith(('.html', '.htm')) and not _CHARSET_RE.search(content):
+            tag = '<meta charset="UTF-8">'
+            if re.search(r'(?i)<head[^>]*>', content):
+                content = re.sub(r'(?i)(<head[^>]*>)', lambda m: m.group(1) + '\n  ' + tag, content, count=1)
+            elif re.search(r'(?i)<html[^>]*>', content):
+                content = re.sub(r'(?i)(<html[^>]*>)', lambda m: m.group(1) + '\n<head>\n  ' + tag + '\n</head>', content, count=1)
+            else:
+                content = tag + '\n' + content
+            changed = True
+            notes.append(f"{f['path']} : balise charset UTF-8 ajoutée")
+        if changed:
+            notes.append(f"{f.get('path')} : encodage du texte vérifié")
+            f = dict(f, content=content)
+        out.append(f)
+    return out, notes
+
+
 def prepare_files(files: list):
     """Toutes les réparations sûres, dans l'ordre. Retourne (fichiers, notes, fichiers_encore_manquants)."""
     notes = []
+    files, n = fix_text_encoding(files)
+    notes += n
     files, n = normalize_files(files)
     notes += n
     files, n = flatten_root_folder(files)

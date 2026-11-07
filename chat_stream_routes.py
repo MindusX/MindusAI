@@ -82,6 +82,8 @@ def _parse_request() -> Dict[str, Any]:
         'model_id': _model_id_from(data),
         'lang': (data.get('lang') or '').strip().lower()[:2] or None,
         'uploads': uploads,
+        # Renvoi automatique après une coupure de connexion : le message est déjà enregistré, on ne le duplique pas.
+        'resume': str(data.get('resume') or '').strip().lower() in ('1', 'true', 'yes'),
     }
 
 
@@ -127,6 +129,57 @@ def _build_ai_history(app, user_id: int, conversation_id: str) -> List[Dict[str,
     return kept
 
 
+def _last_site(rows: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Dernière carte « site / projet » de la conversation (sert à modifier ou héberger CE site)."""
+    for row in reversed(rows or []):
+        if row.get('role') != 'assistant' or not row.get('files_data'):
+            continue
+        try:
+            entries = json.loads(row['files_data'])
+        except Exception:
+            continue
+        if not isinstance(entries, list):
+            continue
+        for entry in reversed(entries):
+            site = entry.get('site') if isinstance(entry, dict) else None
+            if isinstance(site, dict) and (site.get('task_id') or site.get('site_id')):
+                return {'task_id': site.get('task_id'), 'site_id': site.get('site_id'),
+                        'kind': site.get('kind') or 'site', 'status': site.get('status')}
+    return None
+
+
+def _drop_unanswered_tail(app, user_id: int, conversation_id: str, prompt: str) -> bool:
+    """
+    Reprise après coupure : si le dernier message de la conversation est CE message de l'utilisateur, il est déjà
+    enregistré. On retire seulement une éventuelle réponse partielle enregistrée juste après, puis on renvoie True
+    (le message ne sera pas enregistré une seconde fois). Sinon False : traitement normal.
+    """
+    try:
+        from models import db, ChatMessage
+        rows = (ChatMessage.query.filter_by(user_id=user_id, conversation_id=str(conversation_id))
+                .order_by(ChatMessage.timestamp.asc(), ChatMessage.id.asc()).all())
+        last_user = None
+        for i in range(len(rows) - 1, -1, -1):
+            if rows[i].role == 'user':
+                last_user = i
+                break
+        if last_user is None or (rows[last_user].content or '').strip() != (prompt or '').strip():
+            return False
+        for row in rows[last_user + 1:]:
+            if row.role == 'assistant':
+                db.session.delete(row)               # réponse partielle d'une connexion coupée : elle sera refaite
+        db.session.commit()
+        return True
+    except Exception as e:
+        logger.warning(f"[AgentStream] reprise : nettoyage impossible ({e})")
+        try:
+            from models import db
+            db.session.rollback()
+        except Exception:
+            pass
+        return False
+
+
 # ============================================================
 # TÂCHE D'ARRIÈRE-PLAN : exécute l'agent, pousse les événements, enregistre le résultat
 # ============================================================
@@ -165,7 +218,10 @@ def _agent_worker(
                 if cancel.is_set():
                     break
                 kind = ev.get('type')
-                if kind == 'thinking_delta':
+                if kind == 'thinking_reset':
+                    thinking_parts.clear()                       # la « réflexion » était en fait la réponse : carte vidée
+                    thinking_seconds = None
+                elif kind == 'thinking_delta':
                     thinking_parts.append(ev.get('text', ''))
                 elif kind == 'thinking_end':
                     thinking_seconds = (thinking_seconds or 0) + float(ev.get('seconds') or 0)
@@ -247,13 +303,20 @@ def _start_job(payload: Dict[str, Any]) -> Tuple[Optional["queue.Queue"], Option
     level = get_effective_generation_level(user_id, payload['level'])
     model_prompt = f"{payload['context']}\n\nUser question: {prompt}" if payload['context'] else prompt
 
+    # Reprise automatique après une coupure : le message est déjà enregistré (jamais en double).
+    already_saved = bool(payload.get('resume')) and _drop_unanswered_tail(app, user_id, conversation_id, prompt)
+
     # L'historique est lu AVANT d'enregistrer le message courant (le moteur l'ajoute lui-même).
     history = _build_ai_history(app, user_id, conversation_id)
+    if already_saved and history and history[-1].get('role') == 'user' and history[-1].get('content', '').strip() == prompt.strip():
+        history = history[:-1]                      # le moteur ajoute lui-même le message courant
+    last_site = _last_site(get_conversation_history(app, str(user_id), conversation_id, limit=60))
 
-    stored_files = json.dumps(attachments_for_storage(attachments), ensure_ascii=False) if attachments else ''
-    saved = save_chat_message(app, str(user_id), conversation_id, 'user', prompt, stored_files)
-    if saved is None:
-        return None, None, (jsonify({'success': False, 'error': 'Failed to save message'}), 500), ''
+    if not already_saved:
+        stored_files = json.dumps(attachments_for_storage(attachments), ensure_ascii=False) if attachments else ''
+        saved = save_chat_message(app, str(user_id), conversation_id, 'user', prompt, stored_files)
+        if saved is None:
+            return None, None, (jsonify({'success': False, 'error': 'Failed to save message'}), 500), ''
 
     out_queue: "queue.Queue" = queue.Queue()
     cancel = threading.Event()
@@ -264,6 +327,7 @@ def _start_job(payload: Dict[str, Any]) -> Tuple[Optional["queue.Queue"], Option
         'user_platform': session.get('user_platform'),
         'origin': request.host_url.rstrip('/'),
         'cancel': cancel,
+        'last_site': last_site,                 # dernier site / projet de cette conversation (modifier, héberger)
     }
     thread = threading.Thread(
         target=_agent_worker,
@@ -338,6 +402,25 @@ def site_job_status(task_id: int):
         return jsonify({'success': True, 'site': state, 'final': final})
     except Exception as e:
         logger.error(f"Error in site_job_status: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@agent_chat_bp.route('/api/chat/edit-job/<int:job_id>', methods=['GET'])
+@login_required
+def edit_job_status(job_id: int):
+    """État de la carte « modification d'un site » (suivi et reprise après rechargement de la page)."""
+    try:
+        from chat_site_builder import snapshot_edit, _mark_edit_seen
+        user_id = session.get('user_id')
+        snap = snapshot_edit(job_id, int(user_id))
+        if snap is None:
+            return jsonify({'success': False, 'error': 'Update not found'}), 404
+        state, final = snap
+        if final:
+            _mark_edit_seen(job_id, int(user_id))
+        return jsonify({'success': True, 'site': state, 'final': final})
+    except Exception as e:
+        logger.error(f"Error in edit_job_status: {e}", exc_info=True)
         return jsonify({'success': False, 'error': str(e)}), 500
 
 

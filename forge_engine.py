@@ -365,6 +365,9 @@ class ForgeEngine:
                     on_text(text)
                 return text, ('length' if truncated else 'stop')
 
+            # Les flux SSE (text/event-stream) sont de l'UTF-8. Sans charset dans l'en-tête, requests suppose
+            # ISO-8859-1 pour tout « text/* » : « cachés » devenait « cachÃ©s » dans les sites générés.
+            resp.encoding = 'utf-8'
             # chunk_size=1 : sans cela, requests attend 512 octets avant de rendre la main, et un
             # fournisseur qui n'envoie que de petits signaux de vie n'est détecté bloqué qu'avec retard.
             for raw in resp.iter_lines(chunk_size=1, decode_unicode=True):

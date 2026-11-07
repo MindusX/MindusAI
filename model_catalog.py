@@ -589,7 +589,7 @@ def get_available_models() -> list:
 # HELPERS — FALLBACK CHAIN
 # ============================================================
 
-def get_fallback_chain(model_id: str) -> list:
+def get_fallback_chain(model_id: str, ignore_admin: bool = False) -> list:
     """
     Retourne la chaîne de fallback pour un modèle donné.
     
@@ -604,6 +604,9 @@ def get_fallback_chain(model_id: str) -> list:
     
     Args:
         model_id: ID du modèle demandé
+        ignore_admin: True = chaîne de SECOURS qui ignore la sélection admin. Utilisée seulement quand
+                      tous les modèles imposés par l'admin viennent d'échouer (ex. un modèle retiré chez le
+                      fournisseur -> HTTP 404) : le chat doit alors continuer avec un modèle qui marche.
     
     Returns:
         list[dict] — au moins 1 modèle si au moins un provider est configuré.
@@ -611,7 +614,7 @@ def get_fallback_chain(model_id: str) -> list:
     # Sélection admin : elle PRIME sur le choix de l'utilisateur et sur la chaîne d'origine.
     #   1 modèle   → on reste sur lui, sans aucun secours
     #   plusieurs  → ordre de priorité de l'admin, un modèle épuisé est sauté automatiquement
-    forced = _admin_active_chain()
+    forced = None if ignore_admin else _admin_active_chain()
     if forced is not None:
         if not forced:
             logger.error("❌ Les modèles choisis par l'admin ne sont pas utilisables (clé API manquante ?)")

@@ -133,6 +133,11 @@ def clean_files(files) -> list:
 
     if 'index.html' not in seen:
         raise ValueError('Un site statique doit contenir un fichier index.html à la racine.')
+    try:
+        import forge_autofix
+        out, _notes = forge_autofix.fix_text_encoding(out)       # texte lisible (UTF-8) + <meta charset> sur chaque page
+    except Exception as e:
+        logger.warning(f"Contrôle d'encodage ignoré: {e}")
     return out
 
 
@@ -410,6 +415,9 @@ def host_forge_project(app, user_id: int, task_id: int, name_hint: str, files: l
             ver = save_version(site, clean, note='Génération Forge')
             token = resolve_github_token(user_id, github_token)
             _run_deploy(app, site.id, ver.version, user_id, token)   # synchrone : on est déjà dans un thread
+            # _run_deploy écrit dans SA propre session : sans ceci on relit l'état d'AVANT (« reserved ») alors que le
+            # site est déjà « live » -> étape « Putting it online » en échec et test de l'adresse sauté.
+            db.session.expire_all()
             return HostedSite.query.get(site.id)
     except Exception as e:
         logger.error(f'❌ hosting: host_forge_project tâche {task_id}: {e}')

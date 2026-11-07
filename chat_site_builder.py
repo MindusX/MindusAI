@@ -46,6 +46,8 @@ LIVE_TEST_GRACE_S = 120         # le test final de l'adresse publique peut durer
 GIT_PLATFORMS = ('github', 'gitlab', 'bitbucket')
 HEARTBEAT_FRESH_S = 90          # un travail qui « bat » depuis moins de 90 s est encore vivant
 HOST_BUSY_STALE_S = 20 * 60     # un déploiement « en cours » depuis plus de 20 min est considéré perdu : on peut relancer
+EDIT_STALE_S = 15 * 60          # une modification de site sans nouvelle depuis 15 min est considérée interrompue
+_GENERIC_REPOS = {'', 'temp', 'tmp', 'test', 'project', 'mindus_project', 'mindus-project'}
 
 
 # ============================================================
@@ -54,7 +56,9 @@ HOST_BUSY_STALE_S = 20 * 60     # un déploiement « en cours » depuis plus de 
 _SITE_NOUN = (
     r"(?:site\s+(?:web|internet|vitrine|statique|e-?commerce)|site\b|web\s*site|websites?|landing\s*pages?|page\s+web|"
     r"page\s+d'accueil|page\s+vitrine|portfolio|boutique\s+en\s+ligne|online\s+(?:store|shop)|e-?shop|"
-    r"sitio\s+web|p[áa]gina\s+web|tienda\s+en\s+l[íi]nea|blog)"
+    r"sitio\s+web|p[áa]gina\s+web|tienda\s+en\s+l[íi]nea|blog|"
+    r"plateformes?(?:\s+web)?|platforms?|web\s*apps?|(?:application|appli)\s+web|app\s+web|mini[- ]?sites?|microsites?|"
+    r"vitrine|plataforma(?:\s+web)?|aplicaci[óo]n\s+web)"
 )
 _CREATE_VERB = (
     r"(?:cr[ée]+(?:r|e|ez|ons)?|g[ée]n[èe]re(?:r|z)?|fais|fait|faire|fabrique(?:r)?|construi(?:s|re|t)?|"
@@ -117,6 +121,91 @@ def extract_requested_name(prompt: str) -> str:
     return re.sub(r'\s+', ' ', m.group(1)).strip() if m else ''
 
 
+# Création d'un PROJET (application, API, backend, site avec framework...) : même système de génération et même
+# dépôt Git, mais pas hébergeable ici (le bouton « Héberger » ne concerne que les sites statiques).
+_PROJECT_NOUN = (
+    r"(?:projets?|projects?|proyectos?|applications?|applis?|apps?|api|backend|back-end|bot|logiciels?|software|saas|"
+    r"crm|erp|dashboard|tableau\s+de\s+bord)"
+)
+# « crée un script / une fonction / un exemple » = une demande de code dans la conversation, pas un projet.
+_SNIPPET_ASK = re.compile(
+    r"(?i)\b(script|fonction|function|snippet|exemple|example|classe|class|regex|requ[êe]te|query|commande|command|"
+    r"algorithme|algorithm|ejemplo|funci[óo]n)\b")
+
+
+def wants_project_creation(prompt: str, attachments: Optional[list] = None) -> bool:
+    """True si le message demande clairement de CRÉER un projet (application, API, site avec framework...)."""
+    text = (prompt or '').strip()
+    if not text or len(text) > 4000 or attachments or '```' in text:
+        return False
+    if _QUESTION.search(text) or _NOT_CREATION.search(text) or _SNIPPET_ASK.search(text):
+        return False
+    rx = re.compile(rf"(?is)\b{_CREATE_VERB}\b(?P<mid>[^.!?\n]{{0,70}}?)\b(?P<noun>{_PROJECT_NOUN}|{_SITE_NOUN})")
+    for m in rx.finditer(text):
+        if _DEMONSTRATIVE.search(m.group('mid')):
+            continue
+        return True
+    return False
+
+
+_EDIT_VERB = re.compile(
+    r"(?i)\b(modifi\w*|chang\w*|remplac\w*|ajout\w*|rajout\w*|supprim\w*|enl[èe]v\w*|retir\w*|mets?|mettre|rends?|rendre|"
+    r"corrig\w*|am[ée]lior\w*|agrandi\w*|r[ée]dui\w*|d[ée]place\w*|traduis\w*|renomm\w*|"
+    r"update|change|add|remove|replace|make|fix|improve|translate|rename|move|"
+    r"cambia\w*|a[ñn]ade\w*|quita\w*|modifica\w*|pon\w*|haz\w*)\b")
+_EDIT_TARGET = re.compile(
+    r"(?i)\b(couleurs?|colou?rs?|titre|title|texte|text|bouton|button|image|photo|logo|police|font|fond|background|menu|"
+    r"section|page|header|footer|pied|contact|formulaire|form|prix|price|tarifs?|style|design|th[èe]me|theme|langue|"
+    r"language|mobile|responsive|animation|lien|link|site|plateforme|platform|nav\w*|carte|card|galerie|gallery|"
+    r"t[ée]moignages?|testimonials?|faq|banni[èe]re|banner|hero|slogan|description|contenu|content|favicon|ic[ôo]ne|icon|"
+    r"t[íi]tulo|texto|bot[óo]n|imagen|color|fondo|p[áa]gina|sitio|plataforma)\b")
+_HOST_FOLLOWUP = re.compile(
+    r"(?i)(h[ée]berge\w*|h[ée]bergez|mets?[- ]?(?:le|la|l['’])?\s*en\s+ligne|mettre\s+(?:le\s+|la\s+)?en\s+ligne|publie\w*|"
+    r"d[ée]ploie\w*|host\s+(?:it|this|my)|deploy\s+(?:it|this|my)|put\s+(?:it|this)\s+(?:online|live)|"
+    r"publish\s+(?:it|this)|aloja\w*|publica\w*)")
+
+
+def wants_hosting_followup(prompt: str, last_site: Optional[Dict[str, Any]]) -> bool:
+    """« héberge-le », « mets-le en ligne » après la création d'un site dans cette conversation = bouton « Héberger »."""
+    if not last_site:
+        return False
+    text = (prompt or '').strip()
+    if not text or len(text) > 160 or '```' in text or _QUESTION.search(text) or text.endswith('?'):
+        return False
+    if wants_site_creation(text):                 # « crée un autre site et héberge-le » = une création
+        return False
+    return bool(_HOST_FOLLOWUP.search(text))
+
+
+def wants_site_edit(prompt: str, last_site: Optional[Dict[str, Any]], attachments: Optional[list] = None) -> bool:
+    """True si le message demande de MODIFIER le site créé plus tôt dans cette conversation."""
+    if not last_site:
+        return False
+    text = (prompt or '').strip()
+    if not text or len(text) > 2000 or attachments or '```' in text:
+        return False
+    if _QUESTION.search(text) or text.endswith('?'):
+        return False
+    return bool(_EDIT_VERB.search(text) and _EDIT_TARGET.search(text))
+
+
+def classify_request(prompt: str, attachments: Optional[list] = None, history: Optional[list] = None,
+                     last_site: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """
+    Que veut l'utilisateur ? -> {'kind': 'host' | 'edit' | 'create' | None, 'static': bool}
+    En cas de doute -> None : conversation normale (jamais de projet lancé par erreur).
+    """
+    if wants_hosting_followup(prompt, last_site):
+        return {'kind': 'host', 'static': True}
+    if wants_site_creation(prompt, attachments):
+        return {'kind': 'create', 'static': True}
+    if wants_project_creation(prompt, attachments):
+        return {'kind': 'create', 'static': False}
+    if wants_site_edit(prompt, last_site, attachments):
+        return {'kind': 'edit', 'static': True}
+    return {'kind': None, 'static': True}
+
+
 # ============================================================
 # 2. ÉTAT DE LA CARTE (fonction pure, testable)
 # ============================================================
@@ -146,7 +235,8 @@ def _heartbeat_age(progress: Optional[Dict[str, Any]]) -> Optional[float]:
 
 
 def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosting: Optional[Dict[str, Any]],
-                 wants_hosting: bool, completed_age_s: Optional[float]) -> Tuple[Dict[str, Any], bool]:
+                 wants_hosting: bool, completed_age_s: Optional[float],
+                 static: bool = True) -> Tuple[Dict[str, Any], bool]:
     """
     Retourne (état de la carte, final). Reproduit la logique de la page « Deploy a website ».
       task     : {id, status, error_message, repository_url}
@@ -162,6 +252,8 @@ def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosti
         'task_id': task.get('id'), 'status': 'running', 'stage': 'writing', 'hosting': bool(wants_hosting),
         'steps': steps, 'url': '', 'name': '', 'repo_url': task.get('repository_url') or '', 'error': '',
         'can_host': False, 'host_failed': False,
+        'kind': 'site' if static else 'project',                    # un projet (application...) n'est pas hébergeable ici
+        'poll_url': f"/api/chat/site-job/{task.get('id')}",         # où le navigateur suit cette carte
     }
 
     if status == 'failed':
@@ -178,14 +270,14 @@ def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosti
     # ----- génération terminée -----
     if not wants_hosting and not hosting:
         # Code prêt et enregistré : le bouton vert « Héberger » de la carte le met en ligne (sans l'IA).
-        state.update(status='done', stage=None, can_host=True)
+        state.update(status='done', stage=None, can_host=bool(static))
         return state, True
 
     if not hosting:
         if completed_age_s is not None and completed_age_s < NO_HOSTING_GRACE_S:
             state['stage'] = 'deploying'
             return state, False
-        state.update(status='failed', stage=None, can_host=True, host_failed=True,
+        state.update(status='failed', stage=None, can_host=bool(static), host_failed=True,
                      error='The code was generated and saved, but hosting did not start. Try again, or check your '
                            'Git and hosting connections in Plugins.')
         return state, True
@@ -207,7 +299,7 @@ def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosti
         return state, True
     if hstatus == 'failed':
         # Le code est sauf (dépôt Git) : seule la mise en ligne a échoué -> le bouton propose de réessayer.
-        state.update(status='failed', stage=None, can_host=True, host_failed=True,
+        state.update(status='failed', stage=None, can_host=bool(static), host_failed=True,
                      error=hosting.get('error_message') or 'Deployment failed.')
         return state, True
     state['stage'] = 'deploying'
@@ -215,9 +307,10 @@ def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosti
 
 
 def build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosting: Optional[Dict[str, Any]],
-                wants_hosting: bool, completed_age_s: Optional[float]) -> Tuple[Dict[str, Any], bool]:
+                wants_hosting: bool, completed_age_s: Optional[float],
+                static: bool = True) -> Tuple[Dict[str, Any], bool]:
     """Comme _build_state, avec state['final'] posé : le navigateur sait quand arrêter de suivre la tâche."""
-    state, final = _build_state(task, progress, hosting, wants_hosting, completed_age_s)
+    state, final = _build_state(task, progress, hosting, wants_hosting, completed_age_s, static)
     state['final'] = bool(final)
     return state, final
 
@@ -243,6 +336,14 @@ _TXT = {
         'not_static': "Ce projet n'est pas un site statique (il n'a pas de fichier index.html à la racine) : il ne peut pas être hébergé ici.",
         'need_github': "Un token GitHub est nécessaire pour héberger sur Render (le dépôt du site est créé automatiquement). Connectez GitHub dans Plugins : /plugins",
         'no_name': "Impossible de réserver un nom pour ce site. Réessayez dans un instant.",
+        'start_project': "Je lance la création de votre projet : je suis les étapes en direct ci-dessous.",
+        'start_edit': "Je modifie votre site avec le même système : je suis les étapes en direct ci-dessous.",
+        'start_host_followup': "Je mets votre site en ligne : je suis les étapes en direct ci-dessous.",
+        'done_project': "✅ Votre projet est prêt. Le code est enregistré dans votre dépôt Git : {repo}",
+        'done_project_norepo': "✅ Votre projet est prêt. Le code est enregistré dans votre dépôt Git.",
+        'edit_done': "✅ Votre site est mis à jour : {url}",
+        'edit_failed': "❌ La modification a échoué : {error}\n\nVotre site n'a pas été modifié.",
+        'edit_busy': "Une mise à jour est déjà en cours pour ce site. Attendez qu'elle se termine.",
         'failed': "❌ La création du site a échoué : {error}",
         'retry': "Vous pouvez réessayer ou choisir un autre modèle.",
         'no_git': "Pour que je crée votre site, connectez d'abord GitHub, GitLab ou Bitbucket dans Plugins : votre code sera enregistré dans votre dépôt. Lien : /plugins",
@@ -267,6 +368,14 @@ _TXT = {
         'not_static': "This project is not a static site (it has no index.html at the root): it cannot be hosted here.",
         'need_github': "A GitHub token is needed to host on Render (the site's repository is created automatically). Connect GitHub in Plugins: /plugins",
         'no_name': "Could not reserve a name for this site. Try again in a moment.",
+        'start_project': "I'm starting your project: I follow the steps live below.",
+        'start_edit': "I'm updating your site with the same system: I follow the steps live below.",
+        'start_host_followup': "I'm putting your site online: I follow the steps live below.",
+        'done_project': "✅ Your project is ready. The code is saved in your Git repository: {repo}",
+        'done_project_norepo': "✅ Your project is ready. The code is saved in your Git repository.",
+        'edit_done': "✅ Your site is updated: {url}",
+        'edit_failed': "❌ The update failed: {error}\n\nYour site was not modified.",
+        'edit_busy': "An update is already running for this site. Wait for it to finish.",
         'failed': "❌ Website creation failed: {error}",
         'retry': "You can try again or choose another model.",
         'no_git': "To create your site, first connect GitHub, GitLab or Bitbucket in Plugins: your code is saved in your repository. Link: /plugins",
@@ -291,6 +400,14 @@ _TXT = {
         'not_static': "Este proyecto no es un sitio estático (no tiene index.html en la raíz): no se puede alojar aquí.",
         'need_github': "Se necesita un token de GitHub para alojar en Render (el repositorio del sitio se crea automáticamente). Conecte GitHub en Plugins: /plugins",
         'no_name': "No se pudo reservar un nombre para este sitio. Inténtelo de nuevo en un momento.",
+        'start_project': "Inicio la creación de su proyecto: sigo los pasos en directo más abajo.",
+        'start_edit': "Modifico su sitio con el mismo sistema: sigo los pasos en directo más abajo.",
+        'start_host_followup': "Publico su sitio: sigo los pasos en directo más abajo.",
+        'done_project': "✅ Su proyecto está listo. El código está guardado en su repositorio Git: {repo}",
+        'done_project_norepo': "✅ Su proyecto está listo. El código está guardado en su repositorio Git.",
+        'edit_done': "✅ Su sitio está actualizado: {url}",
+        'edit_failed': "❌ La modificación falló: {error}\n\nSu sitio no fue modificado.",
+        'edit_busy': "Ya hay una actualización en curso para este sitio. Espere a que termine.",
         'failed': "❌ La creación del sitio falló: {error}",
         'retry': "Puede intentarlo de nuevo o elegir otro modelo.",
         'no_git': "Para crear su sitio, conecte primero GitHub, GitLab o Bitbucket en Plugins: su código se guarda en su repositorio. Enlace: /plugins",
@@ -321,6 +438,9 @@ def final_text(state: Dict[str, Any], lang: str, origin: str = '') -> str:
             parts.append(f"Git : {state['repo_url']}")
         return '\n\n'.join(parts)
     if status == 'done':
+        if state.get('kind') == 'project':               # application / API : code dans Git, pas de bouton « Héberger »
+            return (_t(lang, 'done_project', repo=state['repo_url']) if state.get('repo_url')
+                    else _t(lang, 'done_project_norepo'))
         body = _t(lang, 'done', repo=state['repo_url']) if state.get('repo_url') else _t(lang, 'done_norepo')
         return body + '\n\n' + _t(lang, 'host_hint')
     err = re.sub(r'\s+', ' ', str(state.get('error') or '')).strip()[:300]
@@ -348,8 +468,9 @@ def snapshot(task_id: int, user_id: int, wants_hosting: Optional[bool] = None) -
         task = ForgeTask.query.filter_by(id=task_id, user_id=user_id).first()
         if not task:
             return None
+        loaded = forge_jobs.load(task_id) or {}
+        static = bool((loaded.get('params') or {}).get('static_site', True))
         if wants_hosting is None:
-            loaded = forge_jobs.load(task_id) or {}
             wants_hosting = bool(loaded.get('hosting'))
         progress = forge_jobs.progress_dict(task_id)
         hosting = None
@@ -363,7 +484,7 @@ def snapshot(task_id: int, user_id: int, wants_hosting: Optional[bool] = None) -
                   'repository_url': task.repository_url}
         # Un site existe pour cette tâche (mise en ligne demandée dans le texte OU bouton « Héberger ») :
         # la carte suit la mise en ligne, même si la tâche avait été lancée sans hébergement.
-        return build_state(task_d, progress, hosting, bool(wants_hosting) or bool(hosting), _completed_age(task))
+        return build_state(task_d, progress, hosting, bool(wants_hosting) or bool(hosting), _completed_age(task), static)
     except Exception as e:
         logger.warning(f"[ChatSite] snapshot impossible: {e}")
         return None
@@ -372,15 +493,18 @@ def snapshot(task_id: int, user_id: int, wants_hosting: Optional[bool] = None) -
 # ============================================================
 # 5. LANCEMENT DE LA TÂCHE (même logique que POST /forge/generate)
 # ============================================================
-def _pick_platform(user_id: int, prompt: str, site_ctx: Dict[str, Any]) -> Tuple[Optional[str], Optional[str]]:
+def _pick_platform(user_id: int, prompt: str, site_ctx: Dict[str, Any],
+                   prefer: Optional[str] = None) -> Tuple[Optional[str], Optional[str]]:
     """Plateforme Git à utiliser et le token OAuth de session si c'est la plateforme de connexion."""
     from handlers import get_user_pat_token
     login_platform = (site_ctx.get('user_platform') or '').lower()
     session_token = site_ctx.get('access_token')
 
     order: List[str] = []
+    if prefer in GIT_PLATFORMS:                               # modification : le dépôt est déjà chez cette plateforme
+        order.append(prefer)
     for p in GIT_PLATFORMS:                                   # plateforme nommée dans la demande
-        if re.search(rf"(?i)\b{p}\b", prompt or ''):
+        if re.search(rf"(?i)\b{p}\b", prompt or '') and p not in order:
             order.append(p)
     if login_platform in GIT_PLATFORMS and login_platform not in order:
         order.append(login_platform)
@@ -404,18 +528,47 @@ def _conversation_context(history: List[Dict[str, str]]) -> str:
     return ('Éléments déjà précisés dans la conversation : ' + ' | '.join(users)) if users else ''
 
 
+def _render_files_for_edit(files: List[Dict[str, Any]], limit: int = 60000) -> str:
+    """Fichiers actuels du site, au format <<<FILE>>> que le moteur de génération comprend."""
+    parts, total = [], 0
+    for f in files or []:
+        path, content = f.get('path'), f.get('content')
+        if not path or not isinstance(content, str):
+            continue
+        chunk = f"<<<FILE: {path}>>>\n{content}\n<<<END FILE>>>\n"
+        if total + len(chunk) > limit:
+            break
+        parts.append(chunk)
+        total += len(chunk)
+    return ''.join(parts)
+
+
 def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], level: str, model_id: Optional[str],
-               site_ctx: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+               site_ctx: Dict[str, Any], static: bool = True,
+               edit_of: Optional[int] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """
-    Crée et lance la tâche. Retourne ({'task_id', 'wants_hosting'}, None) ou (None, code_erreur).
-    Codes : 'no_git' | 'no_credits' | 'unavailable' | 'error:<message>'
+    Crée et lance la tâche (même moteur que POST /forge/generate).
+      static  : True = site statique (hébergeable par le bouton) ; False = projet complet (application, API...).
+      edit_of : id d'une tâche précédente -> MODIFICATION de ce site (mêmes fichiers, même dépôt Git).
+    Retourne ({'task_id', 'wants_hosting', 'static'}, None) ou (None, code_erreur).
+    Codes : 'no_git' | 'no_credits' | 'unavailable' | 'no_files' | 'error:<message>'
     """
     from models import db, ForgeTask
     from handlers import enforce_generation_level, get_forge_engine
     from hosting_intent import detect_hosting_intent, detect_provider
     import forge_jobs
 
-    platform, access_token = _pick_platform(user_id, prompt, site_ctx)
+    base = None
+    if edit_of:
+        old = ForgeTask.query.filter_by(id=int(edit_of), user_id=user_id).first()
+        loaded = forge_jobs.load(int(edit_of)) or {}
+        if old is None or not loaded.get('files'):
+            return None, 'no_files'
+        base = {'platform': old.platform, 'repo': (old.repository_name or '').strip(),
+                'files': loaded['files'], 'name': loaded.get('project_name') or ''}
+        static = True                                           # on ne modifie ici que des sites statiques
+
+    platform, access_token = _pick_platform(user_id, prompt, site_ctx, prefer=(base or {}).get('platform'))
     if not platform:
         return None, 'no_git'
 
@@ -428,7 +581,7 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
         return None, 'unavailable'
 
     effective_level = enforce_generation_level(user_id, level or 'fast')
-    wants_hosting = bool(detect_hosting_intent(prompt))
+    wants_hosting = bool(static) and base is None and bool(detect_hosting_intent(prompt))
     provider = detect_provider(prompt) if wants_hosting else None
     if provider:
         try:
@@ -437,41 +590,55 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
                 provider = None
         except Exception:
             provider = None
+
     project_context = _conversation_context(history)
-    asked_name = extract_requested_name(prompt)
+    asked_name = '' if base else extract_requested_name(prompt)
     if asked_name:
         project_context = (project_context + ' ' if project_context else '') + (
             f"Nom du projet demandé par l'utilisateur : « {asked_name} » : utilise-le (minuscules et tirets) "
             f"dans la balise <<<PROJECT: ...>>>.")
+    repo_param = 'temp'
+    if base:
+        # Modification : le dépôt existant est réutilisé tel quel (le moteur ne le renomme pas).
+        if base['repo'] and base['repo'].lower() not in _GENERIC_REPOS:
+            repo_param = base['repo']
+        project_context = (
+            "MODIFICATION D'UN SITE EXISTANT. Voici ses fichiers actuels. Applique UNIQUEMENT la modification demandée "
+            "par l'utilisateur, ne change rien d'autre, et renvoie le projet COMPLET mis à jour (tous les fichiers, y "
+            "compris ceux qui ne changent pas).\n"
+            + (f"<<<PROJECT: {base['name']}>>>\n" if base['name'] else '')
+            + _render_files_for_edit(base['files']))
 
     try:
-        task = ForgeTask(user_id=user_id, platform=platform, repository_name='temp', status='pending',
+        task = ForgeTask(user_id=user_id, platform=platform, repository_name=repo_param, status='pending',
                          created_at=datetime.utcnow(), updated_at=datetime.utcnow())
         db.session.add(task)
         db.session.commit()
         task_id = task.id
         try:
             forge_jobs.register(task_id, user_id, {
-                'prompt': prompt, 'platform': platform, 'repository_name': 'temp',
+                'prompt': prompt, 'platform': platform, 'repository_name': repo_param,
                 'project_context': project_context, 'branch': 'main', 'workspace': None,
                 'generation_level': effective_level, 'host_site': wants_hosting, 'model_id': model_id,
-                'provider': provider, 'static_site': True, 'site_name': asked_name or '',
+                'provider': provider, 'static_site': bool(static), 'site_name': asked_name or '',
+                'edit_of': int(edit_of) if edit_of else None,
             }, hosting=wants_hosting)
         except Exception as e:
             logger.warning(f"[ChatSite] état durable non enregistré: {e}")
 
         thread = threading.Thread(
             target=forge_engine.execute_forge_async,
-            args=(app, task_id, prompt, platform, 'temp', access_token),
+            args=(app, task_id, prompt, platform, repo_param, access_token),
             kwargs={'workspace': None, 'project_context': project_context, 'branch': 'main',
                     'generation_level': effective_level, 'host_site': wants_hosting,
                     'model_id': model_id, 'provider': provider,
-                    'static_site': True},          # toujours un site statique : le bouton « Héberger » le mettra en ligne
+                    'static_site': bool(static)},   # site statique : le bouton « Héberger » le mettra en ligne
             daemon=True, name=f"chat-site-{task_id}",
         )
         thread.start()
-        logger.info(f"[ChatSite] tâche {task_id} lancée depuis le chat (user {user_id}, hébergement={wants_hosting})")
-        return {'task_id': task_id, 'wants_hosting': wants_hosting}, None
+        logger.info(f"[ChatSite] tâche {task_id} lancée depuis le chat (user {user_id}, statique={static}, "
+                    f"modification={bool(base)}, hébergement={wants_hosting})")
+        return {'task_id': task_id, 'wants_hosting': wants_hosting, 'static': bool(static)}, None
     except Exception as e:
         logger.error(f"[ChatSite] lancement impossible: {e}", exc_info=True)
         try:
@@ -671,39 +838,91 @@ def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_toke
 
 
 # ============================================================
-# 6. FLUX D'ÉVÉNEMENTS POUR LE CHAT
+# 6. MODIFICATION D'UN SITE EN LIGNE (même système que « Update with AI » de la page des sites)
 # ============================================================
-def run_site_job(app, user_id: int, prompt: str, history: List[Dict[str, str]], lang: str, level: str,
-                 model_id: Optional[str], site_ctx: Dict[str, Any],
-                 cancel: Optional[threading.Event] = None) -> Generator[Dict[str, Any], None, None]:
-    """Lance la tâche puis émet l'état de la carte à chaque changement, jusqu'au lien final."""
-    origin = (site_ctx.get('origin') or '').rstrip('/')
+def _edit_state(d: Dict[str, Any], site: Dict[str, Any], site_id: int, task_id: Optional[int]) -> Tuple[Dict[str, Any], bool]:
+    """État de la carte pour une modification (fonction pure). d = SiteEditJob.to_dict(), site = HostedSite.to_dict()."""
+    status = d.get('status')
+    final = status in ('done', 'failed')
+    steps = [dict(x) for x in (d.get('steps') or [])]
+    if status == 'failed':
+        for x in steps:
+            if x.get('state') == 'now':
+                x['state'] = 'failed'
+    state = {
+        'task_id': task_id, 'site_id': site_id, 'edit_job_id': d.get('id'), 'kind': 'edit',
+        'status': 'live' if status == 'done' else ('failed' if status == 'failed' else 'running'),
+        'stage': None if final else 'writing', 'hosting': True, 'steps': steps,
+        'url': (site or {}).get('public_url') or '', 'name': (site or {}).get('name') or '', 'repo_url': '',
+        'error': (d.get('error') or '') if status == 'failed' else '', 'summary': d.get('summary') or '',
+        'can_host': False, 'host_failed': False, 'final': final,
+        'poll_url': f"/api/chat/edit-job/{d.get('id')}",
+    }
+    return state, final
 
-    started, err = start_task(app, user_id, prompt, history, level, model_id, site_ctx)
-    if not started:
-        code = (err or 'unavailable').split(':', 1)[0]
-        message = _t(lang, code) if code in ('no_git', 'no_credits', 'unavailable') else _t(lang, 'failed',
-                                                                                          error=(err or '')[6:300])
-        yield {'type': 'text', 'text': message}
-        return
 
-    task_id, wants_hosting = started['task_id'], started['wants_hosting']
-    yield {'type': 'text', 'text': _t(lang, 'start_host' if wants_hosting else 'start') + '\n\n'}
+def snapshot_edit(job_id: int, user_id: int) -> Optional[Tuple[Dict[str, Any], bool]]:
+    """Lit la modification en base -> (état de la carte, final). None si elle n'existe pas / n'est pas à l'utilisateur."""
+    from models import db
+    try:
+        from models_hosting import HostedSite, SiteEditJob
+        db.session.expire_all()
+        job = SiteEditJob.query.filter_by(id=job_id, user_id=user_id).first()
+        if not job:
+            return None
+        site = HostedSite.query.get(job.site_id)
+        d = job.to_dict()
+        ref = job.updated_at or job.created_at
+        if d.get('status') == 'running' and ref and (datetime.utcnow() - ref).total_seconds() > EDIT_STALE_S:
+            d['status'], d['error'] = 'failed', "The update was interrupted. Your site was not modified."
+        return _edit_state(d, site.to_dict() if site else {}, job.site_id, getattr(site, 'forge_task_id', None))
+    except Exception as e:
+        logger.warning(f"[ChatSite] snapshot modification impossible: {e}")
+        return None
 
+
+def edit_final_text(state: Dict[str, Any], lang: str) -> str:
+    if state.get('status') == 'failed':
+        err = re.sub(r'\s+', ' ', str(state.get('error') or '')).strip()[:300]
+        return _t(lang, 'edit_failed', error=err)
+    text = _t(lang, 'edit_done', url=state.get('url') or '')
+    summary = re.sub(r'\s+', ' ', str(state.get('summary') or '')).strip()[:500]
+    return text + (('\n\n' + summary) if summary else '')
+
+
+def _mark_edit_seen(job_id: int, user_id: int) -> None:
+    try:
+        from models import db
+        from models_hosting import SiteEditJob
+        SiteEditJob.query.filter_by(id=job_id, user_id=user_id).update({'seen': True})
+        db.session.commit()
+    except Exception as e:
+        logger.debug(f"[ChatSite] mark_edit_seen: {e}")
+
+
+# ============================================================
+# 7. FLUX D'ÉVÉNEMENTS POUR LE CHAT
+# ============================================================
+def _state_key(state: Dict[str, Any]) -> str:
+    return repr((state.get('status'), state.get('stage'), state.get('url'), state.get('error'),
+                 [(x.get('key'), x.get('state'), x.get('detail')) for x in state.get('steps', [])]))
+
+
+def _follow(snap_fn, text_fn, seen_fn, lang: str, cancel: Optional[threading.Event]) -> Generator[Dict[str, Any], None, None]:
+    """Émet l'état de la carte à chaque changement puis le texte final. snap_fn() -> (état, final) | None."""
     last_key = None
     t0 = time.time()
     while True:
-        snap = snapshot(task_id, user_id, wants_hosting)
+        snap = snap_fn()
         if snap:
             state, final = snap
-            key = repr((state['status'], state['stage'], state['url'], state['error'],
-                        [(s['key'], s['state'], s['detail']) for s in state['steps']]))
+            key = _state_key(state)
             if key != last_key:
                 last_key = key
                 yield {'type': 'site', 'site': state, 'final': final}
             if final:
-                _mark_seen(task_id, user_id)
-                yield {'type': 'text', 'text': final_text(state, lang, origin)}
+                seen_fn()
+                yield {'type': 'text', 'text': text_fn(state)}
                 return
         if cancel is not None and cancel.is_set():
             return                                       # l'utilisateur a quitté : la tâche continue sur le serveur
@@ -711,6 +930,125 @@ def run_site_job(app, user_id: int, prompt: str, history: List[Dict[str, str]], 
             yield {'type': 'text', 'text': _t(lang, 'too_long')}
             return
         time.sleep(POLL_EVERY_S)
+
+
+def _github_token(site_ctx: Dict[str, Any]) -> Optional[str]:
+    return site_ctx.get('access_token') if (site_ctx.get('user_platform') or '').lower() == 'github' else None
+
+
+def _hosted_site_for_task(task_id: Optional[int], user_id: int):
+    if not task_id:
+        return None
+    try:
+        from models_hosting import HostedSite
+        return (HostedSite.query.filter_by(forge_task_id=int(task_id), user_id=user_id)
+                .order_by(HostedSite.id.desc()).first())
+    except Exception as e:
+        logger.warning(f"[ChatSite] site hébergé introuvable: {e}")
+        return None
+
+
+def _run_host_followup(app, user_id: int, prompt: str, lang: str, site_ctx: Dict[str, Any], last: Dict[str, Any],
+                       origin: str, cancel) -> Generator[Dict[str, Any], None, None]:
+    """« héberge-le » écrit dans le chat : exactement le bouton vert « Héberger » (le système agit, pas le modèle)."""
+    task_id = last.get('task_id')
+    if not task_id:
+        yield {'type': 'text', 'text': _t(lang, 'not_found')}
+        return
+    task_id = int(task_id)
+    try:
+        from hosting_intent import detect_provider
+        provider = detect_provider(prompt) or None
+    except Exception:
+        provider = None
+    res = start_hosting(app, user_id, task_id, lang=lang, github_token=_github_token(site_ctx), provider=provider)
+    if not res.get('ok'):
+        yield {'type': 'text', 'text': res.get('error') or _t(lang, 'unavailable')}
+        return
+    yield {'type': 'text', 'text': _t(lang, 'start_host_followup') + '\n\n'}
+    yield from _follow(lambda: snapshot(task_id, user_id), lambda st: final_text(st, lang, origin),
+                       lambda: _mark_seen(task_id, user_id), lang, cancel)
+
+
+def _run_hosted_edit(app, user_id: int, prompt: str, lang: str, model_id: Optional[str], site_ctx: Dict[str, Any],
+                     site, cancel) -> Generator[Dict[str, Any], None, None]:
+    """Modification d'un site DÉJÀ EN LIGNE : nouvelle version testée, puis remplacement du site (site_editor)."""
+    from models_hosting import SiteEditJob
+    from hosting_service import resolve_github_token
+    try:
+        from payments_handlers import get_user_credits
+        if get_user_credits(user_id) <= 0:
+            yield {'type': 'text', 'text': _t(lang, 'no_credits')}
+            return
+    except Exception as e:
+        logger.warning(f"[ChatSite] crédits non vérifiés: {e}")
+    token = resolve_github_token(user_id, _github_token(site_ctx))
+    if site.provider == 'render' and not token:
+        yield {'type': 'text', 'text': _t(lang, 'need_github')}
+        return
+    busy = SiteEditJob.query.filter_by(site_id=site.id, status='running').order_by(SiteEditJob.id.desc()).first()
+    if busy is not None:
+        ref = busy.updated_at or busy.created_at or datetime.utcnow()
+        if (datetime.utcnow() - ref).total_seconds() < EDIT_STALE_S:
+            yield {'type': 'text', 'text': _t(lang, 'edit_busy')}
+            return
+    from site_editor import start_edit
+    job = start_edit(app, site.id, user_id, prompt, token, model_id)
+    yield {'type': 'text', 'text': _t(lang, 'start_edit') + '\n\n'}
+    yield from _follow(lambda: snapshot_edit(job.id, user_id), lambda st: edit_final_text(st, lang),
+                       lambda: _mark_edit_seen(job.id, user_id), lang, cancel)
+
+
+def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, str]], lang: str, level: str,
+                        model_id: Optional[str], site_ctx: Dict[str, Any], decision: Dict[str, Any],
+                        cancel: Optional[threading.Event] = None) -> Generator[Dict[str, Any], None, None]:
+    """
+    Le chat utilise le système de génération de projet : créer (site statique ou projet), modifier (site déjà créé
+    dans cette conversation) ou mettre en ligne (« héberge-le »). Émet l'état de la carte jusqu'au résultat final.
+    """
+    origin = (site_ctx.get('origin') or '').rstrip('/')
+    kind = decision.get('kind')
+    last = site_ctx.get('last_site') or {}
+
+    if kind == 'host':
+        yield from _run_host_followup(app, user_id, prompt, lang, site_ctx, last, origin, cancel)
+        return
+
+    edit_of = None
+    if kind == 'edit':
+        site = _hosted_site_for_task(last.get('task_id'), user_id)
+        if site is not None and site.status == 'live':
+            yield from _run_hosted_edit(app, user_id, prompt, lang, model_id, site_ctx, site, cancel)
+            return
+        edit_of = last.get('task_id')       # pas encore en ligne : on régénère à partir du code actuel, dans le même dépôt
+
+    static = bool(decision.get('static', True))
+    started, err = start_task(app, user_id, prompt, history, level, model_id, site_ctx, static=static, edit_of=edit_of)
+    if not started:
+        code = (err or 'unavailable').split(':', 1)[0]
+        known = ('no_git', 'no_credits', 'unavailable', 'no_files')
+        message = _t(lang, code) if code in known else _t(lang, 'failed', error=(err or '')[6:300])
+        yield {'type': 'text', 'text': message}
+        return
+
+    task_id, wants_hosting = started['task_id'], started['wants_hosting']
+    if edit_of:
+        start_key = 'start_edit'
+    elif not static:
+        start_key = 'start_project'
+    else:
+        start_key = 'start_host' if wants_hosting else 'start'
+    yield {'type': 'text', 'text': _t(lang, start_key) + '\n\n'}
+    yield from _follow(lambda: snapshot(task_id, user_id, wants_hosting), lambda st: final_text(st, lang, origin),
+                       lambda: _mark_seen(task_id, user_id), lang, cancel)
+
+
+def run_site_job(app, user_id: int, prompt: str, history: List[Dict[str, str]], lang: str, level: str,
+                 model_id: Optional[str], site_ctx: Dict[str, Any],
+                 cancel: Optional[threading.Event] = None) -> Generator[Dict[str, Any], None, None]:
+    """Compatibilité : création d'un site statique (ancien point d'entrée)."""
+    yield from run_project_request(app, user_id, prompt, history, lang, level, model_id, site_ctx,
+                                   {'kind': 'create', 'static': True}, cancel)
 
 
 def _mark_seen(task_id: int, user_id: int) -> None:
