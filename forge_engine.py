@@ -1244,8 +1244,87 @@ class ForgeEngine:
             return f"https://bitbucket.org/{full}"
         return f"https://github.com/{full}"
 
+    # ------------------------------------------------------------------
+    # GÉNÉRATION EN PLUSIEURS PASSES (gros projets avec backend)
+    # Le modèle ne peut pas écrire un grand projet en une seule réponse : le système le découpe en passes
+    # (socle -> backend -> pages -> finitions), chaque passe voit ce qui existe déjà, et les fichiers sont
+    # fusionnés. L'utilisateur ne voit qu'UNE génération (la même carte, la même étape « The AI is writing »).
+    # ------------------------------------------------------------------
+    PASS_BRIEFS = {
+        'foundation': (
+            "PASSE {i}/{n} — SOCLE. Écris UNIQUEMENT : requirements.txt, .env.example, README.md, la configuration, "
+            "app.py (ou main.py) avec la création de l'application, models.py (TOUS les modèles / tables), et l'arborescence. "
+            "N'écris PAS encore les pages HTML ni les routes détaillées."),
+        'backend': (
+            "PASSE {i}/{n} — BACKEND. Écris UNIQUEMENT les routes / API, la logique métier, l'authentification, "
+            "l'accès à la base de données et les intégrations. Utilise EXACTEMENT les modèles déjà écrits. "
+            "N'écris PAS les pages HTML."),
+        'frontend': (
+            "PASSE {i}/{n} — PAGES. Écris UNIQUEMENT templates/ et static/ : toutes les pages, le dashboard, le CSS et le "
+            "JavaScript, prêts à l'emploi et responsives. Appelle EXACTEMENT les routes et les noms de champs du backend déjà écrit."),
+        'polish': (
+            "PASSE {i}/{n} — FINITIONS. Vérifie la cohérence entre pages et backend (routes, noms de champs, imports, "
+            "variables d'environnement). Renvoie UNIQUEMENT les fichiers que tu corriges ou complètes, en entier."),
+    }
+    PASS_STATE_CHARS = 36000
+
+    @staticmethod
+    def _passes_state(merged: Dict[str, dict]) -> str:
+        """Ce qui existe déjà : liste complète des fichiers + contenu des plus importants (borné)."""
+        if not merged:
+            return ''
+        lines = ["\n\nFICHIERS DÉJÀ ÉCRITS (ne les réécris pas, sauf si cette passe le demande) :"]
+        lines += [f"- {p}" for p in merged]
+        budget = ForgeEngine.PASS_STATE_CHARS
+        order = sorted(merged.values(), key=lambda f: (0 if re.search(r'(models?|app|main|config|routes?)\.py$', f['path']) else 1,
+                                                       len(f.get('content') or '')))
+        for f in order:
+            content = f.get('content') or ''
+            if f.get('encoding') == 'base64' or len(content) > budget:
+                continue
+            lines.append(f"\n<<<EXISTING {f['path']}>>>\n{content}\n<<<END EXISTING>>>")
+            budget -= len(content)
+            if budget < 800:
+                break
+        return '\n'.join(lines)
+
+    def _generate_in_passes(self, task_id: int, user_prompt: str, ctx: Optional[str], level: str,
+                            model_id: Optional[str], passes: List[str], used: List[str],
+                            avoid_models: Optional[list], resume_text: Optional[str]) -> Dict[str, Any]:
+        import forge_jobs
+        merged: Dict[str, dict] = {}
+        first: Optional[Dict[str, Any]] = None
+        n = len(passes)
+        for i, name in enumerate(passes, 1):
+            brief = self.PASS_BRIEFS.get(name, self.PASS_BRIEFS['backend']).format(i=i, n=n)
+            sub_ctx = (ctx or '') + '\n\n' + brief + self._passes_state(merged)
+            label = 'The AI is writing your project'      # une seule génération côté utilisateur : pas de « partie 2/4 »
+            forge_jobs.set_phase(task_id, 'generating', label)
+            forge_jobs.step(task_id, 'write', 'now', label)
+            logger.info(f"🧩 Tâche {task_id}: passe {i}/{n} « {name} »")
+            g = self.generate_code(
+                user_prompt, sub_ctx, level, static_site=False, model_id=model_id,
+                progress_cb=lambda chars, k: forge_jobs.progress(task_id, chars, k),
+                text_cb=(lambda txt: forge_jobs.save_partial(task_id, txt)) if i == 1 else None,
+                resume_text=resume_text if i == 1 else None, used_out=used, avoid_models=avoid_models)
+            if i == 1:
+                first = g
+                if g.get('fallback'):                       # le socle lui-même est inutilisable : l'appelant gère l'échec
+                    return g
+            elif g.get('fallback') or not g.get('files'):
+                logger.warning(f"⚠️ Tâche {task_id}: passe {i}/{n} « {name} » sans fichiers exploitables, on continue")
+                continue
+            for f in g.get('files') or []:
+                if isinstance(f, dict) and f.get('path'):
+                    merged[f['path']] = f                   # la passe suivante peut corriger un fichier précédent
+        out = dict(first or {})
+        out['files'] = list(merged.values())
+        out['passes'] = n
+        return out
+
     def _produce_project(self, task_id: int, user_prompt: str, project_context: Optional[str], level: str,
-                         want_host: bool, model_id: Optional[str], checkpoint: Optional[dict]):
+                         want_host: bool, model_id: Optional[str], checkpoint: Optional[dict],
+                         passes: Optional[List[str]] = None):
         """
         Retourne (files, gen, erreur). erreur = None : le projet est prêt à être enregistré.
 
@@ -1282,12 +1361,18 @@ class ForgeEngine:
             else:
                 logger.info(f"🤖 Generation du code (niveau: {level}, essai {attempt}) pour: {user_prompt[:100]}...")
                 forge_jobs.step(task_id, 'write', 'now', 'The AI is preparing the code' if attempt == 1 else 'Second try with another AI model')
-                gen = self.generate_code(
-                    user_prompt, ctx, level, static_site=want_host, model_id=model_id,
-                    progress_cb=lambda chars, n: forge_jobs.progress(task_id, chars, n),
-                    text_cb=lambda txt: forge_jobs.save_partial(task_id, txt),
-                    resume_text=(checkpoint or {}).get('partial_text') if attempt == 1 else None,
-                    used_out=used, avoid_models=(list(used) if attempt > 1 else None))
+                if passes and len(passes) > 1 and not want_host:
+                    gen = self._generate_in_passes(
+                        task_id, user_prompt, ctx, level, model_id, passes, used,
+                        (list(used) if attempt > 1 else None),
+                        (checkpoint or {}).get('partial_text') if attempt == 1 else None)
+                else:
+                    gen = self.generate_code(
+                        user_prompt, ctx, level, static_site=want_host, model_id=model_id,
+                        progress_cb=lambda chars, n: forge_jobs.progress(task_id, chars, n),
+                        text_cb=lambda txt: forge_jobs.save_partial(task_id, txt),
+                        resume_text=(checkpoint or {}).get('partial_text') if attempt == 1 else None,
+                        used_out=used, avoid_models=(list(used) if attempt > 1 else None))
             files = gen.get('files', [])
 
             # Mise en ligne demandée mais l'IA n'a pas renvoyé de vrai projet : on ne pousse pas un simple README.
@@ -1497,8 +1582,13 @@ class ForgeEngine:
                 # ---------- code généré, réparé, testé (et au besoin régénéré par un autre modèle) ----------
                 # want_static : le projet DOIT être un site statique (index.html à la racine...), qu'il soit
                 # hébergé tout de suite (want_host) ou plus tard par le bouton « Héberger » de la carte.
+                try:      # projet avec backend : passes demandées par le planificateur du chat (sinon génération simple)
+                    saved_passes = ((forge_jobs.load(task_id) or {}).get('params') or {}).get('passes') or None
+                except Exception:
+                    saved_passes = None
                 files, gen, produce_error = self._produce_project(
-                    task_id, user_prompt, project_context, validated_level, want_static, model_id, checkpoint)
+                    task_id, user_prompt, project_context, validated_level, want_static, model_id, checkpoint,
+                    passes=saved_passes)
                 if produce_error:
                     self._fail_task(task_id, user_id, repo_name, produce_error)
                     return

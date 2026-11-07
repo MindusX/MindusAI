@@ -197,8 +197,25 @@ def classify_request(prompt: str, attachments: Optional[list] = None, history: O
     """
     if wants_hosting_followup(prompt, last_site):
         return {'kind': 'host', 'static': True}
+    # Code demandé directement dans l'interface (« donne-moi le code », « dans le chat », « sans dépôt ») :
+    # conversation normale, le code est écrit dans la réponse et RIEN n'est poussé dans un dépôt Git.
+    try:
+        from request_planner import wants_code_in_chat, detect_needs, needs_backend
+        if wants_code_in_chat(prompt):
+            try:
+                from hosting_intent import detect_hosting_intent
+                wants_online = bool(detect_hosting_intent(prompt))   # « génère et héberge » = création + mise en ligne
+            except Exception:
+                wants_online = False
+            if not wants_online:
+                return {'kind': None, 'static': True, 'reason': 'code_in_chat'}
+    except Exception as e:
+        logger.warning(f"[ChatSite] planificateur indisponible: {e}")
+        detect_needs = needs_backend = None
     if wants_site_creation(prompt, attachments):
-        return {'kind': 'create', 'static': True}
+        # « site avec comptes, paiement, dashboard... » : ce n'est pas un site statique, c'est un projet avec backend.
+        backend = bool(needs_backend and needs_backend(detect_needs(prompt)))
+        return {'kind': 'create', 'static': not backend}
     if wants_project_creation(prompt, attachments):
         return {'kind': 'create', 'static': False}
     if wants_site_edit(prompt, last_site, attachments):
@@ -545,7 +562,8 @@ def _render_files_for_edit(files: List[Dict[str, Any]], limit: int = 60000) -> s
 
 def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], level: str, model_id: Optional[str],
                site_ctx: Dict[str, Any], static: bool = True,
-               edit_of: Optional[int] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+               edit_of: Optional[int] = None, brief: str = '',
+               passes: Optional[List[str]] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """
     Crée et lance la tâche (même moteur que POST /forge/generate).
       static  : True = site statique (hébergeable par le bouton) ; False = projet complet (application, API...).
@@ -592,6 +610,8 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
             provider = None
 
     project_context = _conversation_context(history)
+    if brief and not base:                                   # pile technique décidée par le planificateur
+        project_context = (project_context + '\n' if project_context else '') + brief
     asked_name = '' if base else extract_requested_name(prompt)
     if asked_name:
         project_context = (project_context + ' ' if project_context else '') + (
@@ -622,6 +642,7 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
                 'generation_level': effective_level, 'host_site': wants_hosting, 'model_id': model_id,
                 'provider': provider, 'static_site': bool(static), 'site_name': asked_name or '',
                 'edit_of': int(edit_of) if edit_of else None,
+                'passes': list(passes or []),
             }, hosting=wants_hosting)
         except Exception as e:
             logger.warning(f"[ChatSite] état durable non enregistré: {e}")
@@ -655,8 +676,29 @@ _hosting_lock = threading.Lock()
 _hosting_now: set = set()        # tâches dont la mise en ligne tourne dans CE processus (anti double-clic)
 
 
+_CONNECT_OPTIONS = {
+    'no_host': ['render', 'vercel', 'netlify', 'cloudflare'],
+    'need_github': ['github'],
+    'no_git': ['github', 'gitlab', 'bitbucket'],
+}
+_CONNECT_NAMES = {'render': 'Render', 'vercel': 'Vercel', 'netlify': 'Netlify', 'cloudflare': 'Cloudflare Pages',
+                  'github': 'GitHub', 'gitlab': 'GitLab', 'bitbucket': 'Bitbucket'}
+
+
+def connect_info(code: str) -> Optional[Dict[str, Any]]:
+    """Plugins à connecter pour résoudre ce refus (None si le refus n'a rien à voir avec une connexion)."""
+    slugs = _CONNECT_OPTIONS.get(code)
+    if not slugs:
+        return None
+    return {'plugins': [{'slug': s, 'name': _CONNECT_NAMES.get(s, s), 'url': f'/plugins?connect={s}'} for s in slugs]}
+
+
 def _refuse(code: str, lang: str, status: int) -> Dict[str, Any]:
-    return {'ok': False, 'code': code, 'status': status, 'error': _t(lang, code)}
+    out = {'ok': False, 'code': code, 'status': status, 'error': _t(lang, code)}
+    info = connect_info(code)
+    if info:
+        out['connect'] = info
+    return out
 
 
 def _accepted(task_id: int, user_id: int, lang: str) -> Dict[str, Any]:
@@ -1023,7 +1065,22 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
         edit_of = last.get('task_id')       # pas encore en ligne : on régénère à partir du code actuel, dans le même dépôt
 
     static = bool(decision.get('static', True))
-    started, err = start_task(app, user_id, prompt, history, level, model_id, site_ctx, static=static, edit_of=edit_of)
+    brief, passes = '', None
+    if kind == 'create':
+        try:
+            import request_planner as rp
+            extra = [(site_ctx.get('user_platform') or '').lower()] if site_ctx.get('user_platform') else []
+            plan = rp.plan_request(prompt, connected=rp.connected_slugs(user_id, extra), lang=lang)
+            if plan['mode'] in ('static', 'project'):
+                static = plan['mode'] == 'static'
+                brief, passes = plan.get('brief') or '', plan.get('passes')
+            guide = rp.guide_text(plan, lang)
+            if guide:
+                yield {'type': 'text', 'text': guide + '\n\n'}
+        except Exception as plan_err:
+            logger.warning(f"[ChatSite] plan de la demande indisponible: {plan_err}")
+    started, err = start_task(app, user_id, prompt, history, level, model_id, site_ctx, static=static, edit_of=edit_of,
+                              brief=brief, passes=passes)
     if not started:
         code = (err or 'unavailable').split(':', 1)[0]
         known = ('no_git', 'no_credits', 'unavailable', 'no_files')

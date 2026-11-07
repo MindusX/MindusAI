@@ -424,6 +424,8 @@ def validate_token_for_platform(slug: str, token: str) -> dict:
             return _validate_railway(token)
         elif slug == 'bitbucket':
             return _validate_bitbucket(token)
+        elif slug in NEW_PLUGIN_VALIDATORS:
+            return NEW_PLUGIN_VALIDATORS[slug](token)
         elif slug in ('openai', 'anthropic'):
             # Validation légère : on accepte si le token a un format plausible
             if len(token) < 20:
@@ -619,6 +621,109 @@ def _validate_bitbucket(token: str) -> dict:
         return {'valid': False, 'error': 'Bitbucket: token refused. Use « email:API-token » (Atlassian API token) '
                                          'or a repository / workspace access token.'}
     return {'valid': False, 'error': f'Bitbucket: HTTP {r.status_code}'}
+
+
+# ============================================================
+# VALIDATEURS DES 30 PLUGINS AJOUTÉS (appel léger quand l'API le permet, sinon contrôle du format collé)
+# ============================================================
+def _bearer_check(label: str, url: str, token: str, name_keys=('email', 'name', 'username'), ok_codes=(200,),
+                  extra_headers: dict = None) -> dict:
+    headers = {'Authorization': f'Bearer {token}'}
+    headers.update(extra_headers or {})
+    r = requests.get(url, headers=headers, timeout=DEFAULT_TIMEOUT)
+    if r.status_code in ok_codes:
+        name = None
+        try:
+            data = r.json()
+            if isinstance(data, dict):
+                for k in name_keys:
+                    if data.get(k):
+                        name = str(data[k])
+                        break
+        except Exception:
+            pass
+        return {'valid': True, 'account_name': name or f'{label} account', 'account_id': None}
+    if r.status_code in (401, 403):
+        return {'valid': False, 'error': f'{label}: clé refusée (HTTP {r.status_code})'}
+    return {'valid': False, 'error': f'{label}: HTTP {r.status_code}'}
+
+
+def _check_pair(label: str, token: str, parts: int, example: str, first_is_email: bool = False) -> dict:
+    """Clés « a:b » ou « a:b:c » (identifiant + secret) : on vérifie la forme, la plateforme les contrôlera à l'usage."""
+    chunks = [c.strip() for c in token.split(':')]
+    if len(chunks) < parts or any(not c for c in chunks[:parts]):
+        return {'valid': False, 'error': f'{label}: format attendu {example}'}
+    if first_is_email and '@' not in chunks[0]:
+        return {'valid': False, 'error': f'{label}: format attendu {example}'}
+    return {'valid': True, 'account_name': chunks[0][:60], 'account_id': None}
+
+
+def _validate_sendgrid(t): return _bearer_check('SendGrid', 'https://api.sendgrid.com/v3/user/account', t, ('type',))
+def _validate_groq(t): return _bearer_check('Groq', 'https://api.groq.com/openai/v1/models', t)
+def _validate_asana(t):
+    r = requests.get('https://app.asana.com/api/1.0/users/me', headers={'Authorization': f'Bearer {t}'}, timeout=DEFAULT_TIMEOUT)
+    if r.status_code == 200:
+        d = (r.json() or {}).get('data') or {}
+        return {'valid': True, 'account_name': d.get('email') or d.get('name'), 'account_id': d.get('gid')}
+    return {'valid': False, 'error': f'Asana: clé refusée (HTTP {r.status_code})'}
+def _validate_hubspot(t): return _bearer_check('HubSpot', 'https://api.hubapi.com/account-info/v3/details', t, ('portalId',))
+def _validate_neon(t): return _bearer_check('Neon', 'https://console.neon.tech/api/v2/projects?limit=1', t)
+def _validate_airtable(t): return _bearer_check('Airtable', 'https://api.airtable.com/v0/meta/whoami', t, ('email', 'id'))
+def _validate_sentry(t): return _bearer_check('Sentry', 'https://sentry.io/api/0/organizations/', t)
+
+
+def _validate_resend(t):
+    r = requests.get('https://api.resend.com/domains', headers={'Authorization': f'Bearer {t}'}, timeout=DEFAULT_TIMEOUT)
+    if r.status_code == 200:
+        return {'valid': True, 'account_name': 'Resend account', 'account_id': None}
+    if r.status_code in (401, 403) and 'restricted' in (r.text or '').lower():      # clé « envoi seulement » : valide
+        return {'valid': True, 'account_name': 'Resend account', 'account_id': None}
+    return {'valid': False, 'error': f'Resend: clé refusée (HTTP {r.status_code})'}
+
+
+def _validate_telegram(t):
+    r = requests.get(f'https://api.telegram.org/bot{t}/getMe', timeout=DEFAULT_TIMEOUT)
+    if r.status_code == 200 and (r.json() or {}).get('ok'):
+        res = (r.json() or {}).get('result') or {}
+        return {'valid': True, 'account_name': '@' + str(res.get('username') or 'bot'), 'account_id': str(res.get('id') or '')}
+    return {'valid': False, 'error': 'Telegram: token de bot refusé'}
+
+
+def _validate_gemini(t):
+    r = requests.get('https://generativelanguage.googleapis.com/v1beta/models', params={'key': t}, timeout=DEFAULT_TIMEOUT)
+    if r.status_code == 200:
+        return {'valid': True, 'account_name': 'Gemini API key', 'account_id': None}
+    return {'valid': False, 'error': f'Gemini: clé refusée (HTTP {r.status_code})'}
+
+
+def _validate_twilio(t):
+    chunks = t.split(':', 1)
+    if len(chunks) != 2 or not chunks[0].startswith('AC'):
+        return {'valid': False, 'error': 'Twilio: format attendu AccountSID:AuthToken (le SID commence par AC)'}
+    r = requests.get(f'https://api.twilio.com/2010-04-01/Accounts/{chunks[0]}.json', auth=(chunks[0], chunks[1]),
+                     timeout=DEFAULT_TIMEOUT)
+    if r.status_code == 200:
+        return {'valid': True, 'account_name': (r.json() or {}).get('friendly_name') or chunks[0], 'account_id': chunks[0]}
+    return {'valid': False, 'error': f'Twilio: identifiants refusés (HTTP {r.status_code})'}
+
+
+NEW_PLUGIN_VALIDATORS = {
+    'sendgrid': _validate_sendgrid, 'resend': _validate_resend, 'telegram': _validate_telegram, 'groq': _validate_groq,
+    'gemini': _validate_gemini, 'asana': _validate_asana, 'hubspot': _validate_hubspot, 'neon': _validate_neon,
+    'airtable': _validate_airtable, 'sentry': _validate_sentry, 'twilio': _validate_twilio,
+    'gmail': lambda t: _check_pair('Gmail', t, 2, 'adresse@gmail.com:mot-de-passe-application', True),
+    'outlook': lambda t: _check_pair('Outlook', t, 2, 'adresse@outlook.com:mot-de-passe-application', True),
+    'paypal': lambda t: _check_pair('PayPal', t, 2, 'CLIENT-ID:SECRET'),
+    'trello': lambda t: _check_pair('Trello', t, 2, 'API-KEY:TOKEN'),
+    'jira': lambda t: _check_pair('Jira', t, 2, 'email:API-token', True),
+    'shopify': lambda t: _check_pair('Shopify', t, 2, 'ma-boutique.myshopify.com:token'),
+    'algolia': lambda t: _check_pair('Algolia', t, 2, 'APPLICATION-ID:ADMIN-API-KEY'),
+    'upstash': lambda t: _check_pair('Upstash', t, 2, 'email:API-key', True),
+    'cloudinary': lambda t: _check_pair('Cloudinary', t, 3, 'cloud-name:API-key:API-secret'),
+    'zapier': lambda t: ({'valid': True, 'account_name': 'Zapier webhook', 'account_id': None}
+                         if t.startswith('https://hooks.zapier.com/') else
+                         {'valid': False, 'error': 'Zapier: collez l\'URL du webhook (https://hooks.zapier.com/...)'}),
+}
 
 
 # ============================================================

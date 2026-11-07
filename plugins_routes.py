@@ -72,6 +72,10 @@ def list_all_plugins():
     try:
         category = request.args.get('category')
         plugins = list_plugins(category=category)
+        for p in plugins:                                    # indice « quoi coller » pour les clés composées (a:b)
+            cfg = get_plugin_config(p.get('slug')) or {}
+            if cfg.get('token_help'):
+                p['token_help'] = cfg['token_help']
         return _json_ok({'plugins': plugins, 'count': len(plugins)})
     except Exception as e:
         logger.error(f"❌ Erreur list_all_plugins: {e}")

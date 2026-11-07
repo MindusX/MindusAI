@@ -444,7 +444,10 @@ def site_job_host(task_id: int):
             github_token=github_token, provider=(data.get('provider') or None), name=(str(data.get('name') or '').strip() or None),
         )
         if not result.get('ok'):
-            return jsonify({'success': False, 'code': result.get('code'), 'error': result.get('error')}), result.get('status', 400)
+            body = {'success': False, 'code': result.get('code'), 'error': result.get('error')}
+            if result.get('connect'):
+                body['connect'] = result['connect']          # plugins à connecter : affichés sous le bouton « Héberger »
+            return jsonify(body), result.get('status', 400)
         return jsonify({'success': True, 'site': result['site'], 'final': result['final']}), 202
     except Exception as e:
         logger.error(f"Error in site_job_host: {e}", exc_info=True)
