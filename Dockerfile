@@ -68,7 +68,7 @@ for path in glob.glob('*.py'):
             names = [node.module.split('.')[0]]
         for n in names:
             # un import qui ressemble à un module du projet (nom en minuscules avec « _ ») mais absent du dossier
-            if n.startswith(('chat_', 'forge_', 'hosting_', 'plugins_', 'request_', 'truth_', 'prompt_', 'site_', 'git_', 'models_')) and n not in local:
+            if n.startswith(('chat_', 'forge_', 'hosting_', 'plugins_', 'request_', 'truth_', 'prompt_', 'site_', 'git_', 'models_', 'project_')) and n not in local:
                 missing.setdefault(n, set()).add(path)
 if missing:
     for n, files in sorted(missing.items()):

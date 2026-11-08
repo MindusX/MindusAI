@@ -40,6 +40,7 @@ MAX_TOTAL_BYTES = 5 * 1024 * 1024
 MAX_ATTEMPTS_PER_PROVIDER = 2
 RETRY_DELAY_S = 5
 HEALTH_TIMEOUT_S = 300      # un static site Render met 1 à 3 min à builder
+HEALTH_TIMEOUT_DYNAMIC_S = 900   # un backend (pip install + démarrage à froid) peut demander 5 à 10 min
 HEALTH_INTERVAL_S = 10
 
 RESERVED_NAMES = {
@@ -103,8 +104,9 @@ def has_static_entry(files) -> bool:
     return any(isinstance(f, dict) and f.get('path') == 'index.html' for f in files or [])
 
 
-def clean_files(files) -> list:
-    """Valide et normalise [{'path','content'}]. Lève ValueError si invalide."""
+def clean_files(files, require_index: bool = True) -> list:
+    """Valide et normalise [{'path','content'}]. Lève ValueError si invalide.
+    require_index=False pour un projet avec backend (pas de index.html à la racine)."""
     if not isinstance(files, list) or not files:
         raise ValueError('Aucun fichier fourni.')
     if len(files) > MAX_FILES:
@@ -131,7 +133,7 @@ def clean_files(files) -> list:
             entry['encoding'] = 'base64'
         out.append(entry)
 
-    if 'index.html' not in seen:
+    if require_index and 'index.html' not in seen:
         raise ValueError('Un site statique doit contenir un fichier index.html à la racine.')
     try:
         import forge_autofix
@@ -216,10 +218,10 @@ def resolve_github_token(user_id: int, fallback: str = None) -> str:
 # ============================================================
 # SANTÉ
 # ============================================================
-def wait_until_healthy(adapter, url: str) -> bool:
-    deadline = time.time() + HEALTH_TIMEOUT_S
+def wait_until_healthy(adapter, url: str, dynamic: bool = False) -> bool:
+    deadline = time.time() + (HEALTH_TIMEOUT_DYNAMIC_S if dynamic else HEALTH_TIMEOUT_S)
     while time.time() < deadline:
-        if adapter.health(url):
+        if (adapter.health(url, lenient=True) if dynamic else adapter.health(url)):
             return True
         time.sleep(HEALTH_INTERVAL_S)
     return False
@@ -259,12 +261,28 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                 return
             files = ver.files()
 
+            # Projet avec backend (pas de index.html) : service web Render, fichiers de démarrage ajoutés, attente plus longue.
+            plan = None
+            try:
+                import project_inspector
+                if not project_inspector.has_index(files):
+                    plan = project_inspector.inspect_project(files)
+                    if plan.get('ok'):
+                        files = project_inspector.deploy_files(files, plan)
+                    else:
+                        _fail(site, plan.get('reason') or 'Projet avec backend non reconnu.')
+                        return
+            except Exception as insp_err:
+                logger.error(f'hosting: analyse du projet impossible: {insp_err}')
+                plan = None
+            dynamic = bool(plan and plan.get('ok'))
+
             site.status = 'deploying'
             site.error_message = None
             db.session.commit()
 
             last_error, first_error, preferred = None, None, site.provider
-            for provider in _provider_order(site.provider):
+            for provider in (['render'] if dynamic else _provider_order(site.provider)):     # backend : Render seulement
                 # Changement de fournisseur : on repart de zéro chez le nouveau.
                 if site.provider != provider:
                     site.provider = provider
@@ -292,7 +310,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                 for attempt in range(1, MAX_ATTEMPTS_PER_PROVIDER + 1):
                     try:
                         if not site.provider_service_id:
-                            res = _create_with_name_fallback(adapter, site, files)
+                            res = _create_with_name_fallback(adapter, site, files, plan if dynamic else None)
                             site.provider_service_id = res['service_id']
                             site.repo_full_name = res.get('repo')
                             site.public_url = res.get('url')
@@ -307,7 +325,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                         if not site.public_url:
                             raise ProviderError("Le fournisseur n'a pas renvoyé d'adresse.")
 
-                        if wait_until_healthy(adapter, site.public_url):
+                        if wait_until_healthy(adapter, site.public_url, dynamic=dynamic):
                             site.status = 'live'
                             site.health_ok = True
                             site.last_health_at = datetime.utcnow()
@@ -351,12 +369,12 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                 pass
 
 
-def _create_with_name_fallback(adapter, site: HostedSite, files: list) -> dict:
+def _create_with_name_fallback(adapter, site: HostedSite, files: list, plan: dict = None) -> dict:
     """Notre nom d'abord ; si le fournisseur le refuse, il garde un nom alternatif de son côté."""
     name = site.provider_project_name or site.name
     for _ in range(3):
         try:
-            res = adapter.create_project(name, files)
+            res = adapter.create_project(name, files, plan) if plan else adapter.create_project(name, files)
             site.provider_project_name = name
             return res
         except NameTakenError:

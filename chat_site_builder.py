@@ -30,6 +30,7 @@ MISE EN LIGNE PAR LE BOUTON (sans passer par le modèle) :
      can_host: bool (le bouton « Héberger » est proposé), host_failed: bool (la mise en ligne a échoué, le code est sauf)}
 """
 
+import json
 import logging
 import re
 import threading
@@ -358,6 +359,11 @@ _TXT = {
         'start_host_followup': "Je mets votre site en ligne : je suis les étapes en direct ci-dessous.",
         'done_project': "✅ Votre projet est prêt. Le code est enregistré dans votre dépôt Git : {repo}",
         'done_project_norepo': "✅ Votre projet est prêt. Le code est enregistré dans votre dépôt Git.",
+        'dyn_hint': "Ce projet a un backend : le bouton « Héberger » le met en ligne sur Render (3 à 10 minutes la première fois). Vous renseignerez ensuite vos clés dans Render.",
+        'dyn_env': "⚙️ À renseigner dans Render, onglet Environment : {names}.\n🖥️ Tableau de bord Render : {url}",
+        'dyn_env_none': "🖥️ Tableau de bord Render : {url}",
+        'dynamic_needs_render': "Un projet avec backend ne peut être hébergé que sur Render. Connectez Render dans Plugins, puis cliquez de nouveau sur « Héberger ».",
+        'backend_unsupported': "Je ne peux pas héberger ce projet automatiquement : {reason}",
         'edit_done': "✅ Votre site est mis à jour : {url}",
         'edit_failed': "❌ La modification a échoué : {error}\n\nVotre site n'a pas été modifié.",
         'edit_busy': "Une mise à jour est déjà en cours pour ce site. Attendez qu'elle se termine.",
@@ -390,6 +396,11 @@ _TXT = {
         'start_host_followup': "I'm putting your site online: I follow the steps live below.",
         'done_project': "✅ Your project is ready. The code is saved in your Git repository: {repo}",
         'done_project_norepo': "✅ Your project is ready. The code is saved in your Git repository.",
+        'dyn_hint': "This project has a backend: the “Host” button puts it online on Render (3 to 10 minutes the first time). You will then enter your keys in Render.",
+        'dyn_env': "⚙️ To fill in on Render, Environment tab: {names}.\n🖥️ Render dashboard: {url}",
+        'dyn_env_none': "🖥️ Render dashboard: {url}",
+        'dynamic_needs_render': "A project with a backend can only be hosted on Render. Connect Render in Plugins, then click “Host” again.",
+        'backend_unsupported': "I cannot host this project automatically: {reason}",
         'edit_done': "✅ Your site is updated: {url}",
         'edit_failed': "❌ The update failed: {error}\n\nYour site was not modified.",
         'edit_busy': "An update is already running for this site. Wait for it to finish.",
@@ -422,6 +433,11 @@ _TXT = {
         'start_host_followup': "Publico su sitio: sigo los pasos en directo más abajo.",
         'done_project': "✅ Su proyecto está listo. El código está guardado en su repositorio Git: {repo}",
         'done_project_norepo': "✅ Su proyecto está listo. El código está guardado en su repositorio Git.",
+        'dyn_hint': "Este proyecto tiene backend: el botón «Alojar» lo publica en Render (3 a 10 minutos la primera vez). Luego introducirá sus claves en Render.",
+        'dyn_env': "⚙️ A rellenar en Render, pestaña Environment: {names}.\n🖥️ Panel de Render: {url}",
+        'dyn_env_none': "🖥️ Panel de Render: {url}",
+        'dynamic_needs_render': "Un proyecto con backend solo se puede alojar en Render. Conecte Render en Plugins y pulse «Alojar» de nuevo.",
+        'backend_unsupported': "No puedo alojar este proyecto automáticamente: {reason}",
         'edit_done': "✅ Su sitio está actualizado: {url}",
         'edit_failed': "❌ La modificación falló: {error}\n\nSu sitio no fue modificado.",
         'edit_busy': "Ya hay una actualización en curso para este sitio. Espere a que termine.",
@@ -453,11 +469,16 @@ def final_text(state: Dict[str, Any], lang: str, origin: str = '') -> str:
             parts.append(_t(lang, 'live_stable', stable=f"{origin}/s/{state['name']}"))
         if state.get('repo_url'):
             parts.append(f"Git : {state['repo_url']}")
+        if state.get('dynamic') and state.get('dashboard_url'):          # backend : variables à renseigner chez Render
+            names = ', '.join(state.get('env_required') or [])
+            parts.append(_t(lang, 'dyn_env', names=names, url=state['dashboard_url']) if names
+                         else _t(lang, 'dyn_env_none', url=state['dashboard_url']))
         return '\n\n'.join(parts)
     if status == 'done':
-        if state.get('kind') == 'project':               # application / API : code dans Git, pas de bouton « Héberger »
-            return (_t(lang, 'done_project', repo=state['repo_url']) if state.get('repo_url')
+        if state.get('kind') == 'project':               # application / API : code dans Git ; « Héberger » si backend reconnu
+            body = (_t(lang, 'done_project', repo=state['repo_url']) if state.get('repo_url')
                     else _t(lang, 'done_project_norepo'))
+            return body + ('\n\n' + _t(lang, 'dyn_hint') if state.get('can_host') else '')
         body = _t(lang, 'done', repo=state['repo_url']) if state.get('repo_url') else _t(lang, 'done_norepo')
         return body + '\n\n' + _t(lang, 'host_hint')
     err = re.sub(r'\s+', ' ', str(state.get('error') or '')).strip()[:300]
@@ -474,6 +495,47 @@ def _completed_age(task) -> Optional[float]:
     if not ts:
         return None
     return max(0.0, (datetime.utcnow() - ts).total_seconds())
+
+
+_dyn_cache: Dict[int, bool] = {}
+
+
+def _dynamic_note(summary: Dict[str, Any]) -> str:
+    """« dynamic:{json} » pour la colonne note (255 caractères max) : on retire des noms de variables tant que ça dépasse."""
+    names = list(summary.get('env_required') or [])
+    while True:
+        note = 'dynamic:' + json.dumps({'env_required': names}, separators=(',', ':'))
+        if len(note) <= 250 or not names:
+            return note[:255]
+        names.pop()
+
+
+def _add_dynamic_info(state: Dict[str, Any], task_id: int, task, hosting: Optional[Dict[str, Any]], loaded: Dict[str, Any]) -> None:
+    """Projet avec backend : le bouton « Héberger » apparaît s'il est hébergeable sur Render ; une fois hébergé,
+    la carte porte la liste des variables à renseigner et le lien du tableau de bord Render."""
+    try:
+        if state.get('status') in ('done', 'failed') and not state.get('url'):
+            ok = _dyn_cache.get(task_id)
+            if ok is None:
+                import project_inspector
+                files = loaded.get('files') or []
+                ok = bool(files) and project_inspector.is_dynamic(files)
+                if files:
+                    _dyn_cache[task_id] = ok
+            if ok and (state.get('status') == 'done' or state.get('host_failed')):
+                state['can_host'] = True
+        if hosting and hosting.get('provider_service_id') and hosting.get('provider') == 'render':
+            from models_hosting import SiteVersion
+            ver = (SiteVersion.query.filter_by(site_id=hosting.get('id')).order_by(SiteVersion.version.desc()).first()
+                   if hosting.get('id') else None)
+            note = (getattr(ver, 'note', '') or '') if ver else ''
+            if note.startswith('dynamic:'):
+                info = json.loads(note[len('dynamic:'):])
+                state['dynamic'] = True
+                state['env_required'] = info.get('env_required') or []
+                state['dashboard_url'] = f"https://dashboard.render.com/web/{hosting['provider_service_id']}"
+    except Exception as e:
+        logger.debug(f"[ChatSite] infos de projet dynamique indisponibles: {e}")
 
 
 def snapshot(task_id: int, user_id: int, wants_hosting: Optional[bool] = None) -> Optional[Tuple[Dict[str, Any], bool]]:
@@ -495,13 +557,18 @@ def snapshot(task_id: int, user_id: int, wants_hosting: Optional[bool] = None) -
             from models_hosting import HostedSite
             site = (HostedSite.query.filter_by(forge_task_id=task_id).order_by(HostedSite.id.desc()).first())
             hosting = site.to_dict() if site else None
+            if hosting:
+                hosting['provider_service_id'] = site.provider_service_id      # lien du tableau de bord Render
         except Exception as e:
             logger.warning(f"[ChatSite] état hébergement indisponible: {e}")
         task_d = {'id': task.id, 'status': task.status, 'error_message': task.error_message,
                   'repository_url': task.repository_url}
         # Un site existe pour cette tâche (mise en ligne demandée dans le texte OU bouton « Héberger ») :
         # la carte suit la mise en ligne, même si la tâche avait été lancée sans hébergement.
-        return build_state(task_d, progress, hosting, bool(wants_hosting) or bool(hosting), _completed_age(task), static)
+        state, final = build_state(task_d, progress, hosting, bool(wants_hosting) or bool(hosting), _completed_age(task), static)
+        if state.get('kind') == 'project':
+            _add_dynamic_info(state, task_id, task, hosting, loaded)
+        return state, final
     except Exception as e:
         logger.warning(f"[ChatSite] snapshot impossible: {e}")
         return None
@@ -822,6 +889,7 @@ _CONNECT_OPTIONS = {
     'no_host': ['render', 'vercel', 'netlify', 'cloudflare'],
     'need_github': ['github'],
     'no_git': ['github', 'gitlab', 'bitbucket'],
+    'dynamic_needs_render': ['render'],
 }
 _CONNECT_NAMES = {'render': 'Render', 'vercel': 'Vercel', 'netlify': 'Netlify', 'cloudflare': 'Cloudflare Pages',
                   'github': 'GitHub', 'gitlab': 'GitLab', 'bitbucket': 'Bitbucket'}
@@ -835,8 +903,8 @@ def connect_info(code: str) -> Optional[Dict[str, Any]]:
     return {'plugins': [{'slug': s, 'name': _CONNECT_NAMES.get(s, s), 'url': f'/plugins?connect={s}'} for s in slugs]}
 
 
-def _refuse(code: str, lang: str, status: int) -> Dict[str, Any]:
-    out = {'ok': False, 'code': code, 'status': status, 'error': _t(lang, code)}
+def _refuse(code: str, lang: str, status: int, **detail) -> Dict[str, Any]:
+    out = {'ok': False, 'code': code, 'status': status, 'error': _t(lang, code, **detail)}
     info = connect_info(code)
     if info:
         out['connect'] = info
@@ -876,7 +944,7 @@ def _mark_hosting_durable(task_id: int) -> None:
         logger.warning(f"[ChatSite] état durable (hébergement) non mis à jour: {e}")
 
 
-def _hosting_worker(app, user_id: int, task_id: int, site_id: int, version: int, github_token: str) -> None:
+def _hosting_worker(app, user_id: int, task_id: int, site_id: int, version: int, github_token: str, dynamic: bool = False) -> None:
     """Thread : déploie le site, teste l'adresse publique et alimente les étapes de la carte."""
     with app.app_context():
         import forge_jobs
@@ -893,13 +961,17 @@ def _hosting_worker(app, user_id: int, task_id: int, site_id: int, version: int,
                                 f'Your site is online on {PROVIDER_LABELS.get(site.provider, site.provider)}')
                 forge_jobs.step(task_id, 'live', 'now', 'Opening the public address')
                 try:
+                    if dynamic:                       # le test visuel des pages est prévu pour un site statique
+                        forge_jobs.step(task_id, 'live', 'done', 'The backend answers')
+                        raise RuntimeError('skip-static-live-check')
                     import forge_verifier
                     lv = forge_verifier.check_live(site.public_url)
                     forge_jobs.step(task_id, 'live', 'done' if lv['ok'] else 'failed',
                                     'The live site answers correctly' if lv['ok'] else '; '.join(lv['problems'])[:200])
                 except Exception as le:
-                    forge_jobs.step(task_id, 'live', 'skipped', 'Live test unavailable')
-                    logger.warning(f"[ChatSite] test du site en ligne impossible: {le}")
+                    if str(le) != 'skip-static-live-check':
+                        forge_jobs.step(task_id, 'live', 'skipped', 'Live test unavailable')
+                        logger.warning(f"[ChatSite] test du site en ligne impossible: {le}")
             else:
                 forge_jobs.step(task_id, 'host', 'failed',
                                 ((site.error_message if site else '') or 'Deployment failed')[:200])
@@ -973,15 +1045,30 @@ def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_toke
                     logger.warning(f"[ChatSite] copie des fichiers non rétablie: {heal_err}")
         if not raw_files:
             return _refuse('no_files', lang, 410)
+        dynamic, plan = False, None
         try:
             files = clean_files(raw_files)
         except ValueError:
-            return _refuse('not_static', lang, 422)
+            # Pas de index.html : projet avec backend (Flask, FastAPI, Django, Node) ? Alors service web sur Render.
+            try:
+                import project_inspector
+                files = clean_files(raw_files, require_index=False)
+                plan = project_inspector.inspect_project(files)
+            except ValueError:
+                return _refuse('not_static', lang, 422)
+            if not plan.get('ok'):
+                return _refuse('backend_unsupported', lang, 422, reason=plan.get('reason') or '')
+            dynamic = True
 
         params = loaded.get('params') or {}
         connected = connected_providers(user_id)
-        wanted = (provider or params.get('provider') or '').strip().lower()
-        chosen = wanted if wanted in connected else (connected[0] if connected else None)
+        if dynamic:                                                        # un backend ne tourne que sur Render
+            if 'render' not in connected:
+                return _refuse('dynamic_needs_render', lang, 400)
+            chosen = 'render'
+        else:
+            wanted = (provider or params.get('provider') or '').strip().lower()
+            chosen = wanted if wanted in connected else (connected[0] if connected else None)
         if not chosen:
             return _refuse('no_host', lang, 400)
         token = resolve_github_token(user_id, github_token)
@@ -1003,15 +1090,20 @@ def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_toke
             site.forge_task_id = task_id
             db.session.commit()
 
-        ver = save_version(site, files, note='Hébergement depuis la carte du chat')
+        note = 'Hébergement depuis la carte du chat'
+        if dynamic:                                                        # résumé SANS secret : variables à renseigner
+            import project_inspector
+            note = _dynamic_note(project_inspector.env_summary(plan))
+        ver = save_version(site, files, note=note)
 
         # ---- état visible + durable, PUIS le thread (la carte passe tout de suite en « mise en ligne ») ----
         label = PROVIDER_LABELS.get(chosen, chosen)
         _mark_hosting_durable(task_id)
-        forge_jobs.step(task_id, 'host', 'now', f'Creating your site on {label} and building it' +
-                        (' (1 to 3 min)' if chosen == 'render' else ' (a few seconds)'))
+        forge_jobs.step(task_id, 'host', 'now', (f'Creating your backend on {label} and starting it (3 to 10 min)' if dynamic else
+                        f'Creating your site on {label} and building it' +
+                        (' (1 to 3 min)' if chosen == 'render' else ' (a few seconds)')))
         forge_jobs.step(task_id, 'live', 'todo', '')
-        threading.Thread(target=_hosting_worker, args=(app, user_id, task_id, site.id, ver.version, token),
+        threading.Thread(target=_hosting_worker, args=(app, user_id, task_id, site.id, ver.version, token, dynamic),
                          daemon=True, name=f'chat-host-{task_id}').start()
         started = True
         logger.info(f"[ChatSite] hébergement tâche {task_id} lancé par le bouton (site {site.name}, {chosen})")

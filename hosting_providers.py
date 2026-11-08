@@ -74,10 +74,16 @@ class BaseAdapter:
     def delete_project(self, site) -> dict:
         return {'service': 'none', 'repo': 'none', 'errors': []}
 
-    def health(self, url: str) -> bool:
+    def health(self, url: str, lenient: bool = False) -> bool:
+        """Site statique : HTTP 200. Backend (lenient=True) : toute réponse sous 500 prouve que le serveur tourne
+        (la page d'accueil peut légitimement répondre 302 vers /login ou 404)."""
         try:
-            r = requests.get(url, timeout=15, allow_redirects=True,
+            r = requests.get(url, timeout=20, allow_redirects=True,
                              headers={'User-Agent': 'MindusForge-HealthCheck/1.0'})
+            if lenient:
+                # Render renvoie 502/503 tant que le service démarre : on attend un vrai code applicatif
+                routing = {str(k).lower(): str(v).lower() for k, v in r.headers.items()}.get('x-render-routing', '')
+                return r.status_code < 500 and 'no-server' not in routing      # « no-server » : Render n'a pas encore de serveur
             return r.status_code == 200
         except requests.RequestException:
             return False
@@ -253,11 +259,35 @@ class RenderAdapter(BaseAdapter):
             return None
         for item in r.json() or []:
             svc = item.get('service', item) if isinstance(item, dict) else {}
-            if svc.get('name') == name and svc.get('type') == 'static_site':
+            if svc.get('name') == name and svc.get('type') in ('static_site', 'web_service'):
                 return svc
         return None
 
-    def create_project(self, name: str, files: list) -> dict:
+    @staticmethod
+    def _web_service_payload(name: str, owner_id: str, repo_url: str, branch: str, plan: dict) -> dict:
+        """Corps de la requête Render pour un service web (backend). Les clés de services ne sont JAMAIS envoyées ici :
+        seules les variables techniques (secret généré, version du langage) le sont ; le reste est saisi par l'utilisateur chez Render."""
+        env = {**(plan.get('env_fixed') or {}), **(plan.get('env_auto') or {})}
+        return {
+            'type': 'web_service',
+            'name': name,
+            'ownerId': owner_id,
+            'repo': repo_url,
+            'branch': branch,
+            'autoDeploy': 'yes',
+            'envVars': [{'key': k, 'value': str(v)} for k, v in env.items()],
+            'serviceDetails': {
+                'runtime': plan.get('runtime') or 'python',
+                'plan': 'free',
+                'numInstances': 1,
+                'envSpecificDetails': {
+                    'buildCommand': plan.get('build_cmd') or '',
+                    'startCommand': plan.get('start_cmd') or '',
+                },
+            },
+        }
+
+    def create_project(self, name: str, files: list, plan: dict = None) -> dict:
         owner_id = self._owner_id()
         gh_owner = self._github_login()
         repo = self._repo_name(name)
@@ -271,19 +301,22 @@ class RenderAdapter(BaseAdapter):
         if existing and _same_repo(existing.get('repo'), expected_repo):
             return {'service_id': existing.get('id'), 'url': self._extract_url(existing), 'repo': result_repo}
 
-        r = self._req('post', f'{self.API}/services', headers=self._rh(), timeout=45,
-                      json={
-                          'type': 'static_site',
-                          'name': name,
-                          'ownerId': owner_id,
-                          'repo': expected_repo,
-                          'branch': branch,
-                          'autoDeploy': 'yes',
-                          'serviceDetails': {
-                              'buildCommand': 'echo "static site"',
-                              'publishPath': '.',
-                          },
-                      })
+        if plan and plan.get('ok'):
+            body = self._web_service_payload(name, owner_id, expected_repo, branch, plan)
+        else:
+            body = {
+                'type': 'static_site',
+                'name': name,
+                'ownerId': owner_id,
+                'repo': expected_repo,
+                'branch': branch,
+                'autoDeploy': 'yes',
+                'serviceDetails': {
+                    'buildCommand': 'echo "static site"',
+                    'publishPath': '.',
+                },
+            }
+        r = self._req('post', f'{self.API}/services', headers=self._rh(), timeout=45, json=body)
         if r.status_code in (200, 201):
             body = r.json()
             svc = body.get('service', body)

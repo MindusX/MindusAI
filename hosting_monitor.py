@@ -72,7 +72,10 @@ def run_cycle(app):
             .limit(BATCH).all())
     checker = BaseAdapter()
     for site in live:
-        ok = checker.health(site.public_url)
+        cur = SiteVersion.query.filter_by(site_id=site.id, version=site.current_version).first() or _latest_version(site.id)
+        dynamic = bool(cur and (cur.note or '').startswith('dynamic:'))      # projet avec backend (service web Render)
+        # Backend : toute réponse sous 500 prouve que le serveur tourne (« / » peut rediriger vers /login ou répondre 404).
+        ok = checker.health(site.public_url, lenient=dynamic)
         site.last_health_at = datetime.utcnow()
         if ok:
             site.health_ok = True
@@ -80,6 +83,12 @@ def run_cycle(app):
         else:
             site.health_ok = False
             site.consecutive_failures = (site.consecutive_failures or 0) + 1
+            if dynamic:
+                # Pas de redéploiement automatique d'un backend : une clé manquante ferait tourner des builds en boucle.
+                # L'état « ne répond pas » est enregistré ; l'utilisateur corrige ses variables chez Render.
+                site.consecutive_failures = min(site.consecutive_failures, FAILURES_BEFORE_HEAL)
+                db.session.commit()
+                continue
             if site.consecutive_failures >= FAILURES_BEFORE_HEAL:
                 ver = SiteVersion.query.filter_by(
                     site_id=site.id, version=site.current_version).first() or _latest_version(site.id)
