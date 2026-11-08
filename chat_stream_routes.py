@@ -274,6 +274,13 @@ def _agent_worker(
                     engine._create_chat_notification(user_id, conversation_id, full_text)
                 except Exception:
                     pass
+                # Discussion encore sans nom (message d'ouverture trop vague, ou premier essai raté) :
+                # l'IA la nomme d'après l'échange. Le navigateur relit la liste pour voir le titre.
+                try:
+                    from conversation_titler import schedule_title_if_unnamed
+                    schedule_title_if_unnamed(app, user_id, conversation_id, full_text)
+                except Exception as title_err:
+                    logger.warning(f"[AgentWorker] nommage de la discussion impossible: {title_err}")
             out_queue.put(_SENTINEL)
 
 
@@ -329,6 +336,20 @@ def _start_job(payload: Dict[str, Any]) -> Tuple[Optional["queue.Queue"], Option
         'cancel': cancel,
         'last_site': last_site,                 # dernier site / projet de cette conversation (modifier, héberger)
     }
+    # Nouvelle discussion : l'IA lui donne un vrai nom PENDANT qu'elle répond (annoncé au navigateur par un
+    # événement « title »). Un message trop vague (« bonjour ») est nommé après la réponse (voir _agent_worker).
+    if not history and not already_saved:
+        try:
+            from conversation_titler import needs_answer_context, schedule_title
+
+            def _push_title(title, _q=out_queue, _cid=conversation_id):
+                _q.put({'type': 'title', 'conversation_id': _cid, 'title': title})
+
+            if not needs_answer_context(prompt):
+                schedule_title(app, int(user_id), conversation_id, prompt, '', on_title=_push_title)
+        except Exception as title_err:
+            logger.warning(f"[AgentStream] nommage de la discussion impossible: {title_err}")
+
     thread = threading.Thread(
         target=_agent_worker,
         args=(app, out_queue, cancel),

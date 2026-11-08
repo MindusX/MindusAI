@@ -218,11 +218,19 @@ def resolve_github_token(user_id: int, fallback: str = None) -> str:
 # ============================================================
 # SANTÉ
 # ============================================================
-def wait_until_healthy(adapter, url: str, dynamic: bool = False) -> bool:
-    deadline = time.time() + (HEALTH_TIMEOUT_DYNAMIC_S if dynamic else HEALTH_TIMEOUT_S)
+def wait_until_healthy(adapter, url: str, dynamic: bool = False, on_tick=None) -> bool:
+    """Attend que l'adresse publique réponde. `on_tick(secondes_écoulées)` (facultatif) permet d'afficher
+    « en attente depuis X s » dans l'interface."""
+    started = time.time()
+    deadline = started + (HEALTH_TIMEOUT_DYNAMIC_S if dynamic else HEALTH_TIMEOUT_S)
     while time.time() < deadline:
         if (adapter.health(url, lenient=True) if dynamic else adapter.health(url)):
             return True
+        if on_tick:
+            try:
+                on_tick(int(time.time() - started))
+            except Exception:
+                pass
         time.sleep(HEALTH_INTERVAL_S)
     return False
 
@@ -251,7 +259,16 @@ def _fail(site: HostedSite, message: str):
     db.session.commit()
 
 
-def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str):
+def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str, report=None):
+    """Déploie une version. `report(message)` (facultatif) reçoit, en anglais clair, ce que le système est en
+    train de faire : l'interface l'affiche sous l'étape « Putting it online »."""
+    def say(message: str):
+        if report:
+            try:
+                report(message)
+            except Exception:
+                pass
+
     with app.app_context():
         try:
             site = HostedSite.query.get(site_id)
@@ -260,6 +277,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                 logger.error(f'hosting: site {site_id} / version {version} introuvable')
                 return
             files = ver.files()
+            say(f'Preparing {len(files)} file(s) for hosting')
 
             # Projet avec backend (pas de index.html) : service web Render, fichiers de démarrage ajoutés, attente plus longue.
             plan = None
@@ -268,6 +286,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                 if not project_inspector.has_index(files):
                     plan = project_inspector.inspect_project(files)
                     if plan.get('ok'):
+                        say('Backend project detected: adding the start files')
                         files = project_inspector.deploy_files(files, plan)
                     else:
                         _fail(site, plan.get('reason') or 'Projet avec backend non reconnu.')
@@ -285,6 +304,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
             for provider in (['render'] if dynamic else _provider_order(site.provider)):     # backend : Render seulement
                 # Changement de fournisseur : on repart de zéro chez le nouveau.
                 if site.provider != provider:
+                    say(f'Switching to {PROVIDER_LABELS.get(provider, provider)}')
                     site.provider = provider
                     site.provider_service_id = None
                     site.provider_project_name = None
@@ -309,13 +329,18 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
 
                 for attempt in range(1, MAX_ATTEMPTS_PER_PROVIDER + 1):
                     try:
+                        label = PROVIDER_LABELS.get(provider, provider)
+                        if attempt > 1:
+                            say(f'Trying again on {label} (attempt {attempt})')
                         if not site.provider_service_id:
+                            say(f'Creating your site on {label} and sending your files')
                             res = _create_with_name_fallback(adapter, site, files, plan if dynamic else None)
                             site.provider_service_id = res['service_id']
                             site.repo_full_name = res.get('repo')
                             site.public_url = res.get('url')
                             db.session.commit()
                         else:
+                            say(f'Sending the new version of your files to {label}')
                             adapter.deploy(site, files)
                             fresh = adapter.read_url(site.provider_service_id)
                             if fresh:
@@ -325,7 +350,13 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                         if not site.public_url:
                             raise ProviderError("Le fournisseur n'a pas renvoyé d'adresse.")
 
-                        if wait_until_healthy(adapter, site.public_url, dynamic=dynamic):
+                        say(f'{label} is building your site. Waiting for it to answer')
+                        _wait_label = label
+                        if wait_until_healthy(
+                                adapter, site.public_url, dynamic=dynamic,
+                                on_tick=lambda sec: say(f'{_wait_label} is building your site: waiting for it to answer '
+                                                        f'({sec // 60} min {sec % 60:02d} s)' if sec >= 60 else
+                                                        f'{_wait_label} is building your site: waiting for it to answer ({sec} s)')):
                             site.status = 'live'
                             site.health_ok = True
                             site.last_health_at = datetime.utcnow()
@@ -345,6 +376,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                             first_error = last_error
                         logger.warning(f'hosting: {last_error} (essai {attempt})')
                         if attempt < MAX_ATTEMPTS_PER_PROVIDER:
+                            say(f'Attempt {attempt} did not work, trying again in a moment')
                             time.sleep(RETRY_DELAY_S)
                     except Exception as e:  # réseau, timeout...
                         db.session.rollback()

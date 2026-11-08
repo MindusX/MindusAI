@@ -1486,11 +1486,8 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
         ).first()
         
         if not existing_session:
-            title = "Nouvelle conversation"
-            if role == 'user':
-                title = content[:40] if len(content) > 40 else content
-                if len(content) > 40:
-                    title += '...'
+            # Le vrai nom est donné ensuite par l'IA (conversation_titler.py) : on pose le nom par défaut.
+            title = "Nouvelle discussion"
             
             new_session = ChatSession(
                 user_id=user_id_int,
@@ -1505,13 +1502,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             logger.info(f"Nouvelle session chat créée: {conversation_id} pour user {user_id_int}")
         else:
             existing_session.updated_at = datetime.utcnow()
-            if existing_session.title == 'Nouvelle discussion' and role == 'user':
-                title = content[:40] if len(content) > 40 else content
-                if len(content) > 40:
-                    title += '...'
-                existing_session.title = title
-                db.session.commit()
-                logger.info(f"Titre mis à jour pour session {conversation_id}: {title}")
+            db.session.commit()
         
         return {
             'id': new_message.id,
@@ -1627,12 +1618,11 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 conversation_id=conv_id
             ).order_by(ChatMessage.timestamp.desc()).first()
             
+            # Titre d'affichage provisoire (sans réseau) tant que l'IA n'a pas nommé la discussion.
             title = "Nouvelle conversation"
             if first_user_msg and first_user_msg.content:
-                content = first_user_msg.content
-                title = content[:40] if len(content) > 40 else content
-                if len(content) > 40:
-                    title += '...'
+                from conversation_titler import fallback_title
+                title = fallback_title(first_user_msg.content)
             
             session_obj = ChatSession.query.filter_by(
                 user_id=user_id_int,
@@ -1643,7 +1633,7 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 session_obj = ChatSession(
                     user_id=user_id_int,
                     session_uuid=conv_id,
-                    title=title,
+                    title="Nouvelle discussion",
                     is_active=True,
                     created_at=created_at or datetime.utcnow(),
                     updated_at=updated_at or datetime.utcnow()
@@ -1651,12 +1641,19 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 db.session.add(session_obj)
                 db.session.commit()
                 logger.info(f"[DEBUG] Nouvelle session créée: {conv_id} - {title}")
-            else:
-                if session_obj.title == 'Nouvelle discussion' and title != 'Nouvelle conversation':
-                    session_obj.title = title
-                    session_obj.updated_at = datetime.utcnow()
-                    db.session.commit()
-                    logger.info(f"[DEBUG] Titre mis à jour pour {conv_id}: {title}")
+            
+            # Discussion pas encore nommée : l'IA la nomme en arrière-plan (reprise si le serveur a redémarré).
+            from conversation_titler import is_placeholder, schedule_title
+            title_pending = is_placeholder(session_obj.title)
+            if title_pending and first_user_msg and first_user_msg.content and message_count >= 2:
+                try:
+                    first_ai_msg = ChatMessage.query.filter_by(
+                        user_id=user_id_int, conversation_id=conv_id, role='assistant'
+                    ).order_by(ChatMessage.timestamp.asc()).first()
+                    schedule_title(app, user_id_int, conv_id, first_user_msg.content,
+                                   (first_ai_msg.content if first_ai_msg and first_ai_msg.content else ''))
+                except Exception as title_err:
+                    logger.warning(f"[Titler] relance du nommage impossible: {title_err}")
             
             last_message_preview = ""
             if last_msg and last_msg.content:
@@ -1666,7 +1663,8 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
             
             conversations.append({
                 'id': conv_id,
-                'title': session_obj.title if session_obj.title and session_obj.title != 'Nouvelle discussion' else title,
+                'title': title if title_pending else session_obj.title,
+                'title_pending': bool(title_pending),
                 'last_message': last_message_preview,
                 'message_count': message_count,
                 'updated_at': updated_at.isoformat() if updated_at else datetime.utcnow().isoformat(),
@@ -1760,11 +1758,7 @@ def sync_chat_sessions(app, user_id: int):
                     user_id=user_id_int, conversation_id=conv_id, role='user'
                 ).order_by(ChatMessage.timestamp.asc()).first()
                 
-                title = "Nouvelle conversation"
-                if first_msg and first_msg.content:
-                    title = first_msg.content[:40]
-                    if len(first_msg.content) > 40:
-                        title += '...'
+                title = "Nouvelle discussion"      # nommée ensuite par l'IA (conversation_titler.py)
                 
                 new_session = ChatSession(
                     user_id=user_id_int,

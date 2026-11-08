@@ -952,8 +952,21 @@ def _hosting_worker(app, user_id: int, task_id: int, site_id: int, version: int,
         from models_hosting import HostedSite
         from hosting_service import _run_deploy, PROVIDER_LABELS
         heartbeat = forge_jobs.start_heartbeat(app, 'forge', task_id)       # prouve que le travail est vivant
+
+        # Ce que le système fait PENDANT la mise en ligne : affiché sous l'étape « Putting it online » de la carte.
+        _last = {'msg': '', 'at': 0.0}
+
+        def report(message: str) -> None:
+            now = time.time()
+            if not message or message == _last['msg']:
+                return
+            if 'waiting for it to answer' in message and now - _last['at'] < 8:
+                return                                      # le compteur d'attente : une écriture toutes les 8 s au plus
+            _last['msg'], _last['at'] = message, now
+            forge_jobs.step(task_id, 'host', 'now', message)
+
         try:
-            _run_deploy(app, site_id, version, user_id, github_token)       # synchrone : on est déjà dans un thread
+            _run_deploy(app, site_id, version, user_id, github_token, report=report)   # synchrone : déjà dans un thread
             db.session.expire_all()
             site = HostedSite.query.get(site_id)
             if site is not None and site.status == 'live' and site.public_url:
