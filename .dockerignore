@@ -1,0 +1,19 @@
+# Fichiers inutiles dans l'image de production (gardent le build rapide et léger)
+.git
+.gitignore
+.github
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.*
+.venv/
+venv/
+*.md
+LICENSE
+prime.txt
+tests/
+test_*.py
+*_test.py
+Dockerfile
+.dockerignore
