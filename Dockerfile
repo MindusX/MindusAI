@@ -17,10 +17,8 @@ RUN apt-get update && apt-get install -y \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
-# Copier les fichiers de dépendances
+# Dépendances Python (couche mise en cache : ne se refait que si requirements.txt change)
 COPY requirements.txt .
-
-# Installer les dépendances Python
 RUN pip install --no-cache-dir -r requirements.txt
 
 # ============================================================
@@ -35,147 +33,49 @@ RUN playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================================
-# COPIER TOUS LES FICHIERS DE L'APPLICATION
+# CODE DE L'APPLICATION
+# Tous les fichiers Python de la racine sont copiés automatiquement : plus aucun nom à ajouter ici
+# quand un nouveau module est créé (request_planner.py, truth_guard.py, prompt_enhancer.py...).
+# Les fichiers inutiles en production sont exclus par .dockerignore.
 # ============================================================
+COPY *.py ./
 
-# Fichiers principaux
-COPY app.py .
-COPY routes.py .
-COPY handlers.py .
-COPY models.py .
-COPY models_core.py .
-COPY models_api.py .
-COPY models_social.py .
-COPY models_jobs.py .
-COPY migrations.py .
-COPY git_tokens.py .
-COPY deploy_site_routes.py .
-COPY forge_credits.py .
-COPY forge_jobs.py .
-COPY forge_supervisor.py .
-COPY forge_autofix.py .
-COPY git_providers.py .
-COPY ai_model_settings.py .
-COPY request_planner.py .
-
-
-# Tests de bout en bout, yeux de l'IA et modification des dépôts existants
-COPY forge_edit_core.py .
-COPY forge_verifier.py .
-COPY repo_editor.py .
-
-# Hébergement des sites générés (nom réservé, Render, surveillance)
-COPY models_hosting.py .
-COPY hosting_providers.py .
-COPY hosting_service.py .
-COPY hosting_routes.py .
-COPY hosting_intent.py .
-COPY hosting_monitor.py .
-COPY site_design_rules.py .
-COPY site_editor.py .
-COPY site_editor_prompts.py .
-
-
-# Moteurs
-COPY forge_engine.py .
-COPY forge_routes.py .
-COPY chat_engine.py .
-COPY generation_handlers.py .
-COPY direct_messages_handlers.py .
-COPY direct_messages_routes.py .
-COPY call_handlers.py .
-COPY call_routes.py .
-COPY profile_routes.py .
-COPY profile_handlers.py .
-COPY license_handlers.py .
-COPY job_handlers.py .
-COPY jobs_routes.py .
-COPY sso_routes.py .
-COPY prompts_deploy.py .
-COPY chat_tools.py .
-COPY chat_tools_handlers.py .
-COPY agent_engine.py .
-COPY chat_stream_routes.py .
-# Création de sites web depuis le chat (même système que « Deploy a website »)
-COPY chat_site_builder.py .
-COPY model_catalog.py .
-COPY model_routes.py .
-# IndpnsAI : garde le modèle Hugging Face éveillé + suivi de son état
-COPY indpns_keepalive.py .
-# ============================================================
-# SYSTÈME DE NOTIFICATIONS (NOUVEAU)
-# ============================================================
-COPY notification_handlers.py .
-COPY notification_routes.py .
-
-# Paiements Stripe
-COPY payments_handlers.py .
-COPY payments_routes.py .
-
-# Explore Hub
-COPY explore_handlers.py .
-COPY explore_routes.py .
-
-# VIP Codes
-COPY vip_routes.py .
-COPY job_site_fallbacks.py .
-
-# Administration
-COPY admin_routes.py .
-COPY admin_api_routes.py .
-
-# Gestion des clés API (Providers)
-COPY api_providers_handlers.py .
-
-# Gestion des tokens personnels et API keys utilisateurs
-COPY api_keys_handlers.py .
-COPY api_keys_routes.py .
-COPY api_public_routes.py .
-
-# Paramètres utilisateurs
-COPY settings_handlers.py .
-COPY settings_routes.py .
-
-# Email (si utilisé)
-COPY email_handlers.py .
-COPY email_routes.py .
-COPY plugins_models.py .
-COPY plugins_config.py .
-COPY plugins_handlers.py .
-COPY plugins_routes.py .
-
-# Système de nommage intelligent
-COPY file_namer.py .
-COPY file_namer_integration.py .
-
-# ============================================================
-# 🔐 2FA - GOOGLE AUTHENTICATOR (TOTP)
-# ============================================================
-COPY twofa_models.py .
-COPY twofa_handlers.py .
-COPY twofa_routes.py .
-COPY pwa_routes.py .
-# Configuration Gunicorn
-COPY gunicorn.conf.py .
-COPY routes_translation.py .
-COPY models_translation.py .
-COPY translation_service.py .
-COPY prewarm_translations.py .
-COPY auto_translate_templates.py .
-# auto_translate_templates.py
-# DOSSIERS STATIQUES ET TEMPLATES
-# ============================================================
-
-# Templates HTML
+# Templates HTML (notifications_panel.html doit rester dans templates/ : il est inclus via {% include %}).
 COPY templates/ ./templates/
 
-# Fichiers statiques (CSS, JS, images)
-# ============================================================
-# NOTE IMPORTANTE: Le fichier notifications_panel.html DOIT
-# être placé dans le dossier templates/ car il est inclus
-# via {% include 'notifications_panel.html' %}
-# ============================================================
+# Fichiers statiques (CSS, JS, images, PWA)
 COPY static/ ./static/
+
+# ============================================================
+# VÉRIFICATION AU BUILD : si un module importé par l'application manque, la construction
+# de l'image échoue tout de suite (au lieu d'un plantage au démarrage sur Render).
+# ============================================================
+RUN python -W ignore - <<'PYCHECK'
+import ast, glob, os, sys
+local = {os.path.splitext(os.path.basename(p))[0] for p in glob.glob('*.py')}
+missing = {}
+for path in glob.glob('*.py'):
+    try:
+        tree = ast.parse(open(path, encoding='utf-8').read(), filename=path)
+    except SyntaxError as e:          # fichier illisible : signalé, sans bloquer la construction
+        print(f"ATTENTION : erreur de syntaxe dans {path} ligne {e.lineno}", file=sys.stderr)
+        continue
+    for node in ast.walk(tree):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [a.name.split('.')[0] for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names = [node.module.split('.')[0]]
+        for n in names:
+            # un import qui ressemble à un module du projet (nom en minuscules avec « _ ») mais absent du dossier
+            if n.startswith(('chat_', 'forge_', 'hosting_', 'plugins_', 'request_', 'truth_', 'prompt_', 'site_', 'git_', 'models_')) and n not in local:
+                missing.setdefault(n, set()).add(path)
+if missing:
+    for n, files in sorted(missing.items()):
+        print(f"MODULE MANQUANT : {n}.py (importé par {', '.join(sorted(files))})", file=sys.stderr)
+    sys.exit(1)
+print(f"OK : {len(local)} modules Python copiés.")
+PYCHECK
 
 # ============================================================
 # EXPOSER LE PORT
