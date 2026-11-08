@@ -477,10 +477,16 @@
 
         .chat-item { position: relative; padding-left: 0.75rem; border-radius: 6px; }
         .chat-item-menu {
-            position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
-            opacity: 0; transition: opacity 0.2s ease;
+            position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%);
+            opacity: 1; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
         }
-        .chat-item:hover .chat-item-menu { opacity: 1; }
+        .chat-item { padding-right: 2.25rem !important; }
+        .chat-float-menu {
+            position: fixed; z-index: 200; width: 200px; padding: 6px;
+            background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.35);
+        }
 
         .drag-active { border-color: var(--accent) !important; background-color: rgba(59, 130, 246, 0.05) !important; }
         .drag-overlay { background-color: rgba(59, 130, 246, 0.1); border: 2px dashed var(--accent); border-radius: 12px; }
@@ -1305,25 +1311,13 @@
                 <p class="px-3 text-[11px] font-semibold text-[var(--text-faint)] uppercase tracking-wider mb-3">{{ _("My Conversations") }}</p>
                 <div class="space-y-1">
                     <template x-for="conv in userConversations" :key="conv.id">
-                        <div class="chat-item px-3 py-2 text-[14px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer truncate" :class="{'chat-item-active': currentConversationId === conv.id}">
+                        <div class="chat-item px-3 py-2 text-[14px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer" :class="{'chat-item-active': currentConversationId === conv.id}">
                             <div class="flex items-center justify-between">
                                 <span x-text="conv.title" @click="selectConversation(conv.id)" class="truncate flex-1"></span>
-                                <button @click.stop="activeChatMenu = activeChatMenu === conv.id ? null : conv.id"
-                                        class="chat-item-menu p-1 hover:bg-[var(--bg-active)] rounded-[6px]">
-                                    <i data-lucide="more-vertical" class="w-4 h-4 text-[var(--text-muted)]"></i>
+                                <button type="button" @click.stop="openChatMenu($event, conv)"
+                                        class="chat-item-menu hover:bg-[var(--bg-active)] rounded-[6px]" aria-label="Menu">
+                                    <svg class="w-5 h-5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
                                 </button>
-                            </div>
-                            <div x-show="activeChatMenu === conv.id" @click.outside="activeChatMenu = null"
-                                 class="absolute left-0 right-0 mt-1 z-50 chat-management-menu shadow-lg">
-                                <div class="p-2 bg-[var(--bg-card)] rounded-[8px]">
-                                    <button @click="renameChat(conv.id, conv.title)" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-[var(--bg-hover)] rounded-[6px] text-[13px] text-[var(--text-secondary)]">
-                                        <i data-lucide="pen-line" class="w-4 h-4"></i> {{ _("Rename") }}
-                                    </button>
-                                    <div class="h-px bg-[var(--border-color)] my-1"></div>
-                                    <button @click="deleteChat(conv.id)" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-500/10 rounded-[6px] text-[13px] text-red-500">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i> {{ _("Delete") }}
-                                    </button>
-                                </div>
                             </div>
                         </div>
                     </template>
@@ -1825,6 +1819,14 @@
                                                     <button type="button" class="sb-btn" @click="copySiteLink(message.site.url)" x-text="i18n.siteCopy"></button>
                                                 </div>
                                             </div>
+                                            <div class="sb-link" x-show="message.site.dynamic && message.site.url && message.site.final">
+                                                <div class="sb-sub" x-show="(message.site.env_required || []).length">
+                                                    <span x-text="i18n.siteEnvTitle"></span> <b x-text="(message.site.env_required || []).join(', ')"></b>
+                                                </div>
+                                                <div class="sb-btns" x-show="message.site.dashboard_url">
+                                                    <a class="sb-btn" :href="message.site.dashboard_url" target="_blank" rel="noopener noreferrer" x-text="i18n.siteDashboard"></a>
+                                                </div>
+                                            </div>
                                             <div class="sb-repo" x-show="message.site.repo_url && message.site.final && message.site.status !== 'failed'">
                                                 <span x-text="i18n.siteRepo"></span> : <a :href="message.site.repo_url" target="_blank" rel="noopener noreferrer" x-text="message.site.repo_url"></a>
                                             </div>
@@ -2102,6 +2104,18 @@
 
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
 
+    <!-- Petite carte d'actions d'une discussion (position fixe : jamais coupée par la liste) -->
+    <div x-show="chatMenu.open" x-cloak @click.outside="closeChatMenu()" @keydown.escape.window="closeChatMenu()"
+         class="chat-float-menu" :style="'top:' + chatMenu.top + 'px; left:' + chatMenu.left + 'px'">
+        <button type="button" @click="renameChat(chatMenu.id, chatMenu.title)" class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-[6px] text-[14px] text-[var(--text-secondary)]">
+            <i data-lucide="pen-line" class="w-4 h-4"></i> {{ _("Rename") }}
+        </button>
+        <div class="h-px bg-[var(--border-color)] my-1"></div>
+        <button type="button" @click="deleteChat(chatMenu.id)" class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-red-500/10 rounded-[6px] text-[14px] text-red-500">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> {{ _("Delete") }}
+        </button>
+    </div>
+
     <script>
         function escapeHtml(text) {
             if (!text) return '';
@@ -2196,6 +2210,9 @@
                     siteHost: {{ _("Host my site")|tojson }},
                     siteHostRetry: {{ _("Try hosting again")|tojson }},
                     siteHostBusy: {{ _("Starting…")|tojson }},
+                    siteHostStarting: {{ _("Contacting your hosting provider")|tojson }},
+                    siteEnvTitle: {{ _("To fill in on Render (Environment tab):")|tojson }},
+                    siteDashboard: {{ _("Open the Render dashboard")|tojson }},
                     siteHostHint: {{ _("One click: the system puts your site online. No need to ask the AI.")|tojson }},
                     siteHostFailed: {{ _("Hosting failed")|tojson }},
                     siteHostFailedSub: {{ _("Your code is safe in your Git repository. You can try again.")|tojson }},
@@ -2233,7 +2250,7 @@
                 isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
                 chatManagementOpen: false, chatInputFocused: false, currentChatTitle: 'New chat',
                 currentConversationId: null, chatManagementPosition: { x: 0, y: 0 },
-                profileMenuOpen: false, activeChatMenu: null,
+                profileMenuOpen: false, activeChatMenu: null, chatMenu: { open: false, id: null, title: '', top: 0, left: 0 },
                 userConversations: [], loadingConversations: false,
                 showToast: false, toastMessage: '',
                 isSavingLevel: false,
@@ -2872,10 +2889,8 @@
                                 });
                                 this.$nextTick(() => this.resumeSiteCards());
                                 if (this.messages.length > 0) {
-                                    const firstUserMsg = this.messages.find(m => m.type === 'user');
-                                    if (firstUserMsg && firstUserMsg.content) {
-                                        this.currentChatTitle = firstUserMsg.content.substring(0, 40) + (firstUserMsg.content.length > 40 ? '...' : '');
-                                    }
+                                    const known = (this.userConversations || []).find(c => c.id === conversationId);
+                                    if (known && known.title) this.currentChatTitle = known.title;
                                 }
                                 history.pushState(null, '', `${this.FRONTEND_BASE_PATH}/${conversationId}`);
                                 this.$nextTick(() => setTimeout(() => initLucide(), 100));
@@ -3018,8 +3033,7 @@
                     const isNewChat = this.newChatMode || !this.currentConversationId;
                     if (isNewChat) {
                         this.currentConversationId = this.generateUUID();
-                        const titleSource = message || (filesToSend[0] ? filesToSend[0].name : '');
-                        this.currentChatTitle = (titleSource.substring(0, 40) + (titleSource.length > 40 ? '...' : '')) || 'New chat';
+                        this.currentChatTitle = 'New chat';      // le vrai nom est donné par l'IA (évènement « title »)
                         this.newChatMode = false;
                         history.replaceState(null, '', `${this.FRONTEND_BASE_PATH}/${this.currentConversationId}`);
                     }
@@ -3141,8 +3155,31 @@
                         this.refreshViewer();
                         this.scrollToNewMessage();
                         await this.refreshConversations();
+                        this.watchConversationTitle(this.currentConversationId);
                         this.$nextTick(() => { this.highlightCodeBlocks(); setTimeout(() => initLucide(), 100); });
                     }
+                },
+
+                // Titre donné par l'IA : mis à jour dans la liste et dans l'en-tête.
+                applyConversationTitle(id, title) {
+                    const list = this.userConversations || [];
+                    const c = list.find(x => x.id === id);
+                    if (c) { c.title = title; c.title_pending = false; }
+                    else list.unshift({ id: id, title: title, title_pending: false });
+                    this.userConversations = list;
+                    if (this.currentConversationId === id) this.currentChatTitle = title;
+                },
+                // Si le titre n'est pas encore arrivé (message d'ouverture vague), on relit la liste quelques fois.
+                watchConversationTitle(id, attempt = 0) {
+                    const c = (this.userConversations || []).find(x => x.id === id);
+                    if (!c || !c.title_pending || attempt >= 4) {
+                        if (c && !c.title_pending && this.currentConversationId === id) this.currentChatTitle = c.title;
+                        return;
+                    }
+                    setTimeout(async () => {
+                        await this.refreshConversations();
+                        this.watchConversationTitle(id, attempt + 1);
+                    }, [2500, 5000, 9000, 15000][attempt]);
                 },
 
                 handleAgentEvent(idx, ev) {
@@ -3175,6 +3212,9 @@
                         }
                         case 'site':
                             if (ev.site) { m.site = ev.site; this.scrollToNewMessage(); }
+                            break;
+                        case 'title':      // nom donné par l'IA à la nouvelle discussion
+                            if (ev.title && ev.conversation_id) this.applyConversationTitle(ev.conversation_id, ev.title);
                             break;
                         case 'text':
                             if (m.thinkingLive) { m.thinkingLive = false; m.thinkingOpen = false; }
@@ -3264,10 +3304,18 @@
                     if (!s0 || !s0.task_id || s0._hosting) return;
                     const taskId = s0.task_id;
                     const findCard = () => (this.messages || []).find(x => x && x.site && x.site.task_id === taskId && x.site.kind !== 'edit') || message;
+                    let backup = null;
+                    try { backup = JSON.parse(JSON.stringify(s0)); } catch (e) { backup = null; }
                     s0._hosting = true; s0.error = ''; s0._hostError = ''; s0._connect = [];
+                    // Progression visible dès le clic (le serveur prend le relais dès sa première réponse)
+                    s0.steps = (s0.steps || []).filter(x => x.key !== 'host' && x.key !== 'live');
+                    s0.steps.push({ key: 'host', label: 'Putting it online', state: 'now', detail: this.i18n.siteHostStarting });
+                    s0.steps.push({ key: 'live', label: 'Testing the live site', state: 'todo', detail: '' });
+                    s0.final = false; s0.status = 'running'; s0.stage = 'deploying'; s0.can_host = false; s0.host_failed = false;
                     const fail = (text, connect) => {
                         const m = findCard();
                         if (!m || !m.site) return;
+                        if (backup) m.site = Object.assign({}, backup);      // on revient à la carte « prête » avec son bouton
                         m.site._hosting = false;
                         m.site._hostError = text || this.i18n.siteHostError;
                         m.site._connect = Array.isArray(connect) ? connect : [];
@@ -3330,7 +3378,7 @@
                         } else { fails++; }
                     }
                     if (fails > 20) { delete this._siteTimers[key]; return; }
-                    setTimeout(() => this.pollSite(m, key, fails), 3000);
+                    setTimeout(() => this.pollSite(m, key, fails), 2000);
                 },
 
                 stopStreaming() {
@@ -3736,8 +3784,20 @@
                     setTimeout(() => initLucide(), 100);
                 },
 
+                openChatMenu(ev, conv) {
+                    if (this.chatMenu.open && this.chatMenu.id === conv.id) { this.closeChatMenu(); return; }
+                    const r = ev.currentTarget.getBoundingClientRect();
+                    const w = 200, h = 110;
+                    let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+                    let top = r.bottom + 4;
+                    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+                    this.chatMenu = { open: true, id: conv.id, title: conv.title, top: Math.round(top), left: Math.round(left) };
+                    setTimeout(() => initLucide(), 30);
+                },
+                closeChatMenu() { this.chatMenu.open = false; this.activeChatMenu = null; },
+
                 async deleteChat(chatId) {
-                    if (!confirm('Are you sure you want to delete this conversation?')) { this.activeChatMenu = null; return; }
+                    if (!confirm('Are you sure you want to delete this conversation?')) { this.closeChatMenu(); return; }
                     try {
                         const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${chatId}`, { method: 'DELETE' });
                         if (response.ok) {
@@ -3746,7 +3806,7 @@
                             this.showSuccessToast('Chat deleted successfully!');
                         } else alert('Error deleting chat');
                     } catch (error) { alert('Error deleting chat'); }
-                    this.activeChatMenu = null;
+                    this.closeChatMenu();
                 },
 
                 async renameChat(chatId, currentTitle) {
@@ -3760,7 +3820,7 @@
                             }
                         } catch (error) { console.error('Error renaming chat:', error); }
                     }
-                    this.activeChatMenu = null;
+                    this.closeChatMenu();
                 },
 
                 async clearAllHistory() {
