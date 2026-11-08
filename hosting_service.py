@@ -332,6 +332,19 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                         label = PROVIDER_LABELS.get(provider, provider)
                         if attempt > 1:
                             say(f'Trying again on {label} (attempt {attempt})')
+                        # Site STATIQUE déjà en ligne qui devient un backend : Render ne change pas le type d'un service.
+                        # On remplace le service sous le MÊME nom -> la même adresse (https://<nom>.onrender.com).
+                        if dynamic and provider == 'render' and site.provider_service_id:
+                            try:
+                                stype = adapter.service_type(site.provider_service_id)
+                            except Exception as te:
+                                logger.warning(f'hosting: type du service illisible: {te}')
+                                stype = None
+                            if stype == 'static_site':
+                                say(f'Turning your static site into a backend service on {label} (same address)')
+                                adapter.replace_service_for_backend(site)
+                                site.provider_service_id = None
+                                db.session.commit()
                         if not site.provider_service_id:
                             say(f'Creating your site on {label} and sending your files')
                             res = _create_with_name_fallback(adapter, site, files, plan if dynamic else None)

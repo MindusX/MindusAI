@@ -71,6 +71,14 @@ class BaseAdapter:
         """Fournisseurs sans dépôt Git : l'éditeur lit alors la dernière version enregistrée chez nous."""
         raise ProviderError("Ce fournisseur n'a pas de dépôt : la version enregistrée est utilisée.")
 
+    def service_type(self, service_id: str):
+        """Type du service chez le fournisseur ('static_site', 'web_service'...), ou None si inconnu."""
+        return None
+
+    def replace_service_for_backend(self, site) -> None:
+        """Supprime le service statique (sans toucher au dépôt) pour recréer un service web sous le MÊME nom."""
+        raise ProviderError('Ce fournisseur ne peut pas héberger un backend.')
+
     def delete_project(self, site) -> dict:
         return {'service': 'none', 'repo': 'none', 'errors': []}
 
@@ -421,6 +429,36 @@ class RenderAdapter(BaseAdapter):
                 files.append({'path': e['path'], 'content': base64.b64encode(raw).decode('ascii'),
                               'encoding': 'base64'})
         return files
+
+    # ---------- Site statique -> service web (backend) en gardant la MÊME adresse ----------
+    def service_type(self, service_id: str):
+        r = self._req('get', f'{self.API}/services/{service_id}', headers=self._rh(), timeout=20)
+        if r.status_code != 200:
+            return None
+        body = r.json() or {}
+        svc = body.get('service', body) if isinstance(body, dict) else {}
+        return svc.get('type')
+
+    def replace_service_for_backend(self, site) -> None:
+        """
+        Render ne transforme pas un « static_site » en « web_service ». L'adresse dépend du NOM du service : on supprime
+        l'ancien service statique (le dépôt GitHub est conservé) et on attend que Render libère le nom, pour que le
+        nouveau service web reprenne exactement la même adresse.
+        """
+        import time
+        name = site.provider_project_name or site.name
+        owner_id = self._owner_id()
+        r = self._req('delete', f'{self.API}/services/{site.provider_service_id}', headers=self._rh(), timeout=30)
+        if r.status_code not in (200, 202, 204, 404):
+            if r.status_code == 401:
+                raise ProviderError('Token Render invalide ou expiré.')
+            raise ProviderError(f'Render: impossible de remplacer le service statique (HTTP {r.status_code}).')
+        deadline = time.time() + 75
+        while time.time() < deadline:                      # attendre que le nom soit libéré
+            if self._find_service(name, owner_id) is None:
+                return
+            time.sleep(3)
+        logger.warning(f'Render: le nom « {name} » est encore occupé après 75 s ; la création réessaiera.')
 
     # ---------- Suppression définitive ----------
     def delete_project(self, site) -> dict:

@@ -38,6 +38,7 @@ import forge_jobs
 from site_editor_prompts import (
     SITE_EDIT_SYSTEM_PROMPT, SITE_SELECT_SYSTEM_PROMPT,
     build_edit_user_message, build_select_user_message,
+    upgrade_system_prompt, DYNAMIC_PROJECT_EDIT_NOTE,
 )
 # Briques pures partagées (lecture de la réponse de l'IA, contrôles, fusion) : voir forge_edit_core.py
 from forge_edit_core import (
@@ -227,9 +228,45 @@ def _select_relevant(text_files: list, instructions: str, model_id: str) -> list
 # ============================================================
 # CONTRÔLES ET FUSION  (déplacés dans forge_edit_core.py)
 # ============================================================
-def _merge(text_files: list, binaries: list, ai: dict, instructions: str) -> dict:
-    """Applique la réponse de l'IA. Lève EditProblem si quelque chose ne va pas."""
-    return merge_changes(text_files, binaries, ai, instructions, require_index=True)
+def _merge(text_files: list, binaries: list, ai: dict, instructions: str, require_index: bool = True,
+           convert: bool = False) -> dict:
+    """Applique la réponse de l'IA. Lève EditProblem si quelque chose ne va pas.
+    require_index=False : projet avec backend (pas de index.html à la racine).
+    convert=True        : transformation d'un site statique en site dynamique -> le résultat doit être démarrable."""
+    merged = merge_changes(text_files, binaries, ai, instructions, require_index=require_index)
+    if convert:
+        import project_inspector
+        cur = merged['current']
+        if 'index.html' in cur:
+            raise EditProblem("index.html doit être SUPPRIMÉ de la racine (déplace la page dans templates/index.html) : "
+                              "un projet dynamique démarre avec app.py")
+        probe = [{'path': p, 'content': c} for p, c in cur.items()] + [dict(b) for b in binaries]
+        plan = project_inspector.inspect_project(probe)
+        if not plan.get('ok'):
+            raise EditProblem("le projet dynamique ne peut pas démarrer : " + str(plan.get('reason') or
+                              "app.py (objet « app ») et requirements.txt sont obligatoires"))
+    return merged
+
+
+def _wants_upgrade(instructions: str) -> bool:
+    try:
+        from request_planner import wants_backend_upgrade
+        return bool(wants_backend_upgrade(instructions))
+    except Exception:
+        return False
+
+
+def _dyn_note(files: list) -> str:
+    """Note de version « dynamic:{...} » : variables d'environnement à renseigner (lue par la carte du chat)."""
+    try:
+        import project_inspector
+        from chat_site_builder import _dynamic_note
+        plan = project_inspector.inspect_project(files)
+        if plan.get('ok'):
+            return _dynamic_note(project_inspector.env_summary(plan))
+    except Exception as e:
+        logger.warning(f'site_editor: note du projet dynamique indisponible: {e}')
+    return ''
 
 
 # ============================================================
@@ -324,6 +361,19 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
                      f"{len(files)} files found" if source == 'github'
                      else f"{len(files)} files (GitHub unreachable: last saved version used)")
 
+            # Site statique -> site DYNAMIQUE (backend) : demandé par l'utilisateur (« ajoute un backend, l'inscription... »).
+            # Projet qui a déjà un backend (pas de index.html) : on le modifie comme tel. Même service, même adresse.
+            has_index = any(f['path'] == 'index.html' for f in text_files)
+            convert = has_index and _wants_upgrade(instructions)
+            dynamic = convert or not has_index
+            url_changes = False
+            if convert:
+                from hosting_service import connected_providers
+                if 'render' not in connected_providers(user_id):
+                    raise EditFailed("Un site avec backend ne peut être hébergé que sur Render : connectez Render dans Plugins "
+                                     "puis relancez la demande. Votre site n'a pas été modifié.")
+                url_changes = (site.provider != 'render')
+
             # ---- 2. analyse ----
             rep.step('analyze', 'now')
             total = sum(len(f['content']) for f in text_files)
@@ -337,8 +387,15 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
 
             provided = [f for f in text_files if f['path'] in set(provided_paths)]
             not_provided = [(f['path'], len(f['content'])) for f in text_files if f['path'] not in set(provided_paths)]
+            if convert:
+                system_prompt = upgrade_system_prompt()
+            elif dynamic:
+                from repo_editor import REPO_EDIT_SYSTEM_PROMPT
+                system_prompt = REPO_EDIT_SYSTEM_PROMPT + "\n\n" + DYNAMIC_PROJECT_EDIT_NOTE
+            else:
+                system_prompt = SITE_EDIT_SYSTEM_PROMPT
             messages = [
-                {'role': 'system', 'content': SITE_EDIT_SYSTEM_PROMPT},
+                {'role': 'system', 'content': system_prompt},
                 {'role': 'user', 'content': build_edit_user_message(
                     instructions, provided, not_provided, [f['path'] for f in binaries])},
             ]
@@ -364,7 +421,7 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
                     ai = _parse_response(text)
                     rep.step('write', 'done', 'Answer received')
                     rep.step('check', 'now')
-                    merged = _merge(text_files, binaries, ai, instructions)
+                    merged = _merge(text_files, binaries, ai, instructions, require_index=not dynamic, convert=convert)
                     break
                 except EditProblem as e:
                     problem = str(e)
@@ -383,7 +440,7 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
                     vres = forge_verifier.verify_and_repair(
                         candidate, instructions,
                         ask_ai=lambda m, req: _ask_ai_safe(m, model_id, req),
-                        report=rep.step, model_id=model_id, kind='web',
+                        report=rep.step, model_id=model_id, kind=('code' if dynamic else 'web'),
                         baseline_files=[dict(f) for f in files])
                     if not vres['passed']:
                         raise EditFailed("The updated site did not pass the automated tests, even after the AI tried to "
@@ -418,12 +475,16 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
             # ---- 5. publication ----
             final_files = clean_files(
                 [{'path': p, 'content': c} for p, c in merged['current'].items()]
-                + [dict(b) for b in binaries]
+                + [dict(b) for b in binaries],
+                require_index=not dynamic,
             )
             rep.step('publish', 'now', 'Saving the new version')
             site = HostedSite.query.get(site_id)
-            version = save_version(site, final_files,
-                                   note=('AI update: ' + (merged['summary'] or instructions))[:250])
+            version_note = (_dyn_note(final_files) if dynamic else '') or ('AI update: ' + (merged['summary'] or instructions))[:250]
+            version = save_version(site, final_files, note=version_note)
+            if url_changes:
+                merged['summary'] = ((merged['summary'] or '') + "\n\nNote : un backend ne tourne que sur Render, l'adresse du site a donc changé "
+                                     "(the address changed because the backend runs on Render).").strip()
             written = merged['changed'] + merged['created']
             try:
                 from forge_credits import estimate_credits

@@ -110,6 +110,15 @@ def _subject_request(history: List[Dict[str, str]]) -> str:
     return re.sub(r'\s+', ' ', best)[:900]
 
 
+def _explicit_static(text: str) -> bool:
+    """DYNAMIQUE PAR DÉFAUT : un site n'est statique que si l'utilisateur le demande explicitement."""
+    try:
+        from request_planner import wants_static
+        return bool(wants_static(text)) and not _NOT_STATIC.search(text or '')
+    except Exception:
+        return False
+
+
 def _compose_prompt(base: str, current: str, host: bool, provider: Optional[str]) -> str:
     """Demande autonome envoyée à la génération. La consigne d'hébergement est placée EN TÊTE pour que
     la détection « héberge-le » ne soit jamais annulée par une négation voisine."""
@@ -149,7 +158,7 @@ def contextual_rules(prompt: str, history: List[Dict[str, str]], last_site: Opti
     if _CREATE_ANY.search(text) and _HOST_ANY.search(text) and not last_site:
         base = _subject_request(history)
         if base or re.search(r"(?i)\b(site|web|app|application|projet|project|page|portfolio)\b", text):
-            static = not _NOT_STATIC.search(text + ' ' + base)
+            static = _explicit_static(text + ' ' + base)
             provider = _provider_from(text, base)
             return {'kind': 'create', 'static': static, 'reason': 'create+host',
                     'prompt': _compose_prompt(base, text, static, provider)}
@@ -161,7 +170,7 @@ def contextual_rules(prompt: str, history: List[Dict[str, str]], last_site: Opti
             base = _subject_request(history)
             if base:
                 wants_host = bool(_HOST_ANY.search(assistant[-600:] + ' ' + base))
-                static = not _NOT_STATIC.search(base)
+                static = _explicit_static(base)
                 provider = _provider_from(assistant[-600:], base)
                 if last_site:
                     return None                         # une carte existe déjà : l'étage 1 / le chat gère
@@ -178,15 +187,18 @@ _LLM_SYSTEM = (
     "langue, fautes de frappe possibles). Réponds UNIQUEMENT par un objet JSON, sans texte autour :\n"
     '{"intent":"create_site|create_project|host|edit|chat","host":true|false,"provider":"render|vercel|netlify|'
     'cloudflare|null","static":true|false,"request":"..."}\n'
-    "- create_site : l'utilisateur veut qu'on CRÉE maintenant un site web statique (vitrine, portfolio, landing...), "
+    "- create_site : l'utilisateur veut qu'on CRÉE maintenant un site web (vitrine, portfolio, landing...), "
     "avec ou sans mise en ligne. Un « oui »/« ok »/« vas-y » qui répond à une proposition de création ou de déploiement "
     "de l'assistant compte aussi.\n"
     "- create_project : application, API, backend, site avec framework ou base de données à créer maintenant.\n"
     "- host : mettre en ligne un site déjà créé dans la conversation.\n"
-    "- edit : modifier un site déjà créé dans la conversation.\n"
+    "- edit : modifier, mettre à jour, compléter ou transformer (ajouter un backend, des comptes, un dashboard...) un site ou "
+    "projet DÉJÀ créé dans la conversation. Ce n'est JAMAIS create_*, même si le message contient « crée » ou « backend », "
+    "sauf si l'utilisateur demande clairement un NOUVEAU site / un autre projet.\n"
     "- chat : tout le reste (question, explication, code à afficher dans la conversation, discussion, doute).\n"
     "host = true si l'utilisateur demande aussi (ou a accepté) la mise en ligne / l'hébergement / le déploiement. "
-    "provider = la plateforme nommée, sinon null. static = false si backend, base de données ou framework requis.\n"
+    "provider = la plateforme nommée, sinon null. static = true UNIQUEMENT si l'utilisateur demande explicitement un site "
+    "statique (HTML/CSS/JS sans backend) ; sinon false (les sites sont dynamiques par défaut).\n"
     "request = la demande COMPLÈTE et autonome à exécuter, reformulée dans la langue de l'utilisateur à partir de toute "
     "la conversation (sujet du site, nom, style, contraintes), sans pronoms vagues. Vide si intent = chat.\n"
     "En cas de doute réel : chat."
@@ -253,14 +265,22 @@ def _from_llm(data: Dict[str, Any], prompt: str, history: List[Dict[str, str]],
     provider = provider if provider in ('render', 'vercel', 'netlify', 'cloudflare') else None
     request = re.sub(r'\s+', ' ', str(data.get('request') or '')).strip()
     if intent in ('create_site', 'create_project'):
-        static = bool(data.get('static', True)) and intent == 'create_site'
+        # Un site existe déjà et la demande le fait évoluer : on le MET À JOUR, on ne crée pas un nouveau projet.
+        if last_site:
+            try:
+                from chat_site_builder import wants_update_existing
+                if wants_update_existing(prompt, last_site):
+                    return {'kind': 'edit', 'static': False, 'reason': 'update_existing', 'prompt': request or None}
+            except Exception:
+                pass
+        static = intent == 'create_site' and bool(data.get('static')) and _explicit_static(f"{prompt} {request}")
         base = request or _subject_request(history) or prompt
         return {'kind': 'create', 'static': static, 'reason': 'llm',
                 'prompt': _compose_prompt(base, '', host and static, provider)}
     if intent == 'host' and last_site:
         return {'kind': 'host', 'static': True, 'reason': 'llm'}
     if intent == 'edit' and last_site:
-        return {'kind': 'edit', 'static': True, 'reason': 'llm', 'prompt': request or None}
+        return {'kind': 'edit', 'static': False, 'reason': 'llm', 'prompt': request or None}
     return None
 
 

@@ -160,6 +160,50 @@ BACKEND_HOSTS = ['render', 'railway', 'flyio', 'heroku', 'digitalocean']
 GIT_SLUGS = ['github', 'gitlab', 'bitbucket']
 
 
+# ------------------------------------------------------------
+# DYNAMIQUE PAR DÉFAUT : un site n'est statique que si l'utilisateur le DEMANDE explicitement
+# ------------------------------------------------------------
+_STATIC_ASK = re.compile(
+    r"(?i)(\bstatiques?\b|\bstatic\b|\best[áa]tic[oa]s?\b|"
+    r"sans\s+(?:back-?end|serveur|base\s+de\s+donn[ée]es|php)|\bno\s+back-?end\b|"
+    r"without\s+(?:a\s+)?(?:back-?end|server|database)|sin\s+(?:back-?end|servidor|base\s+de\s+datos)|"
+    r"\bhtml\s*(?:/|,|\+|et|and|y)\s*css|\bhtml\s+(?:pur|simple)\b|\bpure\s+html\b|\bjuste\s+(?:du\s+)?html\b|"
+    r"\bonly\s+html\b|\buniquement\s+(?:en\s+)?html\b)")
+# « pas statique », « not static », « non statique » : c'est le contraire
+_NOT_STATIC_ASK = re.compile(
+    r"(?i)\b(?:pas|non|not|no|n['’]est\s+pas|isn['’]?t|jamais)\s+(?:un\s+|a\s+)?(?:simple\s+)?(?:site\s+)?(?:statiques?|static)\b")
+
+# Demandes qui exigent clairement un backend (utilisé pour transformer un site existant)
+_STRONG_BACKEND = re.compile(
+    r"(?i)(back-?end|base\s+de\s+donn[ée]es|database|\bdynamiques?\b|\bdynamic\b|"
+    r"\bst[oa]ck?er\b|\bstocker\b|enregistr\w+\s+(?:les\s+)?donn[ée]es|base\s+de\s+datos|\bserveur\b|\bserver-side\b)")
+_COSMETIC = re.compile(
+    r"(?i)\b(couleurs?|colou?rs?|texte|text|titre|title|police|font|style|bouton|button|image|photo|logo|fond|"
+    r"background|marge|margin|espacement|spacing|ic[ôo]ne|icon|taille|size|traduis\w*|translate)\b")
+
+
+def wants_static(prompt: str) -> bool:
+    """True SEULEMENT si l'utilisateur demande explicitement un site statique (HTML/CSS/JS, sans backend)."""
+    text = prompt or ''
+    if _NOT_STATIC_ASK.search(text):
+        return False
+    return bool(_STATIC_ASK.search(text))
+
+
+def wants_backend_upgrade(prompt: str) -> bool:
+    """True si la demande (modification d'un site existant) exige un backend : stockage de données, comptes,
+    tableau de bord, « dynamique »... Une simple retouche visuelle (couleur, texte...) n'en fait pas partie."""
+    text = prompt or ''
+    if _STRONG_BACKEND.search(text):
+        return True
+    caps = set(detect_needs(text))
+    if caps & {'database', 'backend'}:
+        return True
+    if caps & {'auth', 'admin'} and not _COSMETIC.search(text):
+        return True
+    return False
+
+
 def detect_needs(prompt: str) -> List[str]:
     """Capacités détectées dans la demande (ordre stable)."""
     text = prompt or ''
@@ -211,9 +255,14 @@ def plan_request(prompt: str, connected: Optional[Iterable[str]] = None, lang: s
     needs = detect_needs(prompt)
     if 'admin' in needs and 'database' not in needs:      # un dashboard a besoin de données : même question que « base de données »
         needs.insert(needs.index('admin') + 1, 'database')
-    mode = 'project' if needs_backend(needs) else 'static'
+    # DYNAMIQUE PAR DÉFAUT : statique seulement si l'utilisateur le demande ET qu'aucun besoin backend n'est exprimé.
+    explicit_static = wants_static(prompt) and not needs_backend(needs)
+    mode = 'static' if explicit_static else 'project'
+    default_dynamic = (mode == 'project' and not needs_backend(needs))
+    if default_dynamic:
+        needs = list(needs) + ['backend']            # le projet a un backend même si la demande ne le dit pas
     plan: Dict[str, Any] = {'mode': mode, 'needs': needs, 'satisfied': {}, 'missing': [],
-                            'host_missing': False, 'git_missing': False}
+                            'host_missing': False, 'git_missing': False, 'default_dynamic': default_dynamic}
 
     if connected is not None:
         have = set(connected)
@@ -276,6 +325,15 @@ def build_brief(plan: Dict[str, Any]) -> str:
     for cap, slug in sat.items():
         if cap in ('email', 'payments', 'sms', 'storage', 'ai', 'calendar', 'auth') and slug:
             lines.append(f"- {CAP_LABELS['fr'].get(cap, cap).capitalize()} : utilise {PLUGIN_NAMES.get(slug, slug)} (clé via variable d'environnement).")
+    if True:                                   # tout projet généré est dynamique : même socle pour tous
+        lines.append("- SITE DYNAMIQUE PAR DÉFAUT : en plus des pages publiques demandées, fournis des comptes utilisateurs "
+                     "(inscription, connexion, déconnexion ; mots de passe hachés avec werkzeug.security ; sessions Flask), "
+                     "les données stockées en base via SQLAlchemy, et un TABLEAU DE BORD affiché automatiquement après "
+                     "l'inscription ou la connexion (page protégée : redirection vers /login si non connecté).")
+        lines.append("- Base : DATABASE_URL (PostgreSQL) si définie, sinon SQLite locale en secours. Corrige le préfixe "
+                     "« postgres:// » en « postgresql:// ». Crée les tables au démarrage (db.create_all()).")
+        lines.append("- Le fichier d'entrée est app.py avec un objet « app » (gunicorn app:app) ; PAS de index.html à la racine : "
+                     "les pages sont dans templates/ et les fichiers CSS/JS dans static/.")
     if 'admin' in (plan.get('needs') or []):
         lines.append("- Dashboard prêt à l'emploi : tableau de bord responsive avec cartes de chiffres, tableaux et formulaires fonctionnels.")
     return '\n'.join(lines)
@@ -287,6 +345,7 @@ def build_brief(plan: Dict[str, Any]) -> str:
 _G = {
     'fr': {
         'intro_project': "Votre demande a besoin d'un **projet avec backend** (pas d'un simple site statique).",
+        'intro_dynamic': "Je crée un **site dynamique** (backend, base de données, comptes et tableau de bord). Écrivez « site statique » si vous préférez un simple site HTML/CSS/JS.",
         'intro_static': "Votre demande est un **site statique** : il sera prêt à héberger en un clic.",
         'ok': "✅ Déjà connecté : {items}.",
         'missing': "Pour {cap}, connectez {opts}.",
@@ -297,6 +356,7 @@ _G = {
     },
     'en': {
         'intro_project': "Your request needs a **project with a backend** (not just a static site).",
+        'intro_dynamic': "I'm creating a **dynamic site** (backend, database, accounts and dashboard). Write “static site” if you prefer a simple HTML/CSS/JS site.",
         'intro_static': "Your request is a **static site**: it will be ready to host in one click.",
         'ok': "✅ Already connected: {items}.",
         'missing': "For {cap}, connect {opts}.",
@@ -307,6 +367,7 @@ _G = {
     },
     'es': {
         'intro_project': "Tu solicitud necesita un **proyecto con backend** (no solo un sitio estático).",
+        'intro_dynamic': "Creo un **sitio dinámico** (backend, base de datos, cuentas y panel). Escribe «sitio estático» si prefieres un sitio HTML/CSS/JS simple.",
         'intro_static': "Tu solicitud es un **sitio estático**: estará listo para alojar con un clic.",
         'ok': "✅ Ya conectado: {items}.",
         'missing': "Para {cap}, conecta {opts}.",
@@ -326,7 +387,7 @@ def guide_text(plan: Dict[str, Any], lang: str = 'fr') -> str:
         return ''
     parts: List[str] = []
     if plan['mode'] == 'project':
-        parts.append(g['intro_project'])
+        parts.append(g['intro_dynamic'] if plan.get('default_dynamic') else g['intro_project'])
     sat = plan.get('satisfied') or {}
     if sat:
         parts.append(g['ok'].format(items=', '.join(f"{PLUGIN_NAMES.get(s, s)}" for s in dict.fromkeys(sat.values()))))

@@ -134,6 +134,9 @@ _SNIPPET_ASK = re.compile(
     r"algorithme|algorithm|ejemplo|funci[óo]n)\b")
 
 
+_PROJECT_ONLY = re.compile(r"(?i)\\b(api|backend|back-end|bot|saas|crm|erp|logiciels?|software|dashboard|tableau\\s+de\\s+bord)\\b")
+
+
 def wants_project_creation(prompt: str, attachments: Optional[list] = None) -> bool:
     """True si le message demande clairement de CRÉER un projet (application, API, site avec framework...)."""
     text = (prompt or '').strip()
@@ -190,6 +193,50 @@ def wants_site_edit(prompt: str, last_site: Optional[Dict[str, Any]], attachment
     return bool(_EDIT_VERB.search(text) and _EDIT_TARGET.search(text))
 
 
+# MISE À JOUR D'UN SITE EXISTANT : quand un site/projet existe déjà dans la conversation, une demande « ajoute / mets à jour /
+# transforme / rends dynamique... » MODIFIE CE SITE (même dépôt, même adresse). Elle ne crée jamais un nouveau projet,
+# sauf si l'utilisateur dit clairement « un NOUVEAU site / un autre projet / de zéro ».
+_UPDATE_STRONG = re.compile(
+    r"(?i)(\bmet(?:s|t\w*)?\s+(?:\S+\s+){0,3}?[àa]\s*jour|mise\s+[àa]\s+jour|\bmaj\b|\bup\s*date\w*|\bupgrade\w*|\btransform\w*|"
+    r"\bconvert\w*|\bmigr\w*|\bpasse\w*\s+(?:le\s+|la\s+)?(?:site\s+|projet\s+)?en\s+dynamique|"
+    r"\brends?\b[^.!?\n]{0,30}\bdynamiques?\b|\brendre\b[^.!?\n]{0,30}\bdynamiques?\b|\bmake\s+(?:it|this|the\s+\w+)\s+dynamic|"
+    r"actualiza\w*|cambia\w*\s+a\s+din[áa]mico)")
+_UPDATE_ADD = re.compile(
+    r"(?i)(\bajout\w*|\brajout\w*|\bint[ée]gr\w*|\bimpl[ée]ment\w*|\bimplement\w*|\badd\b|a[ñn]ad\w*|agrega\w*|"
+    r"\bil\s+faut\b|\bfaut\s+(?:ajouter|mettre)\b|\bi\s+need\s+you\s+to\b)")
+_UPDATE_MODIFY = re.compile(r"(?i)(\bmodifi(?:e|er|ez|ons|cation|cations)\b|\bmodify\b|\bextend\b|\benrichi(?:s|r|ssez)?\b)")
+_NEW_SITE = re.compile(
+    r"(?i)(\b(?:nouveau|nouvelle|nouveaux|autre|autres|second|seconde|deuxi[èe]me|another|new|different|otro|otra|nuevo|nueva)\s+"
+    r"(?:\S+\s+){0,2}(?:site|projet|project|application|app|appli|plateforme|platform|sitio|proyecto)\b|"
+    r"\b(?:de\s+z[ée]ro|from\s+scratch|desde\s+cero)\b)")
+_EXISTING_REF = re.compile(
+    r"(?i)\b(?:le|la|ce|cet|cette|mon|ma|notre|ton|ta|the|this|my|our|el|este|esta|mi)\s+(?:\S+\s+)?"
+    r"(?:site|projet|project|app|application|appli|plateforme|platform|sitio|proyecto)\b")
+
+
+def wants_update_existing(prompt: str, last_site: Optional[Dict[str, Any]], attachments: Optional[list] = None) -> bool:
+    """True si le message demande de METTRE À JOUR / ÉTENDRE le site ou projet déjà créé dans cette conversation
+    (y compris « ajoute un backend, l'inscription, la connexion et un dashboard »)."""
+    if not last_site:
+        return False
+    text = (prompt or '').strip()
+    if not text or len(text) > 2500 or attachments or '```' in text:
+        return False
+    if _QUESTION.search(text) or text.endswith('?'):
+        return False
+    if _NEW_SITE.search(text):
+        return False
+    if _UPDATE_STRONG.search(text):
+        return True
+    if _UPDATE_ADD.search(text):
+        # « ajoute X » / « il faut ajouter un backend... » : modification du site existant, sauf si le message décrit
+        # CLAIREMENT un autre site à créer (verbe de création + nom de site, sans référence au site existant).
+        return bool(_EXISTING_REF.search(text)) or not wants_site_creation(text)
+    if _UPDATE_MODIFY.search(text):
+        return bool(_EXISTING_REF.search(text)) or (len(text) <= 200 and not (wants_site_creation(text) or wants_project_creation(text)))
+    return False
+
+
 def classify_request(prompt: str, attachments: Optional[list] = None, history: Optional[list] = None,
                      last_site: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
@@ -213,12 +260,20 @@ def classify_request(prompt: str, attachments: Optional[list] = None, history: O
     except Exception as e:
         logger.warning(f"[ChatSite] planificateur indisponible: {e}")
         detect_needs = needs_backend = None
+    # Un site existe déjà dans la conversation et la demande le fait évoluer : on le MODIFIE (même dépôt, même adresse),
+    # on ne crée surtout pas un nouveau projet.
+    if wants_update_existing(prompt, last_site, attachments):
+        return {'kind': 'edit', 'static': False, 'reason': 'update_existing'}
+    # DYNAMIQUE PAR DÉFAUT : statique seulement si l'utilisateur le demande explicitement.
+    try:
+        from request_planner import wants_static
+    except Exception:
+        wants_static = lambda _p: False                      # noqa: E731
     if wants_site_creation(prompt, attachments):
-        # « site avec comptes, paiement, dashboard... » : ce n'est pas un site statique, c'est un projet avec backend.
         backend = bool(needs_backend and needs_backend(detect_needs(prompt)))
-        return {'kind': 'create', 'static': not backend}
+        return {'kind': 'create', 'static': bool(wants_static(prompt)) and not backend}
     if wants_project_creation(prompt, attachments):
-        return {'kind': 'create', 'static': False}
+        return {'kind': 'create', 'static': bool(wants_static(prompt)) and not _PROJECT_ONLY.search(prompt)}
     if wants_site_edit(prompt, last_site, attachments):
         return {'kind': 'edit', 'static': True}
     return {'kind': None, 'static': True}
@@ -519,9 +574,14 @@ def _add_dynamic_info(state: Dict[str, Any], task_id: int, task, hosting: Option
             if ok is None:
                 import project_inspector
                 files = loaded.get('files') or []
-                ok = bool(files) and project_inspector.is_dynamic(files)
-                if files:
-                    _dyn_cache[task_id] = ok
+                params = loaded.get('params') or {}
+                if not files and params.get('mode') == 'edit_repo' and params.get('static_site') is False:
+                    ok = True                      # modification d'un projet avec backend : les fichiers sont dans le dépôt Git
+                    _dyn_cache[task_id] = True
+                else:
+                    ok = bool(files) and project_inspector.is_dynamic(files)
+                    if files:
+                        _dyn_cache[task_id] = ok
             if ok and (state.get('status') == 'done' or state.get('host_failed')):
                 state['can_host'] = True
         if hosting and hosting.get('provider_service_id') and hosting.get('provider') == 'render':
@@ -675,7 +735,7 @@ def task_has_files(task_id: int) -> bool:
 
 
 def start_repo_edit(app, user_id: int, prompt: str, last: Dict[str, Any], site_ctx: Dict[str, Any],
-                    model_id: Optional[str]) -> Tuple[Optional[int], Optional[str]]:
+                    model_id: Optional[str], dynamic: bool = False) -> Tuple[Optional[int], Optional[str]]:
     """
     Modifie le projet (dépôt Git) créé plus tôt dans cette conversation, avec le moteur « Edit repository » :
     lecture du dépôt, réécriture des seuls fichiers concernés, tests, UN commit. Fonctionne pour un projet avec backend
@@ -705,6 +765,15 @@ def start_repo_edit(app, user_id: int, prompt: str, last: Dict[str, Any], site_c
             return None, 'edit_busy'
         orig = forge_jobs.load(old.id) or {}
         static = bool((orig.get('params') or {}).get('static_site', last.get('kind') != 'project'))
+        instructions = (prompt or '').strip()[:4000]
+        if dynamic:
+            # Transformation en site dynamique : le projet n'est plus un site statique (la carte proposera « Héberger » sur Render).
+            static = False
+            try:
+                from site_editor_prompts import DYNAMIC_UPGRADE_RULES
+                instructions = ((prompt or '').strip()[:1500] + '\n\n' + DYNAMIC_UPGRADE_RULES)[:7000]
+            except Exception as rules_err:
+                logger.warning(f"[ChatSite] règles de transformation indisponibles: {rules_err}")
         task = ForgeTask(user_id=user_id, platform=platform, repository_name=repo_full.split('/')[-1],
                          repository_url=old.repository_url, status='pending',
                          created_at=datetime.utcnow(), updated_at=datetime.utcnow())
@@ -712,7 +781,7 @@ def start_repo_edit(app, user_id: int, prompt: str, last: Dict[str, Any], site_c
         db.session.commit()
         forge_jobs.register(task.id, user_id, {
             'mode': 'edit_repo', 'platform': platform, 'repository': repo_full, 'branch': '',
-            'instructions': (prompt or '').strip()[:4000], 'model_id': model_id,
+            'instructions': instructions, 'model_id': model_id,
             'static_site': static, 'edit_of': old.id,
         }, hosting=False, kind='edit_repo')
         import repo_editor
@@ -1034,11 +1103,20 @@ def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_toke
         site = HostedSite.query.filter_by(forge_task_id=task_id).order_by(HostedSite.id.desc()).first()
         if site is not None and site.user_id != user_id:
             return _refuse('not_found', lang, 404)
-        if site is not None and site.status == 'live':
+        # Cette tâche est une MODIFICATION d'un projet déjà réservé / hébergé : on réutilise CE site (même nom, même adresse)
+        # au lieu d'en créer un second.
+        adopted = False
+        if site is None:
+            prev = _hosted_site_in_chain(task_id, user_id)
+            if prev is not None:
+                site, adopted = prev, True
+        if site is not None and site.status == 'live' and not adopted:
             return _accepted(task_id, user_id, lang)                       # déjà en ligne
         if site is not None and site.status in ('reserved', 'deploying'):
             ref = site.updated_at or site.created_at or datetime.utcnow()
             if (datetime.utcnow() - ref).total_seconds() < HOST_BUSY_STALE_S:
+                if adopted:
+                    return _refuse('edit_busy', lang, 409)                 # le site d'origine est déjà en cours de déploiement
                 return _accepted(task_id, user_id, lang)                   # déjà en cours : pas de doublon
 
         with _hosting_lock:
@@ -1081,6 +1159,8 @@ def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_toke
             chosen = 'render'
         else:
             wanted = (provider or params.get('provider') or '').strip().lower()
+            if adopted and not provider and site is not None and site.provider in connected:
+                wanted = site.provider                                     # même fournisseur = même adresse
             chosen = wanted if wanted in connected else (connected[0] if connected else None)
         if not chosen:
             return _refuse('no_host', lang, 400)
@@ -1090,11 +1170,13 @@ def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_toke
 
         # ---- le nom : celui demandé, sinon celui donné par l'IA, sinon le nom du dépôt ----
         name_hint = (name or params.get('site_name') or loaded.get('project_name') or task.repository_name or 'site')
-        if site is not None:                                               # réessai : même site, même nom
+        if site is not None:                                               # réessai / mise à jour : même site, même nom
             if site.provider != chosen:
                 site.provider, site.provider_service_id, site.provider_project_name = chosen, None, None
                 site.repo_full_name, site.public_url = None, None
             site.status, site.error_message = 'reserved', None
+            if adopted:
+                site.forge_task_id = task_id                               # la carte de cette modification suit ce site
             db.session.commit()
         else:
             site = reserve_available_name(user_id, name_hint, chosen)
@@ -1158,6 +1240,23 @@ def _edit_state(d: Dict[str, Any], site: Dict[str, Any], site_id: int, task_id: 
     return state, final
 
 
+def _dynamic_fields(site) -> Dict[str, Any]:
+    """Site avec backend hébergé sur Render : variables à renseigner + lien du tableau de bord (même format que la création)."""
+    try:
+        if site is None or site.provider != 'render' or not site.provider_service_id:
+            return {}
+        from models_hosting import SiteVersion
+        ver = SiteVersion.query.filter_by(site_id=site.id, version=site.current_version).first()
+        note = (getattr(ver, 'note', '') or '') if ver else ''
+        if note.startswith('dynamic:'):
+            info = json.loads(note[len('dynamic:'):])
+            return {'dynamic': True, 'env_required': info.get('env_required') or [],
+                    'dashboard_url': f"https://dashboard.render.com/web/{site.provider_service_id}"}
+    except Exception as e:
+        logger.debug(f"[ChatSite] infos dynamiques de la modification indisponibles: {e}")
+    return {}
+
+
 def snapshot_edit(job_id: int, user_id: int) -> Optional[Tuple[Dict[str, Any], bool]]:
     """Lit la modification en base -> (état de la carte, final). None si elle n'existe pas / n'est pas à l'utilisateur."""
     from models import db
@@ -1172,7 +1271,10 @@ def snapshot_edit(job_id: int, user_id: int) -> Optional[Tuple[Dict[str, Any], b
         ref = job.updated_at or job.created_at
         if d.get('status') == 'running' and ref and (datetime.utcnow() - ref).total_seconds() > EDIT_STALE_S:
             d['status'], d['error'] = 'failed', "The update was interrupted. Your site was not modified."
-        return _edit_state(d, site.to_dict() if site else {}, job.site_id, getattr(site, 'forge_task_id', None))
+        state, final = _edit_state(d, site.to_dict() if site else {}, job.site_id, getattr(site, 'forge_task_id', None))
+        if final and state.get('status') == 'live':
+            state.update(_dynamic_fields(site))
+        return state, final
     except Exception as e:
         logger.warning(f"[ChatSite] snapshot modification impossible: {e}")
         return None
@@ -1231,6 +1333,44 @@ def _follow(snap_fn, text_fn, seen_fn, lang: str, cancel: Optional[threading.Eve
 
 def _github_token(site_ctx: Dict[str, Any]) -> Optional[str]:
     return site_ctx.get('access_token') if (site_ctx.get('user_platform') or '').lower() == 'github' else None
+
+
+def _hosted_site_for_card(last: Dict[str, Any], user_id: int):
+    """Site hébergé de la dernière carte de la conversation : par tâche, sinon par identifiant de site (carte de modification)."""
+    site = _hosted_site_for_task((last or {}).get('task_id'), user_id)
+    if site is None and (last or {}).get('site_id'):
+        try:
+            from models_hosting import HostedSite
+            site = HostedSite.query.filter_by(id=int(last['site_id']), user_id=user_id).first()
+        except Exception as e:
+            logger.warning(f"[ChatSite] site hébergé introuvable (id): {e}")
+    return site
+
+
+def _hosted_site_in_chain(task_id: int, user_id: int):
+    """Site déjà hébergé pour une tâche ANTÉRIEURE de la même chaîne de modifications (edit_of -> edit_of ...).
+    Sert à garder la MÊME adresse : une modification ne crée jamais un second site."""
+    try:
+        import forge_jobs
+        from models_hosting import HostedSite
+        seen, cur = set(), int(task_id)
+        for _ in range(12):
+            if cur in seen:
+                break
+            seen.add(cur)
+            params = (forge_jobs.load(cur) or {}).get('params') or {}
+            parent = params.get('edit_of')
+            if not parent:
+                return None
+            parent = int(parent)
+            site = (HostedSite.query.filter_by(forge_task_id=parent, user_id=user_id)
+                    .order_by(HostedSite.id.desc()).first())
+            if site is not None:
+                return site
+            cur = parent
+    except Exception as e:
+        logger.warning(f"[ChatSite] chaîne de modifications illisible: {e}")
+    return None
 
 
 def _hosted_site_for_task(task_id: Optional[int], user_id: int):
@@ -1313,13 +1453,20 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
 
     edit_of = None
     if kind == 'edit':
-        site = _hosted_site_for_task(last.get('task_id'), user_id)
+        # MISE À JOUR : jamais un nouveau projet. Site déjà en ligne -> même service, MÊME adresse (voir _run_hosted_edit).
+        site = _hosted_site_for_card(last, user_id)
         if site is not None and site.status == 'live':
             yield from _run_hosted_edit(app, user_id, prompt, lang, model_id, site_ctx, site, cancel)
             return
-        # Projet avec backend, ou copie des fichiers absente de la base : on modifie le DÉPÔT Git (source de vérité).
-        if last.get('task_id') and (last.get('kind') == 'project' or not task_has_files(last['task_id'])):
-            new_id, rerr = start_repo_edit(app, user_id, prompt, last, site_ctx, model_id)
+        try:
+            from request_planner import wants_backend_upgrade
+            wants_dynamic = bool(wants_backend_upgrade(prompt)) and last.get('kind') != 'project'
+        except Exception:
+            wants_dynamic = False
+        # Projet avec backend, transformation en site dynamique, ou copie des fichiers absente de la base :
+        # on modifie le DÉPÔT Git (source de vérité). La carte propose ensuite « Héberger » (même nom si déjà réservé).
+        if last.get('task_id') and (last.get('kind') == 'project' or wants_dynamic or not task_has_files(last['task_id'])):
+            new_id, rerr = start_repo_edit(app, user_id, prompt, last, site_ctx, model_id, dynamic=wants_dynamic)
             if not new_id:
                 code = (rerr or 'unavailable').split(':', 1)[0]
                 known = ('no_git', 'no_credits', 'unavailable', 'no_files', 'edit_busy', 'not_found')
