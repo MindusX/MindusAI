@@ -609,7 +609,7 @@
         .level-overlay.active { opacity: 1; visibility: visible; }
         .level-drawer {
             position: fixed; top: 0; right: -420px;
-            width: 400px; max-width: 92vw; height: 100vh;
+            width: 400px; max-width: 92vw; height: 100vh; height: 100dvh; max-height: 100dvh;
             background: var(--bg-card);
             backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             border-left: 1px solid var(--border-color);
@@ -654,7 +654,7 @@
             flex-shrink: 0;
         }
         .level-desc-text { font-size: 0.8125rem; color: var(--text-secondary); line-height: 1.5; margin: 0; }
-        .level-list { flex: 1; overflow-y: auto; padding: 0.75rem 1.25rem; }
+        .level-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0.75rem 1.25rem; }
         .level-list::-webkit-scrollbar { width: 4px; }
         .level-list::-webkit-scrollbar-track { background: transparent; }
         .level-list::-webkit-scrollbar-thumb { background: var(--text-faint); border-radius: 10px; }
@@ -742,6 +742,8 @@
             padding: 0.75rem 1.5rem;
             border-top: 1px solid var(--border-color);
             flex-shrink: 0; background: var(--bg-card); gap: 0.75rem;
+            padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+            position: sticky; bottom: 0; z-index: 2;
         }
         .level-save-btn {
             display: flex; align-items: center; gap: 0.5rem;
@@ -1020,7 +1022,9 @@
             .level-option-desc { font-size: 0.7rem; }
             .level-description { padding: 0.75rem 1rem; }
             .level-plan-info { padding: 0.75rem 1rem 0.25rem; }
-            .level-footer { padding: 0.75rem 1rem; }
+            .level-footer { padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); justify-content: stretch; }
+            .level-save-btn { width: 100%; justify-content: center; padding: 0.75rem 1.5rem; font-size: 0.9rem; }
+            .level-plan-info, .level-learn-more { flex-shrink: 0; }
             .level-list { padding: 0.5rem 1rem; }
             .level-title h3 { font-size: 1rem; }
             .level-learn-more { margin: 0.25rem 1rem 0.5rem; font-size: 0.7rem; }
@@ -3797,16 +3801,24 @@
                 closeChatMenu() { this.chatMenu.open = false; this.activeChatMenu = null; },
 
                 async deleteChat(chatId) {
-                    if (!confirm('Are you sure you want to delete this conversation?')) { this.closeChatMenu(); return; }
+                    const id = String(chatId || '');
+                    this.closeChatMenu();
+                    if (!id) return;
+                    if (!confirm('Are you sure you want to delete this conversation?')) return;
                     try {
-                        const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${chatId}`, { method: 'DELETE' });
-                        if (response.ok) {
-                            if (this.currentConversationId === chatId) this.startNewChat();
+                        const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${encodeURIComponent(id)}`, {
+                            method: 'DELETE', credentials: 'same-origin', headers: { 'Accept': 'application/json' }
+                        });
+                        let data = {};
+                        try { data = await response.json(); } catch (_) {}
+                        if (response.ok && data.success !== false) {
+                            if (String(this.currentConversationId) === id) this.startNewChat();
                             await this.refreshConversations();
                             this.showSuccessToast('Chat deleted successfully!');
-                        } else alert('Error deleting chat');
+                        } else {
+                            alert('Error deleting chat' + (data.error ? ': ' + data.error : ''));
+                        }
                     } catch (error) { alert('Error deleting chat'); }
-                    this.closeChatMenu();
                 },
 
                 async renameChat(chatId, currentTitle) {
