@@ -182,7 +182,7 @@ def wants_site_edit(prompt: str, last_site: Optional[Dict[str, Any]], attachment
     if not last_site:
         return False
     text = (prompt or '').strip()
-    if not text or len(text) > 2000 or attachments or '```' in text:
+    if not text or len(text) > 600 or attachments or '```' in text:      # un long texte = une demande d'explication, pas une retouche
         return False
     if _QUESTION.search(text) or text.endswith('?'):
         return False
@@ -349,7 +349,7 @@ _TXT = {
         'no_host': "Pour héberger votre site, connectez d'abord Render, Vercel, Netlify ou Cloudflare Pages dans Plugins. Lien : /plugins",
         'not_found': "Ce site est introuvable.",
         'not_ready': "Le site n'est pas encore prêt : attendez la fin de la création.",
-        'no_files': "Les fichiers de ce projet ne sont plus disponibles. Relancez la création du site.",
+        'no_files': "Je n'ai pas pu relire les fichiers de ce projet (ni en base, ni dans votre dépôt Git). Vérifiez que votre compte Git est connecté dans Plugins, puis réessayez.",
         'not_static': "Ce projet n'est pas un site statique (il n'a pas de fichier index.html à la racine) : il ne peut pas être hébergé ici.",
         'need_github': "Un token GitHub est nécessaire pour héberger sur Render (le dépôt du site est créé automatiquement). Connectez GitHub dans Plugins : /plugins",
         'no_name': "Impossible de réserver un nom pour ce site. Réessayez dans un instant.",
@@ -381,7 +381,7 @@ _TXT = {
         'no_host': "To host your site, first connect Render, Vercel, Netlify or Cloudflare Pages in Plugins. Link: /plugins",
         'not_found': "This site was not found.",
         'not_ready': "The site is not ready yet: wait until the creation is finished.",
-        'no_files': "The files of this project are no longer available. Create the site again.",
+        'no_files': "I could not read this project's files (neither in the database nor in your Git repository). Check that your Git account is connected in Plugins, then try again.",
         'not_static': "This project is not a static site (it has no index.html at the root): it cannot be hosted here.",
         'need_github': "A GitHub token is needed to host on Render (the site's repository is created automatically). Connect GitHub in Plugins: /plugins",
         'no_name': "Could not reserve a name for this site. Try again in a moment.",
@@ -413,7 +413,7 @@ _TXT = {
         'no_host': "Para alojar su sitio, conecte primero Render, Vercel, Netlify o Cloudflare Pages en Plugins. Enlace: /plugins",
         'not_found': "No se encontró este sitio.",
         'not_ready': "El sitio aún no está listo: espere a que termine la creación.",
-        'no_files': "Los archivos de este proyecto ya no están disponibles. Vuelva a crear el sitio.",
+        'no_files': "No pude leer los archivos de este proyecto (ni en la base de datos ni en su repositorio Git). Compruebe que su cuenta Git está conectada en Plugins e inténtelo de nuevo.",
         'not_static': "Este proyecto no es un sitio estático (no tiene index.html en la raíz): no se puede alojar aquí.",
         'need_github': "Se necesita un token de GitHub para alojar en Render (el repositorio del sitio se crea automáticamente). Conecte GitHub en Plugins: /plugins",
         'no_name': "No se pudo reservar un nombre para este sitio. Inténtelo de nuevo en un momento.",
@@ -560,6 +560,108 @@ def _render_files_for_edit(files: List[Dict[str, Any]], limit: int = 60000) -> s
     return ''.join(parts)
 
 
+# ============================================================
+# 5c. PROJETS DÉJÀ GÉNÉRÉS : relecture du dépôt et modification (même moteur que « Edit repository »)
+# ============================================================
+def _repo_full_name(task) -> str:
+    """« owner/dépôt » d'une tâche : lu dans l'adresse du dépôt, sinon le nom seul."""
+    url = (getattr(task, 'repository_url', '') or '').strip()
+    m = re.match(r"https?://[^/]+/(.+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else (getattr(task, 'repository_name', '') or '').strip()
+
+
+def files_from_repo(user_id: int, task, github_token: Optional[str] = None, max_files: int = 300) -> List[Dict[str, Any]]:
+    """
+    Relit les fichiers du projet DEPUIS LE DÉPÔT GIT quand la copie enregistrée en base manque. [] si impossible.
+    Le dépôt est la source de vérité : ce que l'IA a généré y est déjà enregistré.
+    """
+    try:
+        import repo_editor
+        platform = (task.platform or 'github').lower()
+        token = repo_editor._resolve_token(platform, user_id, github_token)
+        if not token:
+            return []
+        gh = repo_editor._client(platform, token)
+        full = _repo_full_name(task)
+        if not full:
+            return []
+        if '/' not in full:
+            full = f'{gh.login()}/{full}'
+        info = gh.repo(full)
+        full = info.get('full_name') or full
+        branch = info.get('default_branch') or 'main'
+        sha = gh.ensure_branch(full, branch, branch)
+        entries = gh.tree(full, sha)
+        texts = [e for e in entries if repo_editor._is_text_candidate(e)][:max_files]
+        files = repo_editor._fetch(gh, full, texts)
+        files += repo_editor._fetch_assets(gh, full, entries)
+        return files
+    except Exception as e:
+        logger.warning(f"[ChatSite] relecture du dépôt impossible: {e}")
+        return []
+
+
+def task_has_files(task_id: int) -> bool:
+    import forge_jobs
+    loaded = forge_jobs.load(int(task_id)) or {}
+    return bool(loaded.get('files'))
+
+
+def start_repo_edit(app, user_id: int, prompt: str, last: Dict[str, Any], site_ctx: Dict[str, Any],
+                    model_id: Optional[str]) -> Tuple[Optional[int], Optional[str]]:
+    """
+    Modifie le projet (dépôt Git) créé plus tôt dans cette conversation, avec le moteur « Edit repository » :
+    lecture du dépôt, réécriture des seuls fichiers concernés, tests, UN commit. Fonctionne pour un projet avec backend
+    comme pour un site, même si la copie des fichiers en base n'existe plus.
+    Retourne (task_id, None) ou (None, code_erreur) : 'not_found' | 'edit_busy' | 'no_git' | 'no_credits' | 'unavailable' | 'error:...'
+    """
+    from models import db, ForgeTask
+    import forge_jobs
+    from models_hosting import ForgeTaskState
+    old = ForgeTask.query.filter_by(id=int(last.get('task_id') or 0), user_id=user_id).first()
+    if old is None:
+        return None, 'not_found'
+    repo_full = _repo_full_name(old)
+    if not repo_full:
+        return None, 'no_files'
+    platform = (old.platform or 'github').lower()
+    _, session_token = _pick_platform(user_id, prompt, site_ctx, prefer=platform)
+    token = session_token if platform == 'github' else None
+    try:
+        from payments_handlers import get_user_credits
+        if get_user_credits(user_id) <= 0:
+            return None, 'no_credits'
+        running = (db.session.query(ForgeTask.id).join(ForgeTaskState, ForgeTaskState.task_id == ForgeTask.id)
+                   .filter(ForgeTask.user_id == user_id, ForgeTaskState.kind == 'edit_repo',
+                           ForgeTask.status.in_(['pending', 'processing'])).first())
+        if running:
+            return None, 'edit_busy'
+        orig = forge_jobs.load(old.id) or {}
+        static = bool((orig.get('params') or {}).get('static_site', last.get('kind') != 'project'))
+        task = ForgeTask(user_id=user_id, platform=platform, repository_name=repo_full.split('/')[-1],
+                         repository_url=old.repository_url, status='pending',
+                         created_at=datetime.utcnow(), updated_at=datetime.utcnow())
+        db.session.add(task)
+        db.session.commit()
+        forge_jobs.register(task.id, user_id, {
+            'mode': 'edit_repo', 'platform': platform, 'repository': repo_full, 'branch': '',
+            'instructions': (prompt or '').strip()[:4000], 'model_id': model_id,
+            'static_site': static, 'edit_of': old.id,
+        }, hosting=False, kind='edit_repo')
+        import repo_editor
+        threading.Thread(target=repo_editor.run_repo_edit, args=(app, task.id, token),
+                         daemon=True, name=f'chat-repo-edit-{task.id}').start()
+        logger.info(f"[ChatSite] modification du dépôt {repo_full} lancée depuis le chat (tâche {task.id})")
+        return task.id, None
+    except Exception as e:
+        logger.error(f"[ChatSite] modification du dépôt impossible: {e}", exc_info=True)
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return None, f'error:{e}'
+
+
 def _planner_ask(forge_engine):
     """Appel court (modèle rapide, 25 s max) qui rédige le cahier des charges. Retourne '' si aucun modèle ne répond."""
     def ask(messages):
@@ -620,6 +722,8 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
     if edit_of:
         old = ForgeTask.query.filter_by(id=int(edit_of), user_id=user_id).first()
         loaded = forge_jobs.load(int(edit_of)) or {}
+        if old is not None and not loaded.get('files'):
+            loaded['files'] = files_from_repo(user_id, old, site_ctx.get('access_token') if (site_ctx.get('user_platform') or '').lower() == 'github' else None) or None
         if old is None or not loaded.get('files'):
             return None, 'no_files'
         base = {'platform': old.platform, 'repo': (old.repository_name or '').strip(),
@@ -859,10 +963,18 @@ def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_toke
             claimed = True
 
         loaded = forge_jobs.load(task_id) or {}
-        if not loaded.get('files'):
+        raw_files = loaded.get('files')
+        if not raw_files:                                                  # copie absente : on relit le dépôt Git
+            raw_files = files_from_repo(user_id, task, github_token) or None
+            if raw_files:
+                try:
+                    forge_jobs.checkpoint_files(task_id, raw_files, loaded.get('project_name'))   # on la rétablit
+                except Exception as heal_err:
+                    logger.warning(f"[ChatSite] copie des fichiers non rétablie: {heal_err}")
+        if not raw_files:
             return _refuse('no_files', lang, 410)
         try:
-            files = clean_files(loaded['files'])
+            files = clean_files(raw_files)
         except ValueError:
             return _refuse('not_static', lang, 422)
 
@@ -1099,6 +1211,18 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
         site = _hosted_site_for_task(last.get('task_id'), user_id)
         if site is not None and site.status == 'live':
             yield from _run_hosted_edit(app, user_id, prompt, lang, model_id, site_ctx, site, cancel)
+            return
+        # Projet avec backend, ou copie des fichiers absente de la base : on modifie le DÉPÔT Git (source de vérité).
+        if last.get('task_id') and (last.get('kind') == 'project' or not task_has_files(last['task_id'])):
+            new_id, rerr = start_repo_edit(app, user_id, prompt, last, site_ctx, model_id)
+            if not new_id:
+                code = (rerr or 'unavailable').split(':', 1)[0]
+                known = ('no_git', 'no_credits', 'unavailable', 'no_files', 'edit_busy', 'not_found')
+                yield {'type': 'text', 'text': _t(lang, code) if code in known else _t(lang, 'failed', error=(rerr or '')[6:300])}
+                return
+            yield {'type': 'text', 'text': _t(lang, 'start_edit') + '\n\n'}
+            yield from _follow(lambda: snapshot(new_id, user_id), lambda st: final_text(st, lang, origin),
+                               lambda: _mark_seen(new_id, user_id), lang, cancel)
             return
         edit_of = last.get('task_id')       # pas encore en ligne : on régénère à partir du code actuel, dans le même dépôt
 
