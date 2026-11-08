@@ -560,10 +560,50 @@ def _render_files_for_edit(files: List[Dict[str, Any]], limit: int = 60000) -> s
     return ''.join(parts)
 
 
+def _planner_ask(forge_engine):
+    """Appel court (modèle rapide, 25 s max) qui rédige le cahier des charges. Retourne '' si aucun modèle ne répond."""
+    def ask(messages):
+        try:
+            return forge_engine._call_via_model_catalog(
+                messages, model_id=None, max_tokens=1800, timeout=25, error_out=[], require=None,
+                max_continuations=0, fast_sites=True, total_budget=28, max_models=3) or ''
+        except Exception as e:
+            logger.warning(f"[ChatSite] cahier des charges: modèle indisponible ({e})")
+            return ''
+    return ask
+
+
+def _forge_worker(app, forge_engine, task_id, prompt, platform, repo_param, access_token, project_context,
+                  level, wants_hosting, model_id, provider, static, enhance) -> None:
+    """
+    Thread de la tâche. 1) le SYSTÈME transforme la demande en cahier des charges professionnel ;
+    2) le moteur de génération reçoit ce cahier des charges + la demande d'origine.
+    Si la rédaction échoue ou tarde, un gabarit déterministe prend le relais : la génération ne dépend jamais d'elle.
+    """
+    context = project_context
+    if enhance:
+        try:
+            with app.app_context():
+                import forge_jobs
+                import prompt_enhancer
+                forge_jobs.set_phase(task_id, 'generating', 'The AI is planning your project')
+                res = prompt_enhancer.build_spec(prompt, enhance.get('mode') or 'static', enhance.get('needs') or [],
+                                                 enhance.get('lang') or 'fr', _planner_ask(forge_engine), enhance.get('hint') or '')
+                context = ((project_context + '\n\n') if project_context else '') + res['spec']
+                logger.info(f"[ChatSite] tâche {task_id}: cahier des charges ({res['source']}, {len(res['spec'])} car.)")
+        except Exception as e:
+            logger.warning(f"[ChatSite] tâche {task_id}: cahier des charges ignoré ({e})")
+    forge_engine.execute_forge_async(
+        app, task_id, prompt, platform, repo_param, access_token,
+        workspace=None, project_context=context, branch='main', generation_level=level, host_site=wants_hosting,
+        model_id=model_id, provider=provider, static_site=static)    # site statique : le bouton « Héberger » le mettra en ligne
+
+
 def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], level: str, model_id: Optional[str],
                site_ctx: Dict[str, Any], static: bool = True,
                edit_of: Optional[int] = None, brief: str = '',
-               passes: Optional[List[str]] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+               passes: Optional[List[str]] = None,
+               enhance: Optional[Dict[str, Any]] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """
     Crée et lance la tâche (même moteur que POST /forge/generate).
       static  : True = site statique (hébergeable par le bouton) ; False = projet complet (application, API...).
@@ -648,12 +688,10 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
             logger.warning(f"[ChatSite] état durable non enregistré: {e}")
 
         thread = threading.Thread(
-            target=forge_engine.execute_forge_async,
-            args=(app, task_id, prompt, platform, repo_param, access_token),
-            kwargs={'workspace': None, 'project_context': project_context, 'branch': 'main',
-                    'generation_level': effective_level, 'host_site': wants_hosting,
-                    'model_id': model_id, 'provider': provider,
-                    'static_site': bool(static)},   # site statique : le bouton « Héberger » le mettra en ligne
+            target=_forge_worker,
+            args=(app, forge_engine, task_id, prompt, platform, repo_param, access_token, project_context,
+                  effective_level, wants_hosting, model_id, provider, bool(static),
+                  (enhance if (enhance and base is None) else None)),
             daemon=True, name=f"chat-site-{task_id}",
         )
         thread.start()
@@ -1065,7 +1103,7 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
         edit_of = last.get('task_id')       # pas encore en ligne : on régénère à partir du code actuel, dans le même dépôt
 
     static = bool(decision.get('static', True))
-    brief, passes = '', None
+    brief, passes, enhance = '', None, None
     if kind == 'create':
         try:
             import request_planner as rp
@@ -1074,13 +1112,15 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
             if plan['mode'] in ('static', 'project'):
                 static = plan['mode'] == 'static'
                 brief, passes = plan.get('brief') or '', plan.get('passes')
+                hint = ', '.join(dict.fromkeys((plan.get('satisfied') or {}).values()))
+                enhance = {'mode': plan['mode'], 'needs': plan.get('needs') or [], 'lang': lang, 'hint': hint}
             guide = rp.guide_text(plan, lang)
             if guide:
                 yield {'type': 'text', 'text': guide + '\n\n'}
         except Exception as plan_err:
             logger.warning(f"[ChatSite] plan de la demande indisponible: {plan_err}")
     started, err = start_task(app, user_id, prompt, history, level, model_id, site_ctx, static=static, edit_of=edit_of,
-                              brief=brief, passes=passes)
+                              brief=brief, passes=passes, enhance=enhance)
     if not started:
         code = (err or 'unavailable').split(':', 1)[0]
         known = ('no_git', 'no_credits', 'unavailable', 'no_files')

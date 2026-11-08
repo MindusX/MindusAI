@@ -778,7 +778,7 @@ class AgentRunner:
             if not ai_message.get('tool_calls') and content and (
                 '<|tool_call_start|>' in content or '<function=' in content or re.search(
                     r'\[?\s*(deploy_website|list_connected_platforms|prepare_deployment|get_platform_status|'
-                    r'suggest_platform_connection|list_available_platforms)\s*\(', content)):
+                    r'suggest_platform_connection|list_available_platforms)\s*[\(\{]', content)):
                 parsed = engine._parse_text_tool_call(content)
                 if parsed:
                     tool_name, args, clean = parsed
@@ -811,17 +811,27 @@ class AgentRunner:
                            'state': 'done' if ok else 'error', 'detail': detail}
                     full_messages.append(format_tool_result_for_api(tc['id'], result))
                     history_calls.append({'name': tc['name'], 'args': {k: v for k, v in args.items() if k != 'files'},
+                                          'files_count': len(args.get('files') or []) if isinstance(args.get('files'), list) else 0,
                                           'result': result})
                 continue
 
             final_content = content
             break
 
-        final_content = re.sub(r'<\|tool_call_start\|>.*?(<\|tool_call_end\|>|$)', '', final_content or '', flags=re.DOTALL).strip()
-        final_content = re.sub(r'<function=.*?(</function>|$)', '', final_content, flags=re.DOTALL).strip()
-        if not final_content:
-            final_content = engine._summarize_tool_results(history_calls)
-        final_content = engine._ensure_deploy_url(final_content, history_calls)
+        # LA VÉRITÉ VIENT DU SYSTÈME : le compte rendu d'un déploiement est écrit à partir du résultat réel de l'outil,
+        # jamais à partir de ce que le modèle raconte (adresses inventées, « ✅ déployé » sans déploiement...).
+        import truth_guard
+        final_content = truth_guard.strip_tool_text(final_content or '')
+        report = truth_guard.render_deploy_report(history_calls, lang)
+        if report:
+            guard = truth_guard.TruthGuard(allowed=report['urls'] + list(truth_guard.real_urls_for_user(user_id, prompt)),
+                                           deployed=True, lang=lang, add_notice=False)
+            intro = guard.clean(final_content) if report['success'] else ''
+            # texte du modèle conservé seulement s'il ne contient plus rien d'inventé (adresses filtrées) et reste court
+            final_content = (report['text'] + (('\n\n' + intro) if intro and len(intro) < 600 else '')).strip()
+        else:
+            guard = truth_guard.TruthGuard(allowed=truth_guard.real_urls_for_user(user_id, prompt), deployed=False, lang=lang)
+            final_content = guard.clean(final_content)
         if not final_content:
             final_content = engine._call_api(messages, model_id=model_id, temperature=0.5,
                                              max_tokens=8192, use_system_prompt=True) or ''
@@ -924,6 +934,12 @@ class AgentRunner:
 
             temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
             filt = _ThinkTagFilter()
+            try:                      # le modèle ne peut pas citer une adresse d'hébergement ou un « déployé » non prouvés
+                import truth_guard
+                guard = truth_guard.TruthGuard(allowed=truth_guard.real_urls_for_user(user_id, prompt), deployed=False, lang=lang)
+            except Exception as guard_err:
+                logger.warning(f"[Agent] filtre de vérité indisponible: {guard_err}")
+                guard = None
             thinking_open = False
             thinking_started = time.time()
             thought_parts: List[str] = []    # tout ce que le modèle a « pensé » (même non affiché)
@@ -976,15 +992,23 @@ class AgentRunner:
                             wrote = True
                             for ev in _feed_answer(piece):
                                 yield ev
-                            yield {'type': 'text', 'text': piece}
+                            safe = guard.feed(piece) if guard else piece
+                            if safe:
+                                yield {'type': 'text', 'text': safe}
             for k2, piece in filt.flush():
                 if k2 == 'text':
                     wrote = True
                     for ev in _feed_answer(piece):
                         yield ev
-                    yield {'type': 'text', 'text': piece}
+                    safe = guard.feed(piece) if guard else piece
+                    if safe:
+                        yield {'type': 'text', 'text': safe}
                 else:
                     thought_parts.append(piece)
+            if guard:
+                tail = guard.flush()
+                if tail:
+                    yield {'type': 'text', 'text': tail}
             if thinking_open:
                 yield {'type': 'thinking_end', 'seconds': round(time.time() - thinking_started, 1)}
 
@@ -1005,6 +1029,9 @@ class AgentRunner:
                     wrote = True
                     for ev in _feed_answer(recovered):
                         yield ev
+                    if guard:
+                        guard._buf, guard._in_code = '', False
+                        recovered = guard.clean(recovered)
                     yield {'type': 'text', 'text': recovered}
 
             if failure and not wrote:

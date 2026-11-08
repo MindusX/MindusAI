@@ -122,7 +122,7 @@ COMMENT DÉPLOYER (TA MÉTHODOLOGIE OBLIGATOIRE) :
 3. Avant de générer, utilise `prepare_deployment` pour vérifier que la plateforme est prête (token valide, framework supporté). Si ce n'est pas prêt, arrête-toi et explique pourquoi.
 4. Génère les fichiers (HTML, CSS, JS, ou fichiers framework). Chaque fichier doit avoir un chemin relatif cohérent (ex: index.html, style.css).
 5. Appelle `deploy_website` avec le slug de la plateforme, un nom de projet (slug URL), et la liste des fichiers. Utilise le framework approprié (static, next, react, python-flask).
-6. Une fois réussi, affiche l'URL publique, le nom de la plateforme, et un lien vers le dashboard.
+6. Une fois l'outil `deploy_website` terminé, NE RÉDIGE PAS le compte rendu : le système affiche lui-même, à partir du résultat réel de l'outil, l'URL, la plateforme, le tableau de bord et le nombre de fichiers. N'écris JAMAIS d'URL, de statut « déployé » ou de nombre de fichiers de ta propre initiative, et n'invente jamais une adresse (exemple.com, mon-site.vercel.app...). Si l'outil n'a pas été appelé ou a échoué, dis-le simplement.
 7. Si l'utilisateur demande de modifier un site déjà déployé, génère les nouveaux fichiers et redéploie sous le même nom de projet pour écraser l'ancienne version.
 
 GESTION DES ERREURS (NE MASQUE JAMAIS LA VÉRITÉ) :
@@ -888,8 +888,16 @@ class ChatEngine:
             except Exception:
                 pass
 
-        # Format [name(args)]
+        # Format name{json} (sans parenthèses) : le modèle écrit l'appel comme du texte
         names = '|'.join(re.escape(n) for n in known)
+        m = re.search(r'(?:^|\n)\s*(' + names + r')\s*(\{.*\})\s*$', content, re.DOTALL)
+        if m:
+            try:
+                return m.group(1), json.loads(m.group(2)), content[:m.start()].strip()
+            except Exception:
+                pass
+
+        # Format [name(args)]
         m = re.search(r'\[?\s*(' + names + r')\s*\((.*)\)\s*\]?', content, re.DOTALL)
         if m:
             name, args_str = m.group(1), m.group(2).strip()
@@ -1067,7 +1075,7 @@ class ChatEngine:
                 '<|tool_call_start|>' in content
                 or '<function=' in content
                 or re.search(r'\[?\s*(deploy_website|list_connected_platforms|prepare_deployment|'
-                             r'get_platform_status|suggest_platform_connection|list_available_platforms)\s*\(', content)
+                             r'get_platform_status|suggest_platform_connection|list_available_platforms)\s*[\(\{]', content)
             ):
                 parsed = self._parse_text_tool_call(content)
                 if parsed:

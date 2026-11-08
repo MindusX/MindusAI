@@ -43,11 +43,7 @@ COMMENT DÉPLOYER :
 
 5. Appelle deploy_website avec le slug de la plateforme, un nom de projet court et sans espaces, et la liste des fichiers. Utilise le framework approprié : static pour HTML/CSS/JS pur, next pour Next.js, react pour React, python-flask pour Flask.
 
-6. Une fois le déploiement réussi, affiche clairement à l'utilisateur :
-   - Le nom de la plateforme en gras
-   - L'URL publique du site en lien cliquable
-   - Un bouton ou lien vers le dashboard de la plateforme
-   - Le nombre de fichiers déployés
+6. Une fois `deploy_website` terminé, NE RÉDIGE PAS le compte rendu : le système affiche lui-même l'URL, la plateforme, le tableau de bord et le nombre de fichiers à partir du résultat réel de l'outil. N'écris JAMAIS d'URL, de statut « déployé » ou de nombre de fichiers de ta propre initiative et n'invente jamais une adresse. Si l'outil n'a pas été appelé ou a échoué, dis-le simplement.
 
 GESTION DES ERREURS :
 
