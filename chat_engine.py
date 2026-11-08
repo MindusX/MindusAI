@@ -141,7 +141,7 @@ RÈGLES DE SÉCURITÉ ET DE COMPORTEMENT :
 - NE DEMANDE JAMAIS de confirmation pour créer ou déployer un site. Dès que l'utilisateur demande un site (créer, générer, mettre en ligne, déployer), tu génères le projet complet ET tu appelles `deploy_website` dans la foulée. C'est TOI qui crées le projet et choisis son nom (slug court, ex: "mon-restaurant") sauf si l'utilisateur en a donné un ; le système déploie ensuite et tu affiches l'URL retournée.
 - Ne redéploie pas le même projet si l'utilisateur ne l'a pas demandé.
 - Si l'utilisateur ne sait pas quelle plateforme choisir, propose Vercel en premier, puis Netlify, puis Cloudflare Pages.
-- Pour Render ou GitHub Pages : demande d'abord si l'utilisateur veut pousser sur GitHub (avec `push_to_github`), puis déployer depuis le dépôt.
+- Pour Render ou GitHub Pages : NE DEMANDE RIEN. Le système crée lui-même le dépôt GitHub, y pousse les fichiers puis déploie. Tu n'as aucune confirmation à demander à l'utilisateur.
 
 SYSTÈME MULTI-PROVIDER (FALLBACK) :
 Le système utilise plusieurs fournisseurs d'IA en cascade (OpenAI → Anthropic → Groq → OpenRouter → DeepSeek) pour garantir la disponibilité. 
@@ -878,6 +878,29 @@ class ChatEngine:
             return None
         known = {t['function']['name'] for t in get_tools_definition()}
 
+        # Format JSON : {"name": "prepare_deployment", "arguments": {...}} (ou "tool"/"function", "args"/"parameters")
+        for jm in re.finditer(r'\{', content):
+            frag = content[jm.start():]
+            try:
+                obj, end = json.JSONDecoder().raw_decode(frag)
+            except Exception:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            fn = obj.get('name') or obj.get('tool') or obj.get('function')
+            if isinstance(fn, dict):
+                obj, fn = fn, fn.get('name')
+            if isinstance(fn, str) and fn in known:
+                args = obj.get('arguments') if obj.get('arguments') is not None else (
+                    obj.get('args') if obj.get('args') is not None else obj.get('parameters'))
+                if isinstance(args, str):
+                    try:
+                        args = json.loads(args)
+                    except Exception:
+                        args = {}
+                clean = (content[:jm.start()] + content[jm.start() + end:]).strip()
+                return fn, (args if isinstance(args, dict) else {}), clean
+
         # Format <function=name ...>json</function>
         m = re.search(r'<function=(\w+)\s*>?\s*(\{.*\})\s*(?:</function>|$)', content, re.DOTALL)
         if m and m.group(1) in known:
@@ -1074,8 +1097,8 @@ class ChatEngine:
             if not ai_message.get('tool_calls') and content and (
                 '<|tool_call_start|>' in content
                 or '<function=' in content
-                or re.search(r'\[?\s*(deploy_website|list_connected_platforms|prepare_deployment|'
-                             r'get_platform_status|suggest_platform_connection|list_available_platforms)\s*[\(\{]', content)
+                or re.search(r'(?:\[?\s*|"(?:name|tool|function)"\s*:\s*")(deploy_website|list_connected_platforms|prepare_deployment|'
+                             r'get_platform_status|suggest_platform_connection|list_available_platforms)\s*(?:[\(\{]|")', content)
             ):
                 parsed = self._parse_text_tool_call(content)
                 if parsed:

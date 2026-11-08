@@ -2941,6 +2941,25 @@ def init_routes(app):
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
 
+    @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE', 'POST'])
+    @login_required
+    def delete_single_chat_conversation(conversation_id):
+        """Supprime UNE conversation (messages + session) de l'utilisateur connecté."""
+        try:
+            user_id = session.get('user_id')
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            conversation_id = str(conversation_id or '').strip()
+            if not conversation_id:
+                return jsonify({'success': False, 'error': 'Missing conversation id'}), 400
+            if delete_conversation(app, str(user_id), conversation_id):
+                return jsonify({'success': True, 'message': 'Conversation deleted', 'conversation_id': conversation_id})
+            return jsonify({'success': False, 'error': 'Failed to delete conversation'}), 500
+        except Exception as e:
+            logger.error(f"❌ Erreur dans delete_single_chat_conversation: {str(e)}")
+            db.session.rollback()
+            return jsonify({'success': False, 'error': str(e)}), 500
+
     @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
     @login_required
     def delete_all_chat_conversations():

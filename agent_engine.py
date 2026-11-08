@@ -777,8 +777,8 @@ class AgentRunner:
 
             if not ai_message.get('tool_calls') and content and (
                 '<|tool_call_start|>' in content or '<function=' in content or re.search(
-                    r'\[?\s*(deploy_website|list_connected_platforms|prepare_deployment|get_platform_status|'
-                    r'suggest_platform_connection|list_available_platforms)\s*[\(\{]', content)):
+                    r'(?:\[?\s*|"(?:name|tool|function)"\s*:\s*")(deploy_website|list_connected_platforms|prepare_deployment|get_platform_status|'
+                    r'suggest_platform_connection|list_available_platforms)\s*(?:[\(\{]|")', content)):
                 parsed = engine._parse_text_tool_call(content)
                 if parsed:
                     tool_name, args, clean = parsed
@@ -880,13 +880,13 @@ class AgentRunner:
             if user_id and site_ctx and site_ctx.get('app') is not None:
                 decision = {'kind': None}
                 try:
-                    from chat_site_builder import classify_request
-                    decision = classify_request(prompt, attachments, history, site_ctx.get('last_site'))
+                    from intent_router import route as route_intent
+                    decision = route_intent(prompt, attachments, history, site_ctx.get('last_site'))
                 except Exception as site_err:
                     logger.error(f"[Agent] Détection d'une demande de projet impossible: {site_err}")
                 if decision.get('kind'):
                     from chat_site_builder import run_project_request
-                    for ev in run_project_request(site_ctx['app'], int(user_id), prompt, history, lang, generation_level,
+                    for ev in run_project_request(site_ctx['app'], int(user_id), decision.get('prompt') or prompt, history, lang, generation_level,
                                                   model_id, site_ctx, decision, cancel=site_ctx.get('cancel')):
                         yield ev
                     yield {'type': 'done', 'model': None, 'seconds': round(time.time() - t0, 1)}

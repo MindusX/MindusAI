@@ -81,7 +81,7 @@ Toujours proposer une alternative si une plateforme échoue et que d'autres sont
 
 Ne redéploie pas le même projet si l'utilisateur ne l'a pas demandé (risque de doublon).
 
-Pour Render ou GitHub Pages : demande d'abord si l'utilisateur veut pousser le code sur GitHub (avec push_to_github), puis déployer depuis le dépôt créé.
+Pour Render ou GitHub Pages : NE DEMANDE PAS de confirmation. Le système crée le dépôt GitHub, pousse le code puis déploie depuis ce dépôt. Si tu dois agir toi-même, appelle push_to_github puis deploy_website sans poser de question.
 
 Pour les sites statiques simples, privilégie Vercel ou Netlify (déploiement direct en un appel).
 

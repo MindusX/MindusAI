@@ -54,7 +54,7 @@ _CLAIM_LINE = re.compile(
 # Appels d'outils écrits en texte au lieu d'être exécutés.
 _TOOL_NAMES = (r"deploy_website|list_connected_platforms|prepare_deployment|get_platform_status|"
                r"suggest_platform_connection|list_available_platforms")
-_TOOL_TEXT_LINE = re.compile(r"(?i)^\W*(?:" + _TOOL_NAMES + r")\s*[\(\{\[:]")
+_TOOL_TEXT_LINE = re.compile(r"(?i)^\W*(?:(?:" + _TOOL_NAMES + r")\s*[\(\{\[:]|\{?\s*\"(?:name|tool|function)\"\s*:\s*\"(?:" + _TOOL_NAMES + r")\")")
 _TOOL_TEXT_ANY = re.compile(r"(?is)(?:<\|tool_call_start\|>.*?(?:<\|tool_call_end\|>|$)|<function=.*?(?:</function>|$))")
 
 _NOTICE = {
@@ -163,9 +163,30 @@ class TruthGuard:
         return body
 
 
+_JSON_TOOL_START = re.compile(r'\{\s*"(?:name|tool|function)"\s*:\s*"(?:' + _TOOL_NAMES + r')"', re.I)
+
+
+def _strip_json_tool_calls(text: str) -> str:
+    """Retire les appels d'outils écrits en JSON, même sur plusieurs lignes : {"name": "x", "arguments": {...}}."""
+    import json as _json
+    out, pos = [], 0
+    for m in _JSON_TOOL_START.finditer(text or ''):
+        if m.start() < pos:
+            continue
+        try:
+            _, end = _json.JSONDecoder().raw_decode(text[m.start():])
+        except Exception:
+            end = len(text) - m.start()          # JSON coupé (flux interrompu) : tout le reste est du JSON d'outil
+        out.append(text[pos:m.start()])
+        pos = m.start() + end
+    out.append((text or '')[pos:])
+    return ''.join(out)
+
+
 def strip_tool_text(text: str) -> str:
     """Enlève les appels d'outils écrits en texte (<function=...>, <|tool_call_start|>, nom_outil{...})."""
     out = _TOOL_TEXT_ANY.sub('', text or '')
+    out = _strip_json_tool_calls(out)
     kept, in_code = [], False
     for ln in out.split('\n'):
         if ln.strip().startswith('```'):

@@ -1,0 +1,299 @@
+"""
+intent_router.py
+================
+Le SYSTÈME décide, pas le modèle de chat.
+
+Avant, une demande comme « Donc crée et mètre le en ligne sur render » ou un simple « Oui » passait à l'IA du chat,
+qui répondait par une question ou écrivait un appel d'outil en texte. Ici, chaque message passe par trois étages :
+
+  1. classify_request()  (chat_site_builder) : règles strictes et rapides (verbe + nom de site, « héberge-le »...).
+  2. règles CONTEXTUELLES : verbe de création + mot d'hébergement sans nom de site (« crée et mets-le en ligne
+     sur render »), ou confirmation courte (« oui », « ok », « vas-y ») après une proposition de l'assistant.
+  3. CLASSIFIEUR IA court (une seule petite requête, 12 s max) pour tout ce qui reste ambigu : n'importe quelle
+     langue, n'importe quelle formulation, fautes de frappe. Il renvoie aussi la demande REFORMULÉE de façon
+     autonome, pour que « oui » ou « fais-le » ne perdent pas le sujet.
+
+En cas de doute ou de panne du classifieur : conversation normale (jamais de site créé par erreur).
+
+route(...) retourne le même dictionnaire que classify_request :
+    {'kind': 'create' | 'host' | 'edit' | None, 'static': bool, 'prompt': <demande à exécuter, optionnelle>}
+"""
+
+import json
+import logging
+import re
+from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
+
+MAX_PROMPT = 4000
+LLM_TIMEOUT_S = 12
+
+# ------------------------------------------------------------------
+# Vocabulaire multilingue (volontairement large : le classifieur IA tranche ensuite)
+# ------------------------------------------------------------------
+_CREATE_ANY = re.compile(
+    r"(?i)\b(cr[ée]+\w*|g[ée]n[èe]r\w*|fai[st]?|faire|fabriqu\w*|construi\w*|d[ée]velopp\w*|r[ée]alis\w*|monte\w*|"
+    r"lance\w*|build\w*|creat\w*|generat\w*|make|develop\w*|design\w*|launch\w*|set\s*up|"
+    r"crea\w*|genera\w*|haz\w*|hazme|construy\w*|desarroll\w*|"
+    r"cri[ae]\w*|gera\w*|faz\w*|constru\w*|"
+    r"erstell\w*|bau\w*|generier\w*|"
+    r"costru\w*|realizza\w*)\b")
+
+_HOST_ANY = re.compile(
+    r"(?i)(en\s+ligne|online|\blive\b|h[ée]berg\w*|\bhost\w*|d[ée]ploi\w*|\bdeploy\w*|publi[ée]\w*|\bpublish\w*|"
+    r"\bpubli\w*|aloj\w*|despleg\w*|hospe\w*|\bm[eèé]t+\w*\s+(?:\S+\s+){0,3}?en\s+ligne|en\s+l[íi]nea|em\s+linha|"
+    r"\brender\b|\bvercel\b|\bnetlify\b|cloudflare|pages\.dev|onrender)")
+
+_PROVIDER_RX = re.compile(r"(?i)\b(render|vercel|netlify|cloudflare)\b")
+
+_QUESTION_START = re.compile(
+    r"(?i)^\s*(?:comment|pourquoi|c['’]est quoi|qu['’]est[- ]ce|combien|explique\w*|how (?:do|can|to|does|much)|why|"
+    r"what(?:'s| is| are)|explain|c[óo]mo|por qu[ée]|qu[ée] es|cu[áa]nto)\b")
+
+_CONFIRM = re.compile(
+    r"(?i)^\W*(oui|ouais|ouai|ok|okay|d['’]?accord|dac|vas[- ]?y|allez[- ]?y|go|let'?s go|yes|yep|yeah|yup|sure|"
+    r"please|do it|go ahead|proceed|s[ií]|claro|dale|vale|sim|ja|certo|bien s[ûu]r|carr[ée]ment|fais[- ]le|fais[- ]?le)"
+    r"\W*(?:s'il (?:te|vous) pla[iî]t|stp|svp|please|merci)?\W*$")
+
+_PROPOSAL_IN_ASSISTANT = re.compile(
+    r"(?i)(souhaitez-vous|voulez-vous|veux-tu|souhaites-tu|dois-je|shall i|should i|do you want|would you like|"
+    r"quieres que|desea|deseas|[?？]\s*$)")
+_TOPIC_IN_ASSISTANT = re.compile(
+    r"(?i)(d[ée]ploi|h[ée]berg|github|d[ée]p[ôo]t|repo|render|vercel|netlify|cloudflare|site|projet|application|"
+    r"deploy|host|repository|project|app\b|crear|cr[ée]er|create|build)")
+
+_NOT_STATIC = re.compile(
+    r"(?i)\b(flask|django|fastapi|express|node(?:\.?js)?|laravel|symfony|wordpress|php|spring|rails|react|vue|"
+    r"angular|next(?:\.?js)?|svelte|nuxt|mongo(?:db)?|postgres(?:ql)?|mysql|sqlite|backend|back-end|api\s+rest|"
+    r"base\s+de\s+donn[ée]es|database|application\s+mobile|mobile\s+app|android|ios)\b")
+
+_NON_LATIN = re.compile(r"[\u0400-\u04FF\u0590-\u06FF\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]")
+
+
+# ------------------------------------------------------------------
+# Aides
+# ------------------------------------------------------------------
+def _last(history: List[Dict[str, str]], role: str) -> str:
+    for h in reversed(history or []):
+        if h.get('role') == role and (h.get('content') or '').strip():
+            return h['content'].strip()
+    return ''
+
+
+def _earlier_user_messages(history: List[Dict[str, str]], n: int = 6) -> List[str]:
+    users = [(h.get('content') or '').strip() for h in (history or []) if h.get('role') == 'user']
+    users = [u for u in users if u]
+    return users[-n:]
+
+
+_FILLER = re.compile(r"(?i)\b(donc|alors|le|la|les|l|moi|me|et|puis|sur|en|ligne|please|s'il|te|plait|plaît|now|it|the|and|then|on|"
+                     r"y|a|au|aux|de|du|des|un|une|mon|ma|mes|site|web|projet|project|app|application)\b")
+
+
+def _is_order_only(u: str) -> bool:
+    """« Donc crée et mets-le en ligne sur render » : un ordre, sans sujet (le sujet est plus haut dans la conversation)."""
+    rest = _FILLER.sub(' ', _PROVIDER_RX.sub(' ', _HOST_ANY.sub(' ', _CREATE_ANY.sub(' ', u))))
+    return len(re.sub(r"[^A-Za-zÀ-ÿ]", '', rest)) < 15
+
+
+def _subject_request(history: List[Dict[str, str]]) -> str:
+    """La demande de fond de l'utilisateur (ce qu'il veut construire), pas les ordres courts du type « mets-le en ligne »."""
+    users = [u for u in _earlier_user_messages(history, 8) if len(u) >= 12 and not _CONFIRM.match(u)]
+    if not users:
+        return ''
+    substantial = [u for u in users if len(u) >= 40 and not _is_order_only(u)]
+    if substantial:                       # la plus récente demande détaillée
+        best = substantial[-1]
+    else:                                 # sinon la plus longue des dernières
+        best = max(users[-3:], key=len)
+    return re.sub(r'\s+', ' ', best)[:900]
+
+
+def _compose_prompt(base: str, current: str, host: bool, provider: Optional[str]) -> str:
+    """Demande autonome envoyée à la génération. La consigne d'hébergement est placée EN TÊTE pour que
+    la détection « héberge-le » ne soit jamais annulée par une négation voisine."""
+    parts = []
+    if host:
+        parts.append(f"Héberge-le en ligne sur {provider}." if provider else "Héberge-le en ligne.")
+    base = (base or '').strip()
+    cur = (current or '').strip()
+    if base and cur and base.lower() not in cur.lower() and not _CONFIRM.match(cur):
+        parts.append(base)
+        parts.append(f"Précision de l'utilisateur : {cur}")
+    else:
+        parts.append(base or cur)
+    return ' '.join(p for p in parts if p)[:MAX_PROMPT]
+
+
+def _provider_from(*texts: str) -> Optional[str]:
+    for t in texts:
+        m = _PROVIDER_RX.search(t or '')
+        if m:
+            return m.group(1).lower()
+    return None
+
+
+# ------------------------------------------------------------------
+# Étage 2 : règles contextuelles
+# ------------------------------------------------------------------
+def contextual_rules(prompt: str, history: List[Dict[str, str]], last_site: Optional[Dict[str, Any]],
+                     attachments: Optional[list]) -> Optional[Dict[str, Any]]:
+    text = (prompt or '').strip()
+    if not text or len(text) > 600 or attachments or '```' in text:
+        return None
+    if _QUESTION_START.search(text) or text.endswith('?'):
+        return None
+
+    # A) « crée et mets-le en ligne sur render » : verbe de création + mot d'hébergement, sans nom de site.
+    if _CREATE_ANY.search(text) and _HOST_ANY.search(text) and not last_site:
+        base = _subject_request(history)
+        if base or re.search(r"(?i)\b(site|web|app|application|projet|project|page|portfolio)\b", text):
+            static = not _NOT_STATIC.search(text + ' ' + base)
+            provider = _provider_from(text, base)
+            return {'kind': 'create', 'static': static, 'reason': 'create+host',
+                    'prompt': _compose_prompt(base, text, static, provider)}
+
+    # B) confirmation courte (« oui ») après une proposition de l'assistant sur un site / un déploiement.
+    if _CONFIRM.match(text):
+        assistant = _last(history, 'assistant')
+        if assistant and _PROPOSAL_IN_ASSISTANT.search(assistant[-400:]) and _TOPIC_IN_ASSISTANT.search(assistant[-600:]):
+            base = _subject_request(history)
+            if base:
+                wants_host = bool(_HOST_ANY.search(assistant[-600:] + ' ' + base))
+                static = not _NOT_STATIC.search(base)
+                provider = _provider_from(assistant[-600:], base)
+                if last_site:
+                    return None                         # une carte existe déjà : l'étage 1 / le chat gère
+                return {'kind': 'create', 'static': static, 'reason': 'confirm',
+                        'prompt': _compose_prompt(base, '', wants_host and static, provider)}
+    return None
+
+
+# ------------------------------------------------------------------
+# Étage 3 : classifieur IA court
+# ------------------------------------------------------------------
+_LLM_SYSTEM = (
+    "Tu es un routeur d'intention. Lis la conversation et le DERNIER message de l'utilisateur (n'importe quelle "
+    "langue, fautes de frappe possibles). Réponds UNIQUEMENT par un objet JSON, sans texte autour :\n"
+    '{"intent":"create_site|create_project|host|edit|chat","host":true|false,"provider":"render|vercel|netlify|'
+    'cloudflare|null","static":true|false,"request":"..."}\n'
+    "- create_site : l'utilisateur veut qu'on CRÉE maintenant un site web statique (vitrine, portfolio, landing...), "
+    "avec ou sans mise en ligne. Un « oui »/« ok »/« vas-y » qui répond à une proposition de création ou de déploiement "
+    "de l'assistant compte aussi.\n"
+    "- create_project : application, API, backend, site avec framework ou base de données à créer maintenant.\n"
+    "- host : mettre en ligne un site déjà créé dans la conversation.\n"
+    "- edit : modifier un site déjà créé dans la conversation.\n"
+    "- chat : tout le reste (question, explication, code à afficher dans la conversation, discussion, doute).\n"
+    "host = true si l'utilisateur demande aussi (ou a accepté) la mise en ligne / l'hébergement / le déploiement. "
+    "provider = la plateforme nommée, sinon null. static = false si backend, base de données ou framework requis.\n"
+    "request = la demande COMPLÈTE et autonome à exécuter, reformulée dans la langue de l'utilisateur à partir de toute "
+    "la conversation (sujet du site, nom, style, contraintes), sans pronoms vagues. Vide si intent = chat.\n"
+    "En cas de doute réel : chat."
+)
+
+
+def _history_digest(history: List[Dict[str, str]], limit: int = 8, width: int = 500) -> str:
+    rows = []
+    for h in (history or [])[-limit:]:
+        role = 'Utilisateur' if h.get('role') == 'user' else 'Assistant'
+        flat = re.sub(r"\s+", " ", (h.get('content') or '')).strip()[:width]
+        rows.append(f"{role}: {flat}")
+    return '\n'.join(rows)
+
+
+def _worth_asking(prompt: str, history: List[Dict[str, str]]) -> bool:
+    """Préfiltre : on n'appelle le classifieur que si le message peut vraiment être une demande d'action."""
+    text = (prompt or '').strip()
+    if not text or len(text) > 700 or '```' in text:
+        return False
+    if _CONFIRM.match(text):
+        return bool(_last(history, 'assistant'))
+    if _NON_LATIN.search(text):
+        return True                                   # langues que les règles ne couvrent pas : l'IA décide
+    if _CREATE_ANY.search(text) or _HOST_ANY.search(text):
+        return True
+    return bool(re.search(r"(?i)\b(site|web|app|application|projet|project|portfolio|landing|page|sitio|p[áa]gina)\b", text)
+                and len(text) < 300)
+
+
+def llm_classify(prompt: str, history: List[Dict[str, str]], last_site: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    try:
+        from handlers import get_forge_engine
+        engine = get_forge_engine()
+        if not engine:
+            return None
+        has_site = 'oui' if last_site else 'non'
+        user_block = (f"Un site/projet a déjà été créé dans cette conversation : {has_site}.\n\n"
+                      f"Conversation récente :\n{_history_digest(history)}\n\n"
+                      f"DERNIER message de l'utilisateur :\n{(prompt or '').strip()[:700]}")
+        raw = engine._call_via_model_catalog(
+            [{'role': 'system', 'content': _LLM_SYSTEM}, {'role': 'user', 'content': user_block}],
+            model_id=None, max_tokens=400, timeout=LLM_TIMEOUT_S, error_out=[], require=None,
+            max_continuations=0, fast_sites=True, total_budget=LLM_TIMEOUT_S + 4, max_models=3) or ''
+    except Exception as e:
+        logger.warning(f"[Intent] classifieur indisponible: {e}")
+        return None
+    raw = re.sub(r"(?is)<think>.*?(?:</think>|$)", '', raw)
+    m = re.search(r"\{.*\}", raw, re.DOTALL)
+    if not m:
+        return None
+    try:
+        data = json.loads(m.group(0))
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _from_llm(data: Dict[str, Any], prompt: str, history: List[Dict[str, str]],
+              last_site: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    intent = str(data.get('intent') or 'chat').strip().lower()
+    host = bool(data.get('host'))
+    provider = str(data.get('provider') or '').strip().lower()
+    provider = provider if provider in ('render', 'vercel', 'netlify', 'cloudflare') else None
+    request = re.sub(r'\s+', ' ', str(data.get('request') or '')).strip()
+    if intent in ('create_site', 'create_project'):
+        static = bool(data.get('static', True)) and intent == 'create_site'
+        base = request or _subject_request(history) or prompt
+        return {'kind': 'create', 'static': static, 'reason': 'llm',
+                'prompt': _compose_prompt(base, '', host and static, provider)}
+    if intent == 'host' and last_site:
+        return {'kind': 'host', 'static': True, 'reason': 'llm'}
+    if intent == 'edit' and last_site:
+        return {'kind': 'edit', 'static': True, 'reason': 'llm', 'prompt': request or None}
+    return None
+
+
+# ------------------------------------------------------------------
+# Point d'entrée
+# ------------------------------------------------------------------
+def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[str, str]]],
+          last_site: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    history = history or []
+    from chat_site_builder import classify_request
+
+    # 1) règles strictes
+    decision = classify_request(prompt, attachments, history, last_site)
+    if decision.get('kind'):
+        return decision
+    if decision.get('reason') == 'code_in_chat':        # « donne-moi le code ici » : on respecte
+        return decision
+
+    # 2) règles contextuelles
+    try:
+        ctx = contextual_rules(prompt, history, last_site, attachments)
+        if ctx:
+            logger.info(f"[Intent] règle contextuelle: {ctx.get('reason')}")
+            return ctx
+    except Exception as e:
+        logger.warning(f"[Intent] règles contextuelles en échec: {e}")
+
+    # 3) classifieur IA (ambigu, autre langue, faute de frappe...)
+    if not attachments and _worth_asking(prompt, history):
+        data = llm_classify(prompt, history, last_site)
+        if data:
+            out = _from_llm(data, prompt, history, last_site)
+            if out:
+                logger.info(f"[Intent] classifieur IA: {data.get('intent')} (hébergement={data.get('host')})")
+                return out
+    return decision
