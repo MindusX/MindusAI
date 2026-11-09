@@ -1795,6 +1795,34 @@
                                                     </li>
                                                 </template>
                                             </ol>
+                                            <!-- APERÇU INTÉGRÉ : le site s'affiche ici, avant (et après) la mise en ligne -->
+                                            <div class="sb-preview" x-show="previewAvailable(message.site)" x-cloak>
+                                                <div class="sb-pv-bar">
+                                                    <button type="button" class="sb-btn is-main" @click="togglePreview(message)">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                        <span x-text="message.site._pvOpen ? i18n.sitePreviewHide : i18n.sitePreview"></span>
+                                                    </button>
+                                                    <button type="button" class="sb-btn" x-show="message.site._pvOpen && message.site._pvUrl" @click="reloadPreview(message)" x-text="i18n.sitePreviewReload"></button>
+                                                    <a class="sb-btn" x-show="message.site._pvOpen && message.site._pvUrl" :href="message.site._pvUrl" target="_blank" rel="noopener noreferrer" x-text="i18n.sitePreviewNewTab"></a>
+                                                </div>
+                                                <div class="sb-pv-box" x-show="message.site._pvOpen">
+                                                    <div class="sb-pv-busy" x-show="message.site._pvState === 'building'">
+                                                        <span class="fc-spinner"></span>
+                                                        <div><b x-text="i18n.sitePreviewBusy"></b><small x-text="message.site._pvMessage || i18n.sitePreviewBusySub"></small></div>
+                                                    </div>
+                                                    <div class="sb-pv-fail" x-show="message.site._pvState === 'failed'">
+                                                        <b x-text="i18n.sitePreviewFailed"></b>
+                                                        <small x-text="siteError(message.site._pvError)" x-show="message.site._pvError"></small>
+                                                        <button type="button" class="sb-btn" @click="startPreview(message, true)" x-text="i18n.sitePreviewRetry"></button>
+                                                    </div>
+                                                    <div class="sb-pv-frame" x-show="message.site._pvState === 'ready' && message.site._pvUrl">
+                                                        <iframe :id="'pv-' + message.site.task_id" :src="message.site._pvUrl" loading="lazy"
+                                                                sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads"
+                                                                referrerpolicy="no-referrer" title="Site preview"></iframe>
+                                                        <small class="sb-sub" x-text="i18n.sitePreviewNote"></small>
+                                                    </div>
+                                                </div>
+                                            </div>
                                             <!-- Bouton vert : le système met le site en ligne, sans repasser par le modèle -->
                                             <div class="sb-host" x-show="message.site.can_host && message.site.final && !message.site.url">
                                                 <button type="button" class="sb-btn is-host" :disabled="message.site._hosting" @click="hostSite(message)">
@@ -2211,6 +2239,15 @@
                     siteCopied: {{ _("Link copied")|tojson }},
                     siteStable: {{ _("Stable link")|tojson }},
                     siteRepo: {{ _("Code repository")|tojson }},
+                    sitePreview: {{ _("Preview")|tojson }},
+                    sitePreviewHide: {{ _("Hide preview")|tojson }},
+                    sitePreviewBusy: {{ _("Starting your site in the preview…")|tojson }},
+                    sitePreviewBusySub: {{ _("This can take 1 to 3 minutes for a project with a backend.")|tojson }},
+                    sitePreviewFailed: {{ _("The preview could not start")|tojson }},
+                    sitePreviewRetry: {{ _("Try the preview again")|tojson }},
+                    sitePreviewReload: {{ _("Reload")|tojson }},
+                    sitePreviewNewTab: {{ _("Open in a new tab")|tojson }},
+                    sitePreviewNote: {{ _("This is a preview of your site before it goes online. Forms, sign-in and data work once it is online.")|tojson }},
                     siteHost: {{ _("Host my site")|tojson }},
                     siteHostRetry: {{ _("Try hosting again")|tojson }},
                     siteHostBusy: {{ _("Starting…")|tojson }},
@@ -3215,7 +3252,7 @@
                             break;
                         }
                         case 'site':
-                            if (ev.site) { m.site = ev.site; this.scrollToNewMessage(); }
+                            if (ev.site) { m.site = this.keepPreview(m.site, ev.site); this.scrollToNewMessage(); this.$nextTick(() => this.autoOpenPreviews()); }
                             break;
                         case 'title':      // nom donné par l'IA à la nouvelle discussion
                             if (ev.title && ev.conversation_id) this.applyConversationTitle(ev.conversation_id, ev.title);
@@ -3344,7 +3381,7 @@
                         const d = await r.json().catch(() => ({}));
                         const m = findCard();
                         if (r.ok && d && d.success && d.site) {
-                            m.site = d.site;                                   // la carte passe en « mise en ligne »
+                            m.site = this.keepPreview(m.site, d.site);         // la carte passe en « mise en ligne »
                             if (!d.site.final) {
                                 const key = this.siteKey(d.site);
                                 delete this._siteTimers[key];
@@ -3358,6 +3395,69 @@
                         fail(this.i18n.siteHostError);
                     }
                 },
+                // ---------- APERÇU INTÉGRÉ ----------
+                // Le serveur renvoie la carte entière à chaque lecture : l'état de l'aperçu (côté navigateur) est conservé.
+                keepPreview(oldSite, newSite) {
+                    if (!oldSite || !newSite) return newSite;
+                    ['_pvOpen', '_pvAuto', '_pvUrl', '_pvState', '_pvPolling', '_pvMessage', '_pvError'].forEach((k) => {
+                        if (oldSite[k] !== undefined) newSite[k] = oldSite[k];
+                    });
+                    return newSite;
+                },
+                // Visible dès que la génération a réussi (même avant la mise en ligne) ; s'ouvre tout seul une fois.
+                previewAvailable(s) {
+                    return !!(s && s.task_id && s.kind !== 'edit' && s.final && s.status !== 'failed' && !s.host_failed_hide);
+                },
+                async startPreview(message, force) {
+                    const s = message && message.site;
+                    if (!s || !s.task_id) return;
+                    if (s._pvPolling && !force) return;
+                    s._pvPolling = true; s._pvError = ''; s._pvState = 'building'; s._pvMessage = '';
+                    const taskId = s.task_id;
+                    const card = () => (this.messages || []).find(x => x && x.site && x.site.task_id === taskId && x.site.kind !== 'edit') || message;
+                    const url = `/api/chat/site-job/${taskId}/preview`;
+                    let method = 'POST';
+                    for (let i = 0; i < 120; i++) {                       // 120 x 2,5 s = 5 minutes au plus
+                        try {
+                            const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: method === 'POST' ? '{}' : undefined });
+                            if (r.status === 401 || r.redirected) { const c = card(); c.site._pvState = 'failed'; c.site._pvError = this.i18n.siteHostLogin; c.site._pvPolling = false; return; }
+                            const d = await r.json().catch(() => ({}));
+                            const c = card();
+                            if (!c || !c.site) return;
+                            if (d.status === 'ready' && d.url) { c.site._pvUrl = d.url; c.site._pvState = 'ready'; c.site._pvPolling = false; return; }
+                            if (d.status === 'failed' || (!r.ok && d.success === false)) { c.site._pvState = 'failed'; c.site._pvError = d.error || ''; c.site._pvPolling = false; return; }
+                            c.site._pvState = 'building'; c.site._pvMessage = d.message || '';
+                            method = 'GET';                                // le démarrage est lancé : on ne fait plus que suivre
+                        } catch (e) {
+                            if (navigator.onLine === false) { await this.waitOnline(); }
+                        }
+                        await new Promise(res => setTimeout(res, 2500));
+                    }
+                    const c = card();
+                    if (c && c.site) { c.site._pvState = 'failed'; c.site._pvError = ''; c.site._pvPolling = false; }
+                },
+                togglePreview(message) {
+                    const s = message && message.site;
+                    if (!s) return;
+                    s._pvOpen = !s._pvOpen;
+                    if (s._pvOpen && s._pvState !== 'ready' && s._pvState !== 'building') this.startPreview(message, false);
+                },
+                reloadPreview(message) {
+                    const s = message && message.site;
+                    if (!s) return;
+                    const f = document.getElementById('pv-' + s.task_id);
+                    if (f && s._pvUrl) { try { f.src = s._pvUrl; } catch (e) {} }
+                },
+                // Ouverture automatique de l'aperçu, une seule fois par carte terminée et réussie
+                autoOpenPreviews() {
+                    (this.messages || []).forEach((m) => {
+                        const s = m && m.site;
+                        if (!s || !this.previewAvailable(s) || s._pvAuto || s._pvOpen) return;
+                        s._pvAuto = true;
+                        s._pvOpen = true;
+                        this.startPreview(m, false);
+                    });
+                },
                 connectHref(p) {
                     const next = encodeURIComponent(location.pathname + location.search);
                     return `${p.url || ('/plugins?connect=' + p.slug)}&next=${next}`;
@@ -3370,7 +3470,8 @@
                         if (r.ok) {
                             const d = await r.json();
                             if (d && d.success && d.site) {
-                                m.site = d.site;
+                                m.site = this.keepPreview(m.site, d.site);
+                                this.$nextTick(() => this.autoOpenPreviews());
                                 if (d.site.final) { delete this._siteTimers[key]; return; }
                             }
                             fails = 0;
