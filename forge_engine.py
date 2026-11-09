@@ -1349,7 +1349,7 @@ class ForgeEngine:
                 ctx = (project_context or '') + self.RETRY_HINT.format(reason=re.sub(r'\s+', ' ', last_error)[:400])
                 forge_jobs.set_phase(task_id, 'generating', 'Second try with another AI model')
                 forge_jobs.step(task_id, 'write', 'now', 'Second try with another AI model')
-                for k in ('check', 'open', 'look', 'fix'):
+                for k in ('check', 'open', 'look', 'fix', 'test'):
                     forge_jobs.step(task_id, k, 'todo', '')
 
             # ---------------- 1. génération ----------------
@@ -1441,6 +1441,18 @@ class ForgeEngine:
             except Exception as ve:                       # un bug du vérificateur ne doit JAMAIS bloquer la tâche
                 logger.error(f"Vérification de la tâche {task_id} en erreur (ignorée): {ve}", exc_info=True)
 
+            # ---------------- 3b. le BACKEND est exécuté (test local isolé) ----------------
+            # Le projet est installé dans un environnement neuf, le serveur démarre et chaque page est appelée ;
+            # les erreurs (démarrage, dépendances, erreurs 500) sont lues dans les logs et corrigées par l'IA AVANT l'envoi.
+            if passed and not gen.get('fallback'):
+                try:
+                    files, b_ok, b_msg = self._backend_check(task_id, files, user_prompt, model_id, report, gen)
+                    if not b_ok:
+                        passed, message = False, b_msg
+                except Exception as be:                 # un bug du test du backend ne doit JAMAIS bloquer la tâche
+                    logger.error(f"Test du backend de la tâche {task_id} en erreur (ignoré): {be}", exc_info=True)
+                    forge_jobs.step(task_id, 'test', 'skipped', 'Backend test stopped unexpectedly')
+
             if passed:
                 return files, gen, None
 
@@ -1461,6 +1473,36 @@ class ForgeEngine:
                         + (" and after a second try with another AI model" if tried_twice else '')
                         + f": {last_error}. Nothing was pushed or published and no credit was used: "
                           "try again, or choose another model.")
+
+    def _backend_check(self, task_id: int, files: List[Dict], brief: str, model_id: Optional[str], report, gen: dict):
+        """
+        Exécute le backend généré (backend_sandbox) et fait corriger les erreurs par l'IA (backend_repair).
+        Retourne (fichiers, ok, message). FORGE_BACKEND_TEST_STRICT=1 : un backend qui échoue encore est refusé
+        (nouvel essai avec un autre modèle) ; 0 (défaut) : il est poussé, et le docteur de déploiement continue
+        de corriger à partir des logs de Render.
+        """
+        import forge_jobs
+        import project_inspector
+        import backend_sandbox
+        import backend_repair
+        if project_inspector.has_index(files):
+            report('test', 'skipped', 'Static website: there is no backend to run')
+            return files, True, ''
+        plan = project_inspector.inspect_project(files)
+        if not plan.get('ok'):
+            report('test', 'skipped', 'No backend detected in this project')
+            return files, True, ''
+        forge_jobs.set_phase(task_id, 'verifying', 'Running your backend on a test server before saving it')
+        res = backend_repair.test_and_repair(files, brief, self.make_ask_ai(model_id), report=report)
+        if res.get('files') is not files and res.get('fixed'):
+            files = res['files']
+            forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+        if res.get('ran') and not res.get('passed'):
+            strict = os.environ.get('FORGE_BACKEND_TEST_STRICT', '0').strip().lower() in ('1', 'true', 'yes', 'on')
+            if strict:
+                return files, False, res.get('message') or 'the backend does not start'
+            logger.warning(f"⚠️ Tâche {task_id}: le backend a encore un défaut après correction (poussé quand même): {res.get('message')}")
+        return files, True, ''
 
     def execute_forge_async(self, app, task_id: int, user_prompt: str, platform: str, 
                             repo_name: str, access_token: str, workspace: str = None,

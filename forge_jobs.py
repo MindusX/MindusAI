@@ -48,6 +48,7 @@ _STEP_LABELS = {
     'open':    'Opening it in a browser (computer and phone)',
     'look':    'The AI is looking at the result',
     'fix':     'Fixing anything that looks wrong',
+    'test':    'Running the backend on a test server',
     'save':    'Saving your code to your Git repository',
     'host':    'Putting it online',
     'live':    'Testing the live site',
@@ -57,11 +58,11 @@ _STEP_LABELS = {
 def steps_for(kind: str = 'generate', hosting: bool = False) -> list:
     """Liste initiale des étapes. kind : 'generate' (nouveau projet) ou 'edit_repo' (dépôt existant)."""
     if kind == 'edit_repo':
-        keys = ['read', 'analyze', 'write', 'check', 'open', 'look', 'fix', 'save']
+        keys = ['read', 'analyze', 'write', 'check', 'open', 'look', 'fix', 'test', 'save']
         labels = dict(_STEP_LABELS, write='Rewriting only the files that need to change',
                       save='Committing the changes to your repository')
     else:
-        keys = ['write', 'check', 'open', 'look', 'fix', 'save'] + (['host', 'live'] if hosting else [])
+        keys = ['write', 'check', 'open', 'look', 'fix', 'test', 'save'] + (['host', 'live'] if hosting else [])
         labels = dict(_STEP_LABELS, write='The AI is writing your project')
     return [{'key': k, 'label': labels[k], 'state': 'todo', 'detail': ''} for k in keys]
 

@@ -27,6 +27,7 @@ Plateformes prises en charge : GitHub, GitLab, Bitbucket (même flux, un client 
 import base64
 import json
 import logging
+import os
 import posixpath
 import re
 import time
@@ -395,6 +396,27 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                 for k in ('open', 'look', 'fix'):
                     report(k, 'skipped', 'Automatic tests are turned off')
                 final = merged['current']
+
+            # ---------------- 5b. le BACKEND modifié est exécuté (test local isolé) ----------------
+            try:
+                import project_inspector
+                import backend_repair
+                cand_files = [{'path': pth, 'content': c} for pth, c in final.items()]
+                if not project_inspector.has_index(cand_files) and project_inspector.inspect_project(cand_files).get('ok'):
+                    forge_jobs.set_phase(task_id, 'verifying', 'Running the updated backend on a test server')
+                    bres = backend_repair.test_and_repair(cand_files + [dict(b) for b in binaries], instructions, ask_ai, report=report)
+                    if bres.get('fixed'):
+                        final = {f['path']: f['content'] for f in bres['files'] if f.get('encoding') != 'base64'}
+                    if bres.get('ran') and not bres.get('passed') and \
+                            os.environ.get('FORGE_BACKEND_TEST_STRICT', '0').strip().lower() in ('1', 'true', 'yes', 'on'):
+                        raise RepoEditFailed("The updated backend does not start, even after the AI tried to fix it "
+                                             f"({bres.get('message') or 'unknown problem'}). Nothing was pushed to your repository.")
+                else:
+                    report('test', 'skipped', 'Not a backend project: nothing to run')
+            except RepoEditFailed:
+                raise
+            except Exception as be:
+                logger.error(f"repo_editor: test du backend ignoré: {be}", exc_info=True)
             d = diff_files(originals, final)
 
             # ---------------- 6. un seul commit ----------------

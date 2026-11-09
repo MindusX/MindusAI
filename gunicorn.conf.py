@@ -36,3 +36,14 @@ preload_app = False
 
 # Dossier temporaire pour les workers
 worker_tmp_dir = '/dev/shm'
+
+
+# Sécurité : le serveur Mindus devient « non dumpable » (prctl PR_SET_DUMPABLE = 0). Le code généré par l'IA est
+# parfois EXÉCUTÉ pour être testé (backend_sandbox.py) : ainsi il ne peut pas lire /proc/<pid>/environ (clés, base de
+# données) du serveur. Hérité par tous les workers (fork sans exec). Sans effet hors Linux.
+def on_starting(server):
+    try:
+        import ctypes
+        ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)
+    except Exception:
+        pass

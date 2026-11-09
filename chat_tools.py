@@ -29,6 +29,8 @@ from chat_tools_handlers import (
     handle_suggest_connection,
     handle_get_platform_status,
     handle_prepare_deploy,
+    handle_get_deploy_logs,
+    handle_fix_deployment,
 )
 
 logger = logging.getLogger(__name__)
@@ -233,6 +235,58 @@ def get_tools_definition() -> list:
                 }
             }
         },
+
+        # --------------------------------------------------------
+        # TOOL 7 : Lire les LOGS d'un déploiement Render
+        # --------------------------------------------------------
+        {
+            "type": "function",
+            "function": {
+                "name": "get_deploy_logs",
+                "description": (
+                    "Lit les LOGS RÉELS (build + application) d'un site hébergé sur Render, avec un diagnostic de l'erreur. "
+                    "À utiliser quand un déploiement échoue, reste bloqué, ou quand le site affiche une erreur (500, page blanche, "
+                    "502). Ne devine jamais la cause d'une erreur de déploiement : lis d'abord les logs."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "project_name": {
+                            "type": "string",
+                            "description": "Nom du site hébergé (vide = le plus récent)"
+                        },
+                        "kind": {
+                            "type": "string",
+                            "enum": ["all", "build", "app"],
+                            "description": "build = installation des dépendances, app = démarrage et exécution",
+                            "default": "all"
+                        },
+                        "lines": {"type": "integer", "description": "Nombre de lignes (20 à 300)", "default": 100}
+                    }
+                }
+            }
+        },
+
+        # --------------------------------------------------------
+        # TOOL 8 : Réparer automatiquement un déploiement Render
+        # --------------------------------------------------------
+        {
+            "type": "function",
+            "function": {
+                "name": "fix_deployment",
+                "description": (
+                    "Répare automatiquement un backend hébergé sur Render : le système lit les logs, l'IA corrige le code, "
+                    "le correctif est testé en local puis redéployé, en boucle jusqu'à ce que le site soit réellement en ligne. "
+                    "Lance-le après get_deploy_logs quand l'erreur vient du code ou des dépendances."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "project_name": {"type": "string", "description": "Nom du site hébergé (vide = le plus récent)"}
+                    }
+                }
+            }
+        },
     ]
 
 
@@ -317,6 +371,17 @@ def execute_tool(
                 user_id,
                 platform=tool_args.get('platform', ''),
             )
+
+        elif tool_name == 'get_deploy_logs':
+            return handle_get_deploy_logs(
+                user_id,
+                project_name=tool_args.get('project_name', ''),
+                kind=tool_args.get('kind') or 'all',
+                lines=tool_args.get('lines') or 100,
+            )
+
+        elif tool_name == 'fix_deployment':
+            return handle_fix_deployment(user_id, project_name=tool_args.get('project_name', ''))
 
         elif tool_name == 'prepare_deployment':
             return handle_prepare_deploy(

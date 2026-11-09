@@ -14,8 +14,11 @@ RUN apt-get update && apt-get install -y \
     libpq-dev \
     libffi-dev \
     nodejs \
+    util-linux \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
+
+# util-linux : « unshare » et « prlimit » isolent et limitent le test local du backend généré (backend_sandbox.py).
 
 # Dépendances Python (couche mise en cache : ne se refait que si requirements.txt change)
 COPY requirements.txt .

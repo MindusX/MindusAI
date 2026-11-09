@@ -119,6 +119,33 @@ class SiteVersion(db.Model):
         return json.loads(self.files_json)
 
 
+class DeployLog(db.Model):
+    """Un « tour » du docteur de déploiement (deploy_doctor.py) : ce que Render a répondu, le diagnostic, l'action.
+    Relisible par l'interface (GET /api/hosting/sites/<id>/doctor) et par l'IA du chat. Table créée par db.create_all()."""
+    __tablename__ = 'deploy_logs'
+    __table_args__ = {'extend_existing': True}
+
+    id = db.Column(db.Integer, primary_key=True)
+    site_id = db.Column(db.Integer, db.ForeignKey('hosted_sites.id', ondelete='CASCADE'), nullable=False, index=True)
+    version = db.Column(db.Integer, nullable=True)
+    round_no = db.Column(db.Integer, default=1)
+    deploy_id = db.Column(db.String(64), nullable=True)
+    status = db.Column(db.String(32), nullable=True)       # live | failed | timeout | retry | pushed | build_failed...
+    kind = db.Column(db.String(24), nullable=True)         # pip | import | runtime | boot | platform ...
+    summary = db.Column(db.Text, nullable=True)            # diagnostic en une phrase
+    action = db.Column(db.Text, nullable=True)             # ce que le système a fait ensuite
+    log_text = db.Column(db.Text, nullable=True)           # fin des logs Render (secrets masqués)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self, with_logs: bool = False):
+        d = {'id': self.id, 'site_id': self.site_id, 'version': self.version, 'round': self.round_no,
+             'deploy_id': self.deploy_id, 'status': self.status, 'kind': self.kind, 'summary': self.summary,
+             'action': self.action, 'created_at': self.created_at.isoformat() if self.created_at else None}
+        if with_logs:
+            d['logs'] = (self.log_text or '')[-20000:]
+        return d
+
+
 class SiteEditJob(db.Model):
     """Une mise à jour d'un site par l'IA. La progression est en base (et non en mémoire)
     car l'application tourne sur plusieurs workers : n'importe lequel peut répondre au suivi."""

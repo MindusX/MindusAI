@@ -16,6 +16,9 @@ Blueprint /api/hosting pour héberger les sites générés par Mindus Forge.
   GET  /api/hosting/sites/<id>/edit/latest     -> dernière mise à jour (reprise après rechargement)
   GET  /api/hosting/edit-jobs/active           -> mise à jour à montrer au retour de l'utilisateur
   DELETE /api/hosting/sites/<id>               -> suppression DÉFINITIVE (Render + GitHub + plateforme)
+  GET  /api/hosting/sites/<id>/logs            -> LOGS RENDER (build + application) + diagnostic (?type=all|build|app&minutes=60&lines=120)
+  GET  /api/hosting/sites/<id>/doctor          -> tours du docteur de déploiement (diagnostic, action, logs) ; ?logs=1 pour le détail
+  POST /api/hosting/sites/<id>/doctor          -> lance la réparation automatique : lit les logs, l'IA corrige, redéploie jusqu'à la mise en ligne (202)
   GET  /s/<name>                               -> redirection vers l'adresse actuelle
 """
 
@@ -357,6 +360,60 @@ def delete_site_route(site_id):
     if not result['success']:
         return jsonify(result), 502
     return jsonify(result), 200
+
+
+# ------------------------------------------------------------
+# LOGS RENDER + DOCTEUR DE DÉPLOIEMENT
+# ------------------------------------------------------------
+@hosting_bp.route('/api/hosting/sites/<int:site_id>/logs', methods=['GET'])
+@api_login_required
+def site_logs(site_id):
+    """Logs actuels du service chez Render (build + application), secrets masqués, avec diagnostic de l'erreur."""
+    site = _my_site(site_id)
+    if not site:
+        return _err('Site introuvable', 404)
+    kind = request.args.get('type', 'all')
+    try:
+        minutes = int(request.args.get('minutes', 60))
+        lines = int(request.args.get('lines', 120))
+    except ValueError:
+        return _err('Paramètres invalides', 400)
+    import deploy_doctor
+    out = deploy_doctor.read_logs(site, session['user_id'], kind=kind, minutes=minutes, lines=lines)
+    if not out['ok']:
+        return _err(out['error'] or 'Logs indisponibles', 502, deploys=out.get('deploys', []))
+    return jsonify({'success': True, **out})
+
+
+@hosting_bp.route('/api/hosting/sites/<int:site_id>/doctor', methods=['GET'])
+@api_login_required
+def doctor_status(site_id):
+    site = _my_site(site_id)
+    if not site:
+        return _err('Site introuvable', 404)
+    import deploy_doctor
+    from models_hosting import DeployLog
+    with_logs = request.args.get('logs') == '1'
+    rows = (DeployLog.query.filter_by(site_id=site.id).order_by(DeployLog.id.desc()).limit(12).all())
+    return jsonify({'success': True, 'status': site.status, 'message': site.error_message,
+                    'rounds': [r.to_dict(with_logs=with_logs) for r in reversed(rows)]})
+
+
+@hosting_bp.route('/api/hosting/sites/<int:site_id>/doctor', methods=['POST'])
+@api_login_required
+def doctor_start(site_id):
+    site = _my_site(site_id)
+    if not site:
+        return _err('Site introuvable', 404)
+    if (site.provider or '') != 'render' or not site.provider_service_id:
+        return _err("La réparation automatique ne fonctionne que pour un backend hébergé chez Render.", 400)
+    if _running_edit(site.id):
+        return _err('Une mise à jour est en cours : réessayez dans un instant.', 409)
+    import deploy_doctor
+    if not deploy_doctor.start_heal(current_app._get_current_object(), site.id, session['user_id']):
+        return _err('Une réparation est déjà en cours pour ce site.', 409)
+    return jsonify({'success': True, 'status': 'deploying',
+                    'message': 'Réparation lancée : lecture des logs Render, correction par l\'IA et redéploiement.'}), 202
 
 
 # ------------------------------------------------------------

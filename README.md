@@ -584,3 +584,19 @@ Contact : support@mindusforge.dev
 Version : 1.0
 Date : 18 Septembre 2026
 ================================================================
+
+
+---
+
+## Test local du backend + suivi des logs Render (auto-correction)
+
+Un projet avec backend généré par l'IA est maintenant **exécuté avant l'envoi**, puis **suivi pendant le déploiement** :
+
+1. `backend_sandbox.py` : environnement Python neuf, `pip install`, import de l'application, démarrage gunicorn, appel de la page d'accueil et de toutes les routes GET, lecture des logs.
+2. `backend_repair.py` : l'IA reçoit la trace exacte + des conseils (ex. `before_first_request` supprimé en Flask 2.3+), corrige, on reteste.
+3. `deploy_doctor.py` + `render_logs.py` : après l'envoi chez Render, lecture en direct du statut et des logs (build + app), diagnostic (`log_analyzer.py`), correction par l'IA, test local du correctif, nouvelle version, redéploiement, jusqu'à la mise en ligne réelle.
+4. Consultation : `GET /api/hosting/sites/<id>/logs`, `GET|POST /api/hosting/sites/<id>/doctor`, outils du chat `get_deploy_logs` et `fix_deployment`.
+
+Variables : `FORGE_BACKEND_TEST` (1), `FORGE_BACKEND_TEST_REQUIRE_ISOLATION` (0), `FORGE_BACKEND_TEST_STRICT` (0), `FORGE_BACKEND_FIX_ROUNDS` (4),
+`FORGE_DEPLOY_DOCTOR` (1), `FORGE_DEPLOY_FIX_ROUNDS` (5), `FORGE_DEPLOY_FIX_BUDGET_S` (2400). Le token Render doit pouvoir lire les logs.
+**Sécurité** : ce test exécute du code généré. Voir l'en-tête de `backend_sandbox.py` (isolation `strong` via `unshare`, sinon `basic`).

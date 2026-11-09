@@ -672,6 +672,72 @@ def handle_prepare_deploy(
 
 
 # ============================================================
+# HANDLER : get_deploy_logs / fix_deployment (logs Render + réparation automatique)
+# ============================================================
+
+def _find_hosted_site(user_id: int, project_name: str):
+    from models_hosting import HostedSite
+    q = HostedSite.query.filter_by(user_id=user_id)
+    name = (project_name or '').strip().lower()
+    if name:
+        site = q.filter(HostedSite.name.ilike(name)).first() or q.filter(HostedSite.name.ilike(f'%{name}%')).first()
+        if site:
+            return site
+        return None
+    return q.order_by(HostedSite.updated_at.desc()).first()          # sans nom : le site le plus récent
+
+
+def handle_get_deploy_logs(user_id: int, project_name: str = '', kind: str = 'all', lines: int = 100) -> dict:
+    """Logs actuels d'un site hébergé sur Render (build + application) avec diagnostic de l'erreur."""
+    try:
+        import deploy_doctor
+        site = _find_hosted_site(user_id, project_name)
+        if not site:
+            return _error("Aucun site hébergé de ce nom. Utilise le nom exact du site (ou laisse vide pour le plus récent).",
+                          code='SITE_NOT_FOUND')
+        out = deploy_doctor.read_logs(site, user_id, kind=kind if kind in ('all', 'build', 'app') else 'all',
+                                      minutes=120, lines=max(20, min(int(lines or 100), 300)))
+        rounds = deploy_doctor.recent_rounds(site.id, 4)
+        if not out['ok']:
+            return _error(out['error'] or 'Logs indisponibles', platform='render', code='LOGS_UNAVAILABLE')
+        a = out.get('analysis') or {}
+        return _ok(data={
+            'site': site.name, 'status': site.status, 'url': site.public_url, 'last_error': site.error_message,
+            'diagnosis': {'kind': a.get('kind'), 'summary': a.get('summary'), 'hints': a.get('hints')} if a else None,
+            'deploys': out.get('deploys'), 'previous_fix_rounds': rounds,
+            'logs': out['logs'][-9000:],
+            'tip': "Si le diagnostic montre une erreur de code ou de dépendances, appelle fix_deployment : le système lit les logs, "
+                   "corrige, teste en local et redéploie tout seul.",
+        }, platform='render')
+    except Exception as e:
+        logger.error(f"[get_deploy_logs] Exception: {e}", exc_info=True)
+        return _error(f"Impossible de lire les logs: {e}", platform='render', code='LOGS_ERROR')
+
+
+def handle_fix_deployment(user_id: int, project_name: str = '') -> dict:
+    """Lance la réparation automatique d'un backend hébergé sur Render (logs -> correction -> test local -> redéploiement)."""
+    try:
+        from flask import current_app
+        import deploy_doctor
+        site = _find_hosted_site(user_id, project_name)
+        if not site:
+            return _error("Aucun site hébergé de ce nom.", code='SITE_NOT_FOUND')
+        if (site.provider or '') != 'render' or not site.provider_service_id:
+            return _error("La réparation automatique ne fonctionne que pour un backend hébergé chez Render.", code='NOT_RENDER')
+        started = deploy_doctor.start_heal(current_app._get_current_object(), site.id, user_id)
+        if not started:
+            return _ok(data={'site': site.name, 'started': False,
+                             'note': 'Une réparation est déjà en cours pour ce site.'}, platform='render')
+        return _ok(data={'site': site.name, 'started': True,
+                         'note': "Réparation lancée en arrière-plan : le système lit les logs Render, l'IA corrige, le correctif est testé "
+                                 "en local puis redéployé, en boucle jusqu'à ce que le site soit en ligne. Suivi : /api/hosting/sites/"
+                                 f"{site.id}/doctor (ou rappelle get_deploy_logs dans une minute)."}, platform='render')
+    except Exception as e:
+        logger.error(f"[fix_deployment] Exception: {e}", exc_info=True)
+        return _error(f"Impossible de lancer la réparation: {e}", platform='render', code='FIX_ERROR')
+
+
+# ============================================================
 # EXPORTS
 # ============================================================
 
@@ -682,4 +748,6 @@ __all__ = [
     'handle_suggest_connection',
     'handle_get_platform_status',
     'handle_prepare_deploy',
+    'handle_get_deploy_logs',
+    'handle_fix_deployment',
 ]

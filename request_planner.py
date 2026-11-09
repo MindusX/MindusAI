@@ -315,6 +315,11 @@ def build_brief(plan: Dict[str, Any]) -> str:
              "- Projet avec backend : Python Flask + SQLAlchemy, structure claire (app.py, models.py, routes/, templates/, static/).",
              "- Aucune clé secrète dans le code : tout passe par os.environ / os.getenv et un fichier .env.example.",
              "- Fournis un README court (installation, variables d'environnement, démarrage) et requirements.txt."]
+    try:
+        from backend_repair import BACKEND_RULES
+        lines.append(BACKEND_RULES)            # évite à la source les erreurs de démarrage classiques (API supprimées, versions...)
+    except Exception:
+        pass
     sat = plan.get('satisfied') or {}
     if sat.get('database') in ('neon', 'postgres', 'supabase'):
         lines.append("- Base de données : PostgreSQL via DATABASE_URL (SQLAlchemy).")

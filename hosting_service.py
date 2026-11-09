@@ -252,6 +252,16 @@ def _provider_order(preferred: str) -> list:
     return [preferred] + others if preferred in ADAPTERS else others
 
 
+def _doctor_on() -> bool:
+    """Suivi des logs Render + correction automatique (deploy_doctor.py). FORGE_DEPLOY_DOCTOR=0 pour désactiver."""
+    try:
+        import deploy_doctor
+        return deploy_doctor.enabled()
+    except Exception as e:
+        logger.warning(f'hosting: docteur de déploiement indisponible: {e}')
+        return False
+
+
 def _fail(site: HostedSite, message: str):
     site.status = 'failed'
     site.health_ok = False
@@ -301,6 +311,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
             db.session.commit()
 
             last_error, first_error, preferred = None, None, site.provider
+            user_files = ver.files()                 # fichiers du projet SANS les ajouts de démarrage (corrigés par le docteur)
             for provider in (['render'] if dynamic else _provider_order(site.provider)):     # backend : Render seulement
                 # Changement de fournisseur : on repart de zéro chez le nouveau.
                 if site.provider != provider:
@@ -345,6 +356,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                                 adapter.replace_service_for_backend(site)
                                 site.provider_service_id = None
                                 db.session.commit()
+                        pushed_at = datetime.utcnow()           # le suivi ne lit que les déploiements / logs créés après cet instant
                         if not site.provider_service_id:
                             say(f'Creating your site on {label} and sending your files')
                             res = _create_with_name_fallback(adapter, site, files, plan if dynamic else None)
@@ -362,6 +374,24 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
 
                         if not site.public_url:
                             raise ProviderError("Le fournisseur n'a pas renvoyé d'adresse.")
+
+                        # Backend sur Render : on SUIT le déploiement en lisant ses logs ; chaque erreur est diagnostiquée,
+                        # corrigée par l'IA (correctif testé en local) et redéployée, jusqu'à la vraie mise en ligne.
+                        if dynamic and provider == 'render' and _doctor_on():
+                            import deploy_doctor
+                            out = deploy_doctor.watch_and_heal(app, site, adapter, user_files, plan, version, say,
+                                                               pushed_at, site.public_url)
+                            version = out['version']
+                            site.status = 'live'
+                            site.health_ok = True
+                            site.last_health_at = datetime.utcnow()
+                            site.current_version = version
+                            site.consecutive_failures = 0
+                            site.error_message = None
+                            db.session.commit()
+                            logger.info(f'✅ hosting: {site.name} en ligne sur {site.public_url} '
+                                        f"({len(out['fixed'])} correction(s) automatique(s))")
+                            return
 
                         say(f'{label} is building your site. Waiting for it to answer')
                         _wait_label = label
@@ -388,6 +418,8 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                         if provider == preferred:
                             first_error = last_error
                         logger.warning(f'hosting: {last_error} (essai {attempt})')
+                        if type(e).__name__ == 'HealFailed':      # le docteur a déjà corrigé et redéployé : on ne rejoue pas à l'identique
+                            break
                         if attempt < MAX_ATTEMPTS_PER_PROVIDER:
                             say(f'Attempt {attempt} did not work, trying again in a moment')
                             time.sleep(RETRY_DELAY_S)
