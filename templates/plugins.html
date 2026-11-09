@@ -60,6 +60,45 @@ ul{list-style:none;margin-top:6px}
 #toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);max-width:calc(100% - 32px);background:#232326;border:1px solid var(--line);padding:11px 16px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #loading{margin-top:56px;text-align:center;color:var(--mut)}
+
+/* ===== Fenêtre « Créer ma clé » ===== */
+#ck{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+#ck.on{opacity:1;pointer-events:auto}
+#ck .sheet{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:#141416;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(24px);transition:transform .22s}
+#ck.on .sheet{transform:none}
+#ck .hd{display:flex;align-items:center;gap:12px}
+#ck .hd .ic{width:44px;height:44px;border-radius:12px}
+#ck .hd h3{flex:1;font-size:19px;font-weight:600;min-width:0}
+#ck .x{width:40px;height:40px;border-radius:50%;background:var(--btn);display:grid;place-items:center;flex:none}
+#ck .x svg{width:20px;height:20px}
+#ck .card{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--tile)}
+#ck .lbl{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}
+#ck .num{flex:none;width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700}
+#ck .num.ok{background:#16a34a}
+#ck .go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;min-height:50px;border-radius:14px;background:#2563eb;color:#fff;font-weight:600;font-size:16px;text-decoration:none;text-align:center;padding:10px 14px}
+#ck .go svg{width:18px;height:18px;flex:none}
+#ck .mins{margin-top:8px;font-size:13.5px;color:var(--mut);text-align:center}
+#ck ol{margin:12px 0 0 0;padding-left:22px;list-style:decimal;color:var(--tx);font-size:15px}
+#ck ol li{margin-top:7px;line-height:1.4}
+#ck .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#ck .chip{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--pill);color:var(--tx)}
+#ck .note{margin-top:12px;font-size:14px;color:var(--mut);border-left:3px solid #d97706;padding-left:10px;line-height:1.4}
+#ck .fld{margin-top:12px}
+#ck .fld label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
+#ck .inp{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 6px 0 12px;min-height:50px}
+#ck .inp:focus-within{border-color:var(--focus)}
+#ck .inp input{flex:1;min-width:0;cursor:text;font-size:16px;color:var(--tx);outline:0;padding:12px 0}
+#ck .mini{flex:none;min-width:44px;min-height:40px;padding:0 10px;border-radius:10px;background:var(--btn);font-size:14px;display:grid;place-items:center}
+#ck .warn{margin-top:8px;font-size:14px;color:#f59e0b;line-height:1.35}
+#ck .err{margin-top:12px;border:1px solid #7f1d1d;background:rgba(220,38,38,.1);border-radius:12px;padding:12px;font-size:14.5px;line-height:1.4}
+#ck .err b{display:block;color:#ff8a8a;margin-bottom:4px}
+#ck .err ul{margin:6px 0 0 18px;list-style:disc;color:var(--mut)}
+#ck .submit{width:100%;margin-top:14px;min-height:52px;border-radius:14px;background:#16a34a;color:#fff;font-weight:600;font-size:17px}
+#ck .submit[disabled]{background:var(--btn);color:var(--mut);cursor:not-allowed}
+#ck .priv{margin-top:10px;font-size:13px;color:var(--mut);text-align:center;line-height:1.4}
+#ck .spin{display:inline-block;width:16px;height:16px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+html[data-theme="light"] #ck .sheet{background:#f7f7fa}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <style id="mf-light-auto">
@@ -122,6 +161,33 @@ html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,
 
 <div class="menu" id="pop" hidden><button class="danger" id="disc">{{ _("Disconnect") }}</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
+
+<div id="ck" role="dialog" aria-modal="true" aria-labelledby="ck-title" aria-hidden="true">
+  <div class="sheet">
+    <div class="hd">
+      <span class="ic" id="ck-ic"></span>
+      <h3 id="ck-title"></h3>
+      <button class="x" id="ck-x" aria-label="{{ _('Close') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="card" id="ck-s1">
+      <div class="lbl"><span class="num">1</span><span id="ck-s1t"></span></div>
+      <a class="go" id="ck-open" target="_blank" rel="noopener noreferrer"></a>
+      <div class="mins" id="ck-mins"></div>
+      <ol id="ck-steps"></ol>
+      <div class="chips" id="ck-perms"></div>
+      <div class="note" id="ck-note" hidden></div>
+    </div>
+    <div class="card" id="ck-s2">
+      <div class="lbl"><span class="num" id="ck-n2">2</span><span id="ck-s2t"></span></div>
+      <div id="ck-fields"></div>
+      <div class="warn" id="ck-warn" hidden></div>
+      <div class="err" id="ck-err" hidden></div>
+      <button class="submit" id="ck-go" disabled></button>
+      <div class="priv" id="ck-priv"></div>
+    </div>
+  </div>
+</div>
+
 
 <!-- ⚠️ window._() DOIT être défini AVANT le script principal -->
 <script>
@@ -352,36 +418,177 @@ window._ = function(text) {
    * - Si auth_type = 'oauth' → redirige vers /auth/<slug>/connect (à implémenter plus tard)
    * - Sinon → prompt pour token API/PAT
    */
-  function connectPlugin(p) {
-    var message = window._('Connect') + ' ' + p.name + ' ?';
-    if (p.docs_url) {
-      message += '\n\n' + window._('Get a token here:') + '\n' + p.docs_url;
+  /* ------------------------------------------------------------------
+     CRÉER MA CLÉ : fenêtre guidée (étape 1 : créer la clé chez le service, étape 2 : la coller ici).
+     connectPlugin(p) retourne une Promise<boolean> (true = connecté), comme avant.
+     ------------------------------------------------------------------ */
+  var CK = {
+    connect: {{ _('Connect')|tojson }}, s1: {{ _('Create your key')|tojson }}, s2: {{ _('Paste your key here')|tojson }},
+    open: {{ _('Open %s to create the key')|tojson }}, mins: {{ _('About %s min')|tojson }}, paste: {{ _('Paste')|tojson }},
+    show: {{ _('Show')|tojson }}, hide: {{ _('Hide')|tojson }}, go: {{ _('Connect')|tojson }}, checking: {{ _('Checking your key...')|tojson }},
+    perms: {{ _('Permissions to tick')|tojson }}, looks: {{ _('This does not look like a %s key (it %s). You can still try.')|tojson }},
+    priv: {{ _('Only use a key you created for Mindus. You can delete it anytime on the service website.')|tojson }},
+    net: {{ _('Network error. Check your connection and try again.')|tojson }}, fail: {{ _('Connection failed')|tojson }},
+    paste_fail: {{ _('Long-press the field and choose Paste.')|tojson }}
+  };
+  var ckState = null;
+
+  function ckEl(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function ckClose(result) {
+    var box = $('ck');
+    box.classList.remove('on');
+    box.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (ckState) { var done = ckState.done; ckState = null; done(!!result); }
+  }
+
+  function ckValues() {
+    var out = {};
+    Array.prototype.forEach.call($('ck-fields').querySelectorAll('input'), function (i) { out[i.dataset.id] = i.value; });
+    return out;
+  }
+
+  function ckRefresh() {
+    var g = ckState.guide, v = ckValues(), ok = true;
+    g.fields.forEach(function (f) { if (!String(v[f.id] || '').trim()) ok = false; });
+    $('ck-go').disabled = !ok || ckState.busy;
+    $('ck-n2').classList.toggle('ok', ok);
+    // avertissement doux sur le format (jamais bloquant)
+    var warn = $('ck-warn'), first = g.fields[0], val = String(v[first.id] || '').trim();
+    var show = false;
+    if (g.looks && val && !g.composite) {
+      try { show = !(new RegExp(g.looks)).test(val); } catch (e) { show = false; }
     }
-    if (p.token_help) message += '\n\n' + window._(p.token_help);
-    message += '\n\n' + window._('Paste your token below:');
+    warn.hidden = !show;
+    if (show) warn.textContent = CK.looks.replace('%s', ckState.p.name).replace('%s', g.looks_hint || '');
+  }
 
-    var token = window.prompt(message);
-    if (!token || !token.trim()) return Promise.resolve(false);
+  function ckError(d) {
+    var box = $('ck-err');
+    box.innerHTML = '';
+    var fr = d && d.friendly;
+    box.appendChild(ckEl('b', '', (fr && fr.message) || CK.fail));
+    if (fr && fr.tips && fr.tips.length) {
+      var ul = document.createElement('ul');
+      fr.tips.forEach(function (t) { ul.appendChild(ckEl('li', '', t)); });
+      box.appendChild(ul);
+    } else if (d && d.error) {
+      box.appendChild(ckEl('span', '', d.error));
+    }
+    box.hidden = false;
+  }
 
-    return fetch('/api/plugins/' + p.slug + '/connect', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: token.trim() })
+  function ckSubmit() {
+    if (!ckState || ckState.busy) return;
+    var p = ckState.p, g = ckState.guide, btn = $('ck-go');
+    ckState.busy = true;
+    $('ck-err').hidden = true;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>';
+    btn.appendChild(document.createTextNode(CK.checking));
+    var body = g.composite ? { fields: ckValues() } : { token: (ckValues().key || '').trim() };
+    fetch('/api/plugins/' + p.slug + '/connect', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     })
-    .then(function (r) { return r.json(); })
+    .then(function (r) { return r.json().catch(function () { return { success: false }; }); })
     .then(function (d) {
-      if (!d.success) {
-        alert(window._('Connection failed:') + ' ' + (d.error || window._('unknown error')));
-        return false;
-      }
-      return true;
+      if (ckState) ckState.busy = false;
+      btn.textContent = CK.go;
+      if (d && d.success) { ckClose(true); return; }
+      ckError(d || {});
+      ckRefresh();
     })
-    .catch(function (err) {
-      alert(window._('Network error:') + ' ' + err.message);
-      return false;
+    .catch(function () {
+      if (ckState) ckState.busy = false;
+      btn.textContent = CK.go;
+      ckError({ friendly: { message: CK.net, tips: [] } });
+      ckRefresh();
     });
   }
+
+  function ckBuild(p, g) {
+    $('ck-title').textContent = CK.connect + ' ' + p.name;
+    var ic = $('ck-ic'); ic.className = 'ic'; ic.style.background = p.icon_bg; ic.style.color = p.icon_fg; ic.innerHTML = icon(p).replace(/^<span[^>]*>|<\/span>$/g, '');
+    $('ck-s1t').textContent = CK.s1 + (g.key_label ? ' · ' + g.key_label : '');
+    var open = $('ck-open');
+    if (g.url) {
+      open.hidden = false; open.href = g.url;
+      open.textContent = CK.open.replace('%s', p.name) + ' ↗';
+    } else { open.hidden = true; }
+    $('ck-mins').textContent = CK.mins.replace('%s', g.minutes || 1);
+    var ol = $('ck-steps'); ol.innerHTML = '';
+    g.steps.forEach(function (t) { ol.appendChild(ckEl('li', '', t)); });
+    var pr = $('ck-perms'); pr.innerHTML = '';
+    if (g.perms && g.perms.length) {
+      pr.appendChild(ckEl('span', 'mins', CK.perms + ':'));
+      g.perms.forEach(function (t) { pr.appendChild(ckEl('span', 'chip', t)); });
+    }
+    var note = $('ck-note'); note.hidden = !g.note; note.textContent = g.note || '';
+    $('ck-s2t').textContent = CK.s2;
+    var fl = $('ck-fields'); fl.innerHTML = '';
+    g.fields.forEach(function (f, idx) {
+      var wrap = ckEl('div', 'fld');
+      var lab = ckEl('label', '', f.label); lab.setAttribute('for', 'ck-f-' + f.id);
+      var row = ckEl('div', 'inp');
+      var inp = document.createElement('input');
+      inp.id = 'ck-f-' + f.id; inp.dataset.id = f.id; inp.type = f.secret ? 'password' : 'text';
+      inp.placeholder = f.placeholder || ''; inp.autocomplete = 'off'; inp.spellcheck = false;
+      inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off');
+      inp.addEventListener('input', ckRefresh);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !$('ck-go').disabled) ckSubmit(); });
+      row.appendChild(inp);
+      if (f.secret) {
+        var eye = ckEl('button', 'mini', CK.show); eye.type = 'button';
+        eye.addEventListener('click', function () {
+          var hid = inp.type === 'password'; inp.type = hid ? 'text' : 'password'; eye.textContent = hid ? CK.hide : CK.show;
+        });
+        row.appendChild(eye);
+      }
+      var pb = ckEl('button', 'mini', CK.paste); pb.type = 'button';
+      pb.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (t) { inp.value = (t || '').trim(); ckRefresh(); inp.focus(); })
+            .catch(function () { toast(CK.paste_fail); inp.focus(); });
+        } else { toast(CK.paste_fail); inp.focus(); }
+      });
+      row.appendChild(pb);
+      wrap.appendChild(lab); wrap.appendChild(row); fl.appendChild(wrap);
+    });
+    $('ck-go').textContent = CK.go;
+    $('ck-priv').textContent = CK.priv;
+    $('ck-err').hidden = true; $('ck-warn').hidden = true;
+  }
+
+  function connectPlugin(p) {
+    return new Promise(function (resolve) {
+      var fallback = { key_label: '', url: p.docs_url, steps: [], perms: [], note: p.token_help || '', minutes: 2,
+                       fields: [{ id: 'key', label: window._('Your key'), placeholder: '', secret: true }], composite: false };
+      fetch('/api/plugins/' + p.slug + '/guide', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { return d && d.success && d.guide ? d.guide : fallback; })
+        .catch(function () { return fallback; })
+        .then(function (g) {
+          ckState = { p: p, guide: g, busy: false, done: resolve };
+          ckBuild(p, g);
+          var box = $('ck');
+          box.classList.add('on'); box.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+          ckRefresh();
+        });
+    });
+  }
+
+  $('ck-x').addEventListener('click', function () { ckClose(false); });
+  $('ck').addEventListener('click', function (e) { if (e.target === $('ck')) ckClose(false); });
+  $('ck-go').addEventListener('click', ckSubmit);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ckState) ckClose(false); });
 
   /**
    * Déconnexion d'une plateforme
