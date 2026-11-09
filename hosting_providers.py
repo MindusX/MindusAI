@@ -953,6 +953,91 @@ class CloudflareAdapter(DirectUploadAdapter):
 
 
 # ============================================================
+# TINYPAGES / TIINY HOST (sites statiques, envoi d'un ZIP — aucun dépôt Git)
+# ============================================================
+class TiinyAdapter(DirectUploadAdapter):
+    """Tiiny Host : le site est envoyé en ZIP (index.html à la racine) et publié sur une adresse *.tiiny.site.
+    Clé API : compte de l'utilisateur (plugin « tiiny ») ou clé de la plateforme (variable TIINY_API_KEY)."""
+    slug = 'tiiny'
+    label = 'TinyPages'
+    NAME = 'TinyPages'
+    API = 'https://ext.tiiny.host/v1/upload'
+
+    def __init__(self, token: str):
+        if not token:
+            raise ProviderError('Connect TinyPages in Plugins first (an API key is needed).')
+        self.token = token.strip()
+
+    def _h(self):
+        return {'x-api-key': self.token, 'Accept': 'application/json'}
+
+    def _zip(self, files: list) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+            for f in files:
+                z.writestr(f['path'], self._raw(f))
+        return buf.getvalue()
+
+    @staticmethod
+    def _link(r) -> str:
+        """Adresse publiée, lue de façon tolérante dans la réponse."""
+        try:
+            body = r.json()
+        except Exception:
+            body = {}
+        cands = []
+        for scope in (body, body.get('data') if isinstance(body, dict) else None):
+            if isinstance(scope, dict):
+                for k in ('link', 'url', 'domain', 'site', 'siteUrl', 'subdomain'):
+                    v = scope.get(k)
+                    if isinstance(v, str) and v.strip():
+                        cands.append(v.strip())
+        if not cands:
+            return ''
+        v = cands[0]
+        if not re.match(r'^https?://', v, re.I):
+            if '.' not in v:
+                v += '.tiiny.site'
+            v = 'https://' + v
+        return v.rstrip('/')
+
+    @staticmethod
+    def _domain(url: str) -> str:
+        return re.sub(r'^https?://', '', url or '').strip('/')
+
+    def _check(self, r):
+        if r.status_code in (401, 403):
+            raise ProviderError('TinyPages refused the API key (invalid, or your plan has no API access).')
+        if r.status_code == 429:
+            raise ProviderError('TinyPages: too many requests, try again in a minute.')
+        if r.status_code not in (200, 201):
+            raise ProviderError(f'TinyPages refused the upload (HTTP {r.status_code}): {self._snippet(r)}')
+
+    def create_project(self, name: str, files: list) -> dict:
+        r = self._req('post', self.API, headers=self._h(), timeout=120,
+                      files={'files': ('site.zip', self._zip(files), 'application/zip')})
+        self._check(r)
+        url = self._link(r)
+        if not url:
+            raise ProviderError('TinyPages published the site but returned no address.')
+        return {'service_id': self._domain(url), 'url': url, 'repo': None}
+
+    def deploy(self, site, files: list) -> dict:
+        domain = site.provider_service_id
+        if not domain:
+            made = self.create_project(site.name, files)
+            return {'deploy_id': made['service_id'], 'url': made['url']}
+        r = self._req('put', self.API, headers=self._h(), timeout=120,
+                      data={'domain': domain},
+                      files={'files': ('site.zip', self._zip(files), 'application/zip')})
+        self._check(r)
+        return {'deploy_id': domain}
+
+    def read_url(self, service_id: str):
+        return f'https://{service_id}' if service_id else None
+
+
+# ============================================================
 # REGISTRE
 # ============================================================
 # Pour ajouter un fournisseur : écrire un adaptateur + une entrée ici.
@@ -961,11 +1046,12 @@ ADAPTERS = {
     'vercel': VercelAdapter,
     'netlify': NetlifyAdapter,
     'cloudflare': CloudflareAdapter,
+    'tiiny': TiinyAdapter,
 }
 
 # Ordre de préférence quand l'utilisateur laisse le système choisir (parmi ceux qu'il a connectés).
-PROVIDER_PREFERENCE = ['render', 'vercel', 'netlify', 'cloudflare']
-PROVIDER_LABELS = {'render': 'Render', 'vercel': 'Vercel', 'netlify': 'Netlify', 'cloudflare': 'Cloudflare Pages'}
+PROVIDER_PREFERENCE = ['tiiny', 'render', 'vercel', 'netlify', 'cloudflare']
+PROVIDER_LABELS = {'render': 'Render', 'vercel': 'Vercel', 'netlify': 'Netlify', 'cloudflare': 'Cloudflare Pages', 'tiiny': 'TinyPages'}
 
 
 def available_providers() -> list:

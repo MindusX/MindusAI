@@ -145,6 +145,8 @@ RÈGLES ABSOLUES
 7. IMAGES, LOGO, ICÔNES : n'écris jamais de fichier .jpg/.png/.webp. Pour un logo ou une icône, écris le SVG directement dans le HTML (<svg>…</svg>) ou ajoute le fichier .svg dans ta liste de fichiers. Tout fichier que tu références (css, js, svg) DOIT exister dans ta liste. Pour les grands visuels, utilise des dégradés CSS.
 8. Menu de navigation : dans le CSS, remets à zéro la liste (nav ul { list-style: none; margin: 0; padding: 0; }).
 9. Reste compact : CSS court avec variables, pas de répétition, pour que chaque fichier soit terminé.
+10. TU ÉCRIS TOUJOURS UN SITE 100 % STATIQUE : jamais de Python, Flask, Node, PHP, requirements.txt, package.json, base de données ni appel à un serveur qui n'existe pas. index.html À LA RACINE est OBLIGATOIRE (jamais dans un dossier, jamais sous un autre nom). Même pour une « plateforme » : un site multi-sections (ou multi-pages liées entre elles) en HTML/CSS/JS.
+11. Si la demande contient des fonctions dynamiques (comptes, connexion, tableau de bord, progression, quiz, cours, panier, paiement, formulaire...), SIMULE-les entièrement dans le navigateur : localStorage pour les comptes de démonstration, la progression et les scores, données d'exemple écrites dans le JavaScript, quiz et exercices interactifs en JS. Pour un paiement ou un contact : boutons / liens de démonstration ou lien mailto:. Le site doit être riche et fonctionnel dès l'ouverture.
 """
 
 

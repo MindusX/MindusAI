@@ -16,6 +16,7 @@ Un fournisseur est choisi par l'utilisateur ; sans choix, on prend le premier qu
 
 import json
 import logging
+import os
 import re
 import secrets
 import threading
@@ -104,6 +105,34 @@ def has_static_entry(files) -> bool:
     return any(isinstance(f, dict) and f.get('path') == 'index.html' for f in files or [])
 
 
+_ENTRY_DIRS = ('public', 'dist', 'build', 'site', 'www', 'docs', 'src', 'static', 'templates', 'app')
+_ENTRY_NAMES = ('home', 'main', 'accueil', 'landing', 'site', 'app', 'platform', 'plateforme', 'default')
+
+
+def repair_static_entry(files: list) -> list:
+    """L'IA n'a pas écrit index.html à la racine : on le retrouve au lieu d'échouer.
+    1) un index.html dans un sous-dossier (public/, dist/...) remonte à la racine ;
+    2) sinon la meilleure page .html devient index.html (copie, l'original reste)."""
+    paths = [f['path'] for f in files]
+    for d in _ENTRY_DIRS:
+        if f'{d}/index.html' in paths:
+            pre = d + '/'
+            moved = [dict(f, path=f['path'][len(pre):]) if f['path'].startswith(pre) else f for f in files]
+            names = [f['path'] for f in moved]
+            if len(names) == len(set(names)):
+                return moved
+    pages = [f for f in files if f['path'].lower().endswith(('.html', '.htm')) and '/' not in f['path']]
+    if not pages:
+        pages = [f for f in files if f['path'].lower().endswith(('.html', '.htm'))]
+    if pages:
+        def rank(f):
+            base = f['path'].rsplit('/', 1)[-1].rsplit('.', 1)[0].lower()
+            return (0 if base in _ENTRY_NAMES else 1, -len(f.get('content') or ''))
+        best = sorted(pages, key=rank)[0]
+        return list(files) + [{'path': 'index.html', 'content': best['content']}]
+    return files
+
+
 def clean_files(files, require_index: bool = True) -> list:
     """Valide et normalise [{'path','content'}]. Lève ValueError si invalide.
     require_index=False pour un projet avec backend (pas de index.html à la racine)."""
@@ -133,6 +162,9 @@ def clean_files(files, require_index: bool = True) -> list:
             entry['encoding'] = 'base64'
         out.append(entry)
 
+    if require_index and 'index.html' not in seen:
+        out = repair_static_entry(out)
+        seen = {f['path'] for f in out}
     if require_index and 'index.html' not in seen:
         raise ValueError('Un site statique doit contenir un fichier index.html à la racine.')
     try:
@@ -169,6 +201,12 @@ def _build_adapter(slug: str, user_id: int, github_token: str):
     from plugins_handlers import get_user_connection, get_connection_token
     label = PROVIDER_LABELS.get(slug, slug)
     conn = get_user_connection(user_id, slug)
+    if slug == 'tiiny':
+        # Clé du compte de l'utilisateur, sinon clé de la plateforme (aucune configuration pour l'utilisateur).
+        key = get_connection_token(conn) if conn else platform_tiiny_key()
+        if not key:
+            raise NotConnectedError('Connect TinyPages in Plugins first.')
+        return cls(key)
     if not conn:
         raise NotConnectedError(f'Connect {label} in Plugins first.')
     token = get_connection_token(conn)
@@ -183,6 +221,11 @@ def _build_adapter(slug: str, user_id: int, github_token: str):
     raise ProviderError(f'Fournisseur non configuré : {slug}')
 
 
+def platform_tiiny_key() -> str:
+    """Clé TinyPages (Tiiny Host) de la plateforme : permet de publier sans que l'utilisateur configure quoi que ce soit."""
+    return (os.environ.get('TIINY_API_KEY') or '').strip()
+
+
 def connected_providers(user_id: int) -> list:
     """Fournisseurs d'hébergement que l'utilisateur a connectés (ordre de préférence)."""
     from plugins_handlers import get_user_connection
@@ -191,7 +234,7 @@ def connected_providers(user_id: int) -> list:
         if slug not in ADAPTERS:
             continue
         try:
-            if get_user_connection(user_id, slug):
+            if get_user_connection(user_id, slug) or (slug == 'tiiny' and platform_tiiny_key()):
                 out.append(slug)
         except Exception as e:
             logger.warning(f'hosting: connexion {slug} illisible: {e}')

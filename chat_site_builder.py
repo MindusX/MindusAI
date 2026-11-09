@@ -402,7 +402,7 @@ _TXT = {
         'host_hint': "Pour le mettre en ligne, cliquez sur le bouton vert « Héberger » de la carte ci-dessus.",
         'host_failed': "❌ La mise en ligne a échoué : {error}",
         'host_retry': "Votre code est en sécurité dans votre dépôt Git. Cliquez sur « Réessayer l'hébergement » dans la carte.",
-        'no_host': "Pour héberger votre site, connectez d'abord Render, Vercel, Netlify ou Cloudflare Pages dans Plugins. Lien : /plugins",
+        'no_host': "Pour héberger votre site, connectez d'abord TinyPages, Render, Vercel, Netlify ou Cloudflare Pages dans Plugins. Lien : /plugins",
         'not_found': "Ce site est introuvable.",
         'not_ready': "Le site n'est pas encore prêt : attendez la fin de la création.",
         'no_files': "Je n'ai pas pu relire les fichiers de ce projet (ni en base, ni dans votre dépôt Git). Vérifiez que votre compte Git est connecté dans Plugins, puis réessayez.",
@@ -439,7 +439,7 @@ _TXT = {
         'host_hint': "To put it online, click the green “Host” button in the card above.",
         'host_failed': "❌ Putting the site online failed: {error}",
         'host_retry': "Your code is safe in your Git repository. Click “Try hosting again” in the card.",
-        'no_host': "To host your site, first connect Render, Vercel, Netlify or Cloudflare Pages in Plugins. Link: /plugins",
+        'no_host': "To host your site, first connect TinyPages, Render, Vercel, Netlify or Cloudflare Pages in Plugins. Link: /plugins",
         'not_found': "This site was not found.",
         'not_ready': "The site is not ready yet: wait until the creation is finished.",
         'no_files': "I could not read this project's files (neither in the database nor in your Git repository). Check that your Git account is connected in Plugins, then try again.",
@@ -476,7 +476,7 @@ _TXT = {
         'host_hint': "Para publicarlo, pulse el botón verde «Alojar» de la tarjeta de arriba.",
         'host_failed': "❌ La publicación falló: {error}",
         'host_retry': "Su código está a salvo en su repositorio Git. Pulse «Reintentar el alojamiento» en la tarjeta.",
-        'no_host': "Para alojar su sitio, conecte primero Render, Vercel, Netlify o Cloudflare Pages en Plugins. Enlace: /plugins",
+        'no_host': "Para alojar su sitio, conecte primero TinyPages, Render, Vercel, Netlify o Cloudflare Pages en Plugins. Enlace: /plugins",
         'not_found': "No se encontró este sitio.",
         'not_ready': "El sitio aún no está listo: espere a que termine la creación.",
         'no_files': "No pude leer los archivos de este proyecto (ni en la base de datos ni en su repositorio Git). Compruebe que su cuenta Git está conectada en Plugins e inténtelo de nuevo.",
@@ -951,12 +951,12 @@ _hosting_now: set = set()        # tâches dont la mise en ligne tourne dans CE 
 
 
 _CONNECT_OPTIONS = {
-    'no_host': ['render', 'vercel', 'netlify', 'cloudflare'],
+    'no_host': ['tiiny', 'render', 'vercel', 'netlify', 'cloudflare'],
     'need_github': ['github'],
     'no_git': ['github', 'gitlab', 'bitbucket'],
     'dynamic_needs_render': ['render'],
 }
-_CONNECT_NAMES = {'render': 'Render', 'vercel': 'Vercel', 'netlify': 'Netlify', 'cloudflare': 'Cloudflare Pages',
+_CONNECT_NAMES = {'tiiny': 'TinyPages', 'render': 'Render', 'vercel': 'Vercel', 'netlify': 'Netlify', 'cloudflare': 'Cloudflare Pages',
                   'github': 'GitHub', 'gitlab': 'GitLab', 'bitbucket': 'Bitbucket'}
 
 

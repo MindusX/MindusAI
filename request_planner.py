@@ -14,6 +14,7 @@ Fonctions pures (testables sans base de données) ; seule `connected_slugs()` li
 """
 
 import logging
+import os
 import re
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -155,7 +156,7 @@ PLUGIN_NAMES = {
     'github': 'GitHub', 'gitlab': 'GitLab', 'bitbucket': 'Bitbucket',
 }
 
-STATIC_HOSTS = ['render', 'vercel', 'netlify', 'cloudflare']
+STATIC_HOSTS = ['tiiny', 'render', 'vercel', 'netlify', 'cloudflare']
 BACKEND_HOSTS = ['render', 'railway', 'flyio', 'heroku', 'digitalocean']
 GIT_SLUGS = ['github', 'gitlab', 'bitbucket']
 
@@ -221,6 +222,8 @@ def needs_backend(needs: Iterable[str]) -> bool:
 def connected_slugs(user_id: int, extra: Optional[Iterable[str]] = None) -> List[str]:
     """Slugs des plugins actifs de l'utilisateur (+ `extra` : ex. la plateforme de connexion GitHub de la session)."""
     out: List[str] = list(extra or [])
+    if (os.environ.get('TIINY_API_KEY') or '').strip():
+        out.append('tiiny')                         # hébergement TinyPages fourni par la plateforme
     try:
         from plugins_handlers import list_user_connections
         for c in list_user_connections(int(user_id)):
@@ -255,12 +258,16 @@ def plan_request(prompt: str, connected: Optional[Iterable[str]] = None, lang: s
     needs = detect_needs(prompt)
     if 'admin' in needs and 'database' not in needs:      # un dashboard a besoin de données : même question que « base de données »
         needs.insert(needs.index('admin') + 1, 'database')
-    # DYNAMIQUE PAR DÉFAUT : statique seulement si l'utilisateur le demande ET qu'aucun besoin backend n'est exprimé.
-    explicit_static = wants_static(prompt) and not needs_backend(needs)
-    mode = 'static' if explicit_static else 'project'
-    default_dynamic = (mode == 'project' and not needs_backend(needs))
-    if default_dynamic:
-        needs = list(needs) + ['backend']            # le projet a un backend même si la demande ne le dit pas
+    # STATIQUE PAR DÉFAUT (hébergé sur TinyPages). Un projet avec backend n'est créé que si l'utilisateur le demande
+    # EXPLICITEMENT (backend, Flask, base de données, serveur...). Comptes, tableau de bord, paiement, quiz... sont
+    # simulés côté navigateur dans un site statique.
+    no_backend = re.search(r"(?i)\b(sans|without|sin|no|pas\s+de)\s+(?:de\s+)?(?:back-?end|serveur|server|base\s+de\s+donn[ée]es|database)", prompt or '')
+    explicit_backend = (bool(_STRONG_BACKEND.search(prompt or '')) or bool(set(needs) & {'backend', 'database'})) \
+        and not no_backend and not wants_static(prompt)
+    mode = 'project' if explicit_backend else 'static'
+    if mode == 'static':
+        needs = []
+    default_dynamic = False
     plan: Dict[str, Any] = {'mode': mode, 'needs': needs, 'satisfied': {}, 'missing': [],
                             'host_missing': False, 'git_missing': False, 'default_dynamic': default_dynamic}
 
@@ -355,7 +362,7 @@ _G = {
         'ok': "✅ Déjà connecté : {items}.",
         'missing': "Pour {cap}, connectez {opts}.",
         'git': "⚠️ Aucun dépôt Git connecté : connectez GitHub, GitLab ou Bitbucket (/plugins?connect=github).",
-        'host_static': "Pour mettre le site en ligne, connectez Render, Vercel, Netlify ou Cloudflare Pages (/plugins?connect=render).",
+        'host_static': "Pour mettre le site en ligne, connectez TinyPages, Render, Vercel, Netlify ou Cloudflare Pages (/plugins?connect=render).",
         'host_backend': "Pour mettre le backend en ligne, connectez Render, Railway ou Fly.io (/plugins?connect=railway).",
         'go': "Je lance la création maintenant ; vous pourrez connecter ces plugins pendant ou après la génération.",
     },
@@ -366,7 +373,7 @@ _G = {
         'ok': "✅ Already connected: {items}.",
         'missing': "For {cap}, connect {opts}.",
         'git': "⚠️ No Git repository connected: connect GitHub, GitLab or Bitbucket (/plugins?connect=github).",
-        'host_static': "To put the site online, connect Render, Vercel, Netlify or Cloudflare Pages (/plugins?connect=render).",
+        'host_static': "To put the site online, connect TinyPages, Render, Vercel, Netlify or Cloudflare Pages (/plugins?connect=render).",
         'host_backend': "To put the backend online, connect Render, Railway or Fly.io (/plugins?connect=railway).",
         'go': "I'm starting now; you can connect these plugins during or after the generation.",
     },
@@ -377,7 +384,7 @@ _G = {
         'ok': "✅ Ya conectado: {items}.",
         'missing': "Para {cap}, conecta {opts}.",
         'git': "⚠️ Ningún repositorio Git conectado: conecta GitHub, GitLab o Bitbucket (/plugins?connect=github).",
-        'host_static': "Para publicar el sitio, conecta Render, Vercel, Netlify o Cloudflare Pages (/plugins?connect=render).",
+        'host_static': "Para publicar el sitio, conecta TinyPages, Render, Vercel, Netlify o Cloudflare Pages (/plugins?connect=render).",
         'host_backend': "Para publicar el backend, conecta Render, Railway o Fly.io (/plugins?connect=railway).",
         'go': "Empiezo ahora; puedes conectar estos plugins durante o después de la generación.",
     },
