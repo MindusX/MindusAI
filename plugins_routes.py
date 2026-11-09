@@ -82,6 +82,22 @@ def list_all_plugins():
         return _json_error(str(e), 500)
 
 
+@plugins_bp.route('/<slug>/guide', methods=['GET'])
+@login_required
+def plugin_guide_route(slug):
+    """Guide « Créer ma clé » du plugin : lien direct, étapes, permissions, champs à remplir (traduits selon la langue)."""
+    try:
+        cfg = get_plugin_config(slug)
+        if not cfg:
+            return _json_error(f'Plugin "{slug}" inconnu', 404)
+        from flask import session
+        import plugin_guides
+        return _json_ok({'guide': plugin_guides.get_guide(slug, cfg, session.get('language', 'en'))})
+    except Exception as e:
+        logger.error(f"❌ Erreur plugin_guide_route({slug}): {e}")
+        return _json_error(str(e), 500)
+
+
 # ============================================================
 # CONNEXIONS
 # ============================================================
@@ -130,7 +146,15 @@ def connect_plugin_route(slug):
             return _json_error(f'Plugin "{slug}" inconnu', 404)
 
         data = request.get_json() or {}
+        import plugin_guides
         token = (data.get('token') or '').strip()
+        fields = data.get('fields')
+        if isinstance(fields, dict) and fields:                 # champs séparés (email + jeton...) : assemblés ici, dans le bon ordre
+            missing = plugin_guides.missing_fields(slug, fields)
+            if missing:
+                return jsonify({'success': False, 'error': 'Missing: ' + ', '.join(missing),
+                                'friendly': {'message': 'Please fill in every field.', 'tips': []}}), 400
+            token = plugin_guides.build_token(slug, fields)
 
         if not token:
             return _json_error('Token requis', 400)
@@ -145,6 +169,16 @@ def connect_plugin_route(slug):
         )
 
         status = 200 if result.get('success') else 400
+        if not result.get('success'):
+            try:                                                # la raison en mots simples + quoi vérifier
+                from flask import session
+                fr = plugin_guides.friendly_error(slug, result.get('error') or '', cfg.get('name') or slug)
+                lang = session.get('language', 'en')
+                if lang != 'en':
+                    fr = {'message': plugin_guides._tr(fr['message'], lang), 'tips': [plugin_guides._tr(t, lang) for t in fr['tips']]}
+                result['friendly'] = fr
+            except Exception:
+                pass
         return jsonify(result), status
 
     except Exception as e:
