@@ -260,7 +260,12 @@ def _deploy_files_for(files: List[dict]):
 def _fix_files(files: List[dict], analysis: Dict, logs: str, ctx: Dict, ask_ai, say) -> Optional[tuple]:
     """L'IA corrige à partir des logs ; le correctif est testé en local avant d'être poussé. (fichiers, résumé) ou None."""
     import backend_repair
+    import known_fixes
     from forge_edit_core import EditProblem
+    det_files, det_notes = known_fixes.apply_known_fixes(files, logs or '')     # erreur connue : correction directe, sans IA
+    if det_notes:
+        say(f'Known error fixed automatically: {_short(det_notes[0], 110)}')
+        return det_files, '; '.join(det_notes)
     try:
         new_files, summary, touched = backend_repair.repair_from_logs(files, analysis, logs, ctx['brief'], ask_ai)
     except EditProblem as e:

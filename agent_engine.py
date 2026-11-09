@@ -562,6 +562,7 @@ class AgentRunner:
         temperature: float,
         max_tokens: int,
         timeout: float = 150.0,
+        reasoning_effort: Optional[str] = None,
     ) -> Generator[Tuple[str, str], None, None]:
         """Yield ('content'|'reasoning'|'error'|'model', texte)."""
         engine = self.engine
@@ -587,7 +588,8 @@ class AgentRunner:
                 continue
             try:
                 req = engine._build_provider_request(
-                    candidate, messages, temperature=temperature, max_tokens=max_tokens, stream=True)
+                    candidate, messages, temperature=temperature, max_tokens=max_tokens, stream=True,
+                    reasoning_effort=reasoning_effort)
                 if not req:
                     continue
                 got_any = False
@@ -651,6 +653,14 @@ class AgentRunner:
             return
         yield ('error', "Aucun fournisseur IA n'a pu répondre" + (f" ({'; '.join(errors)})" if errors else ''))
 
+    @staticmethod
+    def _effort_for(prompt: str, attachments, level: str) -> str:
+        """Puissance de raisonnement : faible pour discuter, plus forte pour écrire du code / un projet."""
+        text = (prompt or '').strip()
+        if not attachments and len(text) <= 80 and not _CODE_INTENT_RE.search(text):
+            return 'low'
+        return {'fast': 'medium', 'pro': 'high', 'advanced': 'high'}.get(level, 'medium')
+
     # ---------- phase de réflexion ----------
     def _think(
         self,
@@ -679,7 +689,7 @@ class AgentRunner:
         plan_parts: List[str] = []
         filt = _ThinkTagFilter()
         try:
-            for kind, text in self._stream_chat(msgs, model_id, 0.3, max_tokens, timeout=60.0):
+            for kind, text in self._stream_chat(msgs, model_id, 0.3, max_tokens, timeout=60.0, reasoning_effort='low'):
                 if kind == 'error':
                     break
                 if kind in ('content', 'reasoning'):
@@ -742,6 +752,7 @@ class AgentRunner:
                 try:
                     req = engine._build_provider_request(
                         model['id'], full_messages, temperature=0.3, max_tokens=8192, tools=tools,
+                        reasoning_effort='medium',
                         tool_choice=({'type': 'function', 'function': {'name': force_tool}}
                                      if (force_tool and round_num == 0) else 'auto'))
                     if not req:
@@ -957,7 +968,9 @@ class AgentRunner:
                     return [{'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'running'}]
                 return []
 
-            for kind, text in self._stream_chat(messages, model_id, temperature, 8192, timeout=150.0):
+            effort = self._effort_for(prompt, attachments, generation_level)
+            for kind, text in self._stream_chat(messages, model_id, temperature, 8192, timeout=150.0,
+                                                reasoning_effort=effort):
                 if kind == 'model':
                     used_model = text
                     continue
@@ -1012,8 +1025,9 @@ class AgentRunner:
             if thinking_open:
                 yield {'type': 'thinking_end', 'seconds': round(time.time() - thinking_started, 1)}
 
-            # La réponse a parfois atterri DANS la réflexion (balise <think> jamais refermée, ou modèle qui n'écrit
-            # que dans « reasoning ») : on va chercher une vraie réponse, et la carte de réflexion est vidée.
+            # Le modèle n'a écrit que dans sa « réflexion » (modèle de raisonnement qui a tout dépensé à réfléchir) :
+            # on relance UNE fois avec un effort de raisonnement minimal. Les pensées brutes ne sont JAMAIS
+            # affichées comme réponse (c'était la cause du texte « The user wants to deploy... » après un simple « Salut »).
             if not wrote and not failure and ''.join(thought_parts).strip():
                 recovered = ''
                 try:
@@ -1023,16 +1037,23 @@ class AgentRunner:
                 except Exception as rec_err:
                     logger.warning(f"[Agent] Récupération de la réponse impossible: {rec_err}")
                 if not recovered:
-                    recovered = re.sub(r'(?is)</?think>', '', ''.join(thought_parts)).strip()
-                if recovered:
-                    yield {'type': 'thinking_reset'}
-                    wrote = True
-                    for ev in _feed_answer(recovered):
-                        yield ev
-                    if guard:
-                        guard._buf, guard._in_code = '', False
-                        recovered = guard.clean(recovered)
-                    yield {'type': 'text', 'text': recovered}
+                    try:
+                        retry = ''.join(t for k, t in self._stream_chat(messages, model_id, 0.3, 4096, timeout=90.0,
+                                                                        reasoning_effort='low') if k == 'content')
+                        recovered = re.sub(r'(?is)<think>.*?(?:</think>|$)', '', retry or '').strip()
+                    except Exception as rec_err:
+                        logger.warning(f"[Agent] Relance à faible effort impossible: {rec_err}")
+                if not recovered:
+                    recovered = ("I couldn't answer this time. Please try again in a moment." if lang == 'en'
+                                 else "Je n'ai pas réussi à répondre cette fois. Réessayez dans un instant.")
+                yield {'type': 'thinking_reset'}
+                wrote = True
+                for ev in _feed_answer(recovered):
+                    yield ev
+                if guard:
+                    guard._buf, guard._in_code = '', False
+                    recovered = guard.clean(recovered)
+                yield {'type': 'text', 'text': recovered}
 
             if failure and not wrote:
                 if code_step:

@@ -648,6 +648,13 @@ class ChatEngine:
         if provider_name != 'anthropic':
             payload['top_p'] = kwargs.get('top_p', 0.95)
 
+        # GPT-OSS (Groq) est un modèle de RAISONNEMENT : sans réglage il dépense ses jetons à « réfléchir »
+        # et peut ne rien répondre. low = salutations/questions simples, medium/high = code et projets.
+        if provider_name == 'groq' and 'gpt-oss' in str(provider_model):
+            effort = kwargs.get('reasoning_effort') or os.environ.get('MINDUS_REASONING_EFFORT', 'medium')
+            if effort in ('low', 'medium', 'high'):
+                payload['reasoning_effort'] = effort
+
         # Tools (si supportés par le modèle)
         if kwargs.get('tools') and model.get('supports_tools'):
             payload['tools'] = kwargs['tools']
@@ -1183,7 +1190,9 @@ class ChatEngine:
         level_prompt = self._get_level_prompt(generation_level)
         user_content = f"{level_prompt}\n\n{user_content}"
 
-        if user_id and HAS_DEPLOY_PROMPTS:
+        # Le gros bloc « déploiement » n'est injecté QUE si le message parle de mise en ligne : sinon un simple
+        # « Salut » pousse le modèle à planifier un déploiement que personne n'a demandé.
+        if user_id and HAS_DEPLOY_PROMPTS and self._deploy_context_wanted(prompt, conversation_history):
             try:
                 from plugins_handlers import list_user_connections
                 connections = list_user_connections(user_id)
@@ -1205,6 +1214,19 @@ class ChatEngine:
         messages.append({"role": "user", "content": user_content})
 
         return messages
+
+    def _deploy_context_wanted(self, prompt: str, conversation_history=None) -> bool:
+        """Vrai seulement si le message (ou sa suite directe, ex. « oui ») concerne un déploiement / un site."""
+        text = (prompt or '').strip()
+        if not text:
+            return False
+        if self._DEPLOY_INTENT_RE.search(text) or self._BUILD_SITE_RE.search(text):
+            return True
+        if len(text) <= 60 and conversation_history:        # « oui », « vas-y », « Vercel » après une proposition de mise en ligne
+            for msg in reversed(conversation_history[-4:]):
+                if msg.get('role') == 'assistant':
+                    return bool(self._DEPLOY_INTENT_RE.search(msg.get('content', '') or ''))
+        return False
 
     def _get_level_prompt(self, generation_level: str) -> str:
         return LEVEL_PROMPTS.get(generation_level, LEVEL_PROMPTS['fast'])

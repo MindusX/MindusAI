@@ -95,6 +95,23 @@ def project_frames(trace: Optional[str], paths: List[str]) -> List[Tuple[str, in
 # CONSEILS POUR LES ERREURS CLASSIQUES DES CODES GÉNÉRÉS PAR IA
 # ============================================================
 _HINTS = [
+    (r"AmbiguousForeignKeysError|multiple foreign key paths linking the tables",
+     "SQLAlchemy : DEUX clés étrangères (ou plus) relient les mêmes tables, donc chaque `db.relationship(...)` concernée DOIT préciser laquelle : "
+     "`db.relationship('Choice', foreign_keys='Choice.question_id', back_populates='question')` (et côté enfant "
+     "`question = db.relationship('Question', foreign_keys=[question_id], back_populates='choices')`). Corrige TOUTES les relations entre ces deux modèles, "
+     "des deux côtés, et n'utilise pas `backref` quand il y a plusieurs clés étrangères."),
+    (r"NoForeignKeysError|Could not determine join condition between parent/child tables .* there are no foreign keys",
+     "SQLAlchemy : il manque une clé étrangère entre les deux tables : ajoute `db.Column(db.Integer, db.ForeignKey('table.id'))` sur le modèle enfant "
+     "(le nom de table est en snake_case, ex. `question.id`), ou précise `primaryjoin=`."),
+    (r"Multiple classes found for path|When initializing mapper .* expression .* failed to locate a name",
+     "SQLAlchemy : un nom de modèle utilisé dans `relationship('Nom')` n'existe pas (ou existe deux fois) : le nom doit correspondre EXACTEMENT à une seule classe "
+     "et tous les modèles doivent être importés avant le premier accès à la base."),
+    (r"Table '.*' is already defined for this MetaData instance",
+     "SQLAlchemy : une même table est définie deux fois (modèle dupliqué ou `db = SQLAlchemy()` créé en double) : garde un seul `db` partagé et une seule classe par table."),
+    (r"Attribute name 'metadata' is reserved|Attribute name 'query' is reserved",
+     "SQLAlchemy : `metadata` (ou `query`) est un nom réservé pour une colonne : renomme l'attribut (ex. `meta_data`)."),
+    (r"CircularDependencyError",
+     "SQLAlchemy : dépendance circulaire entre tables : ajoute `use_alter=True` sur une des ForeignKey, ou retire une des deux clés étrangères croisées."),
     (r"has no attribute 'before_first_request'|before_first_request",
      "Flask 2.3+ a SUPPRIMÉ `@app.before_first_request`. Supprime ce décorateur : exécute le code d'initialisation une seule fois, "
      "directement dans create_app() (ou au niveau du module) à l'intérieur de `with app.app_context():`, juste après avoir créé l'application."),

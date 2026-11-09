@@ -24,6 +24,7 @@ import time
 from typing import Dict, List, Optional, Tuple
 
 import backend_sandbox
+import known_fixes
 import log_analyzer
 from forge_edit_core import EditProblem, parse_response, merge_changes
 
@@ -48,6 +49,8 @@ RÈGLES TECHNIQUES OBLIGATOIRES POUR UN BACKEND QUI DOIT DÉMARRER SUR RENDER (l
   (désactive alors la fonctionnalité concernée). SECRET_KEY : os.environ.get("SECRET_KEY", "dev-secret-change-me").
 - Les templates sont dans templates/, les fichiers statiques dans static/ ; chaque url_for / lien / fichier référencé existe vraiment.
 - La route "/" répond (200 ou une redirection vers la page d'accueil/connexion), et chaque page répond sans erreur 500.
+- SQLAlchemy : quand DEUX modèles sont reliés par PLUSIEURS clés étrangères (ex. Question.choices ET Question.correct_choice_id), CHAQUE `db.relationship`
+  entre eux précise `foreign_keys='Modèle.colonne'` (sinon AmbiguousForeignKeysError au démarrage). Un nom de classe dans `relationship('Nom')` doit exister exactement une fois.
 - Mémoire limitée (512 Mo) : pas de bibliothèque lourde inutile (pandas, numpy, torch...).
 """.strip()
 
@@ -200,6 +203,12 @@ def test_and_repair(files: List[dict], brief: str, ask_ai, report=None, max_roun
     result = {'files': files, 'passed': True, 'ran': False, 'blocking': [], 'warnings': [], 'rounds': 0,
               'fixed': [], 'message': '', 'reason': '', 'stats': {}}
 
+    pre_files, pre_notes = known_fixes.apply_known_fixes(files)      # corrections sûres, sans IA, AVANT de lancer le backend
+    if pre_notes:
+        files = pre_files
+        result['files'] = files
+        result['fixed'].extend(pre_notes)
+
     ok, why = backend_sandbox.available()
     if not ok:
         result['reason'] = why
@@ -234,9 +243,17 @@ def test_and_repair(files: List[dict], brief: str, ask_ai, report=None, max_roun
             keys = {i['key'] for i in blocking}
             stuck = stuck + 1 if keys == last_keys else 0
             last_keys = keys
-            if rnd >= max_rounds or stuck >= 1 or budget - (time.time() - started) < 60:
+            if rnd >= max_rounds or stuck >= 2 or budget - (time.time() - started) < 60:
                 break
 
+            err_text = ' '.join(str(i.get('message', '')) + ' ' + str((i.get('analysis') or {}).get('trace') or '') for i in blocking)
+            det_files, det_notes = known_fixes.apply_known_fixes(current, err_text)
+            if det_notes:                                              # erreur connue : correction directe, puis nouveau test
+                report('test', 'now', f"Known error fixed automatically: {_short(det_notes[0], 120)} — retesting")
+                result['fixed'].extend(det_notes)
+                current = det_files
+                stuck, last_keys = 0, None
+                continue
             report('test', 'now', f"{len(blocking)} problem(s) found: {_short(blocking[0]['message'], 110)} — "
                                   f"the AI is fixing it (round {rnd + 1}/{max_rounds})")
             try:
