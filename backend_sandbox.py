@@ -205,19 +205,43 @@ def size():
     except Exception:
         return 0
 
+LAST_LOC = ['']
 def get(path, timeout=15):
     c = http.client.HTTPConnection('127.0.0.1', PORT, timeout=timeout)
     t = time.time()
     try:
         c.request('GET', path, headers={'User-Agent': 'MindusForge-Sandbox/1.0', 'Accept': 'text/html,application/json,*/*'})
         r = c.getresponse()
-        body = r.read(300000)
+        LAST_LOC[0] = r.getheader('Location') or ''
+        body = r.read(2500000 if cfg.get('snapshot') else 300000)
         return r.status, (r.getheader('Content-Type') or ''), body, int((time.time() - t) * 1000)
     finally:
         c.close()
 
 open(LOG, 'wb').close()
 env = os.environ.copy()
+
+# ---- mode APERÇU : copie des pages et des fichiers réellement servis par l'application ----
+import base64, posixpath
+SNAP = {}
+SNAP_TOTAL = [0]
+SNAP_MAX = 6000000
+def keep(path, st, ctype, body):
+    if not cfg.get('snapshot'):
+        return
+    key = path.split('?')[0] or '/'
+    if key != '/' and key.endswith('/'):
+        key = key.rstrip('/')
+    if st in (301, 302, 303, 307, 308):
+        loc = LAST_LOC[0] or ''
+        m = re.match(r'(?i)^(?:https?://[^/]+)?(/[^#]*)', loc)
+        if m:
+            SNAP[key] = ['__redirect__', m.group(1)]
+        return
+    if st != 200 or key in SNAP or len(SNAP) >= 150 or SNAP_TOTAL[0] + len(body) > SNAP_MAX:
+        return
+    SNAP[key] = [ctype.split(';')[0].strip() or 'application/octet-stream', base64.b64encode(body).decode('ascii')]
+    SNAP_TOTAL[0] += len(body)
 
 # ---- 1. IMPORT (trace propre si l'application ne se charge pas) ----
 if cfg.get('target'):
@@ -289,6 +313,7 @@ for pth in paths:
         st, ctype, body, ms = first if (pth == '/' and first) else get(pth)
         time.sleep(0.15)
         entry = {'path': pth, 'status': st, 'ms': ms, 'type': ctype.split(';')[0]}
+        keep(pth, st, ctype, body)
         if st >= 500:
             entry['log'] = read_from(off)[-5000:]
             entry['body'] = body[:400].decode('utf-8', 'replace')
@@ -322,6 +347,61 @@ if home_html and res['stage'] == 'ok':
         except Exception as e:
             st = 0
         res['assets'].append({'path': clean, 'status': st})
+
+# ---- mode APERÇU : on suit les liens des pages (même site) pour copier aussi les autres pages et tous les fichiers ----
+BAD = re.compile(r'(?i)(logout|signout|sign-out|log-out|delete|remove|destroy|unsubscribe)')
+def norm(base, ref):
+    ref = (ref or '').strip()
+    if not ref or re.match(r'(?i)^(https?:)?//|^data:|^mailto:|^tel:|^javascript:|^#', ref):
+        return None
+    ref = ref.split('#')[0].split('?')[0]
+    if not ref:
+        return None
+    if not ref.startswith('/'):
+        bdir = base if base.endswith('/') else (posixpath.dirname(base) or '/') + '/'
+        ref = posixpath.normpath(posixpath.join(bdir, ref))
+    return ref if ref.startswith('/') else '/' + ref
+def refs_of(ctype, body):
+    txt = body.decode('utf-8', 'replace')
+    out = []
+    if 'html' in ctype:
+        out += re.findall(r"""(?:href|src|action|poster|data-src)\s*=\s*["']([^"']+)["']""", txt, re.I)
+        for ss in re.findall(r"""srcset\s*=\s*["']([^"']+)["']""", txt, re.I):
+            out += [x.strip().split(' ')[0] for x in ss.split(',') if x.strip()]
+    if 'css' in ctype or 'html' in ctype:
+        out += re.findall(r"""url\(\s*['\"]?([^'\")]+)['\"]?\s*\)""", txt)
+    return out
+if cfg.get('snapshot') and res['stage'] == 'ok' and proc.poll() is None:
+    tried, queue, fetched = set(SNAP.keys()), [], 0
+    def enqueue_from(key, ctype, body):
+        for ref in refs_of(ctype, body):
+            n = norm(key, ref)
+            if n and n not in tried and not BAD.search(n):
+                tried.add(n); queue.append(n)
+    for k, (ct, b64) in list(SNAP.items()):
+        if ct != '__redirect__':
+            enqueue_from(k, ct, base64.b64decode(b64))
+        else:
+            n = norm('/', ct and b64)
+            if n and n not in tried:
+                tried.add(n); queue.append(n)
+    t_end = time.time() + 70
+    while queue and fetched < 90 and time.time() < t_end and proc.poll() is None:
+        pth = queue.pop(0)
+        fetched += 1
+        try:
+            st, ctype, body, ms = get(pth, 12)
+        except Exception:
+            continue
+        keep(pth, st, ctype, body)
+        key = pth.split('?')[0] or '/'
+        if st == 200 and (key in SNAP):
+            enqueue_from(key, ctype, body)
+        elif st in (301, 302, 303, 307, 308) and key in SNAP:
+            n = norm('/', SNAP[key][1])
+            if n and n not in tried:
+                tried.add(n); queue.append(n)
+    res['snapshot'] = SNAP
 
 stop()
 finish()
@@ -480,16 +560,16 @@ class Sandbox:
         return None
 
     # ---------- un tour de test ----------
-    def run(self, files: List[dict], budget_s: int = 240) -> dict:
+    def run(self, files: List[dict], budget_s: int = 240, snapshot: bool = False) -> dict:
         """Retourne {'ran', 'reason', 'issues', 'log', 'stats'}. Ne lève jamais d'exception."""
         started = time.time()
         try:
-            return self._run_inner(files, budget_s, started)
+            return self._run_inner(files, budget_s, started, snapshot)
         except Exception as e:
             logger.error(f'backend_sandbox: erreur inattendue: {e}', exc_info=True)
             return {'ran': False, 'reason': f'unexpected error in the test environment: {_short(e, 120)}', 'issues': [], 'log': '', 'stats': {}}
 
-    def _run_inner(self, files: List[dict], budget_s: int, started: float) -> dict:
+    def _run_inner(self, files: List[dict], budget_s: int, started: float, snapshot: bool = False) -> dict:
         import project_inspector
         files = [dict(f) for f in files or []]
         if project_inspector.has_index(files):
@@ -539,7 +619,7 @@ class Sandbox:
                'start_cmd': _start_cmd(plan, port), 'target': target, 'helper': _ROUTES_HELPER, 'log_path': log_path,
                'ready_s': _env_int('FORGE_BACKEND_TEST_READY_S', 45),
                'max_routes': _env_int('FORGE_BACKEND_TEST_MAX_ROUTES', 25),
-               'netns': self.mode == 'strong'}
+               'netns': self.mode == 'strong', 'snapshot': bool(snapshot)}
         left = max(60, int(budget_s - (time.time() - started)))
         ns = _NS_FULL if self.mode == 'strong' else ()
         code, out, timed_out = _run([sys.executable, '-c', _DRIVER, json.dumps(cfg)], self.proj, env,
@@ -550,7 +630,10 @@ class Sandbox:
             return {'ran': False, 'reason': 'the test run did not finish in time or could not start: ' + _short(out[-300:], 200),
                     'issues': [], 'log': out[-3000:], 'stats': stats}
         res = json.loads(m.group(1))
-        return self._interpret(res, paths, stats, plan)
+        out = self._interpret(res, paths, stats, plan)
+        if snapshot:
+            out['snapshot'] = res.get('snapshot') or {}
+        return out
 
     # ---------- lecture du résultat ----------
     def _interpret(self, res: dict, paths: List[str], stats: dict, plan: dict) -> dict:
@@ -613,5 +696,22 @@ def run_backend_test(files: List[dict], report=None, budget_s: int = 240, plan_o
     sb = Sandbox(plan_override, report)
     try:
         return sb.run(files, budget_s)
+    finally:
+        sb.close()
+
+
+def run_preview_snapshot(files: List[dict], report=None, budget_s: int = 260) -> dict:
+    """
+    APERÇU d'un projet avec backend : le projet est démarré UNE FOIS dans le bac à sable isolé, ses pages et ses fichiers
+    sont copiés (page d'accueil, liens internes, CSS, JS, images), puis le serveur est arrêté et le dossier supprimé.
+    Aucun code généré ne reste en train de tourner sur le serveur Mindus.
+    Retourne {'ran', 'reason', 'issues', 'snapshot': {chemin: [type, base64] | ['__redirect__', chemin]}, ...}.
+    """
+    ok, why = available()
+    if not ok:
+        return {'ran': False, 'reason': why, 'issues': [], 'log': '', 'stats': {}, 'snapshot': {}}
+    sb = Sandbox(None, report)
+    try:
+        return sb.run(files, budget_s, snapshot=True)
     finally:
         sb.close()

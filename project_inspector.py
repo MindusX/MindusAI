@@ -67,23 +67,47 @@ def _has_req(reqs: List[str], name: str) -> bool:
     return any(re.split(r"[<>=!~\[;\s]", r.lower(), maxsplit=1)[0] == name for r in reqs)
 
 
+_APP_RX = re.compile(r"(?m)^(\w+)\s*(?::\s*[\w\.\[\]]+\s*)?=\s*(?:\w+\.)?(Flask|FastAPI|Quart|Sanic)\s*\(")
+_FACTORY_RX = re.compile(r"(?m)^(?:async\s+)?def\s+(create_app|make_app|build_app|get_app)\s*\(")
+_FACTORY_CALL_RX = re.compile(r"(?m)^(\w+)\s*=\s*(create_app|make_app|build_app|get_app)\s*\(")
+_FRAMEWORK = {'Flask': 'flask', 'FastAPI': 'fastapi', 'Quart': 'flask', 'Sanic': 'flask'}
+_ENTRY_ORDER = ['app.py', 'main.py', 'wsgi.py', 'asgi.py', 'run.py', 'application.py', 'server.py', 'index.py',
+                'app/__init__.py', 'app/main.py', 'src/app.py', 'src/main.py', 'backend/app.py', 'backend/main.py',
+                'api/index.py']
+
+
+def _module_of(path: str) -> str:
+    module = path[:-3].replace('/', '.')
+    return module[:-9] if module.endswith('.__init__') else module
+
+
 def _py_entry(files: List[dict]) -> Optional[Dict[str, str]]:
-    """Trouve « module:variable » pour gunicorn. Cherche app.py, main.py, wsgi.py, run.py, application.py, puis app/__init__.py."""
-    order = ['app.py', 'main.py', 'wsgi.py', 'run.py', 'application.py', 'server.py', 'app/__init__.py', 'src/app.py']
-    for path in order + [p for p in _paths(files) if p.endswith('.py') and p not in order and p.count('/') <= 1]:
+    """Trouve « module:variable » pour gunicorn, à N'IMPORTE QUEL niveau du projet (app.py, backend/main.py,
+    app/__init__.py...). Reconnaît « app = Flask(...) », « app: FastAPI = FastAPI(...) », « app = create_app() »
+    et la fabrique « def create_app() »."""
+    all_py = [p for p in _paths(files) if p.endswith('.py') and '/tests/' not in '/' + p and not p.split('/')[-1].startswith('test_')
+              and 'node_modules' not in p and '/migrations/' not in '/' + p and '/venv/' not in '/' + p and '/.venv/' not in '/' + p]
+    ordered = [p for p in _ENTRY_ORDER if p in all_py] + sorted((p for p in all_py if p not in _ENTRY_ORDER),
+                                                                key=lambda p: (p.count('/'), p))
+    factory = None
+    for path in ordered:
         code = _text(files, path)
         if not code:
             continue
-        module = path[:-3].replace('/', '.')
-        if module.endswith('.__init__'):
-            module = module[:-9]
-        m = re.search(r"(?m)^(\w+)\s*=\s*(Flask|FastAPI|Quart|Sanic)\(", code)
+        module = _module_of(path)
+        m = _APP_RX.search(code)
         if m:
-            return {'module': module, 'var': m.group(1), 'framework': {'Flask': 'flask', 'FastAPI': 'fastapi', 'Quart': 'flask', 'Sanic': 'flask'}[m.group(2)],
-                    'target': f"{module}:{m.group(1)}"}
-        if re.search(r"(?m)^def\s+create_app\s*\(", code):
-            return {'module': module, 'var': 'create_app()', 'framework': 'flask', 'target': f"{module}:create_app()"}
-    return None
+            return {'module': module, 'var': m.group(1), 'framework': _FRAMEWORK[m.group(2)], 'target': f"{module}:{m.group(1)}"}
+        mc = _FACTORY_CALL_RX.search(code)
+        if mc:                                              # app = create_app() : la variable existe au niveau du module
+            fw = 'fastapi' if re.search(r'(?i)\bfastapi\b', code) else 'flask'
+            return {'module': module, 'var': mc.group(1), 'framework': fw, 'target': f"{module}:{mc.group(1)}"}
+        if factory is None:
+            mf = _FACTORY_RX.search(code)
+            if mf:
+                fw = 'fastapi' if re.search(r'(?i)\bfastapi\b', code) else 'flask'
+                factory = {'module': module, 'var': f'{mf.group(1)}()', 'framework': fw, 'target': f"{module}:{mf.group(1)}()"}
+    return factory
 
 
 def _django_wsgi(files: List[dict]) -> Optional[str]:
@@ -191,6 +215,147 @@ def inspect_project(files: List[dict]) -> Dict[str, Any]:
             plan['env_optional'].append(name)
     plan['ok'] = True
     return plan
+
+
+_WSGI_SHIM = '''"""Point d'entrée généré automatiquement : l'hébergeur démarre « wsgi:app »."""
+from {module} import {var} as app  # noqa: F401
+'''
+_WSGI_SHIM_FACTORY = '''"""Point d'entrée généré automatiquement : l'hébergeur démarre « wsgi:app »."""
+from {module} import {factory}
+
+app = {factory}()
+'''
+_MIN_FLASK_APP = '''"""Point d'entrée généré automatiquement (le projet n'en avait pas)."""
+import os
+
+from flask import Flask, abort, render_template, send_from_directory
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+app = Flask(__name__, static_folder=os.path.join(BASE_DIR, "static"), template_folder=os.path.join(BASE_DIR, "templates"))
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-me")
+
+
+@app.route("/")
+def home():
+    for candidate in ("index.html", "home.html"):
+        if os.path.exists(os.path.join(app.template_folder, candidate)):
+            return render_template(candidate)
+    return send_from_directory(BASE_DIR, "index.html") if os.path.exists(os.path.join(BASE_DIR, "index.html")) else abort(404)
+
+
+@app.route("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.route("/<path:page>")
+def page(page):
+    name = page if page.endswith(".html") else page + ".html"
+    if os.path.exists(os.path.join(app.template_folder, name)):
+        return render_template(name)
+    abort(404)
+'''
+
+
+def looks_like_backend(files: List[dict]) -> bool:
+    """Projet sans index.html à la racine qui contient du code serveur (Python ou Node) : il DOIT être démarrable."""
+    if has_index(files):
+        return False
+    names = _paths(files)
+    return any(p.endswith('.py') for p in names) or 'requirements.txt' in names or 'package.json' in names
+
+
+def ensure_entrypoint(files: List[dict]):
+    """
+    Répare, SANS IA, un projet avec backend auquel il manque un point d'entrée démarrable.
+    Retourne (fichiers, note) :
+      - note == ''  : rien à réparer (déjà démarrable, ou pas un projet avec backend) ;
+      - note != ''  : phrase décrivant ce qui a été ajouté (wsgi.py, requirements.txt, app.py minimal...) ;
+      - le plan n'est toujours pas « ok » -> l'appelant peut demander une réparation à l'IA.
+    Ne modifie jamais le code existant : il AJOUTE seulement des fichiers manquants.
+    """
+    files = [dict(f) for f in (files or [])]
+    if not looks_like_backend(files):
+        return files, ''
+    if inspect_project(files).get('ok'):
+        return files, ''
+    names = set(_paths(files))
+    py_files = [p for p in names if p.endswith('.py')]
+    notes: List[str] = []
+
+    def add(path: str, content: str):
+        files.append({'path': path, 'content': content})
+        names.add(path)
+
+    # Node : package.json sans « start » -> on le complète avec « main » ou server.js / index.js / app.js
+    pkg = _text(files, 'package.json')
+    if pkg is not None and not py_files:
+        try:
+            data = json.loads(pkg)
+        except Exception:
+            return files, ''
+        main = next((c for c in (data.get('main'), 'server.js', 'index.js', 'app.js', 'src/server.js', 'src/index.js') if c and c in names), None)
+        if main and 'start' not in (data.get('scripts') or {}):
+            data.setdefault('scripts', {})['start'] = f'node {main}'
+            for f in files:
+                if f['path'] == 'package.json':
+                    f['content'] = json.dumps(data, indent=2, ensure_ascii=False) + '\n'
+            notes.append(f'script « start » ajouté dans package.json ({main})')
+        return files, ('; '.join(notes) if notes else '')
+
+    # Python : une application Flask / FastAPI existe quelque part (dossier imbriqué, fabrique, nom inhabituel)
+    entry = _py_entry(files)
+    if entry is None:
+        # Du code Flask/FastAPI existe-t-il quand même (ex. « application = Flask(...) » écrit autrement) ?
+        for p in sorted(py_files, key=lambda x: (x.count('/'), x)):
+            code = _text(files, p) or ''
+            if re.search(r'(?m)^\s*(?:from\s+flask\s+import|import\s+flask)\b', code) and re.search(r'\bFlask\s*\(', code):
+                mm = re.search(r'(?m)^\s*(\w+)\s*=\s*(?:\w+\.)?Flask\s*\(', code)
+                if mm:
+                    module = _module_of(p)
+                    add('wsgi.py', _WSGI_SHIM.format(module=module, var=mm.group(1)))
+                    notes.append(f'wsgi.py ajouté (application « {mm.group(1)} » trouvée dans {p})')
+                    break
+        if not notes:
+            # Aucun serveur : si le projet a des gabarits / pages HTML, on ajoute un serveur Flask minimal qui les sert.
+            has_pages = any(p.endswith('.html') for p in names)
+            if has_pages or py_files or 'requirements.txt' in names:
+                add('app.py', _MIN_FLASK_APP)
+                notes.append('app.py minimal ajouté (le projet n\'avait aucun point d\'entrée)')
+    else:
+        # Application trouvée, mais hors des noms usuels : un wsgi.py à la racine donne un point d'entrée stable.
+        if entry['module'] not in ('app', 'main', 'wsgi', 'application', 'server') and 'wsgi.py' not in names:
+            if entry['var'].endswith('()'):
+                add('wsgi.py', _WSGI_SHIM_FACTORY.format(module=entry['module'], factory=entry['var'][:-2]))
+            else:
+                add('wsgi.py', _WSGI_SHIM.format(module=entry['module'], var=entry['var']))
+            notes.append('wsgi.py ajouté comme point d\'entrée')
+
+    # requirements.txt manquant ou sans le framework utilisé
+    reqs = _requirements(files)
+    code_all = '\n'.join((_text(files, p) or '') for p in py_files)
+    needed = []
+    if re.search(r'(?m)^\s*(?:from|import)\s+flask\b', code_all) or 'Flask(' in code_all:
+        needed.append('flask')
+    if re.search(r'(?m)^\s*(?:from|import)\s+fastapi\b', code_all):
+        needed.append('fastapi')
+    if notes and 'app.py minimal' in ' '.join(notes) and 'flask' not in needed:
+        needed.append('flask')
+    missing = [n for n in needed if not _has_req(reqs, n)]
+    if missing and notes:
+        content = (_text(files, 'requirements.txt') or '').rstrip('\n')
+        new = (content + '\n' if content else '') + '\n'.join(missing) + '\n'
+        if 'requirements.txt' in names:
+            for f in files:
+                if f['path'] == 'requirements.txt':
+                    f['content'] = new
+        else:
+            add('requirements.txt', new)
+        notes.append('requirements.txt complété (' + ', '.join(missing) + ')')
+
+    if notes and inspect_project(files).get('ok'):
+        return files, '; '.join(notes)
+    return files, ''
 
 
 def deploy_files(files: List[dict], plan: Dict[str, Any]) -> List[dict]:

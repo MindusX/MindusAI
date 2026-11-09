@@ -1169,6 +1169,18 @@ def register_blueprints():
         traceback.print_exc()
 
     # ============================================================
+    # 👁️ BLUEPRINT APERÇU INTÉGRÉ (le site généré s'affiche dans la plateforme, avant la mise en ligne)
+    # ============================================================
+    try:
+        from site_preview import preview_bp
+        app.register_blueprint(preview_bp)
+        force_log("👁️✅ Blueprint Aperçu ENREGISTRÉ (/preview/<jeton>/, /api/chat/site-job/<id>/preview)")
+    except Exception as e:
+        force_log(f"❌ ERREUR: Échec enregistrement blueprint Aperçu: {e}")
+        import traceback
+        traceback.print_exc()
+
+    # ============================================================
     # 🆕🆕🆕 BLUEPRINT MODELS (Catalogue de modèles IA)
     # ============================================================
     try:

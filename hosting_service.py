@@ -291,10 +291,18 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
 
             # Projet avec backend (pas de index.html) : service web Render, fichiers de démarrage ajoutés, attente plus longue.
             plan = None
+            repaired_user_files = None
             try:
                 import project_inspector
                 if not project_inspector.has_index(files):
                     plan = project_inspector.inspect_project(files)
+                    if not plan.get('ok'):
+                        repaired, note = project_inspector.ensure_entrypoint(files)
+                        if note:
+                            say('Adding the missing start file: ' + note)
+                            files = repaired
+                            repaired_user_files = repaired
+                            plan = project_inspector.inspect_project(files)
                     if plan.get('ok'):
                         say('Backend project detected: adding the start files')
                         files = project_inspector.deploy_files(files, plan)
@@ -311,7 +319,7 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
             db.session.commit()
 
             last_error, first_error, preferred = None, None, site.provider
-            user_files = ver.files()                 # fichiers du projet SANS les ajouts de démarrage (corrigés par le docteur)
+            user_files = repaired_user_files or ver.files()   # fichiers du projet SANS les ajouts de démarrage (corrigés par le docteur)
             for provider in (['render'] if dynamic else _provider_order(site.provider)):     # backend : Render seulement
                 # Changement de fournisseur : on repart de zéro chez le nouveau.
                 if site.provider != provider:
@@ -492,19 +500,36 @@ def host_forge_project(app, user_id: int, task_id: int, name_hint: str, files: l
     """
     try:
         with app.app_context():
-            chosen = pick_provider(user_id, provider)
+            # Site statique (index.html) OU projet avec backend (Flask, FastAPI, Node...) : ce dernier ne tourne que sur Render.
+            dynamic, dyn_error = False, ''
+            try:
+                clean = clean_files(files)
+            except ValueError as static_err:
+                clean = None
+                try:
+                    import project_inspector
+                    raw = clean_files(files, require_index=False)
+                    raw, _note = project_inspector.ensure_entrypoint(raw)       # point d'entrée manquant : ajouté par le système
+                    plan0 = project_inspector.inspect_project(raw)
+                    if plan0.get('ok'):
+                        clean, dynamic = raw, True
+                    else:
+                        dyn_error = plan0.get('reason') or str(static_err)
+                except ValueError as e2:
+                    dyn_error = str(e2)
+            chosen = 'render' if dynamic else pick_provider(user_id, provider)
             site = reserve_available_name(user_id, name_hint, chosen)
             if not site:
                 logger.error(f'hosting: aucun nom disponible pour la tâche {task_id}')
                 return None
             site.forge_task_id = task_id
             db.session.commit()
-
-            try:
-                clean = clean_files(files)
-            except ValueError as e:
-                _fail(site, f"Mise en ligne impossible : {e} "
-                            "(l'hébergement automatique ne gère que les sites statiques).")
+            if clean is None:
+                _fail(site, f"Mise en ligne impossible : {dyn_error}")
+                return site
+            if dynamic and 'render' not in connected_providers(user_id):
+                _fail(site, "Ce projet a un backend : il ne peut être mis en ligne que sur Render. Connectez Render dans Plugins, "
+                            "puis utilisez le bouton « Héberger ».")
                 return site
 
             ver = save_version(site, clean, note='Génération Forge')

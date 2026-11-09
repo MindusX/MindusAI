@@ -118,6 +118,54 @@ def _client(platform: str, token: str):
         raise RepoEditFailed(str(e))
 
 
+def _candidate_tokens(platform: str, user_id, passed_token: str = None) -> list:
+    """Tous les jetons utilisables pour cette plateforme, dans l'ordre : personnel > plugin > jeton de session (OAuth).
+    Le jeton de SESSION peut être périmé ou limité (HTTP 401) alors que le jeton enregistré fonctionne : on les essaie tous."""
+    out = []
+
+    def add(t):
+        t = (t or '').strip()
+        if t and t not in out:
+            out.append(t)
+
+    try:
+        import git_tokens
+        for tok, _src in git_tokens.get_token_candidates(user_id, platform, passed_token if platform == 'github' else None):
+            add(tok)
+    except Exception as e:
+        logger.warning(f'repo_editor: jetons {platform} illisibles: {e}')
+    if platform == 'github':
+        try:
+            from hosting_service import resolve_github_token
+            add(resolve_github_token(user_id, passed_token))
+        except Exception:
+            pass
+        add(passed_token)
+    return out
+
+
+def _open_repo(platform: str, user_id, passed_token: str, full: str):
+    """Ouvre le dépôt avec le premier jeton qui marche. Retourne (client, jeton, infos_du_dépôt).
+    Un jeton refusé (401 / 403 / expiré) n'arrête PAS : le suivant est essayé. Lève RepoEditFailed si aucun ne marche."""
+    tokens = _candidate_tokens(platform, user_id, passed_token)
+    if not tokens:
+        raise RepoEditFailed(f'Connect {platform.capitalize()} in Plugins first (a token is needed to read and update your repository).')
+    last = None
+    for tok in tokens:
+        gh = _client(platform, tok)
+        try:
+            name = full
+            if '/' not in name:
+                name = f'{gh.login()}/{name}'
+            return gh, tok, name, gh.repo(name)
+        except git_providers.GitError as e:
+            last = e
+            logger.warning(f'repo_editor: jeton {platform} refusé pour {full} ({e}) : essai du suivant')
+            continue
+    raise RepoEditFailed(f'{last} All your saved {platform.capitalize()} tokens were refused: '
+                         f'reconnect {platform.capitalize()} in Plugins (the token needs the "repo" permission).')
+
+
 def _resolve_token(platform: str, user_id, passed_token: str = None) -> str:
     """Token Git pour CETTE plateforme : celui fourni (GitHub seulement), sinon personnel / plugin."""
     if passed_token and platform == 'github':
@@ -285,15 +333,12 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                 raise RepoEditFailed('The AI engine is not available.')
             ask_ai = engine.make_ask_ai(model_id, fast=False)
 
-            gh = _client(platform, access_token)
             forge_jobs.set_phase(task_id, 'generating', 'Reading your repository')
 
             # ---------------- 1. lecture ----------------
             report('read', 'now', f'Opening {full}')
-            if '/' not in full:
-                full = f'{gh.login()}/{full}'
-                repo_name = full.split('/')[-1]
-            info = gh.repo(full)
+            gh, access_token, full, info = _open_repo(platform, user_id, access_token, full)   # essaie chaque jeton
+            repo_name = full.split('/')[-1]
             full = info.get('full_name') or full
             default_branch = info.get('default_branch') or 'main'
             branch = (p.get('branch') or '').strip() or default_branch

@@ -705,16 +705,10 @@ def files_from_repo(user_id: int, task, github_token: Optional[str] = None, max_
     try:
         import repo_editor
         platform = (task.platform or 'github').lower()
-        token = repo_editor._resolve_token(platform, user_id, github_token)
-        if not token:
-            return []
-        gh = repo_editor._client(platform, token)
         full = _repo_full_name(task)
         if not full:
             return []
-        if '/' not in full:
-            full = f'{gh.login()}/{full}'
-        info = gh.repo(full)
+        gh, _tok, full, info = repo_editor._open_repo(platform, user_id, github_token, full)   # essaie chaque jeton
         full = info.get('full_name') or full
         branch = info.get('default_branch') or 'main'
         sha = gh.ensure_branch(full, branch, branch)
@@ -879,7 +873,9 @@ def start_task(app, user_id: int, prompt: str, history: List[Dict[str, str]], le
         return None, 'unavailable'
 
     effective_level = enforce_generation_level(user_id, level or 'fast')
-    wants_hosting = bool(static) and base is None and bool(detect_hosting_intent(prompt))
+    # « crée et mets en ligne » : création + mise en ligne dans la MÊME demande, site statique OU projet avec backend
+    # (le moteur répare le point d'entrée puis héberge le backend sur Render).
+    wants_hosting = base is None and bool(detect_hosting_intent(prompt))
     provider = detect_provider(prompt) if wants_hosting else None
     if provider:
         try:
@@ -1147,6 +1143,17 @@ def start_hosting(app, user_id: int, task_id: int, lang: str = 'en', github_toke
                 plan = project_inspector.inspect_project(files)
             except ValueError:
                 return _refuse('not_static', lang, 422)
+            if not plan.get('ok'):
+                # Projet créé sans point d'entrée : le système ajoute lui-même le fichier de démarrage manquant.
+                fixed, fix_note = project_inspector.ensure_entrypoint(files)
+                if fix_note:
+                    files = fixed
+                    plan = project_inspector.inspect_project(files)
+                    try:
+                        forge_jobs.checkpoint_files(task_id, files, loaded.get('project_name'))
+                    except Exception as heal_err:
+                        logger.warning(f"[ChatSite] fichiers réparés non enregistrés: {heal_err}")
+                    logger.info(f"[ChatSite] tâche {task_id}: point d'entrée réparé avant l'hébergement ({fix_note})")
             if not plan.get('ok'):
                 return _refuse('backend_unsupported', lang, 422, reason=plan.get('reason') or '')
             dynamic = True

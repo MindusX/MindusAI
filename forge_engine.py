@@ -1489,6 +1489,30 @@ class ForgeEngine:
             report('test', 'skipped', 'Static website: there is no backend to run')
             return files, True, ''
         plan = project_inspector.inspect_project(files)
+        if not plan.get('ok') and project_inspector.looks_like_backend(files):
+            # Code serveur présent mais aucun point d'entrée démarrable (app.py / main.py / wsgi.py...) :
+            # le système l'ajoute lui-même, pour que le projet soit PRÊT À L'EMPLOI (jamais poussé tel quel).
+            fixed, note = project_inspector.ensure_entrypoint(files)
+            if note:
+                files = fixed
+                forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+                report('test', 'now', 'Added the missing start file: ' + note)
+                logger.info(f"🔧 Tâche {task_id}: point d'entrée réparé ({note})")
+                plan = project_inspector.inspect_project(files)
+            if not plan.get('ok'):
+                # Dernier recours : l'IA écrit le point d'entrée (app.py + requirements.txt), puis on recontrôle.
+                try:
+                    import backend_repair
+                    issue = {'level': 'blocking', 'where': 'app.py', 'source': 'backend', 'key': 'backend:no-entrypoint',
+                             'message': (plan.get('reason') or 'no start file') + ' Create app.py with a module-level object named '
+                                        '`app` (Flask or FastAPI) that serves the whole project, and list every dependency in requirements.txt.'}
+                    new_files, _summary, _touched = backend_repair.repair_backend(files, [issue], brief, self.make_ask_ai(model_id))
+                    if new_files and project_inspector.inspect_project(new_files).get('ok'):
+                        files = new_files
+                        forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+                        plan = project_inspector.inspect_project(files)
+                except Exception as ee:
+                    logger.warning(f"Tâche {task_id}: réparation IA du point d'entrée impossible: {ee}")
         if not plan.get('ok'):
             report('test', 'skipped', 'No backend detected in this project')
             return files, True, ''
