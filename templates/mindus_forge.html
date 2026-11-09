@@ -1802,7 +1802,7 @@
                                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                                                         <span x-text="message.site._pvOpen ? i18n.sitePreviewHide : i18n.sitePreview"></span>
                                                     </button>
-                                                    <button type="button" class="sb-btn" x-show="message.site._pvOpen && message.site._pvUrl" @click="reloadPreview(message)" x-text="i18n.sitePreviewReload"></button>
+                                                    <button type="button" class="sb-btn" x-show="message.site._pvOpen && message.site._pvUrl && !message.site._pvExternal" @click="reloadPreview(message)" x-text="i18n.sitePreviewReload"></button>
                                                     <a class="sb-btn" x-show="message.site._pvOpen && message.site._pvUrl" :href="message.site._pvUrl" target="_blank" rel="noopener noreferrer" x-text="i18n.sitePreviewNewTab"></a>
                                                 </div>
                                                 <div class="sb-pv-box" x-show="message.site._pvOpen">
@@ -1815,7 +1815,12 @@
                                                         <small x-text="siteError(message.site._pvError)" x-show="message.site._pvError"></small>
                                                         <button type="button" class="sb-btn" @click="startPreview(message, true)" x-text="i18n.sitePreviewRetry"></button>
                                                     </div>
-                                                    <div class="sb-pv-frame" x-show="message.site._pvState === 'ready' && message.site._pvUrl">
+                                                    <div class="sb-pv-link" x-show="message.site._pvState === 'ready' && message.site._pvUrl && message.site._pvExternal" x-cloak style="display:flex;flex-direction:column;gap:8px;padding:12px;">
+                                                        <b x-text="i18n.sitePreviewTiny"></b>
+                                                        <a class="sb-btn is-main" :href="message.site._pvUrl" target="_blank" rel="noopener noreferrer" x-text="message.site._pvUrl"></a>
+                                                        <small class="sb-sub" x-text="i18n.sitePreviewTinyNote"></small>
+                                                    </div>
+                                                    <div class="sb-pv-frame" x-show="message.site._pvState === 'ready' && message.site._pvUrl && !message.site._pvExternal">
                                                         <iframe :id="'pv-' + message.site.task_id" :src="message.site._pvUrl" loading="lazy"
                                                                 sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads"
                                                                 referrerpolicy="no-referrer" title="Site preview"></iframe>
@@ -2241,12 +2246,14 @@
                     siteRepo: {{ _("Code repository")|tojson }},
                     sitePreview: {{ _("Preview")|tojson }},
                     sitePreviewHide: {{ _("Hide preview")|tojson }},
-                    sitePreviewBusy: {{ _("Starting your site in the preview…")|tojson }},
-                    sitePreviewBusySub: {{ _("This can take 1 to 3 minutes for a project with a backend.")|tojson }},
+                    sitePreviewBusy: {{ _("Publishing your site on TinyPages…")|tojson }},
+                    sitePreviewBusySub: {{ _("This usually takes a few seconds.")|tojson }},
                     sitePreviewFailed: {{ _("The preview could not start")|tojson }},
                     sitePreviewRetry: {{ _("Try the preview again")|tojson }},
                     sitePreviewReload: {{ _("Reload")|tojson }},
                     sitePreviewNewTab: {{ _("Open in a new tab")|tojson }},
+                    sitePreviewTiny: {{ _("Your site is online on TinyPages")|tojson }},
+                    sitePreviewTinyNote: {{ _("Open the link to see your site exactly as visitors will see it.")|tojson }},
                     sitePreviewNote: {{ _("This is a preview of your site before it goes online. Forms, sign-in and data work once it is online.")|tojson }},
                     siteHost: {{ _("Host my site")|tojson }},
                     siteHostRetry: {{ _("Try hosting again")|tojson }},
@@ -3399,7 +3406,7 @@
                 // Le serveur renvoie la carte entière à chaque lecture : l'état de l'aperçu (côté navigateur) est conservé.
                 keepPreview(oldSite, newSite) {
                     if (!oldSite || !newSite) return newSite;
-                    ['_pvOpen', '_pvAuto', '_pvUrl', '_pvState', '_pvPolling', '_pvMessage', '_pvError'].forEach((k) => {
+                    ['_pvOpen', '_pvAuto', '_pvUrl', '_pvExternal', '_pvState', '_pvPolling', '_pvMessage', '_pvError'].forEach((k) => {
                         if (oldSite[k] !== undefined) newSite[k] = oldSite[k];
                     });
                     return newSite;
@@ -3424,7 +3431,7 @@
                             const d = await r.json().catch(() => ({}));
                             const c = card();
                             if (!c || !c.site) return;
-                            if (d.status === 'ready' && d.url) { c.site._pvUrl = d.url; c.site._pvState = 'ready'; c.site._pvPolling = false; return; }
+                            if (d.status === 'ready' && d.url) { c.site._pvUrl = d.url; c.site._pvExternal = !!d.external; c.site._pvState = 'ready'; c.site._pvPolling = false; return; }
                             if (d.status === 'failed' || (!r.ok && d.success === false)) { c.site._pvState = 'failed'; c.site._pvError = d.error || ''; c.site._pvPolling = false; return; }
                             c.site._pvState = 'building'; c.site._pvMessage = d.message || '';
                             method = 'GET';                                // le démarrage est lancé : on ne fait plus que suivre
