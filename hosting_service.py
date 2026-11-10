@@ -29,7 +29,7 @@ from sqlalchemy.exc import IntegrityError
 from models import db
 from models_hosting import HostedSite, SiteVersion
 from hosting_providers import (
-    ADAPTERS, ProviderError, NameTakenError, available_providers, provider_variant_name,
+    ADAPTERS, ProviderError, NameTakenError, PrivateSiteError, available_providers, provider_variant_name,
     PROVIDER_PREFERENCE, PROVIDER_LABELS,
 )
 
@@ -290,6 +290,16 @@ def resolve_github_token(user_id: int, fallback: str = None) -> str:
 # ============================================================
 # SANTÉ
 # ============================================================
+def private_site_note(provider: str, site=None) -> str:
+    """Message clair quand l'hébergeur publie le site mais le garde privé (aucune API ne permet de le rendre public)."""
+    if provider == 'netlify':
+        name = (getattr(site, 'provider_project_name', None) or '').strip() or '<nom>'
+        return ("Netlify garde ce site privé (réglage par défaut des nouveaux comptes). Pour le rendre public : "
+                f"https://app.netlify.com/projects/{name}/configuration/general#project-visibility → Visitor access → Public. "
+                "Pour tous les futurs sites : Team settings → General → Visitor access → Default project visibility → « Public for new projects ».")
+    return f"{PROVIDER_LABELS.get(provider, provider)} garde ce site privé : rendez-le public dans les réglages du projet."
+
+
 def wait_until_healthy(adapter, url: str, dynamic: bool = False, on_tick=None) -> bool:
     """Attend que l'adresse publique réponde. `on_tick(secondes_écoulées)` (facultatif) permet d'afficher
     « en attente depuis X s » dans l'interface."""
@@ -509,13 +519,27 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                                 on_tick=lambda sec: say(f'{_wait_label} is building your site: waiting for it to answer '
                                                         f'({sec // 60} min {sec % 60:02d} s)' if sec >= 60 else
                                                         f'{_wait_label} is building your site: waiting for it to answer ({sec} s)')):
+                            note = None
+                            if getattr(adapter, 'gated', False) and not dynamic:
+                                others = [p for p in connected_providers(user_id) if p != provider]
+                                if others:
+                                    raise PrivateSiteError(f'{label} garde ce site privé')
+                                note = private_site_note(provider, site)
+                                say(f'{label} keeps this site private: one click is needed to make it public')
                             site = _commit_retry(site, status='live', health_ok=True, last_health_at=datetime.utcnow(),
-                                                 current_version=version, consecutive_failures=0, error_message=None)
+                                                 current_version=version, consecutive_failures=0, error_message=note)
                             logger.info(f'✅ hosting: {site.name} en ligne sur {site.public_url}')
                             return
 
                         raise ProviderError('Le site ne répond pas (test de santé échoué).')
 
+                    except PrivateSiteError as e:
+                        db.session.rollback()
+                        last_error = f'{PROVIDER_LABELS.get(provider, provider)}: {e}'
+                        if provider == preferred:
+                            first_error = last_error
+                        logger.warning(f'hosting: {last_error} : passage au fournisseur suivant')
+                        break
                     except ProviderError as e:
                         db.session.rollback()
                         last_error = f'{PROVIDER_LABELS.get(provider, provider)}: {e}'

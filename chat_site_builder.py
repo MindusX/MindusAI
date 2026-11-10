@@ -358,6 +358,8 @@ def _build_state(task: Dict[str, Any], progress: Optional[Dict[str, Any]], hosti
     state['url'] = hosting.get('public_url') or ''
     state['name'] = hosting.get('name') or ''
     hstatus = hosting.get('status')
+    _em = hosting.get('error_message') or ''
+    state['private_note'] = _em if (hstatus == 'live' and 'privé' in _em) else ''
     if hstatus == 'live':
         still_testing = bool(pr.get('phase')) and pr.get('phase') not in ('done', 'failed')
         hb_age = _heartbeat_age(pr)
@@ -524,6 +526,8 @@ def final_text(state: Dict[str, Any], lang: str, origin: str = '') -> str:
             parts.append(_t(lang, 'live_stable', stable=f"{origin}/s/{state['name']}"))
         if state.get('repo_url'):
             parts.append(f"Git : {state['repo_url']}")
+        if state.get('private_note'):
+            parts.append('⚠️ ' + state['private_note'])
         if state.get('dynamic') and state.get('dashboard_url'):          # backend : variables à renseigner chez Render
             names = ', '.join(state.get('env_required') or [])
             parts.append(_t(lang, 'dyn_env', names=names, url=state['dashboard_url']) if names

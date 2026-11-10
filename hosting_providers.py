@@ -50,6 +50,13 @@ class ProviderError(Exception):
     """Erreur fournisseur (réseau, token, quota, refus...)."""
 
 
+class PrivateSiteError(ProviderError):
+    """Le fournisseur a publié le site mais le garde PRIVÉ (connexion requise) : personne ne peut le voir."""
+
+
+_GATE_MARKERS = ('netlify.com/edge-access', 'this site is private', 'sign in with an invited netlify account')
+
+
 class NameTakenError(ProviderError):
     """Le fournisseur refuse le nom (déjà pris chez lui)."""
 
@@ -88,6 +95,15 @@ class BaseAdapter:
         try:
             r = requests.get(url, timeout=20, allow_redirects=True,
                              headers={'User-Agent': 'MindusForge-HealthCheck/1.0'})
+            # Projet privé par défaut (Netlify...) : la page de connexion répond 200 mais le public ne verra jamais le site.
+            try:
+                head = (r.text or '')[:4000].lower()
+                self.gated = (r.status_code in (401, 403) or any(m in str(r.url).lower() for m in _GATE_MARKERS)
+                              or any(m in head for m in _GATE_MARKERS))
+            except Exception:
+                self.gated = False
+            if self.gated and not lenient:
+                return True
             if lenient:
                 # Render renvoie 502/503 tant que le service démarre : on attend un vrai code applicatif
                 routing = {str(k).lower(): str(v).lower() for k, v in r.headers.items()}.get('x-render-routing', '')

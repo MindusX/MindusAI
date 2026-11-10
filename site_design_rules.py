@@ -49,7 +49,7 @@ PRO_SITE_STRUCTURE = """
 ### 7. Finition
 - Boutons avec états :hover et :focus-visible, transitions ~0.2s, tailles tactiles ≥ 44px.
 - Titres fluides (`font-size: clamp(...)`), interligne confortable (~1.6) pour le texte.
-- Images : au moins 5 photos <img> en ligne qui CORRESPONDENT AU SUJET du site (https://loremflickr.com/LARGEUR/HAUTEUR/mot1,mot2?lock=N — mots-clés ANGLAIS du sujet, N différent à chaque image), toujours avec alt, width, height ; logos et icônes en SVG inline.
+- Images : au moins 5 photos <img> en ligne qui CORRESPONDENT AU SUJET du site (https://loremflickr.com/LARGEUR/HAUTEUR/mot1,mot2?lock=N — mots-clés ANGLAIS du sujet, N différent à chaque image), toujours avec alt, width, height ; icônes : <i class="bi bi-NOM"></i> (Bootstrap Icons en ligne), jamais d'emoji.
 - Animations discrètes seulement (apparition au défilement avec IntersectionObserver, facultatif).
 """
 
@@ -72,6 +72,15 @@ Dans <main>, CHAQUE page contient AU MINIMUM 6 sections distinctes, chacune avec
 - Association / ONG / portfolio : index · projets.html · apropos.html · actualites.html · contact.html.
 Par défaut : index + 3 ou 4 autres pages (5 pages au total).
 
+## FORMULAIRES PROFESSIONNELS (OBLIGATOIRE sur la page contact/réservation/inscription)
+- Utilise le modèle .form-card > form > .form-grid > .field (label + champ + .hint) du mémo : labels visibles, placeholders réalistes, attributs required / type=email / type=tel / minlength / autocomplete, case de consentement, champ anti-spam .hp, bouton .btn-primary avec icône.
+- Le formulaire correspond au sujet : restaurant = réservation (date, heure, personnes, allergies) ; formation = inscription (niveau, session) ; entreprise = demande de devis (service, budget, délai) ; boutique = contact + newsletter.
+- Place aussi une newsletter (.newsletter) dans le pied de page ou une section dédiée, et à côté du formulaire : coordonnées (bi-geo-alt, bi-telephone, bi-envelope, bi-clock), horaires, réseaux sociaux (bi-instagram...).
+- Aucun envoi réel (site statique) : kit.js affiche la validation et la confirmation ; ne touche pas au JavaScript du formulaire.
+
+## ICÔNES (OBLIGATOIRE)
+Uniquement des icônes vectorielles chargées en ligne : <i class="bi bi-NOM"></i> (Bootstrap Icons, chargé automatiquement). Jamais d'emoji, jamais d'icône dessinée à la main, jamais de fichier image local pour une icône. Chaque carte de service/avantage a son icône dans <span class="icon">.
+
 ## STYLE VISUEL PROFESSIONNEL
 - Choisis une identité cohérente propre au sujet (couleur principale + accent adaptés : ex. restaurant caribéen = turquoise/corail/jaune soleil ; cybersécurité = bleu nuit/vert néon ; santé = bleu clair/vert).
 - Titres expressifs (pas « Bienvenue »), boutons clairs (.btn), cartes régulières, beaucoup d'air, alternance de fonds (.section / .section-alt), 1 section sombre (.section-dark) ou bandeau CTA coloré.
@@ -86,5 +95,5 @@ PRO_IMAGE_RULE = (
     "(restaurant: food,restaurant / plat: seafood,dish / plage: caribbean,beach / formation: classroom,students / cyber: hacker,security / bureau: office,team), "
     "N = un numéro DIFFÉRENT pour chaque image (lock=1, lock=2, lock=3...). "
     "Ex. https://loremflickr.com/1600/900/caribbean,restaurant?lock=1 (héros) · https://loremflickr.com/800/600/seafood,dish?lock=2 (carte). "
-    "Chaque <img> a : alt descriptif, width, height, loading=\"lazy\" (sauf le héros). Logos et icônes : SVG inline ou emoji."
+    "Chaque <img> a : alt descriptif, width, height, loading=\"lazy\" (sauf le héros). Icônes : uniquement <i class=\"bi bi-NOM\"></i> (jamais d'emoji)."
 )

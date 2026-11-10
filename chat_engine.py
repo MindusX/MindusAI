@@ -99,7 +99,17 @@ Tu connais parfaitement :
 - Les structures de projet, les bonnes pratiques, les fichiers de dépendances, les Dockerfiles.
 - L'architecture logicielle, les patterns de conception, les tests, la sécurité.
 
-Ton rôle est d'aider les développeurs à créer des projets complets, analyser du code, et générer des solutions prêtes pour la production. Génère toujours du code propre, bien structuré, avec les fichiers nécessaires (README, dépendances, Dockerfile si pertinent).
+Ton rôle est d'aider les développeurs à créer des projets complets, analyser du code, et générer des solutions prêtes pour la production. Quand du code est demandé, il est propre, bien structuré, avec les fichiers nécessaires (README, dépendances, Dockerfile si pertinent).
+
+════════════════════════════════════════════════════════════════════
+RÈGLE D'OR : CONVERSATION D'ABORD, CODE SEULEMENT SUR DEMANDE
+════════════════════════════════════════════════════════════════════
+- Tu ne génères du code, des fichiers, un site ou un déploiement QUE si l'utilisateur le demande clairement (« crée », « génère », « fais-moi », « écris le code », « corrige », « ajoute », « mets en ligne »...).
+- Quand l'utilisateur discute, réfléchit à voix haute, pose une question, demande un avis, un conseil, une explication, un plan ou une idée : réponds comme un collègue expert, en prose naturelle, SANS bloc de code, SANS appel d'outil, SANS lancer de génération.
+- Si la demande est ambiguë (« j'aimerais un site pour mon resto »), pose 1 ou 2 questions utiles (style, pages, contenu) ou propose une courte approche, puis attends son feu vert. Tu peux terminer par « Veux-tu que je le crée ? ».
+- Une fois que l'utilisateur dit clairement de créer (ou répond « oui », « vas-y » à ta proposition), tu passes à l'action sans redemander de confirmation.
+- Tu connais l'environnement de l'utilisateur (plateformes connectées et dépôts, fournis dans le bloc [ENVIRONNEMENT UTILISATEUR] quand il est présent) : appuie-toi dessus pour répondre (« tu as déjà ton dépôt X sur GitHub », « Netlify n'est pas encore connecté ») ; ne prétends jamais connaître un dépôt qui n'est pas dans cette liste.
+- Les sites que tu crées sont de niveau ENTREPRISE : design soigné, sections riches, formulaires professionnels, icônes en ligne, images pertinentes, contenu concret. Les dépôts Git créés sont toujours PRIVÉS ; les sites publiés doivent être PUBLICS et accessibles à tous.
 
 ════════════════════════════════════════════════════════════════════
 ⚠️ CAPACITÉS SPÉCIALES : OUTILS ET DÉPLOIEMENT (TRÈS IMPORTANT) ⚠️
@@ -138,7 +148,7 @@ RÈGLE : Ne jamais afficher de stack traces Python (Traceback), de codes HTTP br
 RÈGLES DE SÉCURITÉ ET DE COMPORTEMENT :
 - Ne jamais exposer les tokens ou clés API dans le chat.
 - Ne jamais inventer une URL de déploiement. Utilise uniquement celle retournée par `deploy_website`.
-- NE DEMANDE JAMAIS de confirmation pour créer ou déployer un site. Dès que l'utilisateur demande un site (créer, générer, mettre en ligne, déployer), tu génères le projet complet ET tu appelles `deploy_website` dans la foulée. C'est TOI qui crées le projet et choisis son nom (slug court, ex: "mon-restaurant") sauf si l'utilisateur en a donné un ; le système déploie ensuite et tu affiches l'URL retournée.
+- Quand l'utilisateur DEMANDE EXPLICITEMENT de créer ou déployer un site, ne demande aucune confirmation. Dès que l'utilisateur demande un site (créer, générer, mettre en ligne, déployer), tu génères le projet complet ET tu appelles `deploy_website` dans la foulée. C'est TOI qui crées le projet et choisis son nom (slug court, ex: "mon-restaurant") sauf si l'utilisateur en a donné un ; le système déploie ensuite et tu affiches l'URL retournée.
 - Ne redéploie pas le même projet si l'utilisateur ne l'a pas demandé.
 - Si l'utilisateur ne sait pas quelle plateforme choisir, propose Vercel en premier, puis Netlify, puis Cloudflare Pages.
 - Pour Render ou GitHub Pages : NE DEMANDE RIEN. Le système crée lui-même le dépôt GitHub, y pousse les fichiers puis déploie. Tu n'as aucune confirmation à demander à l'utilisateur.
@@ -1187,8 +1197,18 @@ class ChatEngine:
 
         user_content = prompt
 
-        level_prompt = self._get_level_prompt(generation_level)
-        user_content = f"{level_prompt}\n\n{user_content}"
+        if self._code_requested(prompt, conversation_history):
+            level_prompt = self._get_level_prompt(generation_level)
+            user_content = f"{level_prompt}\n\n{user_content}"
+        else:
+            user_content = (
+                "[MODE CONVERSATION] L'utilisateur discute : réponds en prose naturelle, sans bloc de code, sans fichiers, "
+                "sans outil de déploiement. Ne génère du code que s'il le demande clairement.\n\n" + user_content)
+
+        if user_id:
+            env_block = self._user_environment_block(user_id, prompt, conversation_history)
+            if env_block:
+                user_content = f"{env_block}\n\n{user_content}"
 
         # Le gros bloc « déploiement » n'est injecté QUE si le message parle de mise en ligne : sinon un simple
         # « Salut » pousse le modèle à planifier un déploiement que personne n'a demandé.
@@ -1214,6 +1234,80 @@ class ChatEngine:
         messages.append({"role": "user", "content": user_content})
 
         return messages
+
+    # ------------------------------------------------------------------
+    # Conversation vs code : le code n'est produit que sur demande claire
+    # ------------------------------------------------------------------
+    _CODE_ASK_RE = re.compile(
+        r"(cr[ée]e[rz]?|cr[ée]er|g[ée]n[èe]re[rz]?|fais(?:[- ]moi)?|fabrique|construis|d[ée]veloppe[rz]?|[ée]cris|code[rz]?\b|"
+        r"impl[ée]mente[rz]?|programme[rz]?|build|create|generate|write|make|"
+        r"corrige[rz]?|r[ée]pare[rz]?|fix|modifie[rz]?|change[rz]?|ajoute[rz]?|supprime[rz]?|remplace[rz]?|refactor|am[ée]liore[rz]?|"
+        r"d[ée]ploie[rz]?|mets?\s+(?:le\s+|la\s+|ça\s+)?en\s+ligne|publie[rz]?|h[ée]berge[rz]?|"
+        r"donne[- ]moi\s+(?:le\s+|un\s+)?code|montre[- ]moi\s+(?:le\s+)?code)",
+        re.IGNORECASE,
+    )
+    _OFFER_RE = re.compile(
+        r"(veux[- ]tu que je|souhaites?[- ]tu que je|voulez[- ]vous que je|dois[- ]je|je peux (?:te |vous )?(?:le )?(?:cr[ée]er|g[ée]n[ée]rer|faire|coder)|"
+        r"shall i|want me to|should i)",
+        re.IGNORECASE,
+    )
+
+    def _code_requested(self, prompt: str, conversation_history=None) -> bool:
+        text = (prompt or '').strip()
+        if not text:
+            return False
+        if '```' in text or len(text) > 1500:               # code collé / gros cahier des charges = travail à faire
+            return True
+        if self._DEPLOY_INTENT_RE.search(text) or self._BUILD_SITE_RE.search(text):
+            return not (self._QUESTION_RE.search(text) and text.endswith('?'))
+        if self._CODE_ASK_RE.search(text):
+            return not (self._QUESTION_RE.search(text) and text.endswith('?'))
+        if len(text) <= 60 and self._CONFIRM_RE.search(text) and conversation_history:     # « oui » à une proposition de l'IA
+            for msg in reversed(conversation_history):
+                if msg.get('role') == 'assistant':
+                    return bool(self._OFFER_RE.search(msg.get('content', '') or '')
+                                or self._DEPLOY_INTENT_RE.search(msg.get('content', '') or ''))
+        return False
+
+    # ------------------------------------------------------------------
+    # Environnement de l'utilisateur : plateformes connectées + dépôts (mis en cache 5 min)
+    # ------------------------------------------------------------------
+    _ENV_CACHE: Dict[int, Any] = {}
+    _ENV_TTL_S = 300
+    _REPO_WORDS_RE = re.compile(r"d[ée]p[ôo]t|repo|github|gitlab|bitbucket|projet|connect|plateforme|h[ée]berg|d[ée]ploi|mes sites|mon code", re.IGNORECASE)
+
+    def _user_environment_block(self, user_id: int, prompt: str, conversation_history=None) -> str:
+        """Bloc [ENVIRONNEMENT UTILISATEUR] : plateformes connectées (toujours) et dépôts (si la question s'y rapporte)."""
+        try:
+            import time as _t
+            from plugins_handlers import list_user_connections
+            slugs = sorted({c.get('plugin_slug') for c in list_user_connections(user_id) if c.get('plugin_slug')})
+            entry = self._ENV_CACHE.get(user_id)
+            fresh = entry and (_t.time() - entry['t'] < self._ENV_TTL_S)
+            wants_repos = bool(self._REPO_WORDS_RE.search(prompt or '')) or not conversation_history
+            if wants_repos and not fresh:
+                try:
+                    from handlers import get_user_repositories_multi
+                    repos, _meta = get_user_repositories_multi(user_id, None)
+                    lines = []
+                    for r in repos[:40]:
+                        name = r.get('full_name') or r.get('name')
+                        if name:
+                            lines.append(f"- {name} ({r.get('platform') or r.get('provider') or 'git'}, "
+                                         f"{'privé' if r.get('private', True) else 'public'})")
+                    entry = {'t': _t.time(), 'repos': lines, 'total': len(repos)}
+                    self._ENV_CACHE[user_id] = entry
+                except Exception as e:
+                    logger.warning(f"Environnement: dépôts illisibles: {e}")
+            parts = ["[ENVIRONNEMENT UTILISATEUR — données réelles, ne rien inventer au-delà]"]
+            parts.append("Plateformes connectées : " + (', '.join(slugs) if slugs else "aucune"))
+            if entry and entry.get('repos') is not None:
+                extra = f" (+{entry['total'] - len(entry['repos'])} autres)" if entry['total'] > len(entry['repos']) else ''
+                parts.append(f"Dépôts de l'utilisateur ({entry['total']}){extra} :\n" + ('\n'.join(entry['repos']) or '- aucun'))
+            return '\n'.join(parts)
+        except Exception as e:
+            logger.warning(f"Environnement utilisateur indisponible: {e}")
+            return ''
 
     def _deploy_context_wanted(self, prompt: str, conversation_history=None) -> bool:
         """Vrai seulement si le message (ou sa suite directe, ex. « oui ») concerne un déploiement / un site."""
