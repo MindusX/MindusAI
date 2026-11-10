@@ -892,7 +892,7 @@ class AgentRunner:
                 decision = {'kind': None}
                 try:
                     from intent_router import route as route_intent
-                    decision = route_intent(prompt, attachments, history, site_ctx.get('last_site'))
+                    decision = route_intent(prompt, attachments, history, site_ctx.get('last_site'), user_id=user_id)
                 except Exception as site_err:
                     logger.error(f"[Agent] Détection d'une demande de projet impossible: {site_err}")
                 if decision.get('kind'):

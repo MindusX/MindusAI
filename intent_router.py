@@ -288,7 +288,7 @@ def _from_llm(data: Dict[str, Any], prompt: str, history: List[Dict[str, str]],
 # Point d'entrée
 # ------------------------------------------------------------------
 def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[str, str]]],
-          last_site: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+          last_site: Optional[Dict[str, Any]], user_id: Optional[int] = None) -> Dict[str, Any]:
     history = history or []
     from chat_site_builder import classify_request
 
@@ -298,6 +298,18 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
         return decision
     if decision.get('reason') == 'code_in_chat':        # « donne-moi le code ici » : on respecte
         return decision
+
+    # 1 bis) « mets à jour le site / le dépôt X » alors qu'on parle d'un dépôt Git de l'utilisateur : le SYSTÈME lance la mise à jour
+    if user_id and not attachments:
+        try:
+            import repo_assistant
+            upd = repo_assistant.detect_repo_update(int(user_id), prompt, history)
+            if upd:
+                logger.info(f"[Intent] mise à jour du dépôt {upd['repo']['full']} demandée dans la conversation")
+                return {'kind': 'edit_repo', 'static': False, 'repo': upd['repo'], 'prompt': upd['instructions'],
+                        'reason': 'repo_update'}
+        except Exception as e:
+            logger.warning(f"[Intent] détection mise à jour de dépôt en échec: {e}")
 
     # 2) règles contextuelles
     try:

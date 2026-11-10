@@ -796,6 +796,47 @@ def start_repo_edit(app, user_id: int, prompt: str, last: Dict[str, Any], site_c
         return None, f'error:{e}'
 
 
+def start_repo_edit_direct(app, user_id: int, instructions: str, repo: Dict[str, Any],
+                           model_id: Optional[str]) -> Tuple[Optional[int], Optional[str]]:
+    """Met à jour un dépôt Git DÉSIGNÉ (hors site créé dans la conversation) avec le moteur « Edit repository ».
+    Retourne (task_id, None) ou (None, code_erreur) : 'edit_busy' | 'no_credits' | 'error:...'"""
+    from models import db, ForgeTask
+    import forge_jobs
+    from models_hosting import ForgeTaskState
+    try:
+        from payments_handlers import get_user_credits
+        if get_user_credits(user_id) <= 0:
+            return None, 'no_credits'
+        running = (db.session.query(ForgeTask.id).join(ForgeTaskState, ForgeTaskState.task_id == ForgeTask.id)
+                   .filter(ForgeTask.user_id == user_id, ForgeTaskState.kind == 'edit_repo',
+                           ForgeTask.status.in_(['pending', 'processing'])).first())
+        if running:
+            return None, 'edit_busy'
+        full, platform = repo['full'], (repo.get('platform') or 'github').lower()
+        task = ForgeTask(user_id=user_id, platform=platform, repository_name=full.split('/')[-1],
+                         repository_url=repo.get('url'), status='pending',
+                         created_at=datetime.utcnow(), updated_at=datetime.utcnow())
+        db.session.add(task)
+        db.session.commit()
+        forge_jobs.register(task.id, user_id, {
+            'mode': 'edit_repo', 'platform': platform, 'repository': full, 'branch': '',
+            'instructions': (instructions or '').strip()[:7000], 'model_id': model_id,
+            'static_site': False, 'edit_of': None,
+        }, hosting=False, kind='edit_repo')
+        import repo_editor
+        threading.Thread(target=repo_editor.run_repo_edit, args=(app, task.id, None),
+                         daemon=True, name=f'chat-repo-edit-{task.id}').start()
+        logger.info(f"[ChatSite] mise à jour du dépôt {full} lancée depuis le chat (tâche {task.id})")
+        return task.id, None
+    except Exception as e:
+        logger.error(f"[ChatSite] mise à jour du dépôt impossible: {e}", exc_info=True)
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return None, f'error:{e}'
+
+
 def _planner_ask(forge_engine):
     """Appel court (modèle rapide, 25 s max) qui rédige le cahier des charges. Retourne '' si aucun modèle ne répond."""
     def ask(messages):
@@ -1464,6 +1505,20 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
 
     if kind == 'host':
         yield from _run_host_followup(app, user_id, prompt, lang, site_ctx, last, origin, cancel)
+        return
+
+    if kind == 'edit_repo':
+        repo = decision.get('repo') or {}
+        new_id, rerr = start_repo_edit_direct(app, user_id, prompt, repo, model_id)
+        if not new_id:
+            code = (rerr or 'unavailable').split(':', 1)[0]
+            known = ('no_credits', 'edit_busy')
+            yield {'type': 'text', 'text': _t(lang, code) if code in known else _t(lang, 'failed', error=(rerr or '')[6:300])}
+            return
+        yield {'type': 'text', 'text': f"Mise à jour du dépôt **{repo.get('full')}** en cours…\n\n" if lang == 'fr'
+               else f"Updating repository **{repo.get('full')}**…\n\n"}
+        yield from _follow(lambda: snapshot(new_id, user_id), lambda st: final_text(st, lang, origin),
+                           lambda: _mark_seen(new_id, user_id), lang, cancel)
         return
 
     edit_of = None

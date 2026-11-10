@@ -474,3 +474,104 @@ def execute(tool_name: str, args: Dict[str, Any], user_id: int) -> Optional[Dict
     if tool_name == 'repo_update_status':
         return handle_repo_update_status(user_id, args.get('task_id') or 0)
     return None
+
+
+# ------------------------------------------------------------------
+# Détection système : « mets à jour le site / le dépôt » dans une conversation sur un dépôt
+# (le SYSTÈME décide : un modèle gratuit se contente parfois de répondre par une « feuille de route »)
+# ------------------------------------------------------------------
+_UPDATE_WORDS = re.compile(
+    r"(?i)(\bm[eèé]t+r?e?s?\b[^.!?\n]{0,25}?\b[àa]\s*jour|\bajour\b|\bmise\s+[àa]\s+jour|\bmaj\b|\bup\s*date\w*|\bupgrade\w*|"
+    r"\bam[ée]liore\w*|\bimprove\w*|\brefais\b|\brefaire\b|\bredesign\w*|\brelook\w*|\boptimise\w*|\bcorrige\w*|\bfix\b|"
+    r"\bmodifi(?:e|er|ez)\b|\bajoute\w*|\brajoute\w*|\btransforme\w*|\bmoderni[sz]\w*|\brends?\b|\brendre\b|"
+    r"\bapplique\w*|\bimpl[ée]mente\w*|\bmake\s+it\b)")
+_NEW_THING = re.compile(r"(?i)\b(?:nouveau|nouvelle|autre|new|another)\s+(?:\S+\s+){0,2}(?:site|projet|project|d[ée]p[ôo]t|repo)\b|\bde\s+z[ée]ro\b|\bfrom\s+scratch\b")
+_YES = re.compile(r"(?i)^\W*(oui|ouais|ok|okay|yes|vas[- ]?y|go|d['’]accord|fais[- ]le|lance|c['’]est bon|parfait)\b")
+_OFFER = re.compile(r"(?i)(veux[- ]tu que je|souhaites?[- ]tu que je|voulez[- ]vous que je|dois[- ]je|shall i|want me to)[^.?!]{0,80}(mett|modifi|am[ée]lior|appliqu|corrig|ajout|cr[ée]|transform)")
+_PRO_UPGRADE = re.compile(r"(?i)(plus\s+(?:avanc|pro|moderne|professionnel|complet|beau|riche)|professionnel|niveau\s+entreprise|moderne|redesign|refais|am[ée]liore\w*\s+(?:le\s+)?(?:design|site|visuel|rendu)|avanc[ée]e?)")
+
+PRO_UPGRADE_RULES = """
+MISE À NIVEAU PROFESSIONNELLE (niveau entreprise) — applique ceci en plus de la demande :
+- Chaque page a AU MINIMUM 6 sections riches (héros avec photo, à propos, services/cartes, chiffres ou étapes, témoignages ou galerie, appel à l'action) avec des textes concrets (jamais de lorem ipsum, jamais de page presque vide).
+- Design cohérent : variables CSS (:root), typographie soignée, boutons stylés, cartes régulières, beaucoup d'espace, alternance de fonds, en-tête collant avec menu burger sur mobile, pied de page complet. Responsive (mobile d'abord) ; RIEN ne dépasse de l'écran (img {max-width:100%; height:auto}).
+- Images : au moins 5, en ligne, correspondant au sujet (https://loremflickr.com/LARGEUR/HAUTEUR/mot1,mot2?lock=N, mots-clés anglais, N différent), avec alt, width, height. Pas de fichier image local.
+- Icônes : Bootstrap Icons en ligne (<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"> puis <i class="bi bi-NOM"></i>) ; jamais d'emoji comme icône.
+- Formulaires professionnels : labels, placeholders, required/type=email/tel, validation en JavaScript avec messages d'erreur, bouton avec état de chargement, message de confirmation.
+- Garde tout le contenu, les liens et les pages existants : tu améliores, tu ne supprimes pas.
+"""
+
+
+def _history_texts(history, limit=12):
+    out = []
+    for m in reversed(history or []):
+        c = (m.get('content') or '') if isinstance(m, dict) else ''
+        if c:
+            out.append((m.get('role'), c))
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _repo_in_history(user_id: int, history) -> Optional[Dict[str, Any]]:
+    """Dépôt le plus récemment cité dans la conversation (nom complet owner/nom, ou nom seul en mot entier)."""
+    repos = all_repos(user_id)
+    if not repos:
+        return None
+    for _role, text in _history_texts(history):
+        low = text.lower()
+        best = None
+        for r in repos:
+            full = (r.get('full_name') or '').lower()
+            name = (r.get('name') or '').lower()
+            pos = low.rfind(full) if full and full in low else -1
+            if pos < 0 and len(name) >= 4:
+                m = list(re.finditer(r'(?<![\w.-])' + re.escape(name) + r'(?![\w-])', low))
+                pos = m[-1].start() if m else -1
+            if pos >= 0 and (best is None or pos > best[0]):
+                best = (pos, r)
+        if best:
+            return best[1]
+    return None
+
+
+def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict[str, Any]]:
+    """{'repo': {full, platform, url}, 'instructions': str} si le message demande de METTRE À JOUR un dépôt connu
+    (cité dans le message, ou dans la conversation) ; sinon None. Aucune question n'est posée si le dépôt est clair."""
+    try:
+        text = (prompt or '').strip()
+        if not text or len(text) > 2500 or '```' in text:
+            return None
+        explicit_ask = bool(_UPDATE_WORDS.search(text)) and not _NEW_THING.search(text) and not text.endswith('?')
+        confirm = False
+        if not explicit_ask and len(text) <= 60 and _YES.search(text):
+            for role, c in _history_texts(history, 2):
+                if role == 'assistant':
+                    confirm = bool(_OFFER.search(c))
+                    break
+        if not (explicit_ask or confirm):
+            return None
+        repo, _cands = _resolve(user_id, text)            # nom ou description dans le message
+        if repo is None:
+            # sinon le dépôt dont on parle dans la conversation : seulement si le message vise « le site / le dépôt / le projet... »
+            # (évite qu'un « ajoute-moi une idée » ne modifie un dépôt) ou répond « oui » à une proposition
+            if confirm or re.search(r"(?i)\b(site|d[ée]p[ôo]t|repo|projet|project|pages?|design|application|app|code|interface|plateforme)\b", text):
+                repo = _repo_in_history(user_id, history)
+        if repo is None:
+            return None
+        # contexte : ce que l'IA a conclu juste avant (analyse, feuille de route) aide à comprendre « rends-le plus avancé »
+        ctx = ''
+        for role, c in _history_texts(history, 4):
+            if role == 'assistant':
+                ctx = c[:1800]
+                break
+        instructions = text if explicit_ask else ('Applique ce que tu as proposé : ' + (ctx[:600] or text))
+        if ctx:
+            instructions += '\n\n[Contexte de la discussion — analyse précédente, à titre indicatif]\n' + ctx
+        if _PRO_UPGRADE.search(text) or _PRO_UPGRADE.search(instructions[:300]):
+            instructions += '\n' + PRO_UPGRADE_RULES
+        return {'repo': {'full': repo.get('full_name') or repo.get('name'),
+                         'platform': (repo.get('platform') or 'github').lower(), 'url': repo.get('url')},
+                'instructions': instructions[:7000]}
+    except Exception as e:
+        logger.warning(f'repo_assistant.detect_repo_update: {e}')
+        return None
