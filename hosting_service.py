@@ -201,11 +201,11 @@ def _build_adapter(slug: str, user_id: int, github_token: str):
     from plugins_handlers import get_user_connection, get_connection_token
     label = PROVIDER_LABELS.get(slug, slug)
     conn = get_user_connection(user_id, slug)
-    if slug == 'tiiny':
-        # Clé du compte de l'utilisateur, sinon clé de la plateforme (aucune configuration pour l'utilisateur).
-        key = get_connection_token(conn) if conn else platform_tiiny_key()
+    if slug in PLATFORM_KEY_ENV:
+        # Jeton du compte de l'utilisateur, sinon jeton de la plateforme (aucune configuration pour l'utilisateur).
+        key = get_connection_token(conn) if conn else platform_key(slug)
         if not key:
-            raise NotConnectedError('Connect TinyPages in Plugins first.')
+            raise NotConnectedError(f'Connect {label} in Plugins first.')
         return cls(key)
     if not conn:
         raise NotConnectedError(f'Connect {label} in Plugins first.')
@@ -221,9 +221,32 @@ def _build_adapter(slug: str, user_id: int, github_token: str):
     raise ProviderError(f'Fournisseur non configuré : {slug}')
 
 
+# Hébergeurs statiques dont la PLATEFORME peut fournir le jeton (variable d'environnement sur Render) :
+# l'utilisateur publie son site sans connecter de compte. Son propre jeton (Plugins) reste prioritaire.
+PLATFORM_KEY_ENV = {
+    'netlify': ('NETLIFY_AUTH_TOKEN', 'NETLIFY_API_TOKEN', 'NETLIFY_TOKEN'),
+    'tiiny': ('TIINY_API_KEY',),
+}
+
+
+def platform_key(slug: str) -> str:
+    for name in PLATFORM_KEY_ENV.get(slug, ()):
+        v = (os.environ.get(name) or '').strip()
+        if v:
+            return v
+    return ''
+
+
 def platform_tiiny_key() -> str:
-    """Clé TinyPages (Tiiny Host) de la plateforme : permet de publier sans que l'utilisateur configure quoi que ce soit."""
-    return (os.environ.get('TIINY_API_KEY') or '').strip()
+    return platform_key('tiiny')
+
+
+def default_static_provider(connected: list):
+    """Hébergeur utilisé pour publier un site statique sans demande précise : Netlify (gratuit), sinon TinyPages."""
+    for slug in ('netlify', 'tiiny'):
+        if slug in connected:
+            return slug
+    return None
 
 
 def connected_providers(user_id: int) -> list:
@@ -234,7 +257,7 @@ def connected_providers(user_id: int) -> list:
         if slug not in ADAPTERS:
             continue
         try:
-            if get_user_connection(user_id, slug) or (slug == 'tiiny' and platform_tiiny_key()):
+            if get_user_connection(user_id, slug) or platform_key(slug):
                 out.append(slug)
         except Exception as e:
             logger.warning(f'hosting: connexion {slug} illisible: {e}')

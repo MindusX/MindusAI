@@ -156,7 +156,7 @@ PLUGIN_NAMES = {
     'github': 'GitHub', 'gitlab': 'GitLab', 'bitbucket': 'Bitbucket',
 }
 
-STATIC_HOSTS = ['tiiny', 'render', 'vercel', 'netlify', 'cloudflare']
+STATIC_HOSTS = ['netlify', 'vercel', 'cloudflare', 'render', 'tiiny']
 BACKEND_HOSTS = ['render', 'railway', 'flyio', 'heroku', 'digitalocean']
 GIT_SLUGS = ['github', 'gitlab', 'bitbucket']
 
@@ -222,8 +222,9 @@ def needs_backend(needs: Iterable[str]) -> bool:
 def connected_slugs(user_id: int, extra: Optional[Iterable[str]] = None) -> List[str]:
     """Slugs des plugins actifs de l'utilisateur (+ `extra` : ex. la plateforme de connexion GitHub de la session)."""
     out: List[str] = list(extra or [])
-    if (os.environ.get('TIINY_API_KEY') or '').strip():
-        out.append('tiiny')                         # hébergement TinyPages fourni par la plateforme
+    for _slug, _envs in (('netlify', ('NETLIFY_AUTH_TOKEN', 'NETLIFY_API_TOKEN', 'NETLIFY_TOKEN')), ('tiiny', ('TIINY_API_KEY',))):
+        if any((os.environ.get(_e) or '').strip() for _e in _envs):
+            out.append(_slug)                       # hébergement fourni par la plateforme (jeton sur Render)
     try:
         from plugins_handlers import list_user_connections
         for c in list_user_connections(int(user_id)):
@@ -258,7 +259,7 @@ def plan_request(prompt: str, connected: Optional[Iterable[str]] = None, lang: s
     needs = detect_needs(prompt)
     if 'admin' in needs and 'database' not in needs:      # un dashboard a besoin de données : même question que « base de données »
         needs.insert(needs.index('admin') + 1, 'database')
-    # STATIQUE PAR DÉFAUT (hébergé sur TinyPages). Un projet avec backend n'est créé que si l'utilisateur le demande
+    # STATIQUE PAR DÉFAUT (hébergé sur Netlify par défaut). Un projet avec backend n'est créé que si l'utilisateur le demande
     # EXPLICITEMENT (backend, Flask, base de données, serveur...). Comptes, tableau de bord, paiement, quiz... sont
     # simulés côté navigateur dans un site statique.
     no_backend = re.search(r"(?i)\b(sans|without|sin|no|pas\s+de)\s+(?:de\s+)?(?:back-?end|serveur|server|base\s+de\s+donn[ée]es|database)", prompt or '')

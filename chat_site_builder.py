@@ -951,7 +951,7 @@ _hosting_now: set = set()        # tâches dont la mise en ligne tourne dans CE 
 
 
 _CONNECT_OPTIONS = {
-    'no_host': ['tiiny', 'render', 'vercel', 'netlify', 'cloudflare'],
+    'no_host': ['netlify', 'vercel', 'cloudflare', 'render', 'tiiny'],
     'need_github': ['github'],
     'no_git': ['github', 'gitlab', 'bitbucket'],
     'dynamic_needs_render': ['render'],

@@ -1050,7 +1050,7 @@ ADAPTERS = {
 }
 
 # Ordre de préférence quand l'utilisateur laisse le système choisir (parmi ceux qu'il a connectés).
-PROVIDER_PREFERENCE = ['tiiny', 'render', 'vercel', 'netlify', 'cloudflare']
+PROVIDER_PREFERENCE = ['netlify', 'vercel', 'cloudflare', 'render', 'tiiny']
 PROVIDER_LABELS = {'render': 'Render', 'vercel': 'Vercel', 'netlify': 'Netlify', 'cloudflare': 'Cloudflare Pages', 'tiiny': 'TinyPages'}
 
 

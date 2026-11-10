@@ -342,34 +342,35 @@ def _preview_url(token: str) -> str:
     return f'/preview/{token}/'
 
 
-def _tinypages_state(user_id: int, task_id: int, method: str):
-    """Publie le site sur TinyPages (POST) ou lit l'état de la publication (GET).
-    Retourne None si TinyPages n'est pas disponible (ni clé utilisateur, ni TINYPAGES/TIINY_API_KEY plateforme) :
+def _hosted_preview_state(user_id: int, task_id: int, method: str):
+    """L'aperçu EST le site publié (Netlify par défaut, sinon TinyPages) : POST publie, GET lit l'état.
+    Retourne None si aucun hébergeur statique n'est disponible (ni compte de l'utilisateur, ni jeton de la plateforme) :
     l'aperçu interne est alors utilisé."""
-    from hosting_service import connected_providers
+    from hosting_service import connected_providers, default_static_provider
     from models_hosting import HostedSite
     from models import db
-    if 'tiiny' not in connected_providers(user_id):
+    provider = default_static_provider(connected_providers(user_id))
+    if not provider:
         return None
     db.session.expire_all()
     site = HostedSite.query.filter_by(forge_task_id=task_id, user_id=user_id).order_by(HostedSite.id.desc()).first()
     if site is not None and site.status == 'live' and site.public_url:
-        return {'success': True, 'status': 'ready', 'mode': 'tinypages', 'url': site.public_url, 'external': True}
-    if site is not None and site.status in ('reserved', 'deploying') and site.provider == 'tiiny':
+        return {'success': True, 'status': 'ready', 'mode': 'hosted', 'url': site.public_url, 'external': True}
+    if site is not None and site.status in ('reserved', 'deploying'):
         ref = site.updated_at or site.created_at
         if ref and (datetime.utcnow() - ref).total_seconds() < 300:
-            return {'success': True, 'status': 'building', 'mode': 'tinypages', 'message': 'Publishing on TinyPages'}
+            return {'success': True, 'status': 'building', 'mode': 'hosted', 'message': 'Publishing your site'}
     if method == 'GET':
-        if site is not None and site.status == 'failed' and site.provider == 'tiiny':
-            return {'success': True, 'status': 'failed', 'mode': 'tinypages', 'error': site.error_message or ''}
-        return {'success': True, 'status': 'idle', 'mode': 'tinypages'}
+        if site is not None and site.status == 'failed':
+            return {'success': True, 'status': 'failed', 'mode': 'hosted', 'error': site.error_message or ''}
+        return {'success': True, 'status': 'idle', 'mode': 'hosted'}
     from chat_site_builder import start_hosting
     from flask import current_app
     res = start_hosting(current_app._get_current_object(), user_id, task_id, lang=session.get('lang') or 'fr',
-                        provider='tiiny')
+                        provider=provider)
     if not res.get('ok'):
-        return {'success': True, 'status': 'failed', 'mode': 'tinypages', 'error': res.get('error') or ''}
-    return {'success': True, 'status': 'building', 'mode': 'tinypages', 'message': 'Publishing on TinyPages'}
+        return {'success': True, 'status': 'failed', 'mode': 'hosted', 'error': res.get('error') or ''}
+    return {'success': True, 'status': 'building', 'mode': 'hosted', 'message': 'Publishing your site'}
 
 
 @preview_bp.route('/api/chat/site-job/<int:task_id>/preview', methods=['GET', 'POST'])
@@ -387,8 +388,8 @@ def site_preview_state(task_id: int):
         token = make_token(task_id, user_id)
 
         if _is_static(files):
-            # TinyPages : l'aperçu EST le site publié (adresse *.tiiny.site), comme le fait Claude.
-            tiny = _tinypages_state(user_id, task_id, request.method)
+            # L'aperçu EST le site publié en ligne (Netlify par défaut), comme le fait Claude.
+            tiny = _hosted_preview_state(user_id, task_id, request.method)
             if tiny is not None:
                 return jsonify(tiny)
             return jsonify({'success': True, 'status': 'ready', 'mode': 'static', 'url': _preview_url(token)})
