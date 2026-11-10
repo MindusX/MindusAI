@@ -167,6 +167,12 @@ def clean_files(files, require_index: bool = True) -> list:
         seen = {f['path'] for f in out}
     if require_index and 'index.html' not in seen:
         raise ValueError('Un site statique doit contenir un fichier index.html à la racine.')
+    if require_index:
+        try:
+            import site_kit
+            out, _k = site_kit.apply_kit(out)                    # design pro + anti-débordement, idempotent
+        except Exception as e:
+            logger.warning(f"Kit de design ignoré: {e}")
     try:
         import forge_autofix
         out, _notes = forge_autofix.fix_text_encoding(out)       # texte lisible (UTF-8) + <meta charset> sur chaque page
@@ -335,6 +341,32 @@ def _fail(site: HostedSite, message: str):
     db.session.commit()
 
 
+def _commit_retry(site, **updates):
+    """Écrit des champs du site et valide. La connexion à la base peut avoir été fermée PENDANT un long envoi/attente chez
+    l'hébergeur (« SSL connection has been closed unexpectedly ») : on recommence sur une connexion neuve, sur l'objet relu,
+    au lieu de déclarer « échec » alors que le site est déjà en ligne. Retourne le site (éventuellement relu)."""
+    from sqlalchemy.exc import DBAPIError, OperationalError
+    sid, last = site.id, None
+    for attempt in range(1, 4):
+        try:
+            for k, v in updates.items():
+                setattr(site, k, v)
+            db.session.commit()
+            return site
+        except (OperationalError, DBAPIError) as e:
+            last = e
+            logger.warning(f'hosting: base de données indisponible (essai {attempt}): {str(e)[:120]}')
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
+            time.sleep(1.5 * attempt)
+            site = HostedSite.query.get(sid)
+            if site is None:
+                break
+    raise last or RuntimeError('commit impossible')
+
+
 def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str, report=None):
     """Déploie une version. `report(message)` (facultatif) reçoit, en anglais clair, ce que le système est en
     train de faire : l'interface l'affiche sous l'étape « Putting it online »."""
@@ -434,17 +466,15 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
                         if not site.provider_service_id:
                             say(f'Creating your site on {label} and sending your files')
                             res = _create_with_name_fallback(adapter, site, files, plan if dynamic else None)
-                            site.provider_service_id = res['service_id']
-                            site.repo_full_name = res.get('repo')
-                            site.public_url = res.get('url')
-                            db.session.commit()
+                            site = _commit_retry(site, provider_project_name=site.provider_project_name,
+                                                 provider_service_id=res['service_id'],
+                                                 repo_full_name=res.get('repo'), public_url=res.get('url'))
                         else:
                             say(f'Sending the new version of your files to {label}')
                             adapter.deploy(site, files)
                             fresh = adapter.read_url(site.provider_service_id)
                             if fresh:
-                                site.public_url = fresh
-                                db.session.commit()
+                                site = _commit_retry(site, public_url=fresh)
 
                         if not site.public_url:
                             raise ProviderError("Le fournisseur n'a pas renvoyé d'adresse.")
@@ -469,18 +499,18 @@ def _run_deploy(app, site_id: int, version: int, user_id: int, github_token: str
 
                         say(f'{label} is building your site. Waiting for it to answer')
                         _wait_label = label
+                        _url = site.public_url
+                        try:
+                            db.session.commit()                 # libère la connexion à la base pendant l'attente
+                        except Exception:
+                            db.session.rollback()
                         if wait_until_healthy(
-                                adapter, site.public_url, dynamic=dynamic,
+                                adapter, _url, dynamic=dynamic,
                                 on_tick=lambda sec: say(f'{_wait_label} is building your site: waiting for it to answer '
                                                         f'({sec // 60} min {sec % 60:02d} s)' if sec >= 60 else
                                                         f'{_wait_label} is building your site: waiting for it to answer ({sec} s)')):
-                            site.status = 'live'
-                            site.health_ok = True
-                            site.last_health_at = datetime.utcnow()
-                            site.current_version = version
-                            site.consecutive_failures = 0
-                            site.error_message = None
-                            db.session.commit()
+                            site = _commit_retry(site, status='live', health_ok=True, last_health_at=datetime.utcnow(),
+                                                 current_version=version, consecutive_failures=0, error_message=None)
                             logger.info(f'✅ hosting: {site.name} en ligne sur {site.public_url}')
                             return
 

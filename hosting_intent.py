@@ -15,9 +15,13 @@ d'un clic ; un site public créé par erreur, non.
 import re
 
 try:
-    from site_design_rules import PRO_SITE_STRUCTURE
-except ImportError:      # module absent : on garde le comportement précédent
+    from site_design_rules import PRO_SITE_STRUCTURE, PRO_SITE_BLUEPRINT, PRO_IMAGE_RULE
+    from site_kit import KIT_CLASS_REFERENCE
+except ImportError:      # modules absents : on garde le comportement précédent
     PRO_SITE_STRUCTURE = ""
+    PRO_SITE_BLUEPRINT = ""
+    KIT_CLASS_REFERENCE = ""
+    PRO_IMAGE_RULE = "IMAGES : au moins 5 images <img> en ligne (https://picsum.photos/seed/MOT/800/600, MOT différent à chaque image)."
 
 # Verbes / expressions qui demandent clairement une mise en ligne.
 _POSITIVE = re.compile(
@@ -133,17 +137,12 @@ STATIC_SITE_RULES = (
     "- Fonctions dynamiques demandées (comptes, connexion, tableau de bord, progression, quiz, cours, panier, paiement, "
     "contact) : SIMULE-les 100 % dans le navigateur (localStorage, données d'exemple dans le JavaScript, quiz interactifs, "
     "liens mailto: ou boutons de démonstration). Aucun appel à un backend.\n"
-    "- IMAGES (OBLIGATOIRE) : au moins 5 images <img> au total dans le site (héros, cartes, galerie...), chargées EN LIGNE. "
-    "Tu n'écris JAMAIS de fichier image local (.jpg, .png...) et tu n'inventes JAMAIS d'adresse. La SEULE source autorisée est : "
-    "https://picsum.photos/seed/MOT/LARGEUR/HAUTEUR  — MOT = un mot-clé en minuscules sans espace, DIFFÉRENT pour chaque image "
-    "(ex. https://picsum.photos/seed/plat1/800/600, https://picsum.photos/seed/salle2/1200/700). "
-    "Chaque <img> a : alt descriptif, width et height, loading=\"lazy\", et le CSS met object-fit:cover. "
-    "Les logos et icônes restent en SVG inline.\n"
+    "- " + PRO_IMAGE_RULE + "\n"
     "- Nom du projet (balise <<<PROJECT: ...>>>) : court, minuscules et tirets (ex. restaurant-le-gourmet).\n"
     "- Le site doit être complet, soigné, responsive, avec du vrai contenu (pas de lorem ipsum).\n"
     "- Qualité attendue : accessibilité (alt, label, aria, contraste), référencement (title, meta description, Open Graph), "
     "favicon en SVG intégré, animations discrètes, formulaires validés en JavaScript (message de confirmation, aucun envoi "
     "vers un serveur inexistant).\n"
-    "- Reste efficace : CSS compact (variables CSS, aucune répétition), pages concises, pour que la réponse ne soit jamais coupée.\n"
-    + PRO_SITE_STRUCTURE
+    "- Reste efficace : style.css COURT (le kit fournit déjà la base : seulement :root et retouches), pages concises (HTML dense, pas de commentaires), pour que la réponse ne soit jamais coupée.\n"
+    + KIT_CLASS_REFERENCE + PRO_SITE_BLUEPRINT + PRO_SITE_STRUCTURE
 )

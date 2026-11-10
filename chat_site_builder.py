@@ -1032,6 +1032,10 @@ def _hosting_worker(app, user_id: int, task_id: int, site_id: int, version: int,
 
         try:
             _run_deploy(app, site_id, version, user_id, github_token, report=report)   # synchrone : déjà dans un thread
+            try:
+                db.session.rollback()                  # connexion éventuellement fermée pendant l'attente : on repart d'une neuve
+            except Exception:
+                pass
             db.session.expire_all()
             site = HostedSite.query.get(site_id)
             if site is not None and site.status == 'live' and site.public_url:

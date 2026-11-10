@@ -957,6 +957,12 @@ def _repair_once(files, issues, brief, ask_ai, web: bool, known_paths, problem=N
     (seulement les fichiers concernés) : un petit modèle gratuit ne doit pas faire échouer la correction."""
     from site_editor_prompts import build_edit_user_message
     budget = _CONTEXT_BUDGET if budget is None else budget
+    try:
+        from site_kit import KIT_PATHS
+    except Exception:
+        KIT_PATHS = ()
+    kit_files = [f for f in files if f.get('path') in KIT_PATHS]      # fournis par le système : l'IA n'y touche pas
+    files = [f for f in files if f.get('path') not in KIT_PATHS]
     text_files = [f for f in files if not _is_bin(f)]
     binaries = [f for f in files if _is_bin(f)]
     mentioned = {i['where'] for i in issues}
@@ -991,6 +997,7 @@ def _repair_once(files, issues, brief, ask_ai, web: bool, known_paths, problem=N
     ai = parse_response(text)
     merged = merge_changes(text_files, binaries, ai, 'fix defects', require_index=web, extra_paths=known_paths)
     new_files = [{'path': p, 'content': c} for p, c in merged['current'].items()] + [dict(b) for b in binaries]
+    new_files += [dict(k) for k in kit_files if k['path'] not in {f['path'] for f in new_files}]
     return new_files, merged['summary'], merged['changed'] + merged['created'] + merged['deleted']
 
 
@@ -1010,6 +1017,9 @@ def _prepare_new_project(files: list, brief: str, ask_ai, report) -> tuple:
         import site_images
         files, n_img = site_images.ensure_images(files)          # images en ligne fiables, minimum 5 par site
         notes += n_img
+        import site_kit
+        files, n_kit = site_kit.apply_kit(files)                 # design pro + anti-débordement (CSS/JS fournis par le système)
+        notes += n_kit
     except Exception as e:
         logger.warning(f'forge_verifier: images ignorées: {e}')
     try:
@@ -1187,7 +1197,8 @@ def verify_and_repair(files: list, brief: str, ask_ai, report=None, model_id: st
                                                                known_paths, problem)
                     problem = None
                 except EditProblem as e2:
-                    report('fix', 'failed', 'The AI could not produce a reliable fix: ' + _short(e2, 100))
+                    report('fix', 'skipped', 'Kept the last verified version')
+                    logger.warning(f'forge_verifier: correction abandonnée: {e2}')
                     break
             if not touched:
                 report('fix', 'done', 'The AI found nothing it could safely change')
@@ -1197,6 +1208,9 @@ def verify_and_repair(files: list, brief: str, ask_ai, report=None, model_id: st
                 import site_images
                 new_files, _n = site_images.ensure_images(new_files, known_paths,
                                                           min_images=site_images.MIN_IMAGES if baseline_files is None else 0)
+                if baseline_files is None:
+                    import site_kit
+                    new_files, _k = site_kit.apply_kit(new_files)
             except Exception as e:
                 logger.warning(f'forge_verifier: images ignorées: {e}')
             result['fixed'].append(summary or f'{len(touched)} file(s) fixed')

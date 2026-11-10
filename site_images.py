@@ -21,11 +21,12 @@ logger = logging.getLogger(__name__)
 
 MIN_IMAGES = 5
 PICSUM = 'https://picsum.photos/seed/{seed}/{w}/{h}'
-TRUSTED_HOSTS = ('picsum.photos',)
+TRUSTED_HOSTS = ('picsum.photos', 'loremflickr.com')
+THEMED = 'https://loremflickr.com/{w}/{h}/{tags}?lock={n}'
 IMG_EXT = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.svg', '.bmp', '.ico')
 RASTER_EXT = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.bmp')
 # Hébergeurs d'images que l'IA invente souvent : adresses non vérifiables -> remplacées.
-_UNRELIABLE = re.compile(r"(?i)unsplash|pexels|pixabay|placeholder|placehold|dummyimage|loremflickr|lorempixel|"
+_UNRELIABLE = re.compile(r"(?i)unsplash|pexels|pixabay|placeholder|placehold|dummyimage|lorempixel|"
                          r"placekitten|placeimg|imgur|via\.placeholder|fakeimg|example\.com|yoursite|your-?image")
 
 # Image de secours intégrée (aucun réseau) : dégradé neutre + pictogramme.
@@ -36,6 +37,55 @@ _FALLBACK = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewB
              "fill='%23ffffff' fill-opacity='.35'/%3E%3Ccircle cx='520' cy='230' r='38' fill='%23ffffff' fill-opacity='.35'/%3E%3C/svg%3E")
 _FALLBACK = _FALLBACK.replace("'", "%27")
 _ONERROR = "this.onerror=null;this.src=\"" + _FALLBACK + "\""
+
+
+def _onerror_chain(seed: str, w: int, h: int) -> str:
+    """Photo thématique introuvable -> photo picsum -> image SVG intégrée : jamais d'icône « image cassée »."""
+    return ("this.onerror=function(){this.onerror=null;this.src=\"" + _FALLBACK + "\"};this.src=\""
+            + PICSUM.format(seed=seed, w=w, h=h) + "\"")
+
+
+# Thème du site -> mots-clés anglais pour des photos qui correspondent au sujet (loremflickr.com).
+_THEMES = (
+    (r"restaurant|cuisine|gastronom|plat|menu|chef|bistro|caf[ée]|pizza|bar\b|traiteur|boulangerie|p[âa]tisserie|food", 'restaurant,food'),
+    (r"cyber|hacking|hacker|pentest|s[ée]curit[ée] informatique|infosec", 'cybersecurity,computer'),
+    (r"h[ôo]tel|villa|r[ée]sidence|hospitality|resort|auberge|location de vacances", 'hotel,resort'),
+    (r"gym|fitness|musculation|sport|coach|yoga|crossfit", 'fitness,gym'),
+    (r"salon|coiffure|beaut[ée]|barber|spa\b|esth[ée]tique|maquillage|manucure", 'beauty,salon'),
+    (r"immobilier|real estate|agence immobili|appartement|propri[ée]t[ée]", 'house,architecture'),
+    (r"[ée]cole|formation|cours\b|[ée]ducation|universit[ée]|academy|apprentissage|e-?learning", 'education,classroom'),
+    (r"m[ée]dical|clinique|sant[ée]|dentiste|docteur|pharmacie|hospital|cabinet", 'medical,doctor'),
+    (r"voyage|tourisme|travel|excursion|plage|beach|croisi[èe]re", 'travel,beach'),
+    (r"boutique|mode\b|v[êe]tement|fashion|e-?commerce|shop\b", 'fashion,shop'),
+    (r"photograph|portfolio|studio|design|cr[ée]atif|agence cr", 'creative,studio'),
+    (r"avocat|juridique|cabinet d.avocat|law\b|notaire", 'lawyer,office'),
+    (r"voiture|auto\b|garage|m[ée]canique|concessionnaire", 'car,garage'),
+    (r"startup|logiciel|software|saas|application|\bapp\b|technolog|informatique|d[ée]veloppement", 'technology,startup'),
+    (r"association|ong\b|don\b|charit|[ée]glise|communaut", 'community,people'),
+    (r"construction|b[âa]timent|travaux|plomberie|[ée]lectricit|menuiserie|artisan", 'construction,tools'),
+)
+
+
+def detect_theme(files: list) -> str:
+    """Mots-clés (anglais) du sujet du site, lus dans le titre, la description et le titre principal de index.html."""
+    try:
+        idx = next((f for f in files if f.get('path') == 'index.html' and _is_text(f)), None)
+        if idx is None:
+            return ''
+        c = idx['content']
+        parts = []
+        for rx in (r'(?is)<title[^>]*>(.*?)</title>', r'(?is)<meta[^>]+name=["\']description["\'][^>]*content=["\']([^"\']*)',
+                   r'(?is)<h1[^>]*>(.*?)</h1>', r'(?is)<h2[^>]*>(.*?)</h2>'):
+            m = re.search(rx, c)
+            if m:
+                parts.append(re.sub(r'<[^>]+>', ' ', m.group(1)))
+        text = ' '.join(parts).lower()
+        for rx, tags in _THEMES:
+            if re.search(rx, text):
+                return tags
+    except Exception:
+        pass
+    return 
 
 _GALLERY_TITLE = {'fr': 'Galerie', 'es': 'Galería', 'en': 'Gallery', 'pt': 'Galeria', 'de': 'Galerie', 'it': 'Galleria'}
 _IMG_TAG = re.compile(r"<img\b[^>]*>", re.I | re.S)
@@ -104,11 +154,14 @@ def _good_src(src: str, base_dir: str, paths: set) -> bool:
 
 
 class _Seeds:
-    def __init__(self):
+    def __init__(self, tags: str = ''):
         self.n = 0
+        self.tags = tags
 
     def url(self, hint: str, w: int, h: int) -> str:
         self.n += 1
+        if self.tags:                                  # photo du sujet du site ; lock = même photo à chaque chargement
+            return THEMED.format(w=w, h=h, tags=self.tags, n=self.n)
         return PICSUM.format(seed=f'{_slug(hint)}-{self.n}', w=w, h=h)
 
 
@@ -125,7 +178,13 @@ def _fix_img_tag(tag: str, base_dir: str, paths: set, seeds: _Seeds, stats: dict
         new = re.sub(_ATTR.format(name='srcset'), '', new, flags=re.I)
         stats['replaced'] += 1
     if _attr(new, 'onerror') is None:
-        new = re.sub(r'\s*/?>$', lambda m: f' onerror=\'{_ONERROR}\'' + m.group(0).lstrip(), new, count=1)
+        cur = _attr(new, 'src') or ''
+        if 'loremflickr.com' in cur:
+            w, h = _size(new)
+            guard = _onerror_chain(_slug(_attr(new, 'alt') or 'photo') + f'-{seeds.n + 1}', w, h)
+        else:
+            guard = _ONERROR
+        new = re.sub(r'\s*/?>$', lambda m: f' onerror=\'{guard}\'' + m.group(0).lstrip(), new, count=1)
         stats['guarded'] += 1
     if _attr(new, 'alt') is None:
         new = re.sub(r'\s*/?>$', lambda m: ' alt="Image"' + m.group(0).lstrip(), new, count=1)
@@ -161,9 +220,9 @@ def _count_images(files: list) -> int:
         p = f['path'].lower()
         if p.endswith(('.html', '.htm')):
             n += len(re.findall(r'<img\b[^>]*\bsrc\s*=', f['content'], re.I))
-            n += len(re.findall(r"url\(\s*['\"]?https://picsum\.photos", f['content'], re.I))
+            n += len(re.findall(r"url\(\s*['\"]?https://(?:picsum\.photos|loremflickr\.com)", f['content'], re.I))
         elif p.endswith('.css'):
-            n += len(re.findall(r"url\(\s*['\"]?https://picsum\.photos", f['content'], re.I))
+            n += len(re.findall(r"url\(\s*['\"]?https://(?:picsum\.photos|loremflickr\.com)", f['content'], re.I))
     return n
 
 
@@ -174,7 +233,7 @@ def _gallery(lang: str, count: int, seeds: _Seeds, theme: str) -> str:
         url = seeds.url(f'{theme}-galerie', 800, 600)
         imgs.append(f'<img src="{url}" alt="{title} {k + 1}" width="800" height="600" loading="lazy" '
                     f'style="width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;" '
-                    f'onerror=\'{_ONERROR}\'>')
+                    f'onerror=\'{_onerror_chain(f"{theme}-g{k}", 800, 600) if seeds.tags else _ONERROR}\'>')
     return (f'\n<section class="mindus-gallery" aria-label="{title}" style="max-width:1100px;margin:0 auto;padding:56px 20px;">'
             f'<h2 style="text-align:center;margin:0 0 24px;">{title}</h2>'
             f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;">'
@@ -187,7 +246,7 @@ def ensure_images(files: list, known_paths=None, min_images: int = MIN_IMAGES) -
         files = [dict(f) for f in files or []]
         paths = {f['path'] for f in files} | set(known_paths or ())
         stats = {'replaced': 0, 'guarded': 0}
-        seeds = _Seeds()
+        seeds = _Seeds(detect_theme(files))
         for f in files:
             if not _is_text(f):
                 continue
@@ -205,7 +264,7 @@ def ensure_images(files: list, known_paths=None, min_images: int = MIN_IMAGES) -
                 f['content'] = _fix_css(f['content'], base_dir, paths, seeds, stats)
         notes = []
         if stats['replaced']:
-            notes.append(f"Replaced {stats['replaced']} unreliable image(s) by photos from picsum.photos")
+            notes.append(f"Replaced {stats['replaced']} unreliable image(s) by online photos")
         have = _count_images(files)
         if min_images and have < min_images:
             idx = next((f for f in files if f['path'] == 'index.html' and _is_text(f)), None)

@@ -142,12 +142,13 @@ RÈGLES ABSOLUES
 4. Écris index.html en premier, puis style.css, puis script.js, puis les autres pages.
 5. Termine TOUJOURS chaque fichier par <<<END FILE>>> : sans cette balise le fichier est considéré comme coupé.
 6. Aucun nom générique (file_1.js, temp.html, test.txt). Les noms décrivent le contenu.
-7. IMAGES : au moins 5 images <img> dans le site, chargées en ligne UNIQUEMENT depuis https://picsum.photos/seed/MOT/LARGEUR/HAUTEUR (MOT différent à chaque image, ex. https://picsum.photos/seed/plat1/800/600). N'écris JAMAIS de fichier .jpg/.png/.webp et n'invente JAMAIS une autre adresse d'image. Chaque <img> a alt, width, height, loading="lazy" ; le CSS met object-fit:cover. Logos et icônes : SVG inline.
-8. Menu de navigation : dans le CSS, remets à zéro la liste (nav ul { list-style: none; margin: 0; padding: 0; }).
+7. IMAGES : au moins 5 images <img> dans le site, EN LIGNE, UNIQUEMENT depuis https://loremflickr.com/LARGEUR/HAUTEUR/mot1,mot2?lock=N (mots-clés ANGLAIS du sujet de l'image, N différent à chaque image ; ex. https://loremflickr.com/800/600/seafood,dish?lock=2). Les images doivent correspondre au sujet du site. N'écris JAMAIS de fichier .jpg/.png/.webp et n'invente JAMAIS une autre adresse. Chaque <img> a alt, width, height ; elle est dans un conteneur à proportions fixes (object-fit:cover) et ne déborde jamais. Logos et icônes : SVG inline ou emoji.
+8. KIT FOURNI : le système ajoute lui-même kit.css et kit.js (base pro : boutons, cartes, grilles, en-tête, burger, héros, pied de page, formulaires). N'écris PAS ces deux fichiers, n'écris PAS de <link>/<script> pour eux, et utilise leurs classes (voir le mémo dans la demande). Ton style.css reste court : :root (couleurs/polices de la marque) + retouches. N'écris PAS de JavaScript pour le menu burger.
 9. Reste compact : CSS court avec variables, pas de répétition, pour que chaque fichier soit terminé.
 10. NOMBRE DE PAGES : index.html est TOUJOURS écrit ; si la demande décrit un site, une plateforme, un restaurant, une entreprise... écris en plus 3 à 6 pages .html à la racine (même en-tête/menu et même pied de page partout, style.css et script.js partagés, 12 fichiers maximum) ; une seule page si on te demande une landing page.
 11. TU ÉCRIS TOUJOURS UN SITE 100 % STATIQUE : jamais de Python, Flask, Node, PHP, requirements.txt, package.json, base de données ni appel à un serveur qui n'existe pas. index.html À LA RACINE est OBLIGATOIRE (jamais dans un dossier, jamais sous un autre nom). Même pour une « plateforme » : un site multi-sections (ou multi-pages liées entre elles) en HTML/CSS/JS.
-12. Si la demande contient des fonctions dynamiques (comptes, connexion, tableau de bord, progression, quiz, cours, panier, paiement, formulaire...), SIMULE-les entièrement dans le navigateur : localStorage pour les comptes de démonstration, la progression et les scores, données d'exemple écrites dans le JavaScript, quiz et exercices interactifs en JS. Pour un paiement ou un contact : boutons / liens de démonstration ou lien mailto:. Le site doit être riche et fonctionnel dès l'ouverture.
+12. QUALITÉ PRO : chaque page a AU MINIMUM 6 sections dans <main> (héros + 5 sections au contenu réel : à propos, services/cartes, chiffres ou étapes, témoignages ou galerie, appel à l'action...). Textes concrets, jamais de lorem ipsum, titres expressifs, couleurs de marque adaptées au sujet.
+13. Si la demande contient des fonctions dynamiques (comptes, connexion, tableau de bord, progression, quiz, cours, panier, paiement, formulaire...), SIMULE-les entièrement dans le navigateur : localStorage pour les comptes de démonstration, la progression et les scores, données d'exemple écrites dans le JavaScript, quiz et exercices interactifs en JS. Pour un paiement ou un contact : boutons / liens de démonstration ou lien mailto:. Le site doit être riche et fonctionnel dès l'ouverture.
 """
 
 
@@ -1428,6 +1429,9 @@ class ForgeEngine:
                 import site_images
                 if any(f.get('path') == 'index.html' for f in files):
                     files, img_fix = site_images.ensure_images(files)
+                    import site_kit
+                    files, kit_fix = site_kit.apply_kit(files)       # design pro + anti-débordement, sans IA
+                    img_fix = list(img_fix) + list(kit_fix)
                     if img_fix:
                         logger.info(f"🖼️ Tâche {task_id}: {'; '.join(img_fix)}")
                         forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
