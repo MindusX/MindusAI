@@ -948,20 +948,26 @@ def format_issues(issues: list, limit: int = 14) -> str:
     return '\n'.join(lines)
 
 
-def _repair_once(files, issues, brief, ask_ai, web: bool, known_paths, problem=None):
-    """Un appel de correction. Retourne (nouveaux_fichiers, résumé) ou lève EditProblem."""
+_SIZE_ERR = re.compile(r"(?i)\b413\b|trop volumineu|too large|too long|context.{0,20}(length|window)|rate.?limit|tokens? per minute|\b429\b|reduce the length")
+
+
+def _repair_once(files, issues, brief, ask_ai, web: bool, known_paths, problem=None, budget: int = None):
+    """Un appel de correction. Retourne (nouveaux_fichiers, résumé) ou lève EditProblem.
+    Si le modèle refuse la taille de la demande (HTTP 413, limite de jetons), on réessaie avec une demande 4 fois plus petite
+    (seulement les fichiers concernés) : un petit modèle gratuit ne doit pas faire échouer la correction."""
     from site_editor_prompts import build_edit_user_message
+    budget = _CONTEXT_BUDGET if budget is None else budget
     text_files = [f for f in files if not _is_bin(f)]
     binaries = [f for f in files if _is_bin(f)]
     mentioned = {i['where'] for i in issues}
     total = sum(len(f['content']) for f in text_files)
-    if total <= _CONTEXT_BUDGET:
+    if total <= budget:
         provided = text_files
     else:
         order = sorted(text_files, key=lambda f: (f['path'] not in mentioned, f['path'] != 'index.html', len(f['content'])))
         provided, used = [], 0
         for f in order:
-            if used + len(f['content']) > _CONTEXT_BUDGET and provided:
+            if used + len(f['content']) > budget and provided:
                 continue
             provided.append(f)
             used += len(f['content'])
@@ -976,6 +982,9 @@ def _repair_once(files, issues, brief, ask_ai, web: bool, known_paths, problem=N
         messages.append({'role': 'user', 'content': f"Ta réponse précédente a été REFUSÉE : {problem}. "
                                                     f"Recommence au même format (fichiers complets)."})
     text = ask_ai(messages, ('<<<FILE:', '<<<SUMMARY>>>'))
+    if not text and budget > 6000 and _SIZE_ERR.search(str(getattr(ask_ai, 'last_error', '') or '')):
+        logger.info(f'forge_verifier: demande trop grande pour le modèle, nouvel essai avec {max(6000, budget // 4)} caractères')
+        return _repair_once(files, issues, brief, ask_ai, web, known_paths, problem, budget=max(6000, budget // 4))
     if not text:
         why = _short(getattr(ask_ai, 'last_error', ''), 110)
         raise EditProblem('the AI did not answer' + (f' ({why})' if why else ''))
@@ -997,6 +1006,12 @@ def _prepare_new_project(files: list, brief: str, ask_ai, report) -> tuple:
     chemins, dossier racine, index.html, liens cassés (sans IA) ; puis fichiers CSS/JS jamais écrits
     (un appel IA ciblé, sinon fichier de base). Retourne (fichiers, notes). Ne lève jamais d'exception."""
     notes = []
+    try:
+        import site_images
+        files, n_img = site_images.ensure_images(files)          # images en ligne fiables, minimum 5 par site
+        notes += n_img
+    except Exception as e:
+        logger.warning(f'forge_verifier: images ignorées: {e}')
     try:
         import forge_autofix
         files, n, left = forge_autofix.prepare_files(files)
@@ -1086,6 +1101,9 @@ def _inspect_all(files, brief, model_id, kind, known_paths, report, tag, with_vi
     return out
 
 
+_SOFT_KEYS = ('img:', 'img-ext:', 'ext404:', 'overflow:', 'lorem:', 'missing:')
+
+
 def _repair_triggers(issues: list) -> list:
     """Ce qui déclenche une correction : défauts bloquants + défauts visuels graves."""
     return [i for i in issues if i['level'] == 'blocking' or (i.get('source') == 'visual')]
@@ -1120,6 +1138,12 @@ def verify_and_repair(files: list, brief: str, ask_ai, report=None, model_id: st
         files, pre_notes = _prepare_new_project(files, brief, ask_ai, report)
     kind = ('web' if has_web_entry(files) else 'code') if kind == 'auto' else kind
     known_paths = set(known_paths or ())
+    if baseline_files is not None and kind == 'web':           # modification : réparer les images cassées, sans galerie ajoutée
+        try:
+            import site_images
+            files, _n = site_images.ensure_images(files, known_paths, min_images=0)
+        except Exception as e:
+            logger.warning(f'forge_verifier: images ignorées: {e}')
     result = {'files': files, 'passed': True, 'blocking': [], 'warnings': [], 'rounds': 0, 'fixed': list(pre_notes),
               'browser': False, 'visual': False, 'message': ''}
     try:
@@ -1169,6 +1193,12 @@ def verify_and_repair(files: list, brief: str, ask_ai, report=None, model_id: st
                 report('fix', 'done', 'The AI found nothing it could safely change')
                 break
             fix_done += 1
+            try:                                              # la correction ne doit jamais réintroduire d'image cassée
+                import site_images
+                new_files, _n = site_images.ensure_images(new_files, known_paths,
+                                                          min_images=site_images.MIN_IMAGES if baseline_files is None else 0)
+            except Exception as e:
+                logger.warning(f'forge_verifier: images ignorées: {e}')
             result['fixed'].append(summary or f'{len(touched)} file(s) fixed')
             report('fix', 'done', (summary or f'{len(touched)} file(s) corrected') + f' ({len(touched)} file(s))')
             current = new_files
@@ -1198,8 +1228,14 @@ def verify_and_repair(files: list, brief: str, ask_ai, report=None, model_id: st
             except Exception as e:
                 logger.warning(f'forge_verifier: référence avant-modification impossible: {e}')
 
+        # Un défaut d'IMAGE, de mise en page ou de rendu visuel n'empêche JAMAIS la livraison du site : il reste en avertissement.
+        # Seuls bloquent les défauts qui rendent le site inutilisable (page vide/coupée, erreur JavaScript, index.html absent...).
+        soft = [i for i in blocking if i['key'].startswith(_SOFT_KEYS) or i.get('source') == 'visual']
+        if soft:
+            logger.info(f'forge_verifier: {len(soft)} défaut(s) non bloquant(s) livrés en avertissement')
+            blocking = [i for i in blocking if i not in soft]
         result.update(files=final_files, blocking=blocking,
-                      warnings=[i for i in final_issues if i['level'] != 'blocking'], passed=not blocking)
+                      warnings=[i for i in final_issues if i['level'] != 'blocking'] + soft, passed=not blocking)
         left_visual = [w for w in result['warnings'] if w.get('source') == 'visual']
         if left_visual and not blocking:
             report('look', 'done', f'{len(left_visual)} visual remark(s) could not be fixed automatically')

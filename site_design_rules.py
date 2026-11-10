@@ -21,7 +21,7 @@ PRO_SITE_STRUCTURE = """
 
 ### 2. En-tête / navigation (le point le plus important)
 - <header> sticky en haut : logo ou nom à GAUCHE, liens de navigation en BARRE HORIZONTALE à droite, bouton d'appel à l'action (ex. « Réserver », « Contact ») en bout de barre. Hauteur ~64–72px, fond opaque ou flou, ombre légère.
-- Les liens sont des ancres (#accueil, #menu, #horaires, #contact...) qui correspondent EXACTEMENT aux id des sections.
+- Site d'UNE page : les liens sont des ancres (#accueil, #menu, #horaires, #contact...) qui correspondent EXACTEMENT aux id des sections. Site MULTI-PAGES : les liens pointent vers les pages (index.html, menu.html, contact.html...), même en-tête sur toutes les pages.
 - Sur mobile (< 768px) : la barre horizontale est remplacée par un bouton burger (☰ / ✕, aria-label, aria-expanded). Le menu est MASQUÉ par défaut, s'ouvre en panneau/déroulant sous l'en-tête, et se referme au clic sur un lien (JavaScript). Ne JAMAIS afficher la liste de liens en grand bloc vertical au chargement.
 
 ### 3. Section héros (accueil)
@@ -49,6 +49,6 @@ PRO_SITE_STRUCTURE = """
 ### 7. Finition
 - Boutons avec états :hover et :focus-visible, transitions ~0.2s, tailles tactiles ≥ 44px.
 - Titres fluides (`font-size: clamp(...)`), interligne confortable (~1.6) pour le texte.
-- Images : dégradés CSS, SVG inline ou emojis de préférence ; si une image par URL est utilisée, toujours avec attribut alt et fond de couleur de repli.
+- Images : au moins 5 photos <img> en ligne (https://picsum.photos/seed/MOT/LARGEUR/HAUTEUR, MOT différent à chaque image), toujours avec alt, width, height, object-fit:cover et fond de couleur de repli ; logos et icônes en SVG inline.
 - Animations discrètes seulement (apparition au défilement avec IntersectionObserver, facultatif).
 """

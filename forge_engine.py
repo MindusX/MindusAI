@@ -142,11 +142,12 @@ RÈGLES ABSOLUES
 4. Écris index.html en premier, puis style.css, puis script.js, puis les autres pages.
 5. Termine TOUJOURS chaque fichier par <<<END FILE>>> : sans cette balise le fichier est considéré comme coupé.
 6. Aucun nom générique (file_1.js, temp.html, test.txt). Les noms décrivent le contenu.
-7. IMAGES, LOGO, ICÔNES : n'écris jamais de fichier .jpg/.png/.webp. Pour un logo ou une icône, écris le SVG directement dans le HTML (<svg>…</svg>) ou ajoute le fichier .svg dans ta liste de fichiers. Tout fichier que tu références (css, js, svg) DOIT exister dans ta liste. Pour les grands visuels, utilise des dégradés CSS.
+7. IMAGES : au moins 5 images <img> dans le site, chargées en ligne UNIQUEMENT depuis https://picsum.photos/seed/MOT/LARGEUR/HAUTEUR (MOT différent à chaque image, ex. https://picsum.photos/seed/plat1/800/600). N'écris JAMAIS de fichier .jpg/.png/.webp et n'invente JAMAIS une autre adresse d'image. Chaque <img> a alt, width, height, loading="lazy" ; le CSS met object-fit:cover. Logos et icônes : SVG inline.
 8. Menu de navigation : dans le CSS, remets à zéro la liste (nav ul { list-style: none; margin: 0; padding: 0; }).
 9. Reste compact : CSS court avec variables, pas de répétition, pour que chaque fichier soit terminé.
-10. TU ÉCRIS TOUJOURS UN SITE 100 % STATIQUE : jamais de Python, Flask, Node, PHP, requirements.txt, package.json, base de données ni appel à un serveur qui n'existe pas. index.html À LA RACINE est OBLIGATOIRE (jamais dans un dossier, jamais sous un autre nom). Même pour une « plateforme » : un site multi-sections (ou multi-pages liées entre elles) en HTML/CSS/JS.
-11. Si la demande contient des fonctions dynamiques (comptes, connexion, tableau de bord, progression, quiz, cours, panier, paiement, formulaire...), SIMULE-les entièrement dans le navigateur : localStorage pour les comptes de démonstration, la progression et les scores, données d'exemple écrites dans le JavaScript, quiz et exercices interactifs en JS. Pour un paiement ou un contact : boutons / liens de démonstration ou lien mailto:. Le site doit être riche et fonctionnel dès l'ouverture.
+10. NOMBRE DE PAGES : index.html est TOUJOURS écrit ; si la demande décrit un site, une plateforme, un restaurant, une entreprise... écris en plus 3 à 6 pages .html à la racine (même en-tête/menu et même pied de page partout, style.css et script.js partagés, 12 fichiers maximum) ; une seule page si on te demande une landing page.
+11. TU ÉCRIS TOUJOURS UN SITE 100 % STATIQUE : jamais de Python, Flask, Node, PHP, requirements.txt, package.json, base de données ni appel à un serveur qui n'existe pas. index.html À LA RACINE est OBLIGATOIRE (jamais dans un dossier, jamais sous un autre nom). Même pour une « plateforme » : un site multi-sections (ou multi-pages liées entre elles) en HTML/CSS/JS.
+12. Si la demande contient des fonctions dynamiques (comptes, connexion, tableau de bord, progression, quiz, cours, panier, paiement, formulaire...), SIMULE-les entièrement dans le navigateur : localStorage pour les comptes de démonstration, la progression et les scores, données d'exemple écrites dans le JavaScript, quiz et exercices interactifs en JS. Pour un paiement ou un contact : boutons / liens de démonstration ou lien mailto:. Le site doit être riche et fonctionnel dès l'ouverture.
 """
 
 
@@ -1421,6 +1422,17 @@ class ForgeEngine:
             if other_notes:
                 detail += f" · {len(other_notes)} fix(es)"
             forge_jobs.step(task_id, 'write', 'done', detail)
+
+            # ---------------- 2b. images garanties (sans IA) : jamais d'image cassée, minimum 5 par site ----------------
+            try:
+                import site_images
+                if any(f.get('path') == 'index.html' for f in files):
+                    files, img_fix = site_images.ensure_images(files)
+                    if img_fix:
+                        logger.info(f"🖼️ Tâche {task_id}: {'; '.join(img_fix)}")
+                        forge_jobs.checkpoint_files(task_id, files, gen.get('project_name'))
+            except Exception as ie:
+                logger.warning(f"Images de la tâche {task_id}: étape ignorée ({ie})")
 
             # ---------------- 3. tests de bout en bout ----------------
             passed, message = True, ''

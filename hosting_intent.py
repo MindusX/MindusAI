@@ -56,6 +56,7 @@ _OTHER_TARGET = re.compile(
 
 # Fournisseurs d'hébergement pris en charge, tels qu'on les écrit dans une phrase.
 _PROVIDER_WORDS = (
+    ('tiiny', re.compile(r"(?i)\btiiny(?:\s*host)?\b|\btiny\s*pages?\b|\btinypages?\b|\btiiny\.site\b")),
     ('vercel', re.compile(r"(?i)\bvercel\b")),
     ('netlify', re.compile(r"(?i)\bnetlify\b")),
     ('cloudflare', re.compile(r"(?i)\bcloudflare(?:\s+pages)?\b|\bpages\.dev\b")),
@@ -117,27 +118,32 @@ STATIC_SITE_RULES = (
     "## RÈGLES PRIORITAIRES — SITE WEB STATIQUE À HÉBERGER\n"
     "Ces règles REMPLACENT toute autre consigne de structure (modulaire, framework, backend, tests) :\n"
     "- Génère un site STATIQUE : HTML + CSS + JavaScript uniquement.\n"
-    "- Le fichier d'entrée a EXACTEMENT le chemin \"index.html\", à la RACINE (jamais dans un sous-dossier).\n"
-    "- CHEMINS : sans « ./ » ni « / » au début, en minuscules, sans espace (style.css, script.js, about.html). "
+    "- Le fichier d'entrée a EXACTEMENT le chemin \"index.html\", à la RACINE (jamais dans un sous-dossier, jamais sous un autre nom) : il est TOUJOURS écrit, en premier.\n"
+    "- CHEMINS : sans « ./ » ni « / » au début, en minuscules, sans espace (style.css, script.js, menu.html). "
     "Le chemin écrit dans <<<FILE: ...>>> doit être IDENTIQUE à celui du lien href/src qui appelle ce fichier.\n"
-    "- Structure par défaut (site d'une page) : index.html + style.css + script.js, tous à la racine. "
-    "Site de plusieurs pages (seulement si la demande l'exige : entreprise, boutique, documentation...) : "
-    "une page .html par rubrique à la racine, UN SEUL style.css et UN SEUL script.js partagés. 8 fichiers maximum.\n"
-    "- Chaque fichier appelé par une page (<link>, <script>, <img>, <a href=\"page.html\">) doit être ÉCRIT dans ta réponse. "
+    "- NOMBRE DE PAGES selon la demande : si l'utilisateur demande « une page » / une landing page → index.html seul (sections avec ancres). "
+    "Pour un site, une plateforme, un restaurant, une entreprise, une école, une boutique, un portfolio... → SITE MULTI-PAGES : "
+    "index.html (accueil) + 3 à 6 autres pages .html à la racine (ex. menu.html, galerie.html, apropos.html, contact.html), "
+    "UN SEUL style.css et UN SEUL script.js partagés, le MÊME en-tête/menu et le MÊME pied de page sur toutes les pages, "
+    "le menu pointe vers les pages (href=\"menu.html\"), la page active est mise en évidence. 12 fichiers maximum.\n"
+    "- Chaque fichier appelé par une page (<link>, <script>, <a href=\"page.html\">) doit être ÉCRIT dans ta réponse. "
     "Aucun lien vers un fichier ou une page qui n'existe pas.\n"
     "- Ordre d'écriture : index.html d'abord, puis style.css, puis script.js, puis les autres pages.\n"
     "- INTERDIT : Flask, Django, Node, React/Vue, package.json, requirements.txt, Dockerfile, étape de build, backend.\n"
     "- Fonctions dynamiques demandées (comptes, connexion, tableau de bord, progression, quiz, cours, panier, paiement, "
     "contact) : SIMULE-les 100 % dans le navigateur (localStorage, données d'exemple dans le JavaScript, quiz interactifs, "
-    "liens mailto: ou boutons de démonstration). Aucun appel à un backend. Pour une plateforme (ex. apprentissage), fais un "
-    "site riche : accueil, catalogue de cours/modules, pages de leçons, quiz, progression, contact.\n"
-    "- Images : URL absolues fiables ou SVG inline (aucun fichier binaire) ; toujours un attribut alt et un fond de repli.\n"
+    "liens mailto: ou boutons de démonstration). Aucun appel à un backend.\n"
+    "- IMAGES (OBLIGATOIRE) : au moins 5 images <img> au total dans le site (héros, cartes, galerie...), chargées EN LIGNE. "
+    "Tu n'écris JAMAIS de fichier image local (.jpg, .png...) et tu n'inventes JAMAIS d'adresse. La SEULE source autorisée est : "
+    "https://picsum.photos/seed/MOT/LARGEUR/HAUTEUR  — MOT = un mot-clé en minuscules sans espace, DIFFÉRENT pour chaque image "
+    "(ex. https://picsum.photos/seed/plat1/800/600, https://picsum.photos/seed/salle2/1200/700). "
+    "Chaque <img> a : alt descriptif, width et height, loading=\"lazy\", et le CSS met object-fit:cover. "
+    "Les logos et icônes restent en SVG inline.\n"
     "- Nom du projet (balise <<<PROJECT: ...>>>) : court, minuscules et tirets (ex. restaurant-le-gourmet).\n"
     "- Le site doit être complet, soigné, responsive, avec du vrai contenu (pas de lorem ipsum).\n"
     "- Qualité attendue : accessibilité (alt, label, aria, contraste), référencement (title, meta description, Open Graph), "
     "favicon en SVG intégré, animations discrètes, formulaires validés en JavaScript (message de confirmation, aucun envoi "
     "vers un serveur inexistant).\n"
-    "- Reste efficace : CSS compact (variables CSS, aucune répétition), environ 600 lignes de code au total, "
-    "pour que la réponse ne soit jamais coupée.\n"
+    "- Reste efficace : CSS compact (variables CSS, aucune répétition), pages concises, pour que la réponse ne soit jamais coupée.\n"
     + PRO_SITE_STRUCTURE
 )
