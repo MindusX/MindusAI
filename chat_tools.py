@@ -287,7 +287,17 @@ def get_tools_definition() -> list:
                 }
             }
         },
-    ]
+    ] + _repo_tools()
+
+
+def _repo_tools() -> list:
+    """Outils « dépôts » (trouver / détailler / mettre à jour) : repo_assistant.py."""
+    try:
+        import repo_assistant
+        return repo_assistant.tools_definition()
+    except Exception as e:
+        logger.warning(f"Outils dépôts indisponibles: {e}")
+        return []
 
 
 # ============================================================
@@ -389,6 +399,10 @@ def execute_tool(
                 platform=tool_args.get('platform', ''),
                 framework=tool_args.get('framework', 'static'),
             )
+
+        elif tool_name in ('find_repositories', 'describe_repository', 'update_repositories', 'repo_update_status'):
+            import repo_assistant
+            return repo_assistant.execute(tool_name, tool_args, user_id)
 
         else:
             logger.warning(f"[Tool] Tool inconnu: {tool_name}")
