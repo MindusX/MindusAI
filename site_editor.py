@@ -174,6 +174,20 @@ def _describe_structure(text_files: list, binaries: list) -> str:
 # ============================================================
 # APPELS IA
 # ============================================================
+def friendly_ai_error(errs) -> str:
+    """Message lisible à la place du JSON brut du fournisseur."""
+    raw = ' | '.join(str(e) for e in (errs or []))
+    low = raw.lower()
+    if '413' in low or 'too large' in low or 'tokens per minute' in low:
+        return ("Le projet est trop volumineux pour la limite par requête des modèles gratuits (Groq : quelques milliers de jetons "
+                "par minute). Réessayez dans une minute, ou choisissez un autre modèle dans le sélecteur (Gemini accepte de gros projets).")
+    if '429' in low or 'rate limit' in low or 'quota' in low:
+        return "Les modèles gratuits sont momentanément saturés (quota atteint). Réessayez dans une minute ou changez de modèle."
+    if '401' in low or '403' in low:
+        return "Une clé API est refusée par le fournisseur : vérifiez-la dans les variables d'environnement."
+    return "L'IA n'a pas pu répondre : " + (errs[0][:300] if errs else 'erreur inconnue')
+
+
 def _ask_ai(messages: list, model_id: str, require, progress_cb=None, max_tokens: int = AI_MAX_TOKENS) -> str:
     from handlers import get_forge_engine
     engine = get_forge_engine()
@@ -185,7 +199,7 @@ def _ask_ai(messages: list, model_id: str, require, progress_cb=None, max_tokens
         error_out=errs, require=require, progress_cb=progress_cb,
     )
     if not text:
-        raise EditFailed("L'IA n'a pas pu répondre : " + (errs[0][:400] if errs else 'erreur inconnue'))
+        raise EditFailed(friendly_ai_error(errs))
     return text
 
 

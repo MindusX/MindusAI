@@ -481,11 +481,13 @@ def execute(tool_name: str, args: Dict[str, Any], user_id: int) -> Optional[Dict
 # (le SYSTÈME décide : un modèle gratuit se contente parfois de répondre par une « feuille de route »)
 # ------------------------------------------------------------------
 _UPDATE_WORDS = re.compile(
-    r"(?i)(\bm[eèé]t+r?e?s?\b[^.!?\n]{0,25}?\b[àa]\s*jour|\bajour\b|\bmise\s+[àa]\s+jour|\bmaj\b|\bup\s*date\w*|\bupgrade\w*|"
+    r"(?i)(\bm[eèé]t+r?e?s?\b[^.!?\n]{0,25}?\b[àa]\s*jou\w*|\bajou\w*|\bmise\s+[àa]?\s*jou\w*|\bmaj\b|\bup\s*date\w*|\bupgrade\w*|"
     r"\bam[ée]liore\w*|\bimprove\w*|\brefais\b|\brefaire\b|\bredesign\w*|\brelook\w*|\boptimise\w*|\bcorrige\w*|\bfix\b|"
     r"\bmodifi(?:e|er|ez)\b|\bajoute\w*|\brajoute\w*|\btransforme\w*|\bmoderni[sz]\w*|\brends?\b|\brendre\b|"
     r"\bapplique\w*|\bimpl[ée]mente\w*|\bmake\s+it\b)")
 _NEW_THING = re.compile(r"(?i)\b(?:nouveau|nouvelle|autre|new|another)\s+(?:\S+\s+){0,2}(?:site|projet|project|d[ée]p[ôo]t|repo)\b|\bde\s+z[ée]ro\b|\bfrom\s+scratch\b")
+_RETRY = re.compile(r"(?i)^\W*(continu\w*|r[ée]essa\w*|relance\w*|retry|try again|encore|recommence\w*)\b")
+_FAILED = re.compile(r"(?i)(update failed|modification a [ée]chou|mise [àa] jour a [ée]chou|n'a pas [ée]t[ée] modifi|was not modified|nothing was modified)")
 _YES = re.compile(r"(?i)^\W*(oui|ouais|ok|okay|yes|vas[- ]?y|go|d['’]accord|fais[- ]le|lance|c['’]est bon|parfait)\b")
 _OFFER = re.compile(r"(?i)(veux[- ]tu que je|souhaites?[- ]tu que je|voulez[- ]vous que je|dois[- ]je|shall i|want me to)[^.?!]{0,80}(mett|modifi|am[ée]lior|appliqu|corrig|ajout|cr[ée]|transform)")
 _PRO_UPGRADE = re.compile(r"(?i)(plus\s+(?:avanc|pro|moderne|professionnel|complet|beau|riche)|professionnel|niveau\s+entreprise|moderne|redesign|refais|am[ée]liore\w*\s+(?:le\s+)?(?:design|site|visuel|rendu)|avanc[ée]e?)")
@@ -541,6 +543,14 @@ def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict
         text = (prompt or '').strip()
         if not text or len(text) > 2500 or '```' in text:
             return None
+        # « Continuer la mise à jour », « réessaie » après un échec : on relance la dernière demande de mise à jour de l'utilisateur
+        if len(text) <= 60 and _RETRY.search(text):
+            failed = any(_FAILED.search(c) for role, c in _history_texts(history, 3) if role == 'assistant')
+            if failed:
+                for role, c in _history_texts(history, 12):
+                    if role == 'user' and _UPDATE_WORDS.search(c) and not _RETRY.search(c) and len(c) > 20:
+                        text = c.strip()
+                        break
         explicit_ask = bool(_UPDATE_WORDS.search(text)) and not _NEW_THING.search(text) and not text.endswith('?')
         confirm = False
         if not explicit_ask and len(text) <= 60 and _YES.search(text):
@@ -562,16 +572,16 @@ def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict
         ctx = ''
         for role, c in _history_texts(history, 4):
             if role == 'assistant':
-                ctx = c[:1800]
+                ctx = c[:700]
                 break
-        instructions = text if explicit_ask else ('Applique ce que tu as proposé : ' + (ctx[:600] or text))
+        instructions = text if explicit_ask else ('Applique ce que tu as proposé : ' + (ctx[:500] or text))
         if ctx:
             instructions += '\n\n[Contexte de la discussion — analyse précédente, à titre indicatif]\n' + ctx
         if _PRO_UPGRADE.search(text) or _PRO_UPGRADE.search(instructions[:300]):
             instructions += '\n' + PRO_UPGRADE_RULES
         return {'repo': {'full': repo.get('full_name') or repo.get('name'),
                          'platform': (repo.get('platform') or 'github').lower(), 'url': repo.get('url')},
-                'instructions': instructions[:7000]}
+                'instructions': instructions[:4000]}
     except Exception as e:
         logger.warning(f'repo_assistant.detect_repo_update: {e}')
         return None

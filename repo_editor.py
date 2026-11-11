@@ -399,7 +399,13 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                 text = ask_ai(call, ('<<<FILE:', '<<<SUMMARY>>>', '"files"'),
                               progress_cb=lambda chars, n: report('write', 'now', f'The AI is writing… ({max(1, chars // 1024)} KB so far)'))
                 if not text:
-                    raise RepoEditFailed("The AI could not answer right now. Nothing was modified: try again.")
+                    try:
+                        from site_editor import friendly_ai_error
+                        why = friendly_ai_error([getattr(ask_ai, 'last_error', '')]) if getattr(ask_ai, 'last_error', '') else ''
+                    except Exception:
+                        why = ''
+                    raise RepoEditFailed("The AI could not answer right now. Nothing was modified: try again."
+                                         + (f" ({why})" if why else ''))
                 try:
                     ai = parse_response(text)
                     report('write', 'done', 'Answer received')

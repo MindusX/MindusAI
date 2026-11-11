@@ -49,6 +49,7 @@ FORGE_STALL_S = 60                # en cours d'écriture : aucun texte pendant c
 FORGE_MAX_MODELS = 6              # nombre maximal de modèles essayés pour une même demande
 
 # --- Sites web statiques (page « Deploy a website ») : un site simple doit sortir en quelques dizaines de secondes ---
+_TPM_LIMITS: dict = {}          # modèle -> limite de jetons par requête, apprise au premier refus 413
 FORGE_MAX_TOKENS_SITE = 20000
 FORGE_SITE_BUDGET = 420           # 7 minutes maximum par génération, tous modèles confondus
 FORGE_SITE_CALL_TIMEOUT = 200
@@ -484,12 +485,17 @@ class ForgeEngine:
                 except Exception as e:
                     logger.warning(f"[Forge] sauvegarde partielle ignorée: {e}")
 
+        prompt_tokens_est = int(sum(len(str(m.get('content') or '')) for m in messages) / 3.0) + 200
         for model in chain:
             if time.time() > deadline:
                 attempts.append("temps maximum atteint")
                 break
             cfg = get_provider_config(model['id'])
             if not cfg or not cfg.get('is_available') or cfg['name'] in dead_providers:
+                continue
+            known_limit = _TPM_LIMITS.get(cfg.get('provider_model'))
+            if known_limit and prompt_tokens_est + 1200 > known_limit:       # limite par requête déjà apprise : inutile d'essayer
+                attempts.append(f"{model['id']}: demande trop volumineuse pour sa limite ({known_limit} jetons)")
                 continue
             # Limite de modèles essayés : IndpnsAI (gratuit, notre modèle) en est exempté
             if tried >= models_cap and cfg['name'] != 'indpns':
@@ -566,6 +572,25 @@ class ForgeEngine:
                     if e.code in (400, 402) and tokens > 4096 and ('token' in body.lower() or 'credit' in body.lower()):
                         tokens = 4096
                         continue
+                    if e.code == 413 or 'request too large' in body.lower() or 'too large' in body.lower():
+                        # Limite de jetons PAR REQUÊTE du fournisseur (ex. 8000 sur l'offre gratuite Groq) : elle compte le prompt
+                        # ET la longueur de réponse demandée. On la lit, on réduit la réponse demandée, sinon modèle suivant.
+                        raw = str(e.body or '')
+                        m_lim = re.search(r'[Ll]imit\s+(\d+)', raw)
+                        m_req = re.search(r'[Rr]equested\s+(\d+)', raw)
+                        limit = int(m_lim.group(1)) if m_lim else None
+                        if limit:
+                            _TPM_LIMITS[cfg.get('provider_model')] = limit
+                        prompt_tok = (int(m_req.group(1)) - tokens) if (m_req and int(m_req.group(1)) > tokens) else prompt_tokens_est
+                        room = (limit - prompt_tok - 250) if limit else int(tokens * 0.4)
+                        if room >= 1800 and room < tokens:
+                            logger.warning(f"[Forge] {model['id']}: demande trop grande, réponse limitée à {room} jetons (limite {limit})")
+                            tokens = room
+                            continue
+                        attempts.append(f"{model['id']}: demande trop volumineuse pour sa limite")
+                        logger.warning(f"[Forge] {attempts[-1]}")
+                        tried = max(0, tried - 1)        # refus immédiat : ne consomme pas une place de la limite de modèles essayés
+                        break
                     attempts.append(f"{model['id']}: HTTP {e.code} {body}")
                     logger.warning(f"[Forge] {attempts[-1]}")
                     no_credit = e.code in (402, 429) and any(w in body.lower() for w in (
