@@ -169,8 +169,9 @@ def clean_files(files, require_index: bool = True) -> list:
         raise ValueError('Un site statique doit contenir un fichier index.html à la racine.')
     if require_index:
         try:
-            import site_kit
-            out, _k = site_kit.apply_kit(out)                    # design pro + anti-débordement, idempotent
+            import site_images, site_kit
+            out, _i = site_images.ensure_images(out)             # au moins 5 images en ligne, sans image cassée (idempotent)
+            out, _k = site_kit.apply_kit(out)                    # design pro + icônes + anti-débordement, idempotent
         except Exception as e:
             logger.warning(f"Kit de design ignoré: {e}")
     try:
