@@ -224,3 +224,102 @@ def run_chunked(text_files: List[Dict], instructions: str, ask: Callable[[List[D
     summary = (f"Mise à jour réalisée en {step + 1} étapes ({len(results)} fichier(s) modifié(s) ou créé(s))."
                + (f" Non modifié(s), trop volumineux pour la limite du modèle : {', '.join(skipped)}." if skipped else ''))
     return {'summary': summary, 'files': [{'path': p, 'content': c} for p, c in results.items()], 'deleted': []}
+
+
+# ======================================================================
+# CRÉATION d'un site statique en plusieurs petites requêtes (modèles à petite limite par requête)
+# ======================================================================
+CREATE_PLAN_SYSTEM = """Tu es l'architecte d'un site web professionnel de niveau entreprise. Tu prépares le plan ; d'autres appels écriront chaque page. Réponds en texte court (250 mots max), sans code, EXACTEMENT dans ce format :
+PROJET: nom-court-en-minuscules
+DESIGN: couleur principale hex, couleur d'accent hex, couleur sombre hex, police Google Fonts (ex. Poppins), ambiance en une phrase
+MENU: une ligne par page « fichier.html = Libellé » (index.html d'abord ; 4 ou 5 pages adaptées au sujet ; noms sans accents)
+PAGE: fichier.html | titre | 6 sections en quelques mots   (une ligne par page du menu, index.html en premier)
+IMAGES: 3 à 6 mots-clés ANGLAIS du sujet, séparés par des virgules (ex. restaurant,seafood,caribbean,beach)
+FIN_PLAN"""
+
+CREATE_PAGE_SYSTEM = """Tu écris UNE page HTML d'un site professionnel de niveau entreprise. Le système ajoute lui-même kit.css, kit.js, la police et les icônes : n'écris PAS ces liens (sauf <link rel="stylesheet" href="style.css">) ni de JavaScript pour le menu.
+STRUCTURE (copie ce squelette) : <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>…</title><meta name="description" content="…"><link rel="stylesheet" href="style.css"></head><body>
+<header class="site-header"><div class="container nav"><a class="logo" href="index.html"><i class="bi bi-NOM"></i> Marque</a><button class="burger" aria-label="Menu">☰</button><ul class="nav-links"><li><a href="page.html">Libellé</a></li>… (EXACTEMENT le MENU du plan ; le dernier lien peut être class="btn btn-primary")</ul></div></header>
+<main> … 6 sections … </main>
+<footer class="site-footer"><div class="container"><div class="footer-grid"><div><h4>…</h4><p>…</p></div><div><h4>Liens</h4><ul>…</ul></div><div><h4>Contact</h4><p>…</p></div></div><div class="copyright">© <span class="year"></span> Marque</div></div></footer></body></html>
+CLASSES DU KIT : .container .section .section-alt .section-dark .section-head(.eyebrow,h2,p) .grid .grid-2 .grid-3 .grid-4 .card(img,h3,p,.price) .icon(<span class="icon"><i class="bi bi-shield-check"></i></span>) .stats>.stat>strong+span .steps>.step .testimonial(.stars,blockquote,.who) .price-card(.featured) .faq>details>summary+p .cta-band .list-check .badge .media .gallery .btn .btn-primary .btn-outline .btn-light .reveal
+HÉROS : <section class="hero"><img class="hero-img" src="URL" alt="…" width="1600" height="900"><div class="container"><div class="hero-content"><h1>…</h1><p>…</p><div class="hero-actions"><a class="btn btn-primary" href="…">…</a><a class="btn btn-outline" href="…">…</a></div></div></div></section> ; pages secondaires : class="hero page-hero".
+EXIGENCES : 6 sections minimum dans <main> (héros compris), textes concrets (noms, prix, horaires, chiffres, avis avec prénom ; jamais de lorem ipsum) ; icônes UNIQUEMENT <i class="bi bi-NOM"></i> (Bootstrap Icons : bi-geo-alt bi-telephone bi-envelope bi-clock bi-star-fill bi-people bi-cup-hot bi-shield-check bi-laptop bi-heart bi-camera bi-lightning-charge bi-instagram bi-facebook…), jamais d'emoji ; images : au moins 5 sur la page d'accueil, 3 sur les autres, UNIQUEMENT https://loremflickr.com/LARGEUR/HAUTEUR/mot1,mot2?lock=N (mots-clés anglais du sujet, N différent par image) avec alt, width, height ; formulaires pro : <div class="form-card"><form id="contact" data-success="Merci !"><div class="form-grid"><div class="field"><label for="x">Nom <span class="req">*</span></label><input id="x" name="x" required placeholder="…"></div>…<div class="field full">…</div></div><button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Envoyer</button></form></div> ; liens internes uniquement vers les pages du MENU.
+FORMAT STRICT, aucun texte hors balises : <<<FILE: fichier.html>>> ...contenu complet... <<<END FILE>>>"""
+
+CREATE_CSS_SYSTEM = """Tu écris style.css d'un site qui utilise déjà un kit CSS (boutons, cartes, grilles, en-tête, héros, formulaires...). Ce fichier est COURT (60 lignes max) : un bloc :root qui redéfinit --primary, --primary-dark, --accent, --dark, --bg-alt, --text, --font, --font-title avec les couleurs et la police du PLAN, puis quelques retouches propres au sujet (fond du héros, accents, ornement de titres). Aucune règle qui redéfinit la mise en page du kit.
+FORMAT STRICT : <<<FILE: style.css>>> ...contenu... <<<END FILE>>>"""
+
+
+def run_chunked_create(user_prompt: str, ask: Callable[[List[Dict], tuple], str], parse_response: Callable[[str], dict],
+                       report: Optional[Callable[[str], None]] = None, lang_hint: str = '') -> Dict:
+    """Crée un site statique de plusieurs pages, UNE petite requête par fichier.
+    Retourne {'project_name','files':[{path,content}]}. Lève RuntimeError si index.html n'a pas pu être écrit."""
+    say = report or (lambda m: None)
+    prompt = _clip(user_prompt, 1800)
+    say('Plan: designing the site')
+    raw = ask([{'role': 'system', 'content': CREATE_PLAN_SYSTEM}, {'role': 'user', 'content': f"DEMANDE : {prompt}"}],
+              ('FIN_PLAN', 'PAGE:', 'MENU:'))
+    body = (raw or '').split('FIN_PLAN')[0].strip()
+    pages = []
+    for line in body.splitlines():
+        m = re.match(r'(?i)^PAGE\s*:\s*([\w-]+\.html?)\s*\|\s*([^|]*)\|?\s*(.*)$', line.strip())
+        if m and m.group(1) not in [p[0] for p in pages]:
+            pages.append((m.group(1), m.group(2).strip(), m.group(3).strip()))
+    if not pages or pages[0][0] != 'index.html':
+        pages = [('index.html', 'Accueil', 'héros, présentation, services, chiffres, avis, appel à l\'action')] + [p for p in pages if p[0] != 'index.html']
+    pages = pages[:6]
+    if len(pages) < 3:                                 # plan absent : un site de base cohérent
+        pages += [('services.html', 'Services', '6 sections'), ('apropos.html', 'À propos', '6 sections'),
+                  ('contact.html', 'Contact', 'formulaire pro, coordonnées, horaires, FAQ, carte, appel à l\'action')][:5 - len(pages) + 2]
+        pages = pages[:5]
+    mname = re.search(r'(?im)^PROJET\s*:\s*([\w-]+)', body)
+    project_name = (mname.group(1).lower() if mname else 'mindus-site')[:40]
+    plan = _clip(body or f"MENU:\n" + '\n'.join(f"{p[0]} = {p[1]}" for p in pages), 1800)
+    if 'MENU' not in plan.upper():
+        plan += "\nMENU:\n" + '\n'.join(f"{p[0]} = {p[1]}" for p in pages)
+
+    files: Dict[str, str] = {}
+
+    def one(system: str, user: str, path: str) -> bool:
+        for _ in (1, 2):
+            text = ask([{'role': 'system', 'content': system}, {'role': 'user', 'content': user}], ('<<<FILE:',))
+            if not text:
+                continue
+            try:
+                ai = parse_response(text)
+            except Exception as e:
+                logger.warning(f'chunked_create: {path} refusé ({e})')
+                continue
+            for f in ai.get('files') or []:
+                if f.get('path') == path and f.get('content', '').strip():
+                    files[path] = f['content']
+                    return True
+        return False
+
+    total = len(pages) + 1
+    say(f'Step 1/{total}: style.css')
+    one(CREATE_CSS_SYSTEM, f"DEMANDE : {prompt}\n\nPLAN :\n{plan}", 'style.css')
+    shell = ''
+    for i, (path, title, sections) in enumerate(pages, start=2):
+        say(f'Step {i}/{total}: {path}')
+        user = (f"DEMANDE GLOBALE : {prompt}\n\nPLAN COMMUN :\n{plan}\n\nPAGE À ÉCRIRE : {path} — {title} — sections : {sections}")
+        if shell:
+            user += "\n\nEN-TÊTE ET PIED DE PAGE DE LA PAGE D'ACCUEIL (à reprendre à l'identique) :\n" + shell
+        ok = one(CREATE_PAGE_SYSTEM, user, path)
+        if not ok and path == 'index.html':
+            raise RuntimeError('chunked_create: index.html non produit')
+        if path == 'index.html' and ok:
+            shell = _shell(files['index.html'])
+    if 'index.html' not in files:
+        raise RuntimeError('chunked_create: index.html non produit')
+    # pages manquantes : on retire leurs liens (aucun lien cassé)
+    for path, _t, _s in pages:
+        if path not in files:
+            esc = re.escape(path)
+            for k, c in list(files.items()):
+                if k.endswith('.html'):
+                    c = re.sub(r'(?is)<li\b[^>]*>\s*<a\b[^>]*href=["\']\.?/?' + esc + r'["\'][^>]*>.*?</a>\s*</li>', '', c)
+                    c = re.sub(r'(?is)<a\b[^>]*href=["\']\.?/?' + esc + r'["\'][^>]*>.*?</a>', '', c)
+                    files[k] = c
+    return {'project_name': project_name, 'files': [{'path': p, 'content': c} for p, c in files.items()]}

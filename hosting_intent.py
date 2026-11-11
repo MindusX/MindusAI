@@ -144,5 +144,5 @@ STATIC_SITE_RULES = (
     "favicon en SVG intégré, animations discrètes, formulaires validés en JavaScript (message de confirmation, aucun envoi "
     "vers un serveur inexistant).\n"
     "- Reste efficace : style.css COURT (le kit fournit déjà la base : seulement :root et retouches), pages concises (HTML dense, pas de commentaires), pour que la réponse ne soit jamais coupée.\n"
-    + KIT_CLASS_REFERENCE + PRO_SITE_BLUEPRINT + PRO_SITE_STRUCTURE
+    + KIT_CLASS_REFERENCE + PRO_SITE_BLUEPRINT
 )

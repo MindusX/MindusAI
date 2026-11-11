@@ -825,14 +825,41 @@ class ForgeEngine:
                 resume_text=resume_text, used_out=used_out, deprioritize=avoid_models, **site_opts
             )
             
-            if not response:
-                logger.warning("Aucune reponse de l'API, utilisation du projet par defaut")
-                return self._default_project(
-                    user_prompt, f"Aucune réponse de l'API ({api_err[0][:600] if api_err else 'erreur inconnue'})")
+            result = None
+            if not response and static_site:
+                import chunked_edit
+                if chunked_edit.is_size_error(' | '.join(str(x) for x in api_err)):
+                    # Modèle à petite limite par requête (ex. Groq gratuit) : le site est écrit fichier par fichier
+                    logger.info("🧩 Génération en plusieurs petites requêtes (limite du modèle)")
+                    steps = {'n': 0, 'chars': 0}
 
-            result, fail_reason = self._read_project(response)
+                    def _ask_small(msgs, require):
+                        sysmsg = next((m['content'] for m in msgs if m['role'] == 'system'), None)
+                        usr = '\n\n'.join(m['content'] for m in msgs if m['role'] == 'user')
+                        out = self._call_api_with_fallback(
+                            usr, feature='forge', max_tokens=FORGE_MAX_TOKENS_SITE, timeout=FORGE_SITE_CALL_TIMEOUT,
+                            error_out=[], model_id=model_id, fast_sites=True, system_prompt=sysmsg, require=require,
+                            used_out=used_out, deprioritize=avoid_models)
+                        steps['n'] += 1
+                        steps['chars'] += len(out or '')
+                        if progress_cb:
+                            self._safe_progress(progress_cb, steps['chars'], steps['n'])
+                        return out or ''
+                    try:
+                        from forge_edit_core import parse_response as _pr
+                        result = chunked_edit.run_chunked_create(user_prompt, _ask_small, _pr)
+                    except Exception as ce_err:
+                        logger.warning(f"Génération en étapes impossible: {ce_err}")
+                        result = None
             if result is None:
-                return self._default_project(user_prompt, fail_reason)
+                if not response:
+                    logger.warning("Aucune reponse de l'API, utilisation du projet par defaut")
+                    return self._default_project(
+                        user_prompt, f"Aucune réponse de l'API ({api_err[0][:600] if api_err else 'erreur inconnue'})")
+
+                result, fail_reason = self._read_project(response)
+                if result is None:
+                    return self._default_project(user_prompt, fail_reason)
 
             # ============================================================
             # VALIDATION + NETTOYAGE DES CHEMINS (jamais de renommage « intelligent »)
