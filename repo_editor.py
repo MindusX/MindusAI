@@ -37,6 +37,7 @@ from datetime import datetime
 import requests
 
 import forge_jobs
+import chunked_edit
 import git_providers
 from forge_edit_core import EditProblem, parse_response, merge_changes, diff_files, parse_json
 
@@ -398,6 +399,16 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                                  f"respectant le format <<<FILE: chemin>>> ... <<<END FILE>>> (fichiers complets, sans JSON)."})
                 text = ask_ai(call, ('<<<FILE:', '<<<SUMMARY>>>', '"files"'),
                               progress_cb=lambda chars, n: report('write', 'now', f'The AI is writing… ({max(1, chars // 1024)} KB so far)'))
+                ai = None
+                if not text and chunked_edit.is_size_error(getattr(ask_ai, 'last_error', '')):
+                    # Projet trop gros pour UNE requête (limite du modèle gratuit) : plusieurs petites requêtes en arrière-plan
+                    report('write', 'now', 'Large project for this AI model: working in several small steps')
+                    try:
+                        ai = chunked_edit.run_chunked(text_files, instructions, lambda m, req: ask_ai(m, req), parse_response,
+                                                      lambda t: report('write', 'now', t), is_site=is_site)
+                        text = 'chunked'
+                    except Exception as ce_err:
+                        logger.warning(f'repo_editor: découpage en étapes impossible: {ce_err}')
                 if not text:
                     try:
                         from site_editor import friendly_ai_error
@@ -407,7 +418,7 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                     raise RepoEditFailed("The AI could not answer right now. Nothing was modified: try again."
                                          + (f" ({why})" if why else ''))
                 try:
-                    ai = parse_response(text)
+                    ai = ai if ai is not None else parse_response(text)
                     report('write', 'done', 'Answer received')
                     report('check', 'now')
                     merged = merge_changes(text_files, binaries, ai, instructions, require_index=False,

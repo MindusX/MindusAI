@@ -35,6 +35,7 @@ from models_hosting import HostedSite, SiteVersion, SiteEditJob
 from hosting_providers import ProviderError
 from hosting_service import _build_adapter, _run_deploy, save_version, clean_files, resolve_github_token
 import forge_jobs
+import chunked_edit
 from site_editor_prompts import (
     SITE_EDIT_SYSTEM_PROMPT, SITE_SELECT_SYSTEM_PROMPT,
     build_edit_user_message, build_select_user_message,
@@ -429,10 +430,31 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
                     kb = max(1, chars // 1024)
                     _rep.step('write', 'now', f"The AI is writing your project… ({kb} KB so far)")
 
-                text = _ask_ai(call_msgs, model_id, require=('<<<FILE:', '<<<SUMMARY>>>', '"files"'),
-                               progress_cb=_progress)
+                ai = None
                 try:
-                    ai = _parse_response(text)
+                    text = _ask_ai(call_msgs, model_id, require=('<<<FILE:', '<<<SUMMARY>>>', '"files"'),
+                                   progress_cb=_progress)
+                except EditFailed as ask_err:
+                    if not chunked_edit.is_size_error(str(ask_err)):
+                        raise
+                    # Projet trop gros pour UNE requête (limite du modèle gratuit) : plusieurs petites requêtes en arrière-plan
+                    rep.step('write', 'now', 'Large project for this AI model: working in several small steps')
+
+                    def _ask_small(m, req, _mid=model_id):
+                        try:
+                            return _ask_ai(m, _mid, require=req)
+                        except EditFailed as e2:
+                            logger.warning(f'site_editor: étape refusée: {e2}')
+                            return ''
+                    try:
+                        ai = chunked_edit.run_chunked(text_files, instructions, _ask_small, _parse_response,
+                                                      lambda t: rep.step('write', 'now', t), is_site=not dynamic)
+                        text = 'chunked'
+                    except Exception as ce_err:
+                        logger.warning(f'site_editor: découpage en étapes impossible: {ce_err}')
+                        raise ask_err
+                try:
+                    ai = ai if ai is not None else _parse_response(text)
                     rep.step('write', 'done', 'Answer received')
                     rep.step('check', 'now')
                     merged = _merge(text_files, binaries, ai, instructions, require_index=not dynamic, convert=convert)
