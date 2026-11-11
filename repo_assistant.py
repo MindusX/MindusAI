@@ -503,6 +503,22 @@ MISE À NIVEAU PROFESSIONNELLE (niveau entreprise) — applique ceci en plus de 
 """
 
 
+_QUESTION_START = re.compile(r"(?i)^\W*(que\b|qu['’]|quand|combien|pourquoi|comment|quel|quelle|quels|quelles|est[- ]ce|y a[- ]t[- ]il|depuis|c['’]est quoi|"
+                             r"dis[- ]moi|explique|what|when|how|why|is\b|are\b|does\b|did\b|who)")
+_PASSIVE = re.compile(r"(?i)(\b(a|ont|avait|avaient|est|sont|[ée]tait|[ée]t[ée]|ete)\s+(?:[ée]t[ée]\s+)?mis(?:e|es)?\s+(?:[àa]\s*)?jou|"
+                      r"\b(was|were|been|is|last)\s+(?:last\s+)?updated|derni[eè]re?s?\s+(?:mise?\s+[àa]\s*jou|modif|mis)|"
+                      r"il y a (?:combien|\d+)|depuis (?:quand|combien)|\bcombien de (?:minutes|temps|jours|heures))")
+_DIRECTIVE = re.compile(r"(?i)(\b(m[eèé]t+r?e?s?|mettre|modifi\w*|am[ée]liore\w*|ajoute\w*|rajoute\w*|corrige\w*|refais|refaire|rends?|rendre|"
+                        r"transforme\w*|moderni\w*|optimise\w*|applique\w*|fais|faire|continu\w*|r[ée]essa\w*|relance\w*|update|upgrade|improve|fix|make)\b|"
+                        r"il faut|je veux|je voudrais|j['’]aimerais|peux[- ]tu|pouvez[- ]vous|tu dois|vous devez|on doit|nous devons|please|can you|i want|i need)")
+
+
+def is_question_not_order(text: str) -> bool:
+    """Question sur l'état d'un dépôt (« a été mis à jour il y a combien de minutes ») : JAMAIS un ordre de modification."""
+    t = (text or '').strip()
+    return bool('?' in t or _QUESTION_START.search(t) or _PASSIVE.search(t))
+
+
 def _history_texts(history, limit=12):
     out = []
     for m in reversed(history or []):
@@ -551,7 +567,10 @@ def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict
                     if role == 'user' and _UPDATE_WORDS.search(c) and not _RETRY.search(c) and len(c) > 20:
                         text = c.strip()
                         break
-        explicit_ask = bool(_UPDATE_WORDS.search(text)) and not _NEW_THING.search(text) and not text.endswith('?')
+        if is_question_not_order(text) and not _RETRY.search(text):
+            return None
+        explicit_ask = (bool(_UPDATE_WORDS.search(text)) and bool(_DIRECTIVE.search(text))
+                        and not _NEW_THING.search(text))
         confirm = False
         if not explicit_ask and len(text) <= 60 and _YES.search(text):
             for role, c in _history_texts(history, 2):
@@ -568,6 +587,7 @@ def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict
                 repo = _repo_in_history(user_id, history)
         if repo is None:
             return None
+        named = _resolve(user_id, text)[0] is not None        # le dépôt est-il NOMMÉ dans le message lui-même ?
         # contexte : ce que l'IA a conclu juste avant (analyse, feuille de route) aide à comprendre « rends-le plus avancé »
         ctx = ''
         for role, c in _history_texts(history, 4):
@@ -581,7 +601,10 @@ def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict
             instructions += '\n' + PRO_UPGRADE_RULES
         return {'repo': {'full': repo.get('full_name') or repo.get('name'),
                          'platform': (repo.get('platform') or 'github').lower(), 'url': repo.get('url')},
-                'instructions': instructions[:4000]}
+                'instructions': instructions[:4000],
+                # dépôt déduit de la conversation (pas nommé dans le message) et pas de « oui » : on demande confirmation
+                'confirm_needed': bool(explicit_ask and not named and not confirm),
+                'request': text[:400]}
     except Exception as e:
         logger.warning(f'repo_assistant.detect_repo_update: {e}')
         return None

@@ -306,6 +306,9 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
             upd = repo_assistant.detect_repo_update(int(user_id), prompt, history)
             if upd:
                 logger.info(f"[Intent] mise à jour du dépôt {upd['repo']['full']} demandée dans la conversation")
+                if upd.get('confirm_needed'):
+                    return {'kind': 'edit_repo_confirm', 'static': False, 'repo': upd['repo'], 'prompt': upd.get('request') or prompt,
+                            'reason': 'repo_update_confirm'}
                 return {'kind': 'edit_repo', 'static': False, 'repo': upd['repo'], 'prompt': upd['instructions'],
                         'reason': 'repo_update'}
         except Exception as e:

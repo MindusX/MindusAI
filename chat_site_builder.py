@@ -1507,6 +1507,16 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
         yield from _run_host_followup(app, user_id, prompt, lang, site_ctx, last, origin, cancel)
         return
 
+    if kind == 'edit_repo_confirm':
+        repo = decision.get('repo') or {}
+        ask = (f"Veux-tu que je mette à jour le dépôt **{repo.get('full')}** avec cette demande : « {decision.get('prompt', '')[:300]} » ?\n\n"
+               f"Cela créera un commit dans ce dépôt. Réponds **oui** pour lancer la mise à jour, ou précise le nom du dépôt à modifier."
+               if lang == 'fr' else
+               f"Do you want me to update the repository **{repo.get('full')}** with this request: “{decision.get('prompt', '')[:300]}”?\n\n"
+               f"This will create a commit in that repository. Reply **yes** to start, or tell me which repository to change.")
+        yield {'type': 'text', 'text': ask}
+        return
+
     if kind == 'edit_repo':
         repo = decision.get('repo') or {}
         new_id, rerr = start_repo_edit_direct(app, user_id, prompt, repo, model_id)
