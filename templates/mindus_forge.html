@@ -1795,6 +1795,18 @@
                                                     </li>
                                                 </template>
                                             </ol>
+                                            <!-- Mise à jour de dépôt : bouton pour l'arrêter avant le commit -->
+                                            <div class="sb-stop" x-show="message.site.repo_edit && message.site.cancellable && !message.site.final" x-cloak>
+                                                <button type="button" class="sb-btn is-stop" :disabled="message.site._stopping" @click="stopRepoEdit(message)">
+                                                    <span class="fc-spinner" x-show="message.site._stopping"></span>
+                                                    <svg x-show="!message.site._stopping" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                                                    <span x-text="message.site._stopping ? i18n.repoStopping : i18n.repoStop"></span>
+                                                </button>
+                                                <div class="sb-sub" x-text="i18n.repoStopHint"></div>
+                                                <div class="sb-host-err" x-show="message.site._stopError" x-cloak>
+                                                    <div class="sb-host-err-t" x-text="message.site._stopError"></div>
+                                                </div>
+                                            </div>
                                             <!-- APERÇU INTÉGRÉ : le site s'affiche ici, avant (et après) la mise en ligne -->
                                             <div class="sb-preview" x-show="previewAvailable(message.site)" x-cloak>
                                                 <div class="sb-pv-bar">
@@ -2229,6 +2241,18 @@
                     noPreview: {{ _("No preview available for this file.")|tojson }},
                     lines: {{ _("lines")|tojson }},
                     stopped: {{ _("Generation stopped by user.")|tojson }},
+                    repoEditing: {{ _("Updating your repository…")|tojson }},
+                    repoEditingSub: {{ _("The AI changes only the files that need it. Nothing is written to your repository until the last step: you can stop it before that.")|tojson }},
+                    repoEdited: {{ _("Repository updated")|tojson }},
+                    repoEditedSub: {{ _("The change was saved as a single commit.")|tojson }},
+                    repoEditFailed: {{ _("Repository update failed")|tojson }},
+                    repoEditFailedSub: {{ _("Nothing was lost: your repository was not modified.")|tojson }},
+                    repoStopped: {{ _("Update stopped")|tojson }},
+                    repoStoppedSub: {{ _("Nothing was changed in your repository.")|tojson }},
+                    repoStop: {{ _("Stop the update")|tojson }},
+                    repoStopping: {{ _("Stopping…")|tojson }},
+                    repoStopHint: {{ _("Stopping now is safe: your repository has not been touched yet.")|tojson }},
+                    repoStopFailed: {{ _("Could not stop the update. Try again.")|tojson }},
                     siteWriting: {{ _("Creating your website…")|tojson }},
                     siteWritingSub: {{ _("The AI is writing the code. You can leave this page: it keeps going on our servers.")|tojson }},
                     siteDeploying: {{ _("Putting your site online…")|tojson }},
@@ -3291,6 +3315,11 @@
                     return ((s.status === 'live' || s.status === 'done') && s.final) ? 'ok' : 'run';
                 },
                 siteTitle(s) {
+                    if (s.repo_edit) {
+                        if (s.cancelled) return this.i18n.repoStopped;
+                        if (s.status === 'failed') return this.i18n.repoEditFailed;
+                        return s.final ? this.i18n.repoEdited : this.i18n.repoEditing;
+                    }
                     if (s.kind === 'edit') {
                         if (s.status === 'failed') return this.i18n.siteEditFailed;
                         return s.final ? this.i18n.siteEdited : this.i18n.siteEditing;
@@ -3301,6 +3330,12 @@
                     return s.stage === 'deploying' ? this.i18n.siteDeploying : this.i18n.siteWriting;
                 },
                 siteSubtitle(s) {
+                    if (s.repo_edit) {
+                        const repo = s.repo ? s.repo + ' · ' : '';
+                        if (s.cancelled) return repo + this.i18n.repoStoppedSub;
+                        if (s.status === 'failed') return repo + this.i18n.repoEditFailedSub;
+                        return repo + (s.final ? this.i18n.repoEditedSub : this.i18n.repoEditingSub);
+                    }
                     if (s.kind === 'edit') {
                         if (s.status === 'failed') return this.i18n.siteEditFailedSub;
                         return s.final ? this.i18n.siteEditedSub : this.i18n.siteEditingSub;
@@ -3402,11 +3437,35 @@
                         fail(this.i18n.siteHostError);
                     }
                 },
+                // Bouton « Arrêter » d'une mise à jour de dépôt : avant le commit, rien n'a été écrit dans le dépôt.
+                async stopRepoEdit(message) {
+                    const s0 = message && message.site;
+                    if (!s0 || !s0.task_id || s0._stopping || s0.final) return;
+                    s0._stopping = true; s0._stopError = '';
+                    try {
+                        const r = await fetch(`/api/chat/site-job/${s0.task_id}/cancel`, {
+                            method: 'POST', credentials: 'same-origin',
+                            headers: { 'Content-Type': 'application/json' }, body: '{}'
+                        });
+                        const d = await r.json().catch(() => ({}));
+                        if (d && d.site) message.site = this.keepPreview(message.site, d.site);
+                        if (d && d.stopped) {
+                            if (message.site) { message.site.cancelled = true; message.site._stopping = false; }
+                            return;
+                        }
+                        const m2 = message.site || s0;
+                        m2._stopping = false;
+                        m2._stopError = (d && d.too_late) ? ((d.error) || this.i18n.repoStopFailed) : ((d && d.error) || this.i18n.repoStopFailed);
+                    } catch (e) {
+                        s0._stopping = false;
+                        s0._stopError = this.i18n.repoStopFailed;
+                    }
+                },
                 // ---------- APERÇU INTÉGRÉ ----------
                 // Le serveur renvoie la carte entière à chaque lecture : l'état de l'aperçu (côté navigateur) est conservé.
                 keepPreview(oldSite, newSite) {
                     if (!oldSite || !newSite) return newSite;
-                    ['_pvOpen', '_pvAuto', '_pvUrl', '_pvExternal', '_pvState', '_pvPolling', '_pvMessage', '_pvError'].forEach((k) => {
+                    ['_pvOpen', '_pvAuto', '_pvUrl', '_pvExternal', '_pvState', '_pvPolling', '_pvMessage', '_pvError', '_stopping', '_stopError'].forEach((k) => {
                         if (oldSite[k] !== undefined) newSite[k] = oldSite[k];
                     });
                     return newSite;
@@ -3494,6 +3553,11 @@
                 },
 
                 stopStreaming() {
+                    // Le bouton Stop du chat arrête aussi une mise à jour de dépôt en cours (elle tourne sur le serveur)
+                    (this.messages || []).forEach((m) => {
+                        const st = m && m.site;
+                        if (st && st.repo_edit && st.cancellable && !st.final) this.stopRepoEdit(m);
+                    });
                     if (this.abortController) { try { this.abortController.abort(); } catch (e) {} }
                     this.isStreaming = false;
                     const streamingMessage = this.messages.find(m => m.isStreaming);
