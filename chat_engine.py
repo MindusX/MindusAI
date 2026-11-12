@@ -1436,6 +1436,8 @@ class ChatEngine:
 
                 if HAS_WEB and _web.looks_like_web_query(prompt):
                     messages = list(messages) + [{"role": "system", "content": _web.research_steering()}]
+                elif HAS_WEB and _web.explicit_search_request(prompt):
+                    messages = list(messages) + [{"role": "system", "content": _web.no_web_notice()}]
 
                 result = self._call_api_with_tools(
                     messages=messages,
@@ -1448,6 +1450,18 @@ class ChatEngine:
                     max_tokens=8192,
                     use_system_prompt=True,
                 )
+
+                if (HAS_WEB and _web.looks_like_web_query(prompt) and _web.explicit_search_request(prompt)
+                        and not any(h.get('name') in WEB_TOOL_NAMES for h in (result.get('tool_calls_made') or []))):
+                    logger.warning("[Chat] Recherche demandée mais non effectuée par l'IA → recherche forcée")
+                    ctx = _web.build_grounding_context(prompt, int(user_id))
+                    if ctx:
+                        forced = self._call_api(
+                            list(messages) + [{"role": "system", "content": ctx}],
+                            model_id=resolved_id, temperature=0.3, max_tokens=8192, use_system_prompt=False,
+                        )
+                        if forced and forced.strip():
+                            result['content'] = forced.strip()
 
                 response_text = result.get('content', '')
 
@@ -1581,6 +1595,23 @@ class ChatEngine:
                         time_budget=60.0,
                     )
                     web_text = (web_result.get('content') or '').strip()
+                    used_web = any(h.get('name') in WEB_TOOL_NAMES for h in (web_result.get('tool_calls_made') or []))
+                    logger.info(f"[Stream] 🔎 Mode recherche web terminé (outil web utilisé: {used_web})")
+
+                    # Le modèle n'a pas appelé l'outil alors que l'utilisateur a demandé de chercher :
+                    # le système fait la recherche lui-même (sinon le modèle invente des sources).
+                    if not used_web and _web.explicit_search_request(prompt):
+                        logger.warning("[Stream] Recherche demandée mais non effectuée par l'IA → recherche forcée")
+                        ctx = _web.build_grounding_context(prompt, int(user_id))
+                        if ctx:
+                            forced = self._call_api(
+                                list(messages) + [{"role": "system", "content": ctx}],
+                                model_id=resolved_id, temperature=0.3, max_tokens=8192,
+                                use_system_prompt=False,
+                            )
+                            if forced and forced.strip():
+                                web_text = forced.strip()
+
                     if web_text:
                         for i in range(0, len(web_text), 40):
                             yield web_text[i:i + 40]
@@ -1592,6 +1623,10 @@ class ChatEngine:
                     logger.error(f"[Stream] Erreur mode recherche web: {web_err}")
                     import traceback
                     traceback.print_exc()
+
+            # Recherche demandée mais Internet non configuré : l'IA doit le dire au lieu d'inventer des sources
+            if HAS_WEB and not _web.looks_like_web_query(prompt) and _web.explicit_search_request(prompt):
+                messages = list(messages) + [{"role": "system", "content": _web.no_web_notice()}]
 
             # Streaming classique avec chaîne de fallback
             chain = self._get_provider_chain(resolved_id)
