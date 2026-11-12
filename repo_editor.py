@@ -321,6 +321,52 @@ def _check_cancel(task_id: int):
         raise RepoEditCancelled(CANCEL_TEXT)
 
 
+INTERRUPTED_TEXT = ('Interrupted by a server restart. Nothing was modified in your repository: you can start the update again.')
+
+
+def mark_interrupted(task_id: int, text: str = INTERRUPTED_TEXT) -> bool:
+    """Termine proprement une mise à jour de dépôt perdue (redémarrage du serveur) : plus jamais relancée, ne bloque plus rien."""
+    from models import db, ForgeTask
+    from models_hosting import ForgeTaskState
+    try:
+        task = ForgeTask.query.get(task_id)
+        if not task or task.status not in ('pending', 'processing'):
+            return False
+        task.status, task.error_message, task.completed_at = 'failed', text[:1000], datetime.utcnow()
+        ForgeTaskState.query.filter_by(task_id=task_id).update({'phase': 'failed', 'detail': text[:300]})
+        db.session.commit()
+        return True
+    except Exception as e:
+        logger.warning(f'repo_editor.mark_interrupted {task_id}: {e}')
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return False
+
+
+def reap_stale_edits(user_id: int, stale_s: int = 120) -> int:
+    """Met fin aux mises à jour « en cours » dont le serveur ne donne plus signe de vie (tâche morte au redémarrage) : elles ne
+    doivent ni bloquer une nouvelle demande, ni être relancées toutes seules. Un commit déjà écrit n'est jamais touché."""
+    from models import db
+    from models_hosting import ForgeTaskState
+    n = 0
+    try:
+        db.session.expire_all()
+        for tid in running_edit_ids(user_id):
+            st = ForgeTaskState.query.get(tid)
+            hb = (st.heartbeat_at or st.started_at) if st else None
+            if hb is None or (datetime.utcnow() - hb).total_seconds() <= stale_s:
+                continue
+            if ((forge_jobs.load(tid) or {}).get('result') or {}).get('commit_sha'):
+                continue
+            if mark_interrupted(tid):
+                n += 1
+    except Exception as e:
+        logger.warning(f'repo_editor.reap_stale_edits: {e}')
+    return n
+
+
 def running_edit_ids(user_id: int) -> list:
     """Mises à jour de dépôt en cours pour cet utilisateur."""
     from models import db, ForgeTask
@@ -480,6 +526,8 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             loaded = {f['path'] for f in text_files} | {f['path'] for f in binaries}
             not_loaded = sorted(all_paths - loaded)                      # existent mais non chargés
             report('analyze', 'done', detail + (' · website detected' if is_site else ''))
+            if is_site:                                                   # site statique : aucun serveur à tester, on n'affiche pas l'étape
+                report('test', 'skipped', 'Static website: no server to run')
             _check_cancel(task_id)
             originals = {f['path']: f['content'] for f in text_files}
             original_files = [dict(f) for f in text_files] + [dict(b) for b in binaries]
