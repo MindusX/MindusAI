@@ -84,6 +84,16 @@ except ImportError:
     HAS_TOOLS = False
     logger.warning("⚠️ chat_tools.py non trouvé — tool calling désactivé")
 
+try:
+    import web_search_tools as _web
+    HAS_WEB = True
+    WEB_TOOL_NAMES = set(_web.TOOL_NAMES)
+except Exception as _web_err:  # module absent ou dépendance manquante
+    _web = None
+    HAS_WEB = False
+    WEB_TOOL_NAMES = set()
+    logger.warning(f"⚠️ web_search_tools indisponible — recherche web désactivée ({_web_err})")
+
 
 # ============================================================
 # PROMPT SYSTÈME ULTIME
@@ -995,6 +1005,14 @@ class ChatEngine:
                 if res.get('action_url'):
                     txt += f"\n\n{res.get('action_label') or 'Ouvrir'} : {res['action_url']}"
                 return txt
+        for tc in reversed(tool_calls_history or []):
+            res = tc.get('result') or {}
+            if tc.get('name') == 'web_search' and res.get('success'):
+                rows = ((res.get('data') or {}).get('results') or [])[:5]
+                if rows:
+                    lines = [f"- [{r.get('title') or r.get('url')}]({r.get('url')}) — {(r.get('snippet') or '')[:160]}"
+                             for r in rows]
+                    return "🔎 Voici les meilleures sources trouvées :\n\n" + "\n".join(lines)
         return ''
 
     @staticmethod
@@ -1019,9 +1037,16 @@ class ChatEngine:
         max_tokens: int = 8192,
         use_system_prompt: bool = True,
         force_tool: Optional[str] = None,
+        tool_names: Optional[set] = None,
+        time_budget: Optional[float] = None,
     ) -> Dict[str, Any]:
         """
         Appelle l'API avec tool calling (boucle jusqu'à réponse finale).
+
+        tool_names : si fourni, seuls ces outils sont proposés à l'IA (ex. outils web uniquement).
+        time_budget : secondes ; passé ce délai, l'IA doit conclure sans nouvel outil (évite les coupures du proxy).
+        Dès qu'un outil web a été utilisé, seuls les outils web restent disponibles : le contenu du web
+        est non fiable et ne doit pas pouvoir déclencher un déploiement ou une modification.
         """
         if not self.available_providers:
             return {'success': False, 'content': '', 'error': 'No providers available'}
@@ -1038,6 +1063,8 @@ class ChatEngine:
             return {'success': bool(content), 'content': content, 'tool_calls_made': []}
 
         tools = get_tools_definition()
+        if tool_names:
+            tools = [t for t in tools if t['function']['name'] in tool_names] or tools
 
         full_messages = []
         if use_system_prompt and self.system_prompt:
@@ -1050,8 +1077,20 @@ class ChatEngine:
         resolved_id = self._resolve_model_id(model_id)
         chain = self._get_provider_chain(resolved_id)
 
+        t_start = time.time()
+        wrapped_up = False
+
         for round_num in range(max_rounds):
             logger.info(f"[Tools] Round {round_num + 1}/{max_rounds}")
+
+            round_tools = tools
+            if time_budget and (time.time() - t_start) > time_budget:
+                round_tools = None
+                if not wrapped_up:
+                    full_messages.append({"role": "system", "content": (
+                        "Le temps de recherche est écoulé : réponds MAINTENANT avec les informations déjà "
+                        "obtenues, sans appeler d'outil. Cite tes sources et signale ce qui reste incertain.")})
+                    wrapped_up = True
 
             response_data = None
             used_model_id = None
@@ -1069,7 +1108,7 @@ class ChatEngine:
                         full_messages,
                         temperature=temperature,
                         max_tokens=max_tokens,
-                        tools=tools,
+                        tools=round_tools,
                         tool_choice=(
                             {'type': 'function', 'function': {'name': force_tool}}
                             if (force_tool and round_num == 0) else 'auto'
@@ -1133,7 +1172,7 @@ class ChatEngine:
                 '<|tool_call_start|>' in content
                 or '<function=' in content
                 or re.search(r'(?:\[?\s*|"(?:name|tool|function)"\s*:\s*")(deploy_website|list_connected_platforms|prepare_deployment|'
-                             r'get_platform_status|suggest_platform_connection|list_available_platforms)\s*(?:[\(\{]|")', content)
+                             r'get_platform_status|suggest_platform_connection|list_available_platforms|web_search|read_webpage)\s*(?:[\(\{]|")', content)
             ):
                 parsed = self._parse_text_tool_call(content)
                 if parsed:
@@ -1165,6 +1204,9 @@ class ChatEngine:
                         'args': {k: v for k, v in tc['args'].items() if k != 'files'},
                         'result': result,
                     })
+
+                if WEB_TOOL_NAMES and any(h['name'] in WEB_TOOL_NAMES for h in tool_calls_history):
+                    tools = [t for t in tools if t['function']['name'] in WEB_TOOL_NAMES] or tools
 
                 continue
 
@@ -1392,6 +1434,9 @@ class ChatEngine:
                     f"(niveau: {generation_level}, model: {resolved_id})"
                 )
 
+                if HAS_WEB and _web.looks_like_web_query(prompt):
+                    messages = list(messages) + [{"role": "system", "content": _web.research_steering()}]
+
                 result = self._call_api_with_tools(
                     messages=messages,
                     user_id=user_id,
@@ -1517,6 +1562,34 @@ class ChatEngine:
                     logger.warning("[Stream] Mode outils sans contenu → streaming classique")
                 except Exception as tool_err:
                     logger.error(f"[Stream] Erreur mode outils: {tool_err}")
+                    import traceback
+                    traceback.print_exc()
+
+            # Mode recherche web : l'IA cherche, lit des pages, puis répond avec ses sources
+            if HAS_TOOLS and HAS_WEB and user_id and _web.looks_like_web_query(prompt):
+                logger.info(f"[Stream] 🔎 Mode recherche web (model: {resolved_id})")
+                try:
+                    web_messages = list(messages) + [{"role": "system", "content": _web.research_steering()}]
+                    web_result = self._call_api_with_tools(
+                        messages=web_messages,
+                        user_id=int(user_id),
+                        model_id=resolved_id,
+                        temperature=0.3,
+                        max_tokens=8192,
+                        max_rounds=8,
+                        tool_names=WEB_TOOL_NAMES,
+                        time_budget=60.0,
+                    )
+                    web_text = (web_result.get('content') or '').strip()
+                    if web_text:
+                        for i in range(0, len(web_text), 40):
+                            yield web_text[i:i + 40]
+                        if conversation_id:
+                            self._create_chat_notification(user_id, conversation_id, web_text)
+                        return
+                    logger.warning("[Stream] Mode recherche web sans contenu → streaming classique")
+                except Exception as web_err:
+                    logger.error(f"[Stream] Erreur mode recherche web: {web_err}")
                     import traceback
                     traceback.print_exc()
 

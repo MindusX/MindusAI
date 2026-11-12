@@ -288,7 +288,7 @@ def get_tools_definition() -> list:
                 }
             }
         },
-    ] + _repo_tools() + _platform_tools()
+    ] + _repo_tools() + _platform_tools() + _web_tools()
 
 
 def _repo_tools() -> list:
@@ -299,6 +299,24 @@ def _repo_tools() -> list:
     except Exception as e:
         logger.warning(f"Outils dépôts indisponibles: {e}")
         return []
+
+
+def _web_tools() -> list:
+    """Outils web (recherche + lecture de pages) : web_search_tools.py. web_search n'apparaît que si une clé API est configurée."""
+    try:
+        import web_search_tools
+        return web_search_tools.tools_definition()
+    except Exception as e:
+        logger.warning(f"Outils web indisponibles: {e}")
+        return []
+
+
+def _web_tool_names() -> set:
+    try:
+        import web_search_tools
+        return set(web_search_tools.TOOL_NAMES)
+    except Exception:
+        return set()
 
 
 def _platform_tool_names() -> set:
@@ -439,6 +457,10 @@ def execute_tool(
                 if refusal:
                     return platform_tools._err(refusal, 'NOT_REQUESTED')
             return repo_assistant.execute(tool_name, tool_args, user_id)
+
+        elif tool_name in _web_tool_names():
+            import web_search_tools
+            return web_search_tools.execute(tool_name, tool_args, user_id)
 
         elif tool_name in _platform_tool_names():
             import platform_tools
