@@ -20,6 +20,7 @@ Utilisation par le moteur IA :
 
 import json
 import logging
+import threading
 from typing import Optional, Any
 
 from chat_tools_handlers import (
@@ -287,7 +288,7 @@ def get_tools_definition() -> list:
                 }
             }
         },
-    ] + _repo_tools()
+    ] + _repo_tools() + _platform_tools()
 
 
 def _repo_tools() -> list:
@@ -300,14 +301,41 @@ def _repo_tools() -> list:
         return []
 
 
+def _platform_tool_names() -> set:
+    try:
+        import platform_tools
+        return set(platform_tools.TOOL_NAMES)
+    except Exception:
+        return set()
+
+
+def _platform_tools() -> list:
+    """Outils pour manipuler les plateformes Git et d'hébergement (platform_tools.py)."""
+    try:
+        import platform_tools
+        return platform_tools.tools_definition()
+    except Exception as e:
+        logger.warning(f"Outils plateformes indisponibles: {e}")
+        return []
+
+
 # ============================================================
 # DISPATCHER
 # ============================================================
+
+_CTX = threading.local()
+
+
+def set_user_message(text: str) -> None:
+    """Mémorise (pour CE fil d'exécution) le vrai message de l'utilisateur : une action déclenchée par une simple question est refusée."""
+    _CTX.msg = text or ''
+
 
 def execute_tool(
     tool_name: str,
     tool_args: dict,
     user_id: int,
+    user_message: Optional[str] = None,
 ) -> dict:
     """
     Exécute un tool IA et retourne le résultat sous forme de dict.
@@ -331,6 +359,8 @@ def execute_tool(
         Dict standardisé.
     """
     logger.info(f"[Tool] {tool_name}({tool_args}) pour user {user_id}")
+    if user_message is None:
+        user_message = getattr(_CTX, 'msg', None)
 
     try:
         tool_args = tool_args or {}
@@ -400,9 +430,19 @@ def execute_tool(
                 framework=tool_args.get('framework', 'static'),
             )
 
-        elif tool_name in ('find_repositories', 'describe_repository', 'update_repositories', 'repo_update_status'):
+        elif tool_name in ('find_repositories', 'describe_repository', 'search_in_repository', 'update_repositories',
+                           'repo_update_status'):
             import repo_assistant
+            if tool_name == 'update_repositories':        # jamais de modification déclenchée par une simple question
+                import platform_tools
+                refusal = platform_tools.action_allowed(tool_name, user_message)
+                if refusal:
+                    return platform_tools._err(refusal, 'NOT_REQUESTED')
             return repo_assistant.execute(tool_name, tool_args, user_id)
+
+        elif tool_name in _platform_tool_names():
+            import platform_tools
+            return platform_tools.execute(tool_name, tool_args, user_id, user_message)
 
         else:
             logger.warning(f"[Tool] Tool inconnu: {tool_name}")

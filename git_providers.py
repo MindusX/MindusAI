@@ -131,6 +131,18 @@ class GitClient:
     def commit_url(self, full: str, sha: str) -> str:
         raise NotImplementedError
 
+    def list_branches(self, full: str, limit: int = 30) -> list:
+        raise NotImplementedError
+
+    def list_commits(self, full: str, branch: str = '', limit: int = 10) -> list:
+        raise NotImplementedError
+
+    def create_repository(self, name: str, description: str = '') -> dict:
+        raise NotImplementedError
+
+    def create_pull_request(self, full: str, head: str, base: str, title: str, body: str = '') -> dict:
+        raise NotImplementedError
+
 
 # ============================================================
 # GITHUB
@@ -232,6 +244,50 @@ class GitHubClient(GitClient):
 
     def commit_url(self, full, sha):
         return f'https://github.com/{full}/commit/{sha}'
+
+    # ---------- plateforme : branches, historique, création, demande de fusion ----------
+    def list_branches(self, full, limit=30):
+        r = self.req('get', f'{GITHUB_API}/repos/{full}/branches', params={'per_page': min(limit, 100)})
+        if r.status_code != 200:
+            raise GitError(f'GitHub: could not list the branches (HTTP {r.status_code}).')
+        return [{'name': b['name'], 'sha': (b.get('commit') or {}).get('sha', '')[:8]} for b in r.json()[:limit]]
+
+    def list_commits(self, full, branch='', limit=10):
+        params = {'per_page': min(limit, 50)}
+        if branch:
+            params['sha'] = branch
+        r = self.req('get', f'{GITHUB_API}/repos/{full}/commits', params=params)
+        if r.status_code != 200:
+            raise GitError(f'GitHub: could not read the history (HTTP {r.status_code}).')
+        return [{'sha': c['sha'][:8], 'message': (c['commit'].get('message') or '').split('\n')[0][:140],
+                 'author': (c['commit'].get('author') or {}).get('name', ''),
+                 'date': (c['commit'].get('author') or {}).get('date', ''), 'url': c.get('html_url', '')}
+                for c in r.json()[:limit]]
+
+    def create_repository(self, name, description=''):
+        slug = slug_repo_name(name)
+        r = self.req('post', f'{GITHUB_API}/user/repos', json={
+            'name': slug, 'description': (description or 'Created with Mindus')[:300], 'private': True, 'auto_init': True}, timeout=40)
+        if r.status_code == 422:
+            raise GitError(f'A repository named "{slug}" already exists on your GitHub account (or the name is not allowed).')
+        if r.status_code in (401, 403):
+            raise GitError('GitHub refused to create the repository: the token needs the "repo" permission.')
+        if r.status_code not in (200, 201):
+            raise GitError(f'GitHub: could not create the repository (HTTP {r.status_code}).')
+        info = r.json()
+        return {'full_name': info.get('full_name'), 'default_branch': info.get('default_branch') or 'main', 'private': True,
+                'url': info.get('html_url', '')}
+
+    def create_pull_request(self, full, head, base, title, body=''):
+        r = self.req('post', f'{GITHUB_API}/repos/{full}/pulls', json={
+            'title': title[:200], 'head': head, 'base': base, 'body': (body or '')[:4000]}, timeout=40)
+        if r.status_code == 422:
+            msg = (r.json().get('errors') or [{}])[0].get('message') or r.json().get('message') or ''
+            raise GitError(f'GitHub did not open the pull request: {msg[:200] or "no difference between the branches, or one already exists"}.')
+        if r.status_code not in (200, 201):
+            raise GitError(f'GitHub: could not open the pull request (HTTP {r.status_code}).')
+        info = r.json()
+        return {'url': info.get('html_url', ''), 'number': info.get('number')}
 
 
 # ============================================================
@@ -415,6 +471,43 @@ class GitLabClient(GitClient):
         return {'success': True, 'commit_sha': sha, 'repo': full, 'branch': target, 'commit_url': self.commit_url(full, sha),
                 'files_count': len(files)}
 
+    # ---------- plateforme : branches, historique, création, demande de fusion ----------
+    def list_branches(self, full, limit=30):
+        r = self.req('get', f'{GITLAB_API}/projects/{self.pid(full)}/repository/branches', params={'per_page': min(limit, 100)})
+        if r.status_code != 200:
+            raise GitError(f'GitLab: could not list the branches (HTTP {r.status_code}).')
+        return [{'name': b['name'], 'sha': (b.get('commit') or {}).get('id', '')[:8]} for b in r.json()[:limit]]
+
+    def list_commits(self, full, branch='', limit=10):
+        params = {'per_page': min(limit, 50)}
+        if branch:
+            params['ref_name'] = branch
+        r = self.req('get', f'{GITLAB_API}/projects/{self.pid(full)}/repository/commits', params=params)
+        if r.status_code != 200:
+            raise GitError(f'GitLab: could not read the history (HTTP {r.status_code}).')
+        return [{'sha': (c.get('id') or '')[:8], 'message': (c.get('title') or '')[:140], 'author': c.get('author_name', ''),
+                 'date': c.get('committed_date') or c.get('created_at') or '', 'url': c.get('web_url', '')}
+                for c in r.json()[:limit]]
+
+    def create_repository(self, name, description=''):
+        leaf = slug_repo_name(name.split('/')[-1])
+        full = f'{self.login()}/{leaf}'
+        if self.req('get', f'{GITLAB_API}/projects/{self.pid(full)}').status_code == 200:
+            raise GitError(f'A project named "{leaf}" already exists on your GitLab account.')
+        info = self.ensure_project(leaf)
+        return {'full_name': info['full_name'], 'default_branch': info.get('default_branch') or 'main', 'private': True,
+                'url': f"{GITLAB_BASE}/{info['full_name']}"}
+
+    def create_pull_request(self, full, head, base, title, body=''):
+        r = self.req('post', f'{GITLAB_API}/projects/{self.pid(full)}/merge_requests', json={
+            'source_branch': head, 'target_branch': base, 'title': title[:200], 'description': (body or '')[:4000]}, timeout=40)
+        if r.status_code == 409:
+            raise GitError('A merge request already exists for these branches.')
+        if r.status_code not in (200, 201):
+            raise GitError(f'GitLab: could not open the merge request (HTTP {r.status_code}) {r.text[:150]}')
+        info = r.json()
+        return {'url': info.get('web_url', ''), 'number': info.get('iid')}
+
 
 # ============================================================
 # BITBUCKET
@@ -579,6 +672,40 @@ class BitbucketClient(GitClient):
         sha = self.commit(full, target, base, changes, {}, message)
         return {'success': True, 'commit_sha': sha, 'repo': full, 'branch': target, 'commit_url': self.commit_url(full, sha),
                 'files_count': len(files)}
+
+    # ---------- plateforme : branches, historique, création, demande de fusion ----------
+    def list_branches(self, full, limit=30):
+        r = self.req('get', f'{BITBUCKET_API}/repositories/{full}/refs/branches', params={'pagelen': min(limit, 100)})
+        if r.status_code != 200:
+            raise GitError(f'Bitbucket: could not list the branches (HTTP {r.status_code}).')
+        return [{'name': b['name'], 'sha': (b.get('target') or {}).get('hash', '')[:8]} for b in r.json().get('values', [])[:limit]]
+
+    def list_commits(self, full, branch='', limit=10):
+        url = f'{BITBUCKET_API}/repositories/{full}/commits' + (f'/{quote(branch, safe="")}' if branch else '')
+        r = self.req('get', url, params={'pagelen': min(limit, 50)})
+        if r.status_code != 200:
+            raise GitError(f'Bitbucket: could not read the history (HTTP {r.status_code}).')
+        return [{'sha': (c.get('hash') or '')[:8], 'message': (c.get('message') or '').split('\n')[0][:140],
+                 'author': (c.get('author') or {}).get('raw', ''), 'date': c.get('date', ''),
+                 'url': ((c.get('links') or {}).get('html') or {}).get('href', '')} for c in r.json().get('values', [])[:limit]]
+
+    def create_repository(self, name, description=''):
+        slug = slug_repo_name(name.split('/')[-1])
+        ws = name.split('/')[0] if '/' in name else self.default_workspace()
+        if self.req('get', f'{BITBUCKET_API}/repositories/{ws}/{slug}').status_code == 200:
+            raise GitError(f'A repository named "{slug}" already exists in your Bitbucket workspace.')
+        info = self.ensure_repository(slug, ws)
+        return {'full_name': info['full_name'], 'default_branch': info.get('default_branch') or 'main', 'private': True,
+                'url': f"https://bitbucket.org/{info['full_name']}"}
+
+    def create_pull_request(self, full, head, base, title, body=''):
+        r = self.req('post', f'{BITBUCKET_API}/repositories/{full}/pullrequests', json={
+            'title': title[:200], 'description': (body or '')[:4000],
+            'source': {'branch': {'name': head}}, 'destination': {'branch': {'name': base}}}, timeout=40)
+        if r.status_code not in (200, 201):
+            raise GitError(f'Bitbucket: could not open the pull request (HTTP {r.status_code}) {r.text[:150]}')
+        info = r.json()
+        return {'url': ((info.get('links') or {}).get('html') or {}).get('href', ''), 'number': info.get('id')}
 
 
 def posixname(path: str) -> str:

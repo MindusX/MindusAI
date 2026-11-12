@@ -39,6 +39,7 @@ import requests
 import forge_jobs
 import chunked_edit
 import git_providers
+import repo_map
 from forge_edit_core import EditProblem, parse_response, merge_changes, diff_files, parse_json
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,9 @@ API = 'https://api.github.com'          # conservé pour compatibilité
 UNKNOWN_SIZE_MAX_READ = 150             # plateformes sans taille de fichier dans l'arbre : au-delà, l'IA choisit d'abord
 CONTEXT_BUDGET_CHARS = 120_000          # au-delà : l'IA choisit d'abord les fichiers utiles
 MAX_SELECTED_FILES = 16
+FULL_READ_CHARS = int(os.environ.get('REPO_FULL_READ_CHARS', '45000'))     # en dessous : tout le dépôt est lu ; au-dessus : carte locale
+MAP_BUDGET_CHARS = int(os.environ.get('REPO_MAP_BUDGET_CHARS', '45000'))   # texte donné à l'IA après choix local des fichiers
+MAP_MIN_FILES = 30                                                          # sans tailles connues : carte locale au-delà de ce nombre
 MAX_TREE_ENTRIES = 3000
 MAX_TEXT_FILE_BYTES = 300_000
 MAX_ASSET_BYTES = 1_500_000             # image/police chargée pour tester un site dans le navigateur
@@ -246,6 +250,31 @@ def _fetch_assets(gh, full: str, entries: list) -> list:
     return out
 
 
+def _fetch_cached(gh, full: str, entries: list, rmap=None) -> list:
+    """Comme _fetch, mais réutilise le contenu déjà téléchargé par la carte locale (aucune requête de plus)."""
+    have, missing = [], []
+    for e in entries:
+        c = rmap.files.get(e['path'], {}).get('content') if rmap else None
+        if c is not None:
+            have.append({'path': e['path'], 'content': c})
+        else:
+            missing.append(e)
+    return have + (_fetch(gh, full, missing) if missing else [])
+
+
+def _select_with_map(gh, full: str, sha: str, entries: list, instructions: str, report=None):
+    """Carte locale du dépôt (mise en cache par commit) puis choix des fichiers pertinents. (chemins | [], carte | None)."""
+    try:
+        if report:
+            report('analyze', 'now', 'Building a local map of the repository (no AI tokens used)')
+        rmap = repo_map.get_map(gh, full, sha, entries)
+        chosen = rmap.select_for_edit(instructions, MAP_BUDGET_CHARS, MAX_SELECTED_FILES)
+        return chosen, rmap
+    except Exception as e:
+        logger.warning(f'repo_editor: carte locale impossible ({e}) : repli sur le choix par l\'IA')
+        return [], None
+
+
 def _select(entries: list, instructions: str, ask_ai) -> list:
     """Gros dépôt : l'IA choisit les fichiers à lire ; repli sur des règles simples."""
     paths = {e['path'] for e in entries}
@@ -357,17 +386,24 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
 
             # ---------------- 2. analyse ----------------
             report('analyze', 'now')
-            if sizes_known and total <= CONTEXT_BUDGET_CHARS:
+            rmap = None
+            if sizes_known and total <= FULL_READ_CHARS:
                 to_read = cand
                 detail = f'{len(cand)} text files read in full'
-            elif not sizes_known and len(cand) <= UNKNOWN_SIZE_MAX_READ:
+            elif not sizes_known and len(cand) <= MAP_MIN_FILES:
                 to_read = cand                      # tailles inconnues (GitLab) : on lit, puis on vérifie le volume
                 detail = f'{len(cand)} text files read'
             else:
-                chosen = set(_select(cand, instructions, ask_ai))
+                # Gros dépôt : carte LOCALE (sans IA, sans jetons) puis lecture des seuls fichiers pertinents
+                chosen, rmap = _select_with_map(gh, full, base_sha, entries, instructions, report)
+                if chosen:
+                    detail = f"large repository: local map built, {len(chosen)} relevant files read out of {len(cand)}"
+                else:                               # la carte n'a rien trouvé : l'IA choisit d'après les noms de fichiers
+                    chosen = _select(cand, instructions, ask_ai)
+                    detail = f'large repository: reading the {len(chosen)} relevant files out of {len(cand)}'
+                chosen = set(chosen)
                 to_read = [e for e in cand if e['path'] in chosen]
-                detail = f'large repository: reading the {len(to_read)} relevant files out of {len(cand)}'
-            text_files = _fetch(gh, full, to_read)
+            text_files = _fetch_cached(gh, full, to_read, rmap)
             if sum(len(f['content']) for f in text_files) > CONTEXT_BUDGET_CHARS and len(to_read) > MAX_SELECTED_FILES:
                 # trop de texte pour l'IA : elle choisit parmi les fichiers déjà lus
                 pool = [{'path': f['path'], 'size': len(f['content'])} for f in text_files]

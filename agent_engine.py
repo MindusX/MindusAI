@@ -728,6 +728,11 @@ class AgentRunner:
         engine = self.engine
         full_prompt = prompt + (("\n\n" + attach_ctx) if attach_ctx else '')
         messages = engine._build_messages(full_prompt, history, None, level, user_id)
+        try:
+            import chat_tools
+            chat_tools.set_user_message(prompt)             # garde-fou : pas d'action sur une simple question
+        except Exception:
+            pass
         confirmed = engine._is_confirmation(prompt, history)
         force_tool = 'deploy_website' if confirmed else None
         if confirmed:
