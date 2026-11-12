@@ -1202,6 +1202,60 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                     </div>
                 </div>
 
+                <!-- AI CV SCREENING (bulk analysis) -->
+                <div id="cvScreeningCard" class="mb-5 border border-[color:var(--border-color)] bg-white/[0.03] p-4 sm:p-5">
+                    <div class="flex items-start gap-3 mb-4">
+                        <div class="w-10 h-10 bg-blue-500/15 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-blue-300"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-base font-semibold text-white">{{ _("AI CV Screening") }}</h2>
+                            <p class="text-xs text-gray-500">{{ _("Analyze all the CVs at once and select the best ones for this job. Works with 100+ CVs.") }}</p>
+                        </div>
+                    </div>
+
+                    <div id="cvsForm">
+                        <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+                            <div>
+                                <label for="cvsTopN" class="block text-xs font-semibold text-gray-400 mb-1">{{ _("How many best CVs to select?") }}</label>
+                                <input id="cvsTopN" type="number" min="1" max="500" value="5" inputmode="numeric" class="form-input w-full sm:w-44" />
+                            </div>
+                            <button id="cvsStartBtn" onclick="startCvScreening()"
+                                class="px-4 py-2.5 bg-white text-black rounded-none font-semibold hover:bg-gray-200 transition flex items-center justify-center gap-2 disabled:opacity-50">
+                                <i data-lucide="zap" class="w-4 h-4"></i>
+                                <span id="cvsStartLabel">{{ _("Analyze CVs & select the best") }}</span>
+                            </button>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-x-6 gap-y-2 mt-3">
+                            <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                                <input type="checkbox" id="cvsShortlist" checked class="accent-blue-500" />
+                                {{ _("Mark the selected candidates as Shortlisted") }}
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                                <input type="checkbox" id="cvsReanalyze" class="accent-blue-500" onchange="refreshCvsPreview()" />
+                                {{ _("Re-analyze CVs that already have a score (uses credits)") }}
+                            </label>
+                        </div>
+
+                        <p id="cvsPreview" class="text-xs text-gray-400 mt-3"></p>
+                    </div>
+
+                    <div id="cvsProgress" class="hidden">
+                        <div class="flex items-center justify-between text-xs text-gray-300 mb-2 gap-3">
+                            <span id="cvsProgressText">{{ _("Starting...") }}</span>
+                            <button onclick="cancelCvScreening()" class="text-xs text-gray-400 hover:text-white underline">{{ _("Cancel") }}</button>
+                        </div>
+                        <div class="h-2 bg-white/10">
+                            <div id="cvsBar" class="h-2 bg-blue-500 transition-all duration-500" style="width:0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">{{ _("You can leave this page: the analysis keeps running in the background.") }}</p>
+                    </div>
+
+                    <div id="cvsError" class="hidden mt-3 text-xs text-red-400"></div>
+                    <div id="cvsResults" class="hidden mt-5"></div>
+                </div>
+
                 <!-- FILTERS + SORT -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
                     <div class="flex flex-wrap gap-2">
@@ -2233,11 +2287,233 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
             document.getElementById('credit-popup').classList.remove('show');
         }
 
+        // ============================================================
+        // AI CV SCREENING (bulk analysis + top N selection)
+        // ============================================================
+        let cvsPollTimer = null;
+        let cvsPreviewData = null;
+
+        function cvsShowError(msg) {
+            const el = document.getElementById('cvsError');
+            if (!el) return;
+            if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+            else { el.textContent = ''; el.classList.add('hidden'); }
+        }
+
+        async function refreshCvsPreview() {
+            const el = document.getElementById('cvsPreview');
+            const btn = document.getElementById('cvsStartBtn');
+            if (!el || !jobId) return;
+            try {
+                const re = document.getElementById('cvsReanalyze')?.checked ? '1' : '0';
+                const res = await fetch(`/api/jobs/${jobId}/cv-screening/preview?reanalyze=${re}`);
+                const d = await res.json();
+                if (!d.success) { el.textContent = ''; return; }
+                cvsPreviewData = d;
+
+                const q = d.quota || {};
+                const credits = q.is_unlimited ? 'unlimited' : (q.remaining ?? 0);
+                const parts = [];
+                parts.push(`${d.cv_readable} readable CV${d.cv_readable !== 1 ? 's' : ''} out of ${d.total_applicants} applicant${d.total_applicants !== 1 ? 's' : ''}`);
+                if (d.already_scored > 0) parts.push(`${d.already_scored} already scored (free)`);
+                if (d.to_analyze > 0) parts.push(`${d.to_analyze} to analyze = ${d.credits_needed} credit${d.credits_needed !== 1 ? 's' : ''} (you have ${credits})`);
+                let txt = parts.join(' · ');
+                const skipped = (d.skipped_no_cv || 0) + (d.skipped_no_text || 0);
+                if (skipped > 0) txt += ` · ${skipped} skipped (no CV or unreadable)`;
+                el.textContent = txt;
+
+                if (btn) btn.disabled = d.cv_readable === 0;
+                if (d.cv_readable === 0) {
+                    el.textContent = d.total_applicants === 0
+                        ? 'No applicants yet for this job.'
+                        : 'No readable CV found yet (candidates must upload a PDF/DOCX/TXT CV).';
+                }
+            } catch (e) {
+                console.error('CV preview error', e);
+            }
+        }
+
+        function setCvsRunningUI(running) {
+            document.getElementById('cvsProgress')?.classList.toggle('hidden', !running);
+            const btn = document.getElementById('cvsStartBtn');
+            const topN = document.getElementById('cvsTopN');
+            if (btn) btn.disabled = running || (cvsPreviewData && cvsPreviewData.cv_readable === 0);
+            if (topN) topN.disabled = running;
+        }
+
+        function updateCvsProgress(run) {
+            const bar = document.getElementById('cvsBar');
+            const txt = document.getElementById('cvsProgressText');
+            if (bar) bar.style.width = (run.progress || 0) + '%';
+            if (txt) {
+                const parts = [`Analyzing CVs: ${run.processed}/${run.total} (${run.progress || 0}%)`];
+                if (run.failed > 0) parts.push(`${run.failed} failed`);
+                txt.textContent = parts.join(' · ');
+            }
+        }
+
+        function startCvsPolling() {
+            stopCvsPolling();
+            cvsPollTimer = setInterval(pollCvScreening, 2000);
+        }
+        function stopCvsPolling() {
+            if (cvsPollTimer) { clearInterval(cvsPollTimer); cvsPollTimer = null; }
+        }
+
+        async function pollCvScreening() {
+            try {
+                const res = await fetch(`/api/jobs/${jobId}/cv-screening/status`);
+                const d = await res.json();
+                if (!d.success || !d.run) return;
+                const run = d.run;
+
+                if (run.status === 'running') {
+                    updateCvsProgress(run);
+                    return;
+                }
+
+                stopCvsPolling();
+                setCvsRunningUI(false);
+
+                if (run.status === 'failed') {
+                    cvsShowError(run.error || 'The analysis failed. Please try again.');
+                    showToast(run.error || 'CV analysis failed', 'error');
+                } else {
+                    showToast(run.status === 'cancelled' ? 'Analysis cancelled' : '✅ Best CVs selected!', run.status === 'cancelled' ? 'info' : 'success');
+                    renderCvsResults(run);
+                }
+
+                await loadApplicants();
+                const sortSel = document.getElementById('sortSelect');
+                if (sortSel) { sortSel.value = 'score_desc'; sortApplicants('score_desc'); }
+                refreshCvsPreview();
+            } catch (e) {
+                console.error('CV poll error', e);
+            }
+        }
+
+        async function startCvScreening() {
+            cvsShowError('');
+            const topN = parseInt(document.getElementById('cvsTopN').value, 10);
+            if (!Number.isInteger(topN) || topN < 1 || topN > 500) {
+                cvsShowError('Enter a number between 1 and 500.');
+                document.getElementById('cvsTopN').focus();
+                return;
+            }
+
+            const btn = document.getElementById('cvsStartBtn');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/jobs/${jobId}/cv-screening/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        top_n: topN,
+                        shortlist: document.getElementById('cvsShortlist').checked,
+                        reanalyze: document.getElementById('cvsReanalyze').checked
+                    })
+                });
+                const d = await res.json();
+
+                if (d.success || d.code === 'ALREADY_RUNNING') {
+                    document.getElementById('cvsResults').classList.add('hidden');
+                    setCvsRunningUI(true);
+                    updateCvsProgress(d.run || { processed: 0, total: 0, progress: 0 });
+                    startCvsPolling();
+                    if (d.success) showToast('🚀 Analysis started', 'info');
+                } else {
+                    cvsShowError(d.error || 'Could not start the analysis.');
+                    showToast(d.error || 'Could not start the analysis', 'error');
+                    btn.disabled = false;
+                }
+            } catch (e) {
+                cvsShowError('Network error: ' + e.message);
+                btn.disabled = false;
+            }
+        }
+
+        async function cancelCvScreening() {
+            try {
+                await fetch(`/api/jobs/${jobId}/cv-screening/cancel`, { method: 'POST' });
+                const txt = document.getElementById('cvsProgressText');
+                if (txt) txt.textContent = 'Cancelling...';
+            } catch (e) { /* ignore */ }
+        }
+
+        function renderCvsResults(run) {
+            const box = document.getElementById('cvsResults');
+            const r = run && run.results;
+            if (!box || !r || !r.top || r.top.length === 0) return;
+
+            const stats = [`${r.ranked_count} CV${r.ranked_count !== 1 ? 's' : ''} ranked`];
+            if (run.analyzed) stats.push(`${run.analyzed} analyzed`);
+            if (run.reused) stats.push(`${run.reused} reused`);
+            if (run.failed) stats.push(`${run.failed} failed`);
+            if (run.credits_used) stats.push(`${run.credits_used} credit${run.credits_used !== 1 ? 's' : ''} used`);
+
+            let notes = '';
+            if (r.selected < r.requested) notes += `<p class="text-xs text-amber-400 mt-1">Only ${r.selected} CV${r.selected !== 1 ? 's were' : ' was'} available, fewer than the ${r.requested} requested.</p>`;
+            if (r.marked_shortlisted > 0) notes += `<p class="text-xs text-purple-300 mt-1">${r.marked_shortlisted} candidate${r.marked_shortlisted !== 1 ? 's' : ''} marked as Shortlisted.</p>`;
+            if (r.quota_exhausted) notes += `<p class="text-xs text-amber-400 mt-1">You ran out of CV analysis credits: some CVs were not analyzed.</p>`;
+            if (run.status === 'cancelled') notes += `<p class="text-xs text-gray-400 mt-1">Analysis cancelled: ranking is based on the CVs analyzed so far.</p>`;
+
+            const rows = r.top.map(c => `
+                <div class="border border-[color:var(--border-color)] p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div class="flex items-center gap-3 sm:w-64 min-w-0">
+                        <div class="w-8 h-8 flex-shrink-0 flex items-center justify-center bg-white/10 text-white text-sm font-bold">${c.rank}</div>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-white truncate">${escapeHtml(c.name)}</div>
+                            <div class="mt-1">${renderAIScoreBadge(c.score)}</div>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs text-gray-400" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(c.summary || '')}</p>
+                        ${(c.matched_skills && c.matched_skills.length) ? `
+                            <div class="flex flex-wrap gap-1 mt-2">
+                                ${c.matched_skills.slice(0, 6).map(sk => `<span class="text-[11px] px-1.5 py-0.5 bg-green-500/10 border border-green-500/20 text-green-300">${escapeHtml(sk)}</span>`).join('')}
+                            </div>` : ''}
+                    </div>
+                    <button onclick="openApplicantDetailModal(${c.application_id})"
+                        class="px-3 py-1.5 text-xs border border-[color:var(--border-color)] text-gray-300 hover:bg-white/5 transition">View</button>
+                </div>
+            `).join('');
+
+            box.innerHTML = `
+                <div class="mb-3">
+                    <h3 class="text-sm font-semibold text-white">Top ${r.selected} selected${r.cutoff_score !== null && r.cutoff_score !== undefined ? ` <span class="text-gray-500 font-normal">(minimum score ${r.cutoff_score}/100)</span>` : ''}</h3>
+                    <p class="text-xs text-gray-500 mt-1">${stats.join(' · ')}</p>
+                    ${notes}
+                </div>
+                <div class="space-y-2">${rows}</div>
+            `;
+            box.classList.remove('hidden');
+            setTimeout(initLucide, 50);
+        }
+
+        async function initCvScreening() {
+            await refreshCvsPreview();
+            try {
+                const res = await fetch(`/api/jobs/${jobId}/cv-screening/status`);
+                const d = await res.json();
+                if (!d.success || !d.run) return;
+                if (d.run.status === 'running') {
+                    setCvsRunningUI(true);
+                    updateCvsProgress(d.run);
+                    startCvsPolling();
+                } else if (d.run.status === 'completed' || d.run.status === 'cancelled') {
+                    renderCvsResults(d.run);
+                }
+            } catch (e) {
+                console.error('CV screening init error', e);
+            }
+        }
+
         // INIT
         window.addEventListener('DOMContentLoaded', async () => {
             await loadSidebarUser();
             await loadJobDetails();
             await loadApplicants();
+            initCvScreening();
 
             updateMessageBadge();
             updateNotificationBadge();
