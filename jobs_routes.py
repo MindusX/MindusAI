@@ -2846,3 +2846,16 @@ def ai_site_cleanup_stale():
             'error': str(e),
             'type': type(e).__name__
         }), 500
+
+
+# ============================================================
+# 🏆 ANALYSE EN LOT DES CV (100+) — blueprint imbriqué
+# Routes : /api/jobs/<job_id>/cv-screening/{preview,start,status,cancel}
+# Doit rester en fin de fichier, AVANT l'enregistrement de jobs_bp sur l'app.
+# ============================================================
+try:
+    from cv_screening import cv_screening_bp
+    jobs_bp.register_blueprint(cv_screening_bp)
+    logger.info("🏆 [CV_SCREENING] Blueprint d'analyse en lot enregistré")
+except Exception as _cv_screen_err:
+    logger.error(f"🏆 [CV_SCREENING] Non chargé : {_cv_screen_err}")
