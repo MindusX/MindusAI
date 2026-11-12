@@ -632,6 +632,17 @@ def snapshot(task_id: int, user_id: int, wants_hosting: Optional[bool] = None) -
         state, final = build_state(task_d, progress, hosting, bool(wants_hosting) or bool(hosting), _completed_age(task), static)
         if state.get('kind') == 'project':
             _add_dynamic_info(state, task_id, task, hosting, loaded)
+        if loaded.get('kind') == 'edit_repo':                      # mise à jour d'un dépôt existant : bouton « Stop » tant que ça tourne
+            state['repo_edit'] = True
+            state['repo'] = (loaded.get('params') or {}).get('repository') or ''
+            state['cancellable'] = not final
+            try:
+                import repo_editor
+                if final and (task.error_message or '').startswith(repo_editor.CANCEL_MARK):
+                    state['cancelled'] = True
+                    state['error'] = (task.error_message or '').replace(repo_editor.CANCEL_MARK, '').strip()
+            except Exception:
+                pass
         return state, final
     except Exception as e:
         logger.warning(f"[ChatSite] snapshot impossible: {e}")
@@ -749,6 +760,12 @@ def start_repo_edit(app, user_id: int, prompt: str, last: Dict[str, Any], site_c
     repo_full = _repo_full_name(old)
     if not repo_full:
         return None, 'no_files'
+    try:
+        import repo_assistant
+        if repo_assistant.is_protected(repo_full):         # dépôt de la plateforme : jamais déduit de la conversation
+            return None, 'protected'
+    except Exception:
+        pass
     platform = (old.platform or 'github').lower()
     _, session_token = _pick_platform(user_id, prompt, site_ctx, prefer=platform)
     token = session_token if platform == 'github' else None
@@ -1514,7 +1531,29 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
                if lang == 'fr' else
                f"Do you want me to update the repository **{repo.get('full')}** with this request: “{decision.get('prompt', '')[:300]}”?\n\n"
                f"This will create a commit in that repository. Reply **yes** to start, or tell me which repository to change.")
+        if decision.get('protected'):
+            ask = ((f"⚠️ **{repo.get('full')}** est le dépôt de la plateforme Mindus elle-même : un commit dedans la redéploie sur Render. "
+                    if lang == 'fr' else
+                    f"⚠️ **{repo.get('full')}** is the Mindus platform's own repository: a commit there redeploys it on Render. ") + ask)
         yield {'type': 'text', 'text': ask}
+        return
+
+    if kind == 'cancel_edit':
+        try:
+            import repo_editor
+            res = repo_editor.cancel_edit(user_id)
+        except Exception as e:
+            logger.warning(f"[ChatSite] arrêt impossible: {e}")
+            res = {'stopped': [], 'too_late': [], 'none': True}
+        if res['stopped']:
+            msg = ("✅ Mise à jour arrêtée. **Rien n'a été modifié** dans ton dépôt." if lang == 'fr'
+                   else "✅ Update stopped. **Nothing was changed** in your repository.")
+        elif res['too_late']:
+            msg = ("Trop tard : le commit était déjà écrit dans le dépôt. Tu peux l'annuler sur GitHub (Commits → Revert)." if lang == 'fr'
+                   else "Too late: the commit was already written. You can undo it on GitHub (Commits → Revert).")
+        else:
+            msg = "Aucune mise à jour de dépôt n'est en cours." if lang == 'fr' else "No repository update is running."
+        yield {'type': 'text', 'text': msg}
         return
 
     if kind == 'edit_repo':
@@ -1550,9 +1589,23 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
             if not new_id:
                 code = (rerr or 'unavailable').split(':', 1)[0]
                 known = ('no_git', 'no_credits', 'unavailable', 'no_files', 'edit_busy', 'not_found')
+                if code == 'protected':
+                    yield {'type': 'text', 'text': (
+                        "Je n'ai rien modifié : le projet de cette conversation est le dépôt de la plateforme Mindus elle-même. "
+                        "Pour le modifier, écris son nom ou son adresse dans ta demande et je te demanderai confirmation."
+                        if lang == 'fr' else
+                        "I changed nothing: the project in this conversation is the Mindus platform's own repository. "
+                        "To change it, write its name or address in your request and I will ask you to confirm.")}
+                    return
                 yield {'type': 'text', 'text': _t(lang, code) if code in known else _t(lang, 'failed', error=(rerr or '')[6:300])}
                 return
-            yield {'type': 'text', 'text': _t(lang, 'start_edit') + '\n\n'}
+            try:
+                from models import ForgeTask
+                _t_new = ForgeTask.query.get(new_id)
+                _target = _repo_full_name(_t_new) if _t_new else ''
+            except Exception:
+                _target = ''
+            yield {'type': 'text', 'text': _t(lang, 'start_edit') + (f" (**{_target}**)" if _target else '') + '\n\n'}
             yield from _follow(lambda: snapshot(new_id, user_id), lambda st: final_text(st, lang, origin),
                                lambda: _mark_seen(new_id, user_id), lang, cancel)
             return

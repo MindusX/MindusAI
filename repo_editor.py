@@ -301,6 +301,72 @@ def _select(entries: list, instructions: str, ask_ai) -> list:
 # ============================================================
 # TÂCHE PRINCIPALE
 # ============================================================
+CANCEL_MARK = '[STOPPED]'
+CANCEL_TEXT = CANCEL_MARK + ' Stopped by you. Nothing was modified in your repository.'
+
+
+class RepoEditCancelled(RepoEditFailed):
+    """L'utilisateur a appuyé sur « Stop » : on s'arrête sans rien écrire."""
+
+
+def _check_cancel(task_id: int):
+    """À appeler avant toute étape coûteuse ou irréversible : lève RepoEditCancelled si l'utilisateur a demandé l'arrêt."""
+    from models import db, ForgeTask
+    try:
+        db.session.rollback()                                   # nouvelle lecture : voir l'arrêt demandé par une autre requête
+        row = db.session.query(ForgeTask.error_message, ForgeTask.status).filter(ForgeTask.id == task_id).first()
+    except Exception:
+        return
+    if row and row[1] == 'failed' and (row[0] or '').startswith(CANCEL_MARK):
+        raise RepoEditCancelled(CANCEL_TEXT)
+
+
+def running_edit_ids(user_id: int) -> list:
+    """Mises à jour de dépôt en cours pour cet utilisateur."""
+    from models import db, ForgeTask
+    from models_hosting import ForgeTaskState
+    try:
+        rows = (db.session.query(ForgeTask.id).join(ForgeTaskState, ForgeTaskState.task_id == ForgeTask.id)
+                .filter(ForgeTask.user_id == user_id, ForgeTaskState.kind == 'edit_repo',
+                        ForgeTask.status.in_(['pending', 'processing'])).all())
+        return [r[0] for r in rows]
+    except Exception as e:
+        logger.warning(f'repo_editor.running_edit_ids: {e}')
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return []
+
+
+def cancel_edit(user_id: int, task_id: int = None) -> dict:
+    """Arrête une mise à jour de dépôt en cours. {'stopped': [ids], 'too_late': [ids], 'none': bool}.
+    Tant que le commit n'est pas écrit, rien ne touche au dépôt : l'arrêt est sûr. Après le commit, c'est trop tard (on le dit)."""
+    from models import db, ForgeTask
+    ids = running_edit_ids(user_id)
+    if task_id is not None:
+        ids = [i for i in ids if i == int(task_id)]
+    out = {'stopped': [], 'too_late': [], 'none': not ids}
+    for tid in ids:
+        try:
+            loaded = forge_jobs.load(tid) or {}
+            if (loaded.get('result') or {}).get('commit_sha'):
+                out['too_late'].append(tid)
+                continue
+            task = ForgeTask.query.get(tid)
+            if task and task.status in ('pending', 'processing'):
+                task.status, task.error_message, task.completed_at = 'failed', CANCEL_TEXT, datetime.utcnow()
+                db.session.commit()
+                out['stopped'].append(tid)
+        except Exception as e:
+            logger.warning(f'repo_editor.cancel_edit {tid}: {e}')
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
+    return out
+
+
 def _fail(task_id: int, message: str, user_id, repo_name: str):
     from models import db, ForgeTask
     try:
@@ -414,6 +480,7 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             loaded = {f['path'] for f in text_files} | {f['path'] for f in binaries}
             not_loaded = sorted(all_paths - loaded)                      # existent mais non chargés
             report('analyze', 'done', detail + (' · website detected' if is_site else ''))
+            _check_cancel(task_id)
             originals = {f['path']: f['content'] for f in text_files}
             original_files = [dict(f) for f in text_files] + [dict(b) for b in binaries]
 
@@ -426,6 +493,7 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                             instructions, text_files, not_provided, [b['path'] for b in binaries])}]
             merged, problem = None, None
             for attempt in range(1, MAX_AI_ATTEMPTS + 1):
+                _check_cancel(task_id)
                 report('write', 'now', 'Second try, fixing a problem' if attempt > 1 else 'The AI is working on your request')
                 report('check', 'todo', '')
                 call = list(messages)
@@ -445,6 +513,7 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                         text = 'chunked'
                     except Exception as ce_err:
                         logger.warning(f'repo_editor: découpage en étapes impossible: {ce_err}')
+                _check_cancel(task_id)                         # arrêt demandé pendant que l'IA écrivait : on jette sa réponse
                 if not text:
                     try:
                         from site_editor import friendly_ai_error
@@ -518,6 +587,7 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             d = diff_files(originals, final)
 
             # ---------------- 6. un seul commit ----------------
+            _check_cancel(task_id)                             # dernier point d'arrêt AVANT d'écrire dans le dépôt
             forge_jobs.set_phase(task_id, 'saving', f'Committing the changes to {label}')
             report('save', 'now', f"Committing {len(d['changed']) + len(d['created']) + len(d['deleted'])} file(s) to {branch} on {label}")
             changes = {pth: final[pth] for pth in d['changed'] + d['created']}
@@ -533,6 +603,13 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             report('save', 'done', f'Committed {sha[:7]} on {branch}')
             _finish_success(app, task_id, user_id, repo_name, result, charged=state.get('charged'))
 
+        except RepoEditCancelled:
+            logger.info(f'repo_editor: tâche {task_id} arrêtée par l\'utilisateur, rien écrit')
+            try:
+                db.session.rollback()
+                report('save', 'skipped', 'Stopped')
+            except Exception:
+                pass
         except (RepoEditFailed, git_providers.GitError) as e:
             logger.warning(f'repo_editor: tâche {task_id} échouée: {e}')
             _fail(task_id, str(e), user_id, repo_name)

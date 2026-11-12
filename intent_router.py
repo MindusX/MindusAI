@@ -287,20 +287,27 @@ def _from_llm(data: Dict[str, Any], prompt: str, history: List[Dict[str, str]],
 # ------------------------------------------------------------------
 # Point d'entrée
 # ------------------------------------------------------------------
+_STOP = re.compile(r"(?i)^\W*(stop|stoppe\w*|arr[eê]te\w*|annule\w*|cancel|abort|interromp\w*|halt)\b")
+
+
 def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[str, str]]],
           last_site: Optional[Dict[str, Any]], user_id: Optional[int] = None) -> Dict[str, Any]:
     history = history or []
     from chat_site_builder import classify_request
 
-    # 1) règles strictes
-    decision = classify_request(prompt, attachments, history, last_site)
-    if decision.get('kind'):
-        return decision
-    if decision.get('reason') == 'code_in_chat':        # « donne-moi le code ici » : on respecte
-        return decision
+    # 0) ARRÊT : « stop », « arrête », « annule » alors qu'une mise à jour de dépôt tourne -> on l'arrête (rien n'est écrit)
+    if user_id and not attachments and _STOP.match((prompt or '').strip()) and len((prompt or '').strip()) <= 80:
+        try:
+            import repo_editor
+            if repo_editor.running_edit_ids(int(user_id)):
+                return {'kind': 'cancel_edit', 'static': False, 'reason': 'stop_request'}
+        except Exception as e:
+            logger.warning(f"[Intent] arrêt: vérification impossible: {e}")
 
-    # 1 bis) « mets à jour le site / le dépôt X » alors qu'on parle d'un dépôt Git de l'utilisateur : le SYSTÈME lance la mise à jour
-    if user_id and not attachments:
+    def _repo_decision():
+        """« mets à jour le dépôt X » : le SYSTÈME lance la mise à jour (ou demande confirmation). None si ce n'est pas une telle demande."""
+        if not user_id or attachments:
+            return None
         try:
             import repo_assistant
             upd = repo_assistant.detect_repo_update(int(user_id), prompt, history)
@@ -308,11 +315,44 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
                 logger.info(f"[Intent] mise à jour du dépôt {upd['repo']['full']} demandée dans la conversation")
                 if upd.get('confirm_needed'):
                     return {'kind': 'edit_repo_confirm', 'static': False, 'repo': upd['repo'], 'prompt': upd.get('request') or prompt,
-                            'reason': 'repo_update_confirm'}
+                            'protected': bool(upd.get('protected')), 'reason': 'repo_update_confirm'}
                 return {'kind': 'edit_repo', 'static': False, 'repo': upd['repo'], 'prompt': upd['instructions'],
                         'reason': 'repo_update'}
         except Exception as e:
             logger.warning(f"[Intent] détection mise à jour de dépôt en échec: {e}")
+        return None
+
+    # 0 bis) un dépôt est NOMMÉ dans le message (adresse GitHub, owner/nom) : il passe AVANT « le dernier site de la conversation »
+    explicit = None
+    if user_id and not attachments:
+        try:
+            import repo_assistant
+            explicit = repo_assistant.explicit_repo_in_message(int(user_id), prompt)
+        except Exception:
+            explicit = None
+        if explicit:
+            dec = _repo_decision()
+            if dec:
+                return dec
+
+    # 1) règles strictes
+    decision = classify_request(prompt, attachments, history, last_site)
+    if decision.get('kind'):
+        # Sécurité : une demande de modification qui nomme un dépôt ne doit JAMAIS partir sur un autre dépôt (le dernier de la conversation).
+        if explicit and decision.get('kind') in ('edit', 'create', 'host'):
+            logger.info(f"[Intent] dépôt nommé {explicit.get('full_name')} : confirmation au lieu de « {decision.get('kind')} » implicite")
+            return {'kind': 'edit_repo_confirm', 'static': False,
+                    'repo': {'full': explicit.get('full_name') or explicit.get('name'), 'platform': (explicit.get('platform') or 'github').lower(),
+                             'url': explicit.get('url')},
+                    'prompt': (prompt or '')[:400], 'reason': 'explicit_repo_guard'}
+        return decision
+    if decision.get('reason') == 'code_in_chat':        # « donne-moi le code ici » : on respecte
+        return decision
+
+    # 1 bis) « mets à jour le site / le dépôt X » alors qu'on parle d'un dépôt Git de l'utilisateur
+    dec = _repo_decision()
+    if dec:
+        return dec
 
     # 2) règles contextuelles
     try:

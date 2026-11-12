@@ -615,6 +615,51 @@ def _repo_in_history(user_id: int, history) -> Optional[Dict[str, Any]]:
     return None
 
 
+
+# ------------------------------------------------------------------
+# Dépôt NOMMÉ explicitement dans le message (adresse ou owner/nom) : il a TOUJOURS priorité sur « le dernier projet de la conversation »
+# ------------------------------------------------------------------
+_GIT_URL = re.compile(r"(?i)(?:https?://)?(?:www\.)?(github\.com|gitlab\.com|bitbucket\.org)/([\w.-]+)/([\w.-]+?)(?:\.git)?(?=[/\s?#,;:!)\]\"']|$)")
+_HOST_PLATFORM = {'github.com': 'github', 'gitlab.com': 'gitlab', 'bitbucket.org': 'bitbucket'}
+
+
+def explicit_repo_in_message(user_id: int, text: str) -> Optional[Dict[str, Any]]:
+    """Le dépôt désigné par une adresse (github.com/owner/nom...) ou par « owner/nom » connu. Jamais deviné : None si rien de tel."""
+    try:
+        text = text or ''
+        m = _GIT_URL.search(text)
+        full = platform = None
+        if m:
+            host, owner, name = m.group(1).lower(), m.group(2), m.group(3)
+            if name.lower() in ('issues', 'pulls', 'pull', 'blob', 'tree', 'wiki'):
+                return None
+            full, platform = f'{owner}/{name}', _HOST_PLATFORM[host]
+        known = all_repos(user_id)
+        if full is None:
+            for r in known:
+                fn = (r.get('full_name') or '')
+                if '/' in fn and re.search(r'(?i)(?<![\w./-])' + re.escape(fn) + r'(?![\w-])', text):
+                    return r
+            return None
+        for r in known:
+            if (r.get('full_name') or '').lower() == full.lower() and (r.get('platform') or 'github').lower() == platform:
+                return r
+        # adresse valide mais absente de la liste (liste incomplète) : on la garde TELLE QUELLE, l'ouverture dira si elle est inaccessible
+        return {'full_name': full, 'name': name, 'platform': platform, 'url': f'https://{m.group(1).lower()}/{full}'}
+    except Exception as e:
+        logger.warning(f'repo_assistant.explicit_repo_in_message: {e}')
+        return None
+
+
+def is_protected(full: str) -> bool:
+    """Dépôts qu'on ne modifie JAMAIS sans confirmation : celui de la plateforme elle-même (Render le redéploie à chaque commit)."""
+    import os
+    mine = {x.strip().lower() for x in (os.environ.get('PROTECTED_REPOS', '') + ',' + os.environ.get('RENDER_GIT_REPO_SLUG', '')).split(',')
+            if x.strip()}
+    f = (full or '').strip().lower()
+    return bool(f) and (f in mine or f.split('/')[-1] in {m.split('/')[-1] for m in mine if '/' not in m})
+
+
 def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict[str, Any]]:
     """{'repo': {full, platform, url}, 'instructions': str} si le message demande de METTRE À JOUR un dépôt connu
     (cité dans le message, ou dans la conversation) ; sinon None. Aucune question n'est posée si le dépôt est clair."""
@@ -642,7 +687,9 @@ def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict
                     break
         if not (explicit_ask or confirm):
             return None
-        repo, _cands = _resolve(user_id, text)            # nom ou description dans le message
+        repo = explicit_repo_in_message(user_id, text)     # adresse / owner/nom écrit dans le message : priorité absolue
+        if repo is None:
+            repo, _cands = _resolve(user_id, text)         # nom ou description dans le message
         if repo is None:
             # sinon le dépôt dont on parle dans la conversation : seulement si le message vise « le site / le dépôt / le projet... »
             # (évite qu'un « ajoute-moi une idée » ne modifie un dépôt) ou répond « oui » à une proposition
@@ -650,7 +697,7 @@ def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict
                 repo = _repo_in_history(user_id, history)
         if repo is None:
             return None
-        named = _resolve(user_id, text)[0] is not None        # le dépôt est-il NOMMÉ dans le message lui-même ?
+        named = (explicit_repo_in_message(user_id, text) is not None) or (_resolve(user_id, text)[0] is not None)  # nommé dans le message ?
         # contexte : ce que l'IA a conclu juste avant (analyse, feuille de route) aide à comprendre « rends-le plus avancé »
         ctx = ''
         for role, c in _history_texts(history, 4):
@@ -666,7 +713,9 @@ def detect_repo_update(user_id: int, prompt: str, history=None) -> Optional[Dict
                          'platform': (repo.get('platform') or 'github').lower(), 'url': repo.get('url')},
                 'instructions': instructions[:4000],
                 # dépôt déduit de la conversation (pas nommé dans le message) et pas de « oui » : on demande confirmation
-                'confirm_needed': bool(explicit_ask and not named and not confirm),
+                'confirm_needed': bool((explicit_ask and not named and not confirm)
+                                       or (is_protected(repo.get('full_name') or repo.get('name')) and not confirm)),
+                'protected': is_protected(repo.get('full_name') or repo.get('name')),
                 'request': text[:400]}
     except Exception as e:
         logger.warning(f'repo_assistant.detect_repo_update: {e}')

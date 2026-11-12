@@ -426,6 +426,31 @@ def site_job_status(task_id: int):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@agent_chat_bp.route('/api/chat/site-job/<int:task_id>/cancel', methods=['POST'])
+@login_required
+def site_job_cancel(task_id: int):
+    """Bouton « Stop » de la carte : arrête une mise à jour de dépôt en cours. Avant le commit, rien n'est écrit dans le dépôt."""
+    try:
+        import repo_editor
+        from chat_site_builder import snapshot
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        res = repo_editor.cancel_edit(int(user_id), task_id)
+        snap = snapshot(task_id, int(user_id))
+        body = {'success': bool(res['stopped']), 'stopped': bool(res['stopped']), 'too_late': bool(res['too_late'])}
+        if snap:
+            body['site'], body['final'] = snap
+        if res['too_late']:
+            body['error'] = 'Too late: the commit was already written in your repository.'
+        elif res['none']:
+            body['error'] = 'This update is not running anymore.'
+        return jsonify(body)
+    except Exception as e:
+        logger.error(f"Error in site_job_cancel: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @agent_chat_bp.route('/api/chat/edit-job/<int:job_id>', methods=['GET'])
 @login_required
 def edit_job_status(job_id: int):
