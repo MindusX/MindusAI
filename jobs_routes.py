@@ -1558,11 +1558,11 @@ def ai_site_generate(job_id):
         logger.info(f"🐾 [AI_SITE_GENERATE] 📝 prompt: {user_prompt[:150]}...")
         logger.info(f"🐾 [AI_SITE_GENERATE] 🧩 sections optionnelles: {optional_sections}")
         
-        if not user_prompt or len(user_prompt) < 10:
+        if not user_prompt or len(user_prompt) < 3:
             logger.warning("🐾 [AI_SITE_GENERATE] ❌ Prompt trop court ou manquant")
             return jsonify({
                 'success': False,
-                'error': 'user_prompt is required (minimum 10 characters)',
+                'error': 'Please describe the site you want (minimum 3 characters)',
                 'code': 'INVALID_PROMPT'
             }), 400
         
@@ -2395,11 +2395,11 @@ def ai_site_generate_stream(job_id):
         # ============================================================
         # VALIDATION DU PROMPT
         # ============================================================
-        if not user_prompt or len(user_prompt) < 10:
+        if not user_prompt or len(user_prompt) < 3:
             logger.warning("🐾 [AI_SITE_GENERATE_STREAM] ❌ Prompt trop court")
             return jsonify({
                 'success': False,
-                'error': 'user_prompt is required (minimum 10 characters)',
+                'error': 'Please describe the site you want (minimum 3 characters)',
                 'code': 'INVALID_PROMPT'
             }), 400
         

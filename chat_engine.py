@@ -2005,6 +2005,190 @@ Analyse ce dépôt Git: type de projet, stack, architecture, fonctionnalités, p
             logger.error(f"Erreur generate_job_site: {e}")
             return {'success': False, 'error': str(e), 'html': '', 'css': '', 'config': {}, 'sections_included': []}
 
+    # ------------------------------------------------------------
+    # Helpers internes pour la génération de mini-site
+    # ------------------------------------------------------------
+    @staticmethod
+    def _strip_code_fences(text: str) -> str:
+        """Retire les ```html / ```css / ```json autour d'un bloc de code."""
+        if not text:
+            return ''
+        t = text.strip()
+        t = re.sub(r'^```[a-zA-Z]*\s*\n?', '', t)
+        t = re.sub(r'\n?```\s*$', '', t)
+        return t.strip()
+
+    def _salvage_job_site_output(self, full_text: str) -> Dict[str, Any]:
+        """
+        Récupère html/css/config quand le modèle n'a pas respecté les
+        délimiteurs : essaie d'abord un JSON, puis du HTML brut.
+        """
+        out = {'html': '', 'css': '', 'config': {}, 'sections_included': []}
+        if not full_text:
+            return out
+
+        cleaned = self._strip_code_fences(full_text)
+
+        # 1) JSON {"html": ..., "css": ...}
+        start, end = cleaned.find('{'), cleaned.rfind('}')
+        if start != -1 and end > start and '"html"' in cleaned[start:end + 1]:
+            try:
+                data = json.loads(cleaned[start:end + 1])
+                out['html'] = data.get('html', '') or ''
+                out['css'] = data.get('css', '') or ''
+                out['config'] = data.get('config', {}) or {}
+                out['sections_included'] = data.get('sections_included', []) or []
+                if out['html']:
+                    return out
+            except json.JSONDecodeError:
+                pass
+
+        # 2) HTML brut (<!DOCTYPE html> ... </html>)
+        m = re.search(r'<!DOCTYPE html>.*?</html>', cleaned, re.IGNORECASE | re.DOTALL)
+        if not m:
+            m = re.search(r'<html.*?</html>', cleaned, re.IGNORECASE | re.DOTALL)
+        if m:
+            out['html'] = m.group(0)
+            css_blocks = re.findall(r'<style[^>]*>(.*?)</style>', out['html'], re.IGNORECASE | re.DOTALL)
+            if css_blocks:
+                out['css'] = "\n".join(css_blocks).strip()
+        return out
+
+    def generate_job_site_streaming(
+        self,
+        user_prompt: str,
+        job_data: Dict[str, Any],
+        generation_level: str = 'fast',
+        brand_color: str = '#0a66c2',
+        brand_secondary_color: str = '#f3f4f6',
+        optional_sections: Optional[List[str]] = None,
+        on_section_start: Optional[Callable[[str], None]] = None,
+        on_chunk: Optional[Callable[[str, str], None]] = None,
+        model_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Génère un mini-site d'offre d'emploi EN STREAMING.
+
+        Appelée par job_handlers._generate_ai_site_worker (thread arrière-plan).
+        Les callbacks on_section_start / on_chunk alimentent l'aperçu live.
+
+        Robustesse :
+          1. Streaming au format à délimiteurs (===HTML=== ... ===END===)
+          2. Si le modèle ignore les délimiteurs → récupération JSON / HTML brut
+          3. Si le streaming échoue totalement → repli sur generate_job_site()
+             (appel classique) et envoi du résultat via les callbacks
+        """
+        fail = lambda err: {
+            'success': False, 'error': err, 'html': '', 'css': '',
+            'config': {}, 'sections_included': [], 'chunks_count': 0,
+        }
+
+        if not self.available_providers:
+            return fail('Aucun provider IA disponible')
+
+        try:
+            full_context = self._build_job_site_context(
+                user_prompt, job_data, brand_color, brand_secondary_color, optional_sections,
+            )
+            messages = [
+                {"role": "system", "content": self.ai_job_site_streaming_system_prompt},
+                {"role": "user", "content": full_context},
+            ]
+            temperature = 0.5 if generation_level == 'fast' else (0.7 if generation_level == 'pro' else 0.9)
+
+            parser = _StreamingDelimiterParser(on_section_start=on_section_start, on_chunk=on_chunk)
+            stream_res = self._call_api_streaming(
+                messages,
+                on_chunk=parser.feed,
+                model_id=model_id,
+                temperature=temperature,
+                max_tokens=16000,
+                use_system_prompt=False,
+            )
+            captured = parser.finalize()
+            chunks_count = stream_res.get('chunks_count', 0)
+            full_text = stream_res.get('full_text', '') or ''
+
+            html = self._strip_code_fences(captured.get('html', ''))
+            css = self._strip_code_fences(captured.get('css', ''))
+            config, sections_included = {}, []
+
+            if captured.get('config', '').strip():
+                try:
+                    cfg_raw = self._strip_code_fences(captured['config'])
+                    config = json.loads(cfg_raw)
+                except Exception:
+                    config = {}
+            if captured.get('sections', '').strip():
+                sections_included = [
+                    x.strip() for x in captured['sections'].replace('\n', ',').split(',') if x.strip()
+                ]
+
+            # --- Étape 2 : le modèle n'a pas suivi le format ---
+            if not html and full_text:
+                logger.warning("[JobSiteStream] Délimiteurs absents → récupération du contenu")
+                salvaged = self._salvage_job_site_output(full_text)
+                html, css = salvaged['html'], salvaged['css'] or css
+                config = salvaged['config'] or config
+                sections_included = salvaged['sections_included'] or sections_included
+                if html:
+                    try:
+                        if on_section_start:
+                            on_section_start('html')
+                        if on_chunk:
+                            on_chunk('html', html)
+                        if css:
+                            if on_section_start:
+                                on_section_start('css')
+                            if on_chunk:
+                                on_chunk('css', css)
+                    except Exception as cb_err:
+                        logger.warning(f"[JobSiteStream] Callback salvage: {cb_err}")
+
+            # --- Étape 3 : repli total sur l'appel classique ---
+            if not html:
+                logger.warning("[JobSiteStream] Streaming sans résultat → repli generate_job_site()")
+                fb = self.generate_job_site(
+                    user_prompt=user_prompt, job_data=job_data,
+                    generation_level=generation_level, brand_color=brand_color,
+                    brand_secondary_color=brand_secondary_color,
+                    optional_sections=optional_sections, model_id=model_id,
+                )
+                if not fb.get('success'):
+                    return fail(fb.get('error') or stream_res.get('error') or 'La génération a échoué')
+                html, css = fb.get('html', ''), fb.get('css', '')
+                config = fb.get('config', {}) or {}
+                sections_included = fb.get('sections_included', []) or []
+                try:
+                    if on_section_start:
+                        on_section_start('html')
+                    if on_chunk:
+                        on_chunk('html', html)
+                        if css:
+                            if on_section_start:
+                                on_section_start('css')
+                            on_chunk('css', css)
+                except Exception as cb_err:
+                    logger.warning(f"[JobSiteStream] Callback repli: {cb_err}")
+
+            if len(html.strip()) < 100:
+                return fail('Le site généré est vide ou trop court')
+
+            if not isinstance(config, dict):
+                config = {}
+
+            return {
+                'success': True,
+                'html': html, 'css': css, 'config': config,
+                'sections_included': sections_included,
+                'tokens_consumed': int((len(html) + len(css)) / 4),
+                'chunks_count': chunks_count,
+                'model_used': stream_res.get('model_used'),
+            }
+        except Exception as e:
+            logger.error(f"Erreur generate_job_site_streaming: {e}", exc_info=True)
+            return fail(str(e))
+
     def _build_job_site_context(
         self,
         user_prompt: str,
