@@ -29,7 +29,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/php/php.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
-    <script src="/static/js/forge_chat_ui.js"></script>
+    <script src="/static/js/forge_chat_ui.js?v=1.1.0"></script>
 
     <style>
         :root {
@@ -444,7 +444,7 @@
         .message-content-wrapper { position: relative; padding-right: 20px; }
         .copy-message-btn {
             position: absolute; right: 0; top: 0;
-            opacity: 0; transition: opacity 0.2s ease;
+            opacity: 0.85; transition: opacity 0.2s ease;
         }
         .user-message-card:hover .copy-message-btn { opacity: 1; }
 
@@ -1030,7 +1030,7 @@
             .level-learn-more { margin: 0.25rem 1rem 0.5rem; font-size: 0.7rem; }
         }
     </style>
-    <link rel="stylesheet" href="/static/css/forge_chat_ui.css">
+    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.1.0">
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
     <!-- Connexion internet coupée : affichée ici, la reprise est automatique au retour du réseau -->
@@ -1707,9 +1707,10 @@
                                 </template>
                                 <div x-show="message.content" class="user-message-card text-[var(--text-primary)] text-[15px] leading-relaxed" :class="message.needsExpansion && !message.expanded ? 'message-collapsed' : 'message-expanded'">
                                     <div class="message-content-wrapper">
-                                        <p x-text="message.content" class="whitespace-pre-wrap break-words"></p>
-                                        <button @click="copyMessage(index)" class="copy-message-btn p-1 hover:bg-[var(--bg-hover)] rounded-[6px]">
-                                            <i data-lucide="copy" class="w-4 h-4 text-[var(--text-muted)]"></i>
+                                        <p x-html="ForgeChat.linkifyText(message.content)" class="whitespace-pre-wrap break-words"></p>
+                                        <button type="button" @click="copyMessage(index)" class="copy-message-btn p-1 hover:bg-[var(--bg-hover)] rounded-[6px]" :class="{'is-ok': message.copied}" :title="i18n.copy" :aria-label="i18n.copy">
+                                            <svg x-show="!message.copied" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                            <svg x-show="message.copied" x-cloak viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                         </button>
                                     </div>
                                 </div>
@@ -1886,6 +1887,35 @@
                                     <!-- Texte + CARTES FICHIER (le code n'est jamais affiché en ligne) -->
                                     <div class="relative markdown-content" :class="{'message-collapsed': message.needsExpansion && !message.expanded}"
                                          x-html="renderAssistant(message)" @click="onMarkdownClick($event, index)"></div>
+
+                                    <!-- Actions sous la réponse : copier, et (si la réponse a été arrêtée) continuer / modifier -->
+                                    <div class="msg-actions" x-show="!message.isStreaming && message.content" x-cloak>
+                                        <button type="button" class="msg-act-btn" :class="{'is-ok': message.copied}" x-show="hasPartial(message)" @click="copyAssistant(index)" :title="i18n.copy" :aria-label="i18n.copy">
+                                            <svg x-show="!message.copied" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                            <svg x-show="message.copied" x-cloak viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                                        </button>
+                                        <template x-if="canResume(message)">
+                                            <div class="msg-resume">
+                                                <button type="button" class="msg-act-btn is-primary" @click="continueGeneration(index)">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+                                                    <span x-text="hasPartial(message) ? i18n.continueLabel : i18n.retryLabel"></span>
+                                                </button>
+                                                <div class="msg-menu" @click.outside="message.menuOpen = false" @keydown.escape.window="message.menuOpen = false">
+                                                    <button type="button" class="msg-act-btn is-outline" @click="message.menuOpen = !message.menuOpen" aria-haspopup="menu" :aria-expanded="message.menuOpen ? 'true' : 'false'">
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                                        <span x-text="i18n.modifyLabel"></span>
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                                    </button>
+                                                    <div class="msg-menu-list" role="menu" x-show="message.menuOpen" x-cloak x-transition.opacity>
+                                                        <button type="button" class="msg-menu-item" role="menuitem" @click="message.menuOpen = false; editPrompt(index)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span x-text="i18n.editPromptLabel"></span></button>
+                                                        <button type="button" class="msg-menu-item" role="menuitem" @click="message.menuOpen = false; regenerate(index)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span x-text="i18n.regenerateLabel"></span></button>
+                                                        <button type="button" class="msg-menu-item" role="menuitem" x-show="hasPartial(message)" @click="message.menuOpen = false; refine(index, 'shorter')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h10"/></svg><span x-text="i18n.shorterLabel"></span></button>
+                                                        <button type="button" class="msg-menu-item" role="menuitem" x-show="hasPartial(message)" @click="message.menuOpen = false; refine(index, 'longer')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span x-text="i18n.longerLabel"></span></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
 
                                     <div class="flex items-center gap-2 mt-2" x-show="!message.isStreaming && message.content && assistantHasCode(message)">
                                         <button @click="pushCodeToGit(message)" class="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-500/10 text-green-600 hover:bg-green-500/20 rounded-[8px] transition-colors">
@@ -2241,6 +2271,17 @@
                     noPreview: {{ _("No preview available for this file.")|tojson }},
                     lines: {{ _("lines")|tojson }},
                     stopped: {{ _("Generation stopped by user.")|tojson }},
+                    continueLabel: {{ _("Continue")|tojson }},
+                    retryLabel: {{ _("Try again")|tojson }},
+                    modifyLabel: {{ _("Modify")|tojson }},
+                    editPromptLabel: {{ _("Edit my message")|tojson }},
+                    regenerateLabel: {{ _("Regenerate the answer")|tojson }},
+                    shorterLabel: {{ _("Make it shorter")|tojson }},
+                    longerLabel: {{ _("Add more detail")|tojson }},
+                    copyFailed: {{ _("Could not copy")|tojson }},
+                    continuePrompt: {{ _("Continue exactly where you stopped, without repeating what is already written.")|tojson }},
+                    shorterPrompt: {{ _("Rewrite your previous answer in a shorter form, keeping only the essentials.")|tojson }},
+                    longerPrompt: {{ _("Rewrite your previous answer with more detail and concrete examples.")|tojson }},
                     repoEditing: {{ _("Updating your repository…")|tojson }},
                     repoEditingSub: {{ _("The AI changes only the files that need it. Nothing is written to your repository until the last step: you can stop it before that.")|tojson }},
                     repoEdited: {{ _("Repository updated")|tojson }},
@@ -4090,10 +4131,66 @@
 
                 toggleMessageExpand(index) { this.messages[index].expanded = !this.messages[index].expanded; },
 
+                // Copie + retour visuel (icône ✓ pendant 2 s) ; fonctionne aussi sans HTTPS / sur mobile
+                copyWithFeedback(message, text) {
+                    if (!message || !text) return;
+                    ForgeChat.copyText(text).then((ok) => {
+                        if (!ok) { this.showSuccessToast(this.i18n.copyFailed); return; }
+                        message.copied = true;
+                        this.showSuccessToast(this.i18n.copied);
+                        clearTimeout(message._copyTimer);
+                        message._copyTimer = setTimeout(() => { message.copied = false; }, 2000);
+                    });
+                },
                 copyMessage(index) {
                     const message = this.messages[index];
-                    navigator.clipboard.writeText(message.content).then(() => {
-                        this.showSuccessToast('Copied to clipboard!');
+                    if (message) this.copyWithFeedback(message, message.content);
+                },
+                copyAssistant(index) {
+                    const message = this.messages[index];
+                    if (message && this.hasPartial(message)) this.copyWithFeedback(message, message.content);
+                },
+
+                // ---- Réponse arrêtée par l'utilisateur : Continuer / Modifier ----
+                hasPartial(message) {
+                    return !!(message && message.content && message.content !== this.i18n.stopped);
+                },
+                canResume(message) {
+                    return !!(message && message.type === 'assistant' && message.status === 'cancelled'
+                              && !message.isStreaming && !this.isStreaming);
+                },
+                lastUserPrompt(index) {
+                    for (let i = index - 1; i >= 0; i--) {
+                        const m = this.messages[i];
+                        if (m && m.type === 'user' && m.content) return m.content;
+                    }
+                    return '';
+                },
+                sendQuick(text) {
+                    if (this.isStreaming || !text) return;
+                    this.chatInputValueModel = text;
+                    this.$nextTick(() => this.sendMessage());
+                },
+                continueGeneration(index) {
+                    const m = this.messages[index];
+                    if (!m) return;
+                    if (this.hasPartial(m)) this.sendQuick(this.i18n.continuePrompt);   // la réponse partielle est conservée côté serveur
+                    else this.regenerate(index);                                         // rien n'avait été écrit : on relance la demande
+                },
+                regenerate(index) {
+                    this.sendQuick(this.lastUserPrompt(index));
+                },
+                refine(index, kind) {
+                    this.sendQuick(kind === 'shorter' ? this.i18n.shorterPrompt : this.i18n.longerPrompt);
+                },
+                editPrompt(index) {
+                    const p = this.lastUserPrompt(index);
+                    if (!p) return;
+                    this.chatInputValueModel = p;
+                    this.$nextTick(() => {
+                        this.adjustTextareaHeight();
+                        const el = document.getElementById('chatInput');
+                        if (el) { el.focus(); try { el.setSelectionRange(p.length, p.length); } catch (e) {} }
                     });
                 },
 
