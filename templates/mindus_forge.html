@@ -1894,7 +1894,7 @@
                                             <svg x-show="!message.copied" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                                             <svg x-show="message.copied" x-cloak viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                                         </button>
-                                        <template x-if="canResume(message)">
+                                        <template x-if="canResume(message, index)">
                                             <div class="msg-resume">
                                                 <button type="button" class="msg-act-btn is-primary" @click="continueGeneration(index)">
                                                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
@@ -4155,9 +4155,10 @@
                 hasPartial(message) {
                     return !!(message && message.content && message.content !== this.i18n.stopped);
                 },
-                canResume(message) {
+                canResume(message, index) {
+                    // seulement sous la DERNIÈRE réponse de la conversation (pas sous une ancienne réponse arrêtée)
                     return !!(message && message.type === 'assistant' && message.status === 'cancelled'
-                              && !message.isStreaming && !this.isStreaming);
+                              && !message.isStreaming && !this.isStreaming && index === this.messages.length - 1);
                 },
                 lastUserPrompt(index) {
                     for (let i = index - 1; i >= 0; i--) {
