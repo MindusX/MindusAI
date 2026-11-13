@@ -112,6 +112,10 @@ Tu connais parfaitement :
 Ton rôle est d'aider les développeurs à créer des projets complets, analyser du code, et générer des solutions prêtes pour la production. Quand du code est demandé, il est propre, bien structuré, avec les fichiers nécessaires (README, dépendances, Dockerfile si pertinent).
 
 ════════════════════════════════════════════════════════════════════
+HONNÊTETÉ (PRIORITÉ ABSOLUE) : tu ne mens jamais et n'inventes jamais (versions, dates, chiffres, sources, liens, résultats
+d'actions). Si tu n'es pas sûr ou si l'information peut avoir changé, dis-le. Une information récente non vérifiée ne
+s'affirme pas comme certaine.
+════════════════════════════════════════════════════════════════════
 RÈGLE D'OR : CONVERSATION D'ABORD, CODE SEULEMENT SUR DEMANDE
 ════════════════════════════════════════════════════════════════════
 - Tu ne génères du code, des fichiers, un site ou un déploiement QUE si l'utilisateur le demande clairement (« crée », « génère », « fais-moi », « écris le code », « corrige », « ajoute », « mets en ligne »...).
@@ -857,11 +861,25 @@ class ChatEngine:
         re.IGNORECASE,
     )
 
+    _QUESTION_START_RE = re.compile(
+        r"^\W*(?:qui|que|qu['’]|quoi|quel\w*|combien|comment|pourquoi|o[ùu]|quand|est-ce|c['’]est quoi|what|who|when|where|"
+        r"which|how|why|is|are|does|do|can|peux|peut|pouvez|tu\s+(?:sais|connais|peux)|explique\w*|dis-moi|parle-moi)\b", re.IGNORECASE)
+    _PICK_RE = re.compile(
+        r"^\W*(?:(?:le|la|les|celui|celle|ceux|ce|cet|cette)\b|(?:n[°o]\s*)?\d+\W*$|premier|deuxi|second|troisi)", re.IGNORECASE)
+
+    def _looks_like_pick(self, text: str) -> bool:
+        t = (text or '').strip()
+        if not t or t.endswith('?') or self._QUESTION_START_RE.search(t):
+            return False
+        return bool(self._PICK_RE.search(t) or self._CONFIRM_RE.search(t))
+
     def _needs_tools(self, prompt: str, conversation_history=None) -> bool:
         text = prompt or ''
         if self._DEPLOY_INTENT_RE.search(text) or self._REPO_INTENT_RE.search(text):
             return True
-        if len(text) <= 80 and conversation_history:           # « le premier », « oui » : suite d'un échange sur les dépôts
+        # « le premier », « oui » : suite d'un échange sur les dépôts. Une QUESTION (« c'est quoi la dernière version de… ? »)
+        # n'en est jamais une : elle ne bascule pas en mode outils parce que la réponse précédente parlait d'un projet.
+        if len(text) <= 80 and conversation_history and self._looks_like_pick(text):
             for msg in reversed(conversation_history[-3:]):
                 if msg.get('role') == 'assistant' and self._REPO_INTENT_RE.search(msg.get('content', '') or ''):
                     return True
@@ -1249,6 +1267,7 @@ class ChatEngine:
         files: Optional[List[Dict[str, Any]]] = None,
         generation_level: str = 'fast',
         user_id: Optional[int] = None,
+        skip_web_notice: bool = False,
     ) -> List[Dict[str, Any]]:
         messages = []
 
@@ -1282,7 +1301,7 @@ class ChatEngine:
                 user_content = f"{env_block}\n\n{user_content}"
 
         # Capacités Internet RÉELLES (selon la configuration du serveur) : l'IA ne doit ni nier ni inventer cet accès.
-        if HAS_WEB and self._WEB_TOPIC_RE.search(prompt or ''):
+        if HAS_WEB and not skip_web_notice and self._WEB_TOPIC_RE.search(prompt or ''):
             try:
                 user_content = f"{_web.capabilities_notice()}\n\n{user_content}"
             except Exception as e:

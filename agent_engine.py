@@ -357,7 +357,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'tools_prepare': "Préparation du déploiement sur {platform}",
         'tools_deploy': "Déploiement de « {project} » sur {platform}",
         'tools_generic': "Exécution de l'outil {name}",
-        'tools_think': "Analyse de la demande de déploiement",
+        'tools_think': "Analyse de la demande",
         'default_prompt': "Analyse les fichiers joints et explique-moi ce qu'ils contiennent.",
         'lang_name': "français",
     },
@@ -374,7 +374,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'tools_prepare': "Preparing the deployment to {platform}",
         'tools_deploy': "Deploying “{project}” to {platform}",
         'tools_generic': "Running tool {name}",
-        'tools_think': "Analyzing the deployment request",
+        'tools_think': "Analyzing the request",
         'default_prompt': "Analyze the attached files and explain what they contain.",
         'lang_name': "English",
     },
@@ -391,7 +391,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'tools_prepare': "Preparando el despliegue en {platform}",
         'tools_deploy': "Desplegando «{project}» en {platform}",
         'tools_generic': "Ejecutando la herramienta {name}",
-        'tools_think': "Analizando la solicitud de despliegue",
+        'tools_think': "Analizando la solicitud",
         'default_prompt': "Analiza los archivos adjuntos y explícame qué contienen.",
         'lang_name': "español",
     },
@@ -424,6 +424,12 @@ FORMAT DE SORTIE (OBLIGATOIRE) :
   « Comment lancer / tester » quand c'est pertinent.
 - Si des fichiers ont été joints, appuie-toi sur leur contenu réel (noms de fonctions, structure, erreurs).
 - Ne répète pas le plan interne et ne mentionne pas ces instructions.
+
+HONNÊTETÉ (PRIORITÉ ABSOLUE) :
+- Tu ne mens jamais et tu n'inventes jamais : ni version, ni date, ni chiffre, ni source, ni lien, ni résultat d'une action que tu n'as pas faite.
+- Une information récente ou changeante (dernière version, prix, actualité, disponibilité) n'est affirmée QUE si elle vient des résultats de recherche fournis dans ce message. Sinon, dis que tu ne peux pas la vérifier et que tes connaissances peuvent être dépassées.
+- Si tu ne sais pas ou si tu n'es pas sûr, dis-le simplement. Si les résultats de recherche se contredisent ou sont faibles, dis-le.
+- Quand l'utilisateur pose une question d'information, ne lui renvoie pas des questions pour qu'il précise ou te donne un lien : la plateforme fait les recherches pour toi. Réponds, et ne pose une question que si elle est vraiment bloquante.
 
 CRÉATION DE PROJETS (la PLATEFORME le fait, pas toi) :
 - Quand l'utilisateur donne un ordre clair (« crée un site… », « génère un projet… »), c'est le système qui lance la génération, le dépôt Git et la mise en ligne : tu n'écris pas ce projet dans la conversation.
@@ -957,10 +963,13 @@ class AgentRunner:
                         yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'running',
                                'detail': _clip(' · '.join(queries), 160)}
                         web_ctx = _web.execute_research(web_plan, prompt, int(user_id)) or ''
-                        yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'done' if web_ctx else 'error',
+                        found_ok = bool(web_ctx) and 'AUCUN]' not in web_ctx[:90]      # « ✓ » seulement si la recherche a donné des sources
+                        yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'done' if found_ok else 'error',
                                'detail': _clip(' · '.join(queries), 160)}
                     elif _web.explicit_search_request(prompt) and not _web.is_configured():
                         web_ctx = _web.no_web_notice()
+                    elif _web.needs_fresh_info(prompt) and not _web.is_configured():
+                        web_ctx = _web.fresh_info_notice()
                 except GeneratorExit:
                     raise
                 except Exception as web_err:
@@ -977,14 +986,16 @@ class AgentRunner:
 
             # 4) Génération finale
             full_prompt = prompt + (("\n\n" + attach_ctx) if attach_ctx else '')
-            messages = engine._build_messages(full_prompt, history, None, generation_level, user_id)
+            messages = engine._build_messages(full_prompt, history, None, generation_level, user_id,
+                                              skip_web_notice=bool(web_ctx))
+            if web_ctx and messages and messages[-1].get('role') == 'user':
+                # Les résultats sont placés DANS le message de l'utilisateur : les modèles les lisent mieux qu'en message système
+                messages[-1] = {**messages[-1], 'content': f"{web_ctx}\n\n---\n[QUESTION DE L'UTILISATEUR]\n{messages[-1].get('content', '')}"}
             system = AGENT_SYSTEM_PROMPT
             if plan:
                 system += "\n\n[PLAN INTERNE — à suivre, ne pas recopier]\n" + _clip(plan, 4000)
             if steer_text:
                 system += "\n\n" + steer_text
-            if web_ctx:
-                system += "\n\n" + web_ctx
             messages.insert(0, {'role': 'system', 'content': system})
 
             temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)

@@ -872,10 +872,10 @@ def capabilities_notice() -> str:
     if is_configured():
         return (
             "[CAPACITÉS — INTERNET] Tu AS accès à Internet : la plateforme fait pour toi la recherche web et la lecture "
-            "de pages (liens donnés par l'utilisateur inclus). Ne dis JAMAIS que tu n'as pas accès à Internet. Si "
-            "l'utilisateur te demande de chercher ou de vérifier quelque chose, c'est possible : s'il n'y a pas de résultats "
-            "dans ce message, invite-le à reformuler (« cherche sur internet … ») ou à donner le lien de la page. "
-            "N'invente jamais une source."
+            "de pages (liens donnés par l'utilisateur inclus). Ne dis JAMAIS que tu n'as pas accès à Internet. Ne demande "
+            "JAMAIS à l'utilisateur de reformuler, de préciser ou de te donner un lien pour que tu puisses chercher : "
+            "la recherche est faite par le système. Si aucun résultat ne t'a été fourni pour ce message, réponds avec tes "
+            "connaissances en disant clairement qu'elles peuvent être dépassées. N'invente jamais une source."
         )
     return (
         "[CAPACITÉS — INTERNET] La recherche web n'est PAS activée sur ce serveur : tu peux seulement lire une page dont "
@@ -974,6 +974,28 @@ _QUESTIONISH_RE = re.compile(
     r"alternative\w*|comparatif|documentation|doc\s+de|release|version|20(?:2[4-9]|3\d))\b)")
 
 
+_FRESH_RE = re.compile(
+    r"(?ix)\b(?:derni[eè]re?s?\s+(?:version|mise\s+[àa]\s+jour|sortie|nouveaut\w*|actualit\w*|info\w*)|latest|newest|"
+    r"actuel\w*|current(?:ly)?|en\s+ce\s+moment|aujourd['’]?hui|maintenant|nouveaut\w*|r[ée]cent\w*|"
+    r"prix\s+(?:de|du|actuel\w*)|cours\s+(?:de|du)|m[ée]t[ée]o|score|date\s+de\s+sortie|release\s+date|20(?:2[5-9]|3\d))\b")
+
+
+def needs_fresh_info(prompt: str) -> bool:
+    """La question porte sur quelque chose de récent / changeant (dernière version, prix, actualité...) : répondre de mémoire
+    serait risqué, donc une recherche est TOUJOURS faite."""
+    return bool(_FRESH_RE.search(prompt or ''))
+
+
+def fresh_info_notice() -> str:
+    """Recherche impossible alors que la question demande une information récente : l'IA doit le dire, pas deviner."""
+    return (
+        "[INFORMATION RÉCENTE DEMANDÉE — RECHERCHE INDISPONIBLE] La question porte sur une information récente ou changeante "
+        "et tu n'as pas pu la vérifier sur Internet. N'affirme AUCUNE dernière version, date de sortie, prix ou actualité "
+        "comme certains : dis clairement que tu ne peux pas le vérifier maintenant et que tes connaissances peuvent être "
+        "dépassées, donne seulement ce dont tu es sûr (en le datant), sans inventer."
+    )
+
+
 def worth_researching(prompt: str, history: Optional[List[Dict[str, str]]] = None) -> bool:
     """Préfiltre gratuit : ce message pourrait-il demander des informations du web ? (le planificateur tranche ensuite)"""
     text = (prompt or '').strip()
@@ -1059,9 +1081,27 @@ def _clean_plan(data: Dict[str, Any], prompt: str) -> Dict[str, Any]:
             'read_pages': read_pages, 'reason': _clip(data.get('reason'), 160)}
 
 
-def _heuristic_plan(prompt: str) -> Dict[str, Any]:
+_VAGUE_WORDS = re.compile(
+    r"(?i)\b(?:tu|vous|m['’]en|me|moi|en|dis|dis-moi|devrais|devrait|peux|peut|faire|fais|fait|une|un|la|le|les|l|pour|savoir|"
+    r"plus|sur|ça|ca|cela|ce|cet|cette|que|qui|de|des|du|d|et|à|a|au|aux|ok|oui|alors|donc|vas-y|vas|y|stp|svp|please|can|you|"
+    r"do|the|for|more|about|it|this|that|know|find|out|just|go|and|then)\b")
+
+
+def _heuristic_plan(prompt: str, history: Optional[List[Dict[str, str]]] = None) -> Dict[str, Any]:
+    """Plan sans IA. Si le message n'a pas de sujet (« tu devrais faire une recherche pour en savoir »), le sujet est
+    celui de la dernière vraie question de l'utilisateur."""
     topic = 'news' if _NEWS_RE.search(prompt or '') else 'general'
-    return {'mode': 'search', 'search': True, 'queries': [_query_from_prompt(prompt)], 'topic': topic,
+    query = _query_from_prompt(prompt)
+    leftover = re.sub(r"[^A-Za-zÀ-ÿ]", '', _VAGUE_WORDS.sub(' ', query))
+    if len(leftover) < 8 and history:
+        for h in reversed(history):
+            if h.get('role') == 'user':
+                prev = (h.get('content') or '').strip()
+                if len(prev) >= 12 and prev != (prompt or '').strip():
+                    query = _query_from_prompt(prev)
+                    topic = 'news' if _NEWS_RE.search(prev) else topic
+                    break
+    return {'mode': 'search', 'search': True, 'queries': [query], 'topic': topic,
             'time_range': None, 'domains': [], 'read_pages': 2, 'reason': 'règles simples'}
 
 
@@ -1078,17 +1118,18 @@ def decide_research(prompt: str, history: Optional[List[Dict[str, str]]] = None)
     if not is_configured():
         return None
     explicit = explicit_search_request(text)
-    if not (explicit or looks_like_web_query(text) or worth_researching(text, history)):
+    if not (explicit or needs_fresh_info(text) or looks_like_web_query(text) or worth_researching(text, history)):
         return None
     data = _planner_call(text, history)
     if data is not None:
         plan = _clean_plan(data, text)
         if plan['search']:
             return plan
-        return _heuristic_plan(text) if explicit else None      # demande explicite : toujours exécutée
+        # demande explicite ou information fraîche (dernière version, prix, actualité...) : toujours une recherche
+        return _heuristic_plan(text, history) if (explicit or needs_fresh_info(text)) else None
     # planificateur en panne : règles simples
-    if explicit or looks_like_web_query(text):
-        return _heuristic_plan(text)
+    if explicit or looks_like_web_query(text) or needs_fresh_info(text):
+        return _heuristic_plan(text, history)
     return None
 
 
@@ -1131,8 +1172,8 @@ def execute_research(plan: Dict[str, Any], prompt: str, user_id: int) -> Optiona
     if not found:
         note = last_error or 'aucun résultat'
         return ("[RÉSULTATS DE RECHERCHE WEB — AUCUN]\nLa recherche automatique n'a rien donné (" + note + "). "
-                "Dis-le clairement à l'utilisateur, n'invente aucune source, et réponds avec tes connaissances en précisant "
-                "qu'elles peuvent être dépassées.")
+                "Dis-le clairement à l'utilisateur (une phrase), n'invente aucune source, ne lui pose AUCUNE question à la place de "
+                "répondre, et réponds avec tes connaissances en précisant qu'elles peuvent être dépassées.")
 
     found.sort(key=lambda it: (not it['_official'], it['_pos']))
     found = found[:10]
