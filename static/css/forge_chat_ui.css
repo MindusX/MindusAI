@@ -332,3 +332,56 @@ html.dark .hub-header:hover, html.dark .model-row:hover { background: #2a2a2d; }
 .sb-pv-fail { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 14px; }
 .sb-pv-busy b, .sb-pv-fail b { display: block; font-size: 14px; }
 .sb-pv-busy small, .sb-pv-fail small { display: block; opacity: .75; font-size: 12.5px; margin-top: 2px; }
+
+
+/* ============================================================
+   Liens : TOUS les liens / URL de l'interface de chat sont bleus
+   ============================================================ */
+.markdown-content a, .user-message-card a, a.chat-link, .sb-link a, .sb-repo a, .ag-step-detail a,
+.message-content-wrapper a, .assistant-message-container a:not(.fc-card):not(.msg-act-btn) {
+    color: #2563eb !important; text-decoration: underline !important; text-underline-offset: 2px; word-break: break-word;
+}
+.markdown-content a:hover, .user-message-card a:hover, a.chat-link:hover, .sb-link a:hover, .sb-repo a:hover,
+.ag-step-detail a:hover { color: #1d4ed8 !important; }
+html.dark .markdown-content a, html.dark .user-message-card a, html.dark a.chat-link, html.dark .sb-link a,
+html.dark .sb-repo a, html.dark .ag-step-detail a, html.dark .message-content-wrapper a,
+html.dark .assistant-message-container a:not(.fc-card):not(.msg-act-btn) { color: #60a5fa !important; }
+html.dark .markdown-content a:hover, html.dark .user-message-card a:hover, html.dark a.chat-link:hover,
+html.dark .sb-link a:hover, html.dark .sb-repo a:hover, html.dark .ag-step-detail a:hover { color: #93c5fd !important; }
+
+/* ============================================================
+   Bouton « Copier » de la carte du message utilisateur : TOUJOURS visible (mobile : pas de survol)
+   ============================================================ */
+.message-content-wrapper { padding-right: 32px !important; }
+.copy-message-btn { opacity: 0.85 !important; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; }
+.copy-message-btn:hover, .copy-message-btn:focus-visible { opacity: 1 !important; color: var(--text-primary); }
+.copy-message-btn.is-ok { color: #10b981; }
+
+/* ============================================================
+   Barre d'actions sous la réponse de l'IA : Copier · Continuer · Modifier ▾
+   ============================================================ */
+.msg-actions { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.msg-act-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; min-height: 32px; border-radius: 8px;
+    font-size: 13px; line-height: 1; color: var(--text-muted); background: transparent; border: 1px solid transparent;
+    cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.msg-act-btn:hover, .msg-act-btn:focus-visible { background: var(--bg-hover); color: var(--text-primary); }
+.msg-act-btn.is-ok { color: #10b981; }
+.msg-act-btn.is-primary { background: var(--text-primary); color: var(--bg-page); }
+.msg-act-btn.is-primary:hover { opacity: .88; background: var(--text-primary); color: var(--bg-page); }
+.msg-act-btn.is-outline { border-color: var(--border-color); color: var(--text-primary); }
+.msg-act-btn svg { flex: none; }
+.msg-resume { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.msg-menu { position: relative; display: inline-block; }
+.msg-menu-list {
+    position: absolute; left: 0; bottom: calc(100% + 6px); min-width: 230px; max-width: 86vw; padding: 6px; z-index: 60;
+    background: var(--bg-card, var(--bg-page)); border: 1px solid var(--border-color); border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .28); backdrop-filter: blur(8px);
+}
+.msg-menu-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 8px;
+    font-size: 14px; color: var(--text-primary); background: transparent; border: 0; cursor: pointer;
+}
+.msg-menu-item:hover, .msg-menu-item:focus-visible { background: var(--bg-hover); }
+.msg-menu-item svg { flex: none; color: var(--text-muted); }
