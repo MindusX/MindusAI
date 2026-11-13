@@ -375,6 +375,49 @@
   }
 
   // ------------------------------------------------------------------
+  // Liens cliquables dans un texte brut (message de l'utilisateur) : HTML sûr, liens en bleu (classe chat-link)
+  // ------------------------------------------------------------------
+  function linkifyText(text) {
+    var esc = escapeHtml(String(text == null ? '' : text));
+    return esc.replace(/\b((?:https?:\/\/|www\.)[^\s<]+)/gi, function (m) {
+      var url = m, tail = '';
+      var t = /(?:[.,:!?)\]'»]|&quot;|&#39;|&#x27;)+$/.exec(url);   // ponctuation de fin de phrase : hors du lien
+      if (t) { tail = t[0]; url = url.slice(0, url.length - tail.length); }
+      if (!url) return m;
+      var href = /^www\./i.test(url) ? 'https://' + url : url;
+      return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" class="chat-link">' + url + '</a>' + tail;
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Copie dans le presse-papiers (fonctionne aussi en HTTP / anciens navigateurs mobiles)
+  // ------------------------------------------------------------------
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  function copyText(text) {
+    text = String(text == null ? '' : text);
+    var nav = global.navigator;
+    if (nav && nav.clipboard && nav.clipboard.writeText && global.isSecureContext) {
+      return nav.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  // ------------------------------------------------------------------
   // Flux NDJSON (une ligne JSON par événement)
   // ------------------------------------------------------------------
   function dispatchLine(line, onEvent) {
@@ -417,10 +460,12 @@
   // Export
   // ------------------------------------------------------------------
   global.ForgeChat = {
-    version: '1.0.0',
+    version: '1.1.0',
     readNdjson: readNdjson,
     codeBlocks: codeBlocks,
     renderAssistantHtml: renderAssistantHtml,
+    linkifyText: linkifyText,
+    copyText: copyText,
     fileMeta: fileMeta,
     formatSize: formatSize,
     extOf: extOf,
