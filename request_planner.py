@@ -191,6 +191,40 @@ def wants_static(prompt: str) -> bool:
     return bool(_STATIC_ASK.search(text))
 
 
+# Technologies SERVEUR : si l'utilisateur les cite (sans les nier), « statique » ne peut pas être respecté.
+_SERVER_TECH = re.compile(
+    r"(?i)\b(flask|django|fastapi|express|node(?:\.?js)?|laravel|symfony|php|spring|rails|back-?end|api\s+rest|"
+    r"base\s+de\s+donn[ée]es|database|base\s+de\s+datos|mongo(?:db)?|postgres(?:ql)?|mysql|sqlite)\b")
+# « sans backend », « without database »... : une négation n'est pas une demande de backend
+_NEG_TECH = re.compile(
+    r"(?i)\b(?:sans|without|sin|no|pas\s+de|aucun\w*)\s+(?:de\s+|d['’]\s*|un\s+|une\s+|a\s+)?"
+    r"(?:back-?end|serveur|server|base\s+de\s+donn[ée]es|database|base\s+de\s+datos|php|flask|django|node(?:\.?js)?)\b")
+# Demande explicite de dynamique / backend
+_DYNAMIC_ASK = re.compile(
+    r"(?i)\b(?:dynamiques?|dynamic|din[áa]mic[oa]s?)\b|\bback-?end\b|base\s+de\s+donn[ée]es|\bdatabase\b|\bflask\b|\bdjango\b|"
+    r"\bfastapi\b|\bnode(?:\.?js)?\b|\bexpress\b|\blaravel\b|\bphp\b|api\s+rest")
+
+
+def explicit_static(text: str) -> bool:
+    """True si l'utilisateur demande EXPLICITEMENT un site statique ET ne cite aucune technologie serveur.
+    Ce choix explicite est prioritaire : comptes, quiz, tableau de bord... sont alors simulés dans le navigateur."""
+    t = text or ''
+    if not wants_static(t):
+        return False
+    return not _SERVER_TECH.search(_NEG_TECH.sub(' ', t))
+
+
+def static_choice(texts: Iterable[str]) -> Optional[bool]:
+    """Dernier choix explicite de l'utilisateur dans la conversation (textes du plus ancien au plus récent) :
+    True = statique, False = dynamique / backend, None = aucun choix exprimé."""
+    for t in reversed([x for x in (texts or []) if isinstance(x, str) and x.strip()]):
+        if explicit_static(t):
+            return True
+        if _NOT_STATIC_ASK.search(t) or _DYNAMIC_ASK.search(_NEG_TECH.sub(' ', t)):
+            return False
+    return None
+
+
 def wants_backend_upgrade(prompt: str) -> bool:
     """True si la demande (modification d'un site existant) exige un backend : stockage de données, comptes,
     tableau de bord, « dynamique »... Une simple retouche visuelle (couleur, texte...) n'en fait pas partie."""

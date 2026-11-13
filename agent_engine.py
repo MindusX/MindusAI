@@ -348,6 +348,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'files': "Analyse des fichiers joints",
         'files_detail': "{n} fichier(s) · {lines} lignes",
         'think': "Réflexion",
+        'web': "Recherche sur Internet",
         'write': "Génération du code",
         'tools_check': "Vérification des plateformes connectées",
         'tools_available': "Consultation des plateformes disponibles",
@@ -364,6 +365,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'files': "Analyzing attached files",
         'files_detail': "{n} file(s) · {lines} lines",
         'think': "Thinking",
+        'web': "Searching the web",
         'write': "Generating code",
         'tools_check': "Checking connected platforms",
         'tools_available': "Looking up available platforms",
@@ -380,6 +382,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'files': "Analizando los archivos adjuntos",
         'files_detail': "{n} archivo(s) · {lines} líneas",
         'think': "Razonamiento",
+        'web': "Buscando en Internet",
         'write': "Generando el código",
         'tools_check': "Comprobando las plataformas conectadas",
         'tools_available': "Consultando las plataformas disponibles",
@@ -421,6 +424,11 @@ FORMAT DE SORTIE (OBLIGATOIRE) :
   « Comment lancer / tester » quand c'est pertinent.
 - Si des fichiers ont été joints, appuie-toi sur leur contenu réel (noms de fonctions, structure, erreurs).
 - Ne répète pas le plan interne et ne mentionne pas ces instructions.
+
+CRÉATION DE PROJETS (la PLATEFORME le fait, pas toi) :
+- Quand l'utilisateur donne un ordre clair (« crée un site… », « génère un projet… »), c'est le système qui lance la génération, le dépôt Git et la mise en ligne : tu n'écris pas ce projet dans la conversation.
+- Si l'utilisateur demande seulement si tu PEUX créer un projet, ou ne dit pas ce qu'il veut : réponds normalement (oui), propose les types de projet (site statique HTML/CSS/JS, site dynamique avec backend, API/application) et demande lequel et pour quel sujet. N'écris AUCUN code et ne génère rien avant son choix.
+- Si l'utilisateur demande un projet STATIQUE, c'est un projet statique : jamais de backend ni de base de données.
 """
 
 PLANNER_SYSTEM_PROMPT = """Tu es le module de RÉFLEXION de Mindus Forge. Tu penses à voix haute avant d'écrire du code,
@@ -893,13 +901,16 @@ class AgentRunner:
             # 1 bis) Le chat utilise LE MÊME système que la page « Deploy a website » pour CRÉER un site / un projet,
             #        le MODIFIER (site déjà créé dans cette conversation) et le METTRE EN LIGNE (« héberge-le »).
             #        Le code n'est jamais écrit dans la conversation : une carte montre les étapes en direct.
+            steer_text = ''             # consigne système quand la demande est une QUESTION (« peux-tu créer un projet ? »)
             if user_id and site_ctx and site_ctx.get('app') is not None:
                 decision = {'kind': None}
                 try:
                     from intent_router import route as route_intent
+                    site_ctx['user_prompt'] = prompt                # les vrais mots de l'utilisateur (le routeur peut reformuler)
                     decision = route_intent(prompt, attachments, history, site_ctx.get('last_site'), user_id=user_id)
                 except Exception as site_err:
                     logger.error(f"[Agent] Détection d'une demande de projet impossible: {site_err}")
+                steer_text = decision.get('steer') or ''
                 if decision.get('kind'):
                     from chat_site_builder import run_project_request
                     for ev in run_project_request(site_ctx['app'], int(user_id), decision.get('prompt') or prompt, history, lang, generation_level,
@@ -913,7 +924,7 @@ class AgentRunner:
                 from chat_engine import HAS_TOOLS
             except Exception:
                 HAS_TOOLS = False
-            if HAS_TOOLS and user_id and engine._needs_tools(prompt, history):
+            if HAS_TOOLS and user_id and not steer_text and engine._needs_tools(prompt, history):
                 produced = False
                 try:
                     for ev in self._tool_mode(prompt, history, attach_ctx, generation_level, lang, model_id, int(user_id)):
@@ -931,10 +942,30 @@ class AgentRunner:
                     yield {'type': 'done', 'model': used_model, 'seconds': round(time.time() - t0, 1)}
                     return
 
+            # 2 bis) INTERNET : recherche web + lecture de pages (liens fournis inclus). Le SYSTÈME fait la recherche et donne
+            #        les résultats au modèle (les modèles gratuits n'appellent pas toujours l'outil, et inventent des sources).
+            web_ctx = ''
+            if user_id and not steer_text:
+                try:
+                    import web_search_tools as _web
+                    wants_web = bool(_web._URL_RE.search(prompt or '')) or _web.explicit_search_request(prompt) or (
+                        _web.looks_like_web_query(prompt) and not _CODE_INTENT_RE.search(prompt or ''))
+                    if wants_web:
+                        web_label = tr(lang, 'web')
+                        yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'running'}
+                        web_ctx = _web.build_grounding_context(prompt, int(user_id)) or ''
+                        if not web_ctx and _web.explicit_search_request(prompt) and not _web.is_configured():
+                            web_ctx = _web.no_web_notice()
+                        yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'done' if web_ctx else 'error'}
+                except GeneratorExit:
+                    raise
+                except Exception as web_err:
+                    logger.warning(f"[Agent] Recherche web impossible: {web_err}")
+
             # 3) Réflexion : réservée aux comptes payants / code VIP / licence
             can_reason = user_can_reason(user_id)
             plan = ''
-            if can_reason and should_think(prompt, attachments, generation_level):
+            if can_reason and not steer_text and not web_ctx and should_think(prompt, attachments, generation_level):
                 for ev in self._think(prompt, history, attach_ctx, generation_level, lang, model_id):
                     if ev['type'] == 'thinking_end':
                         plan = ev.pop('_plan', '')
@@ -946,13 +977,19 @@ class AgentRunner:
             system = AGENT_SYSTEM_PROMPT
             if plan:
                 system += "\n\n[PLAN INTERNE — à suivre, ne pas recopier]\n" + _clip(plan, 4000)
+            if steer_text:
+                system += "\n\n" + steer_text
+            if web_ctx:
+                system += "\n\n" + web_ctx
             messages.insert(0, {'role': 'system', 'content': system})
 
             temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
             filt = _ThinkTagFilter()
             try:                      # le modèle ne peut pas citer une adresse d'hébergement ou un « déployé » non prouvés
                 import truth_guard
-                guard = truth_guard.TruthGuard(allowed=truth_guard.real_urls_for_user(user_id, prompt), deployed=False, lang=lang)
+                guard = truth_guard.TruthGuard(
+                    allowed=list(truth_guard.real_urls_for_user(user_id, prompt)) + list(truth_guard.extract_urls(web_ctx)),
+                    deployed=False, lang=lang)
             except Exception as guard_err:
                 logger.warning(f"[Agent] filtre de vérité indisponible: {guard_err}")
                 guard = None

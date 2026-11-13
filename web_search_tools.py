@@ -847,11 +847,30 @@ def _query_from_prompt(prompt: str) -> str:
 
 def no_web_notice() -> str:
     return (
-        "[ACCÈS INTERNET INDISPONIBLE] Tu n'as PAS accès à Internet dans cette conversation : aucune "
-        "recherche n'est possible. Si l'utilisateur demande de chercher sur le web ou des informations "
-        "récentes, dis-le clairement en une phrase, puis réponds avec tes connaissances en précisant "
-        "qu'elles peuvent être dépassées. N'invente JAMAIS de sources, de liens, de dates de sortie, "
-        "de numéros de version ou de numéros de PEP que tu n'es pas certain de connaître."
+        "[RECHERCHE WEB NON ACTIVÉE] La recherche sur Internet n'est pas activée sur cette plateforme "
+        "(clé TAVILY_API_KEY ou SERPER_API_KEY absente côté serveur). Tu peux seulement lire une page dont "
+        "l'utilisateur te donne l'adresse. S'il demande de chercher sur le web ou des informations récentes, "
+        "dis-le clairement en une phrase (la recherche web doit être activée par l'administrateur de la plateforme), "
+        "puis réponds avec tes connaissances en précisant qu'elles peuvent être dépassées. N'invente JAMAIS de "
+        "sources, de liens, de dates de sortie, de numéros de version ou de numéros de PEP que tu n'es pas certain de connaître."
+    )
+
+
+def capabilities_notice() -> str:
+    """Ce que l'IA peut VRAIMENT faire côté Internet, selon la configuration réelle du serveur (évite le faux
+    « je n'ai pas accès à Internet » comme le faux « j'ai accès »)."""
+    if is_configured():
+        return (
+            "[CAPACITÉS — INTERNET] Tu AS accès à Internet : la plateforme fait pour toi la recherche web et la lecture "
+            "de pages (liens donnés par l'utilisateur inclus). Ne dis JAMAIS que tu n'as pas accès à Internet. Si "
+            "l'utilisateur te demande de chercher ou de vérifier quelque chose, c'est possible : s'il n'y a pas de résultats "
+            "dans ce message, invite-le à reformuler (« cherche sur internet … ») ou à donner le lien de la page. "
+            "N'invente jamais une source."
+        )
+    return (
+        "[CAPACITÉS — INTERNET] La recherche web n'est PAS activée sur ce serveur : tu peux seulement lire une page dont "
+        "l'utilisateur te donne l'adresse. Si on te demande si tu as accès à Internet, réponds honnêtement : lecture de "
+        "liens possible, recherche web non activée par l'administrateur de la plateforme. N'invente jamais une source."
     )
 
 

@@ -134,7 +134,7 @@ _SNIPPET_ASK = re.compile(
     r"algorithme|algorithm|ejemplo|funci[óo]n)\b")
 
 
-_PROJECT_ONLY = re.compile(r"(?i)\\b(api|backend|back-end|bot|saas|crm|erp|logiciels?|software|dashboard|tableau\\s+de\\s+bord)\\b")
+_PROJECT_ONLY = re.compile(r"(?i)\b(api|backend|back-end|bot|saas|crm|erp|logiciels?|software|dashboard|tableau\s+de\s+bord)\b")
 
 
 def wants_project_creation(prompt: str, attachments: Optional[list] = None) -> bool:
@@ -266,14 +266,15 @@ def classify_request(prompt: str, attachments: Optional[list] = None, history: O
         return {'kind': 'edit', 'static': False, 'reason': 'update_existing'}
     # DYNAMIQUE PAR DÉFAUT : statique seulement si l'utilisateur le demande explicitement.
     try:
-        from request_planner import wants_static
+        from request_planner import explicit_static
     except Exception:
-        wants_static = lambda _p: False                      # noqa: E731
+        explicit_static = lambda _p: False                   # noqa: E731
+    # Le choix EXPLICITE de l'utilisateur gagne : « statique » = statique, même avec comptes / dashboard (simulés dans le
+    # navigateur). Il n'est refusé que si une technologie serveur est citée (Flask, base de données...).
     if wants_site_creation(prompt, attachments):
-        backend = bool(needs_backend and needs_backend(detect_needs(prompt)))
-        return {'kind': 'create', 'static': bool(wants_static(prompt)) and not backend}
+        return {'kind': 'create', 'static': bool(explicit_static(prompt)), 'static_explicit': bool(explicit_static(prompt))}
     if wants_project_creation(prompt, attachments):
-        return {'kind': 'create', 'static': bool(wants_static(prompt)) and not _PROJECT_ONLY.search(prompt)}
+        return {'kind': 'create', 'static': bool(explicit_static(prompt)), 'static_explicit': bool(explicit_static(prompt))}
     if wants_site_edit(prompt, last_site, attachments):
         return {'kind': 'edit', 'static': True}
     return {'kind': None, 'static': True}
@@ -1617,6 +1618,15 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
         try:
             import request_planner as rp
             extra = [(site_ctx.get('user_platform') or '').lower()] if site_ctx.get('user_platform') else []
+            # Choix explicite « statique » dans les derniers messages : prioritaire sur le plan et sur la reformulation de l'IA
+            # (on lit les VRAIS mots de l'utilisateur, pas la reformulation de l'IA qui peut oublier « statique »)
+            _users = [(h.get('content') or '') for h in (history or []) if h.get('role') == 'user'][-4:]
+            _current = (site_ctx.get('user_prompt') or prompt or '')
+            _choice = rp.static_choice(_users + [_current])
+            if decision.get('static') and decision.get('static_explicit'):
+                _choice = True
+            if _choice is True and not rp.explicit_static(prompt):
+                prompt = (prompt.rstrip() + " (Site STATIQUE : HTML, CSS et JavaScript uniquement, sans backend.)")[:4000]
             plan = rp.plan_request(prompt, connected=rp.connected_slugs(user_id, extra), lang=lang)
             if plan['mode'] in ('static', 'project'):
                 static = plan['mode'] == 'static'

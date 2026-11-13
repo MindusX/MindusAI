@@ -113,15 +113,30 @@ def _subject_request(history: List[Dict[str, str]]) -> str:
 def _explicit_static(text: str) -> bool:
     """DYNAMIQUE PAR DÉFAUT : un site n'est statique que si l'utilisateur le demande explicitement."""
     try:
-        from request_planner import wants_static
-        return bool(wants_static(text)) and not _NOT_STATIC.search(text or '')
+        from request_planner import explicit_static
+        return bool(explicit_static(text))
     except Exception:
         return False
 
 
-def _compose_prompt(base: str, current: str, host: bool, provider: Optional[str]) -> str:
+def _static_for(text: str, history: List[Dict[str, str]], extra: str = '') -> bool:
+    """Le dernier choix EXPLICITE de l'utilisateur est « statique » ? On lit ses vrais mots (messages récents + message
+    courant), pas seulement la reformulation de l'IA : « oui » après « je veux un projet static » reste statique."""
+    try:
+        from request_planner import static_choice
+        texts = _earlier_user_messages(history, 4) + ([extra] if extra else []) + [text or '']
+        return static_choice(texts) is True
+    except Exception:
+        return False
+
+
+_STATIC_MARK = "(Site STATIQUE : HTML, CSS et JavaScript uniquement, sans backend.)"
+
+
+def _compose_prompt(base: str, current: str, host: bool, provider: Optional[str], static: bool = False) -> str:
     """Demande autonome envoyée à la génération. La consigne d'hébergement est placée EN TÊTE pour que
-    la détection « héberge-le » ne soit jamais annulée par une négation voisine."""
+    la détection « héberge-le » ne soit jamais annulée par une négation voisine. Si l'utilisateur a demandé un
+    site STATIQUE, c'est écrit dans la demande (la reformulation ne doit jamais perdre ce choix)."""
     parts = []
     if host:
         parts.append(f"Héberge-le en ligne sur {provider}." if provider else "Héberge-le en ligne.")
@@ -132,7 +147,10 @@ def _compose_prompt(base: str, current: str, host: bool, provider: Optional[str]
         parts.append(f"Précision de l'utilisateur : {cur}")
     else:
         parts.append(base or cur)
-    return ' '.join(p for p in parts if p)[:MAX_PROMPT]
+    out = ' '.join(p for p in parts if p)
+    if static and not _explicit_static(out):
+        out = f"{out} {_STATIC_MARK}"
+    return out[:MAX_PROMPT]
 
 
 def _provider_from(*texts: str) -> Optional[str]:
@@ -141,6 +159,67 @@ def _provider_from(*texts: str) -> Optional[str]:
         if m:
             return m.group(1).lower()
     return None
+
+
+# ------------------------------------------------------------------
+# Question « est-ce que tu peux créer un projet ? » : c'est une QUESTION, pas un ordre
+# ------------------------------------------------------------------
+_CAP_OPENER = re.compile(r"""(?ix)^\W*(?:
+    est[-\s]?ce\s+qu(?:e|['’])\s*(?:tu|vous|il|elle|l['’]ia|ça|ca|on)?\s*(?:peu[xt]|pouvez|sai[ts]|savez|arrives?|arrivez|est\s+capable)
+  | (?:peu[xt]|pouvez|sais|savez)[-\s]+(?:tu|vous|il|elle)\b
+  | (?:tu|vous|il|elle)\s+(?:peu[xt]|pouvez|sais|savez)\b
+  | (?:es[-\s]tu|[êe]tes[-\s]vous)\s+capable
+  | est[-\s]il\s+possible | c['’]est\s+possible
+  | can\s+(?:you|u|it)\b | could\s+you | are\s+you\s+able | is\s+it\s+possible | do\s+you\s+(?:know\s+how|support)
+  | puedes | podr[ií]as | eres\s+capaz | es\s+posible
+  | kannst\s+du | k[öo]nnen\s+sie
+)""")
+
+# Mots « vides » d'une demande sans sujet : une fois retirés, il ne reste (presque) rien -> aucun sujet précisé.
+_BARE_WORDS = re.compile(
+    r"(?i)\b(est|ce|ça|ca|que|qu|tu|vous|il|elle|on|l|ia|peux|peut|pouvez|sais|savez|arrives?|arrivez|capable|possible|c|es|"
+    r"de|d|me|moi|m|nous|svp|stp|merci|please|can|you|could|u|it|are|able|is|to|a|an|the|do|know|how|puedes|podr[ií]as|"
+    r"un|une|des|du|le|la|les|projets?|projects?|proyectos?|sites?|sitios?|web|applications?|applis?|apps?|encore|aussi|"
+    r"nouveau|nouvelle|new)\b")
+
+
+def _is_bare(text: str, limit: int = 5) -> bool:
+    """Aucun sujet précis : « crée-moi un projet », « est-ce que tu peux me créer un projet ? ».
+    limit = nombre de lettres « utiles » tolérées (un type comme « statique » compte : c'est déjà un ordre précis)."""
+    rest = _BARE_WORDS.sub(' ', _CREATE_ANY.sub(' ', text or ''))
+    return len(re.sub(r"[^A-Za-zÀ-ÿ]", '', rest)) <= limit
+
+
+CAPABILITY_STEER = (
+    "[CONSIGNE SYSTÈME — ne la mentionne pas] L'utilisateur demande si tu peux créer un projet, ou n'a pas encore dit "
+    "QUOI créer. Réponds NORMALEMENT, dans sa langue, en 3 à 6 lignes : oui, la plateforme peut créer le projet "
+    "(code, dépôt Git, et mise en ligne s'il le souhaite). N'écris AUCUN code, ne lance RIEN, ne génère aucun projet. "
+    "Propose les types possibles : site statique (HTML/CSS/JS, simple et rapide à mettre en ligne), site dynamique avec "
+    "backend (Flask/FastAPI, base de données, comptes), API ou application. Termine par UNE seule question : quel type "
+    "de projet veut-il, et pour quel sujet ? (il peut aussi donner un nom et demander la mise en ligne)."
+)
+
+
+def capability_question(prompt: str, history: List[Dict[str, str]], last_site: Optional[Dict[str, Any]],
+                        attachments: Optional[list]) -> Optional[Dict[str, Any]]:
+    """« Est-ce que tu peux me créer un projet ? » ou « crée un projet » SANS sujet : conversation normale (l'IA répond
+    et propose les types de projet), la génération ne démarre pas. Retourne None si c'est un vrai ordre."""
+    text = (prompt or '').strip()
+    if not text or len(text) > 160 or attachments or '```' in text or last_site:
+        return None
+    if not (_CREATE_ANY.search(text) and re.search(
+            r"(?i)\b(projets?|projects?|proyectos?|sites?|sitios?|web|applications?|applis?|apps?)\b", text)):
+        return None
+    opener = bool(_CAP_OPENER.search(text))
+    # forme interrogative (« est-ce que tu peux… ») : question tant qu'aucun vrai sujet n'est donné ;
+    # forme impérative (« crée un projet ») : ordre dès qu'un type ou un sujet est précisé
+    if not _is_bare(text, 9 if opener else 5):
+        return None                                   # un sujet est donné (« …pour mon restaurant ») : c'est un ordre
+    if opener:
+        return {'kind': None, 'static': True, 'reason': 'capability_question', 'steer': CAPABILITY_STEER}
+    if _HOST_ANY.search(text) or _subject_request(history):
+        return None                                   # « crée et mets-le en ligne » : le sujet est plus haut (règles suivantes)
+    return {'kind': None, 'static': True, 'reason': 'needs_details', 'steer': CAPABILITY_STEER}
 
 
 # ------------------------------------------------------------------
@@ -158,10 +237,10 @@ def contextual_rules(prompt: str, history: List[Dict[str, str]], last_site: Opti
     if _CREATE_ANY.search(text) and _HOST_ANY.search(text) and not last_site:
         base = _subject_request(history)
         if base or re.search(r"(?i)\b(site|web|app|application|projet|project|page|portfolio)\b", text):
-            static = _explicit_static(text + ' ' + base)
+            static = _static_for(text, history, base)
             provider = _provider_from(text, base)
-            return {'kind': 'create', 'static': static, 'reason': 'create+host',
-                    'prompt': _compose_prompt(base, text, static, provider)}
+            return {'kind': 'create', 'static': static, 'static_explicit': static, 'reason': 'create+host',
+                    'prompt': _compose_prompt(base, text, static, provider, static=static)}
 
     # B) confirmation courte (« oui ») après une proposition de l'assistant sur un site / un déploiement.
     if _CONFIRM.match(text):
@@ -170,12 +249,12 @@ def contextual_rules(prompt: str, history: List[Dict[str, str]], last_site: Opti
             base = _subject_request(history)
             if base:
                 wants_host = bool(_HOST_ANY.search(assistant[-600:] + ' ' + base))
-                static = _explicit_static(base)
+                static = _static_for(text, history, base)
                 provider = _provider_from(assistant[-600:], base)
                 if last_site:
                     return None                         # une carte existe déjà : l'étage 1 / le chat gère
-                return {'kind': 'create', 'static': static, 'reason': 'confirm',
-                        'prompt': _compose_prompt(base, '', wants_host and static, provider)}
+                return {'kind': 'create', 'static': static, 'static_explicit': static, 'reason': 'confirm',
+                        'prompt': _compose_prompt(base, '', wants_host and static, provider, static=static)}
     return None
 
 
@@ -273,10 +352,14 @@ def _from_llm(data: Dict[str, Any], prompt: str, history: List[Dict[str, str]],
                     return {'kind': 'edit', 'static': False, 'reason': 'update_existing', 'prompt': request or None}
             except Exception:
                 pass
-        static = intent == 'create_site' and bool(data.get('static')) and _explicit_static(f"{prompt} {request}")
+        # Le choix « statique » vaut pour un SITE comme pour un PROJET (avant : seulement create_site -> « projet static »
+        # devenait dynamique). On se fie aux vrais mots de l'utilisateur ; l'IA seule n'est crue que pour les langues
+        # que les règles ne lisent pas (arabe, chinois, russe...).
+        static = _static_for(prompt, history, request) or (
+            bool(data.get('static')) and bool(_NON_LATIN.search(prompt or '')) and not _NOT_STATIC.search(request or ''))
         base = request or _subject_request(history) or prompt
-        return {'kind': 'create', 'static': static, 'reason': 'llm',
-                'prompt': _compose_prompt(base, '', host and static, provider)}
+        return {'kind': 'create', 'static': static, 'static_explicit': static, 'reason': 'llm',
+                'prompt': _compose_prompt(base, '', host and static, provider, static=static)}
     if intent == 'host' and last_site:
         return {'kind': 'host', 'static': True, 'reason': 'llm'}
     if intent == 'edit' and last_site:
@@ -303,6 +386,12 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
                 return {'kind': 'cancel_edit', 'static': False, 'reason': 'stop_request'}
         except Exception as e:
             logger.warning(f"[Intent] arrêt: vérification impossible: {e}")
+
+    # 0 ter) « est-ce que tu peux créer un projet ? » / « crée un projet » sans sujet : l'IA répond et propose, rien ne démarre
+    cap = capability_question(prompt, history, last_site, attachments)
+    if cap:
+        logger.info(f"[Intent] {cap['reason']} : conversation normale (aucune création lancée)")
+        return cap
 
     def _repo_decision():
         """« mets à jour le dépôt X » : le SYSTÈME lance la mise à jour (ou demande confirmation). None si ce n'est pas une telle demande."""

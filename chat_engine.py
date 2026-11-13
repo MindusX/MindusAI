@@ -1238,6 +1238,10 @@ class ChatEngine:
     # ============================================================
     # CONSTRUCTION DES MESSAGES
     # ============================================================
+    _WEB_TOPIC_RE = re.compile(
+        r"internet|\bweb\b|navigu|recherch|cherch|google|actualit|\bnews\b|\bsearch|browse|\bonline\b|acc[èe]s\s+(?:à|a|au)\b|"
+        r"connect[ée]e?\s+(?:à|a|au)\s+(?:l['’])?(?:internet|web)", re.IGNORECASE)
+
     def _build_messages(
         self,
         prompt: str,
@@ -1276,6 +1280,13 @@ class ChatEngine:
             env_block = self._user_environment_block(user_id, prompt, conversation_history)
             if env_block:
                 user_content = f"{env_block}\n\n{user_content}"
+
+        # Capacités Internet RÉELLES (selon la configuration du serveur) : l'IA ne doit ni nier ni inventer cet accès.
+        if HAS_WEB and self._WEB_TOPIC_RE.search(prompt or ''):
+            try:
+                user_content = f"{_web.capabilities_notice()}\n\n{user_content}"
+            except Exception as e:
+                logger.debug(f"Capacités Internet indisponibles: {e}")
 
         # Le gros bloc « déploiement » n'est injecté QUE si le message parle de mise en ligne : sinon un simple
         # « Salut » pousse le modèle à planifier un déploiement que personne n'a demandé.
