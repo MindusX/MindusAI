@@ -945,18 +945,22 @@ class AgentRunner:
             # 2 bis) INTERNET : recherche web + lecture de pages (liens fournis inclus). Le SYSTÈME fait la recherche et donne
             #        les résultats au modèle (les modèles gratuits n'appellent pas toujours l'outil, et inventent des sources).
             web_ctx = ''
+            #            L'IA décide TOUTE SEULE quand chercher (aucune URL ni « cherche » nécessaires) : un planificateur lit la
+            #            conversation, écrit 1 à 3 requêtes précises, puis le système lit les meilleures sources.
             if user_id and not steer_text:
                 try:
                     import web_search_tools as _web
-                    wants_web = bool(_web._URL_RE.search(prompt or '')) or _web.explicit_search_request(prompt) or (
-                        _web.looks_like_web_query(prompt) and not _CODE_INTENT_RE.search(prompt or ''))
-                    if wants_web:
+                    web_plan = _web.decide_research(prompt, history)
+                    if web_plan:
                         web_label = tr(lang, 'web')
-                        yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'running'}
-                        web_ctx = _web.build_grounding_context(prompt, int(user_id)) or ''
-                        if not web_ctx and _web.explicit_search_request(prompt) and not _web.is_configured():
-                            web_ctx = _web.no_web_notice()
-                        yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'done' if web_ctx else 'error'}
+                        queries = web_plan.get('queries') or []
+                        yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'running',
+                               'detail': _clip(' · '.join(queries), 160)}
+                        web_ctx = _web.execute_research(web_plan, prompt, int(user_id)) or ''
+                        yield {'type': 'step', 'id': 'web', 'label': web_label, 'state': 'done' if web_ctx else 'error',
+                               'detail': _clip(' · '.join(queries), 160)}
+                    elif _web.explicit_search_request(prompt) and not _web.is_configured():
+                        web_ctx = _web.no_web_notice()
                 except GeneratorExit:
                     raise
                 except Exception as web_err:
