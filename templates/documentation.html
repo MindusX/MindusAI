@@ -15,2954 +15,965 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
-  {% include '_public_theme_boot.html' %}
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-  <title>{{ _("Documentation · Mindus Forge") }}</title>
-  <meta name="description" content="{{ _('Complete API documentation for Mindus Forge - Authentication, endpoints, code generation, and more') }}">
-  
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- CodeMirror -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/go/go.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/ruby/ruby.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/php/php.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/rust/rust.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
-  
-  <style>
-  :root {
-    --bg-dark: #0a0a0a;
-    --bg-sidebar: #0d0d0d;
-    --bg-card: #111111;
-    --bg-card-hover: #161616;
-    --text-primary: #ededed;
-    --text-secondary: #888888;
-    --accent: #ffffff;
-    --border: var(--border-color);
-  }
-
-  #branchCanvas {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.3;
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  html, body {
-    max-width: 100%;
-    overflow-x: hidden;
-    scroll-behavior: smooth;
-  }
-
-  body {
-    font-family: 'Inter', sans-serif;
-    color: var(--text-primary);
-    background: var(--bg-dark);
-    min-height: 100vh;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  body::before {
-    content: "";
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    opacity: 0.03;
-    pointer-events: none;
-    z-index: 9999;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-  }
-
-  main, footer, nav { position: relative; z-index: 1; }
-
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
-  .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-  .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); }
-
-  nav.top-nav {
-    background: transparent;
-    backdrop-filter: none;
-    transition: all 0.3s ease;
-  }
-  nav.top-nav.scrolled {
-    background: rgba(10, 10, 10, 0.85);
-    backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .nav-link {
-    color: #a1a1a1;
-    transition: color 0.2s ease;
-    font-weight: 500;
-    font-size: 14px;
-    position: relative;
-    padding: 6px 0;
-  }
-  .nav-link:hover, .nav-link.active { color: #ffffff; }
-
-  .mega-menu-wrapper { position: relative; }
-  .mega-menu {
-    position: fixed;
-    top: 56px;
-    left: 50%;
-    transform: translateX(-50%) translateY(-8px);
-    width: min(720px, 90vw);
-    background: rgba(17, 17, 17, 0.98);
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 24px;
-    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
-    opacity: 0; visibility: hidden;
-    transition: all 0.2s ease;
-    z-index: 60;
-    pointer-events: none;
-  }
-  .mega-menu.open {
-    opacity: 1; visibility: visible;
-    transform: translateX(-50%) translateY(0);
-    pointer-events: auto;
-  }
-  .mega-menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .mega-menu-item {
-    display: flex; align-items: flex-start; gap: 12px;
-    padding: 12px; border-radius: 4px;
-    transition: all 0.2s ease;
-    cursor: pointer; text-decoration: none; color: inherit;
-  }
-  .mega-menu-item:hover { background: rgba(255, 255, 255, 0.04); }
-  .mega-menu-item .menu-icon {
-    width: 36px; height: 36px; border-radius: 4px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0; color: #ffffff;
-  }
-  .mega-menu-item .menu-title {
-    font-weight: 600; font-size: 14px; color: #ffffff; margin-bottom: 2px;
-  }
-  .mega-menu-item .menu-desc { font-size: 12px; color: #888; line-height: 1.4; }
-
-  .doc-layout {
-    display: grid;
-    grid-template-columns: 280px 1fr 220px;
-    gap: 40px;
-    max-width: 1600px;
-    margin: 0 auto;
-    padding: 0 24px;
-  }
-
-  @media (max-width: 1280px) {
-    .doc-layout { grid-template-columns: 260px 1fr; }
-    .doc-toc-right { display: none; }
-  }
-
-  @media (max-width: 1024px) {
-    .doc-layout { grid-template-columns: 1fr; }
-    .doc-sidebar { display: none; }
-  }
-
-  .doc-sidebar {
-    position: sticky;
-    top: 80px;
-    height: calc(100vh - 100px);
-    overflow-y: auto;
-    padding: 24px 0;
-    border-right: 1px solid var(--border);
-    padding-right: 24px;
-  }
-
-  .sidebar-search { position: relative; margin-bottom: 20px; }
-  .sidebar-search input {
-    width: 100%;
-    padding: 10px 12px 10px 38px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: #ffffff;
-    font-size: 13px;
-    font-family: 'Inter', sans-serif;
-  }
-  .sidebar-search input::placeholder { color: #666; }
-  .sidebar-search input:focus { outline: none; border-color: rgba(255, 255, 255, 0.3); }
-  .sidebar-search i {
-    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
-    width: 16px; height: 16px; color: #666;
-  }
-
-  .sidebar-section { margin-bottom: 20px; }
-
-  .sidebar-section-title {
-    display: flex; align-items: center; gap: 8px;
-    padding: 8px 12px;
-    font-size: 11px; font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: #888;
-    cursor: pointer;
-    user-select: none;
-    border-radius: 4px;
-    transition: background 0.2s;
-  }
-  .sidebar-section-title:hover { background: rgba(255, 255, 255, 0.03); }
-  .sidebar-section-title .chevron {
-    margin-left: auto;
-    transition: transform 0.25s ease;
-    width: 12px; height: 12px;
-  }
-  .sidebar-section-title.collapsed .chevron { transform: rotate(-90deg); }
-  .sidebar-section-body {
-    display: flex; flex-direction: column;
-    max-height: 1000px;
-    overflow: hidden;
-    transition: max-height 0.3s ease;
-  }
-  .sidebar-section-body.collapsed { max-height: 0; }
-
-  .sidebar-link {
-    display: flex; align-items: center; gap: 8px;
-    padding: 8px 12px 8px 24px;
-    font-size: 13px;
-    color: #a1a1a1;
-    text-decoration: none;
-    border-radius: 4px;
-    transition: all 0.15s ease;
-    position: relative;
-  }
-  .sidebar-link:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.04);
-  }
-  .sidebar-link.active {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.06);
-    font-weight: 500;
-  }
-  .sidebar-link.active::before {
-    content: '';
-    position: absolute;
-    left: 8px; top: 50%; transform: translateY(-50%);
-    width: 3px; height: 16px;
-    background: #ffffff;
-    border-radius: 3px;
-  }
-  .sidebar-link .badge-method {
-    margin-left: auto;
-    font-size: 9px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-family: 'Roboto Mono', monospace;
-  }
-  .badge-get { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-  .badge-post { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
-  .badge-put { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-  .badge-delete { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
-
-  .doc-content {
-    padding: 24px 0;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .doc-content h1 {
-    font-size: 42px;
-    font-weight: 900;
-    line-height: 1.1;
-    color: #ffffff;
-    letter-spacing: -1.5px;
-    margin-bottom: 16px;
-  }
-
-  .doc-content h2 {
-    font-size: 28px;
-    font-weight: 800;
-    color: #ffffff;
-    letter-spacing: -0.5px;
-    margin-top: 56px;
-    margin-bottom: 20px;
-    padding-top: 24px;
-    border-top: 1px solid var(--border);
-  }
-
-  .doc-content h2:first-child { border-top: none; margin-top: 0; padding-top: 0; }
-
-  .doc-content h3 {
-    font-size: 20px;
-    font-weight: 700;
-    color: #ffffff;
-    margin-top: 36px;
-    margin-bottom: 16px;
-  }
-
-  .doc-content h4 {
-    font-size: 16px;
-    font-weight: 700;
-    color: #ffffff;
-    margin-top: 24px;
-    margin-bottom: 12px;
-  }
-
-  .doc-content p {
-    color: #b0b0b0;
-    font-size: 15px;
-    line-height: 1.75;
-    margin-bottom: 16px;
-  }
-
-  .doc-content ul, .doc-content ol {
-    margin: 16px 0 16px 24px;
-    color: #b0b0b0;
-    font-size: 15px;
-    line-height: 1.75;
-  }
-
-  .doc-content li { margin-bottom: 8px; }
-
-  .doc-content a {
-    color: #ffffff;
-    text-decoration: underline;
-    text-decoration-color: rgba(255, 255, 255, 0.3);
-    transition: text-decoration-color 0.2s;
-  }
-  .doc-content a:hover { text-decoration-color: #ffffff; }
-
-  .doc-content strong { color: #ffffff; font-weight: 700; }
-
-  .doc-content code.inline-code {
-    background: rgba(255, 255, 255, 0.06);
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 13px;
-    color: #ffffff;
-    border: 1px solid var(--border);
-  }
-
-  .callout {
-    padding: 16px 20px;
-    border-radius: 0;
-    margin: 20px 0;
-    border-left: 3px solid;
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .callout-info { background: rgba(59, 130, 246, 0.08); border-color: #3b82f6; }
-  .callout-warning { background: rgba(245, 158, 11, 0.08); border-color: #f59e0b; }
-  .callout-success { background: rgba(16, 185, 129, 0.08); border-color: #10b981; }
-  .callout-danger { background: rgba(239, 68, 68, 0.08); border-color: #ef4444; }
-  .callout i { flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; }
-  .callout-info i { color: #3b82f6; }
-  .callout-warning i { color: #f59e0b; }
-  .callout-success i { color: #10b981; }
-  .callout-danger i { color: #ef4444; }
-  .callout p { margin: 0; color: #d0d0d0; font-size: 14px; line-height: 1.7; }
-  .callout strong { color: #ffffff; }
-
-  .endpoint-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 0;
-    margin: 20px 0;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 14px;
-    overflow-x: auto;
-  }
-  .endpoint-method {
-    padding: 4px 10px;
-    border-radius: 4px;
-    font-weight: 700;
-    font-size: 12px;
-    flex-shrink: 0;
-  }
-  .endpoint-method.get { background: #10b981; color: #ffffff; }
-  .endpoint-method.post { background: #3b82f6; color: #ffffff; }
-  .endpoint-method.put { background: #f59e0b; color: #ffffff; }
-  .endpoint-method.delete { background: #ef4444; color: #ffffff; }
-  .endpoint-path { color: #ffffff; font-weight: 500; }
-  .endpoint-url { color: #666; }
-
-  .try-it-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    background: #ffffff;
-    color: #000000;
-    border: none;
-    border-radius: 4px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-left: auto;
-    transition: all 0.2s;
-    font-family: 'Inter', sans-serif;
-    flex-shrink: 0;
-  }
-  .try-it-btn:hover {
-    background: #e5e5e5;
-    transform: translateY(-1px);
-  }
-
-  .code-block-wrapper {
-    margin: 20px 0;
-    background: #0d0d0d;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    overflow: hidden;
-  }
-
-  .code-tabs {
-    display: flex;
-    gap: 0;
-    background: #0a0a0a;
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .code-tabs::-webkit-scrollbar { display: none; }
-
-  .code-tab {
-    padding: 10px 18px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #666;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: all 0.15s;
-    font-family: 'Roboto Mono', monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 2px solid transparent;
-    white-space: nowrap;
-  }
-  .code-tab:hover { color: #a1a1a1; }
-  .code-tab.active {
-    color: #ffffff;
-    border-bottom-color: #ffffff;
-    background: rgba(255, 255, 255, 0.02);
-  }
-
-  .code-panel { display: none; position: relative; }
-  .code-panel.active { display: block; }
-
-  .copy-code-btn {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    padding: 6px 12px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: #cbd5e1;
-    font-size: 11px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.2s;
-    font-family: 'Inter', sans-serif;
-    z-index: 5;
-  }
-  .copy-code-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-  }
-  .copy-code-btn.copied {
-    background: #10b981;
-    border-color: #10b981;
-    color: #ffffff;
-  }
-
-  .CodeMirror {
-    height: auto;
-    font-size: 13px;
-    line-height: 1.6;
-    background: #0d0d0d !important;
-    font-family: 'Roboto Mono', monospace;
-  }
-  .CodeMirror-gutters { background: #0a0a0a !important; border-right: 1px solid var(--border) !important; }
-  .CodeMirror-linenumber { color: #444 !important; }
-
-  .playground {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 0;
-    padding: 24px;
-    margin: 24px 0;
-  }
-
-  .playground-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .playground-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    color: #ffffff;
-    font-size: 16px;
-  }
-
-  .playground-title i { width: 20px; height: 20px; }
-
-  .playground-body {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-
-  @media (max-width: 768px) {
-    .playground-body { grid-template-columns: 1fr; }
-  }
-
-  .playground-panel {
-    background: #0a0a0a;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  .playground-panel-header {
-    padding: 10px 16px;
-    background: rgba(255, 255, 255, 0.02);
-    border-bottom: 1px solid var(--border);
-    font-size: 11px;
-    font-weight: 700;
-    color: #888;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    font-family: 'Roboto Mono', monospace;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .playground-panel-body {
-    padding: 16px;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 12px;
-    line-height: 1.6;
-    color: #d0d0d0;
-    max-height: 400px;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-
-  .playground-input {
-    width: 100%;
-    padding: 12px;
-    background: transparent;
-    border: none;
-    color: #ffffff;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 12px;
-    resize: vertical;
-    min-height: 160px;
-    outline: none;
-  }
-
-  .playground-send-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
-    background: #ffffff;
-    color: #000000;
-    border: none;
-    border-radius: 4px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: 'Inter', sans-serif;
-    margin-top: 12px;
-  }
-  .playground-send-btn:hover {
-    background: #e5e5e5;
-    transform: translateY(-1px);
-  }
-  .playground-send-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none;
-  }
-
-  .method-get { color: #10b981; }
-  .method-post { color: #3b82f6; }
-  .method-put { color: #f59e0b; }
-  .method-delete { color: #ef4444; }
-
-  /* 🆕 BADGES STATUT POUR LE PROXY */
-  .proxy-status-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 10px; border-radius: 4px;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 11px;
-    font-weight: 700;
-    border: 1px solid;
-  }
-  .proxy-status-success {
-    background: rgba(16, 185, 129, 0.15); color: #34d399;
-    border-color: rgba(16, 185, 129, 0.4);
-  }
-  .proxy-status-error {
-    background: rgba(239, 68, 68, 0.15); color: #fca5a5;
-    border-color: rgba(239, 68, 68, 0.4);
-  }
-  .proxy-status-info {
-    background: rgba(59, 130, 246, 0.15); color: #93c5fd;
-    border-color: rgba(59, 130, 246, 0.4);
-  }
-  .proxy-status-warning {
-    background: rgba(245, 158, 11, 0.15); color: #fcd34d;
-    border-color: rgba(245, 158, 11, 0.4);
-  }
-
-  .proxy-curl-block {
-    background: #0a0a0a;
-    border: 1px solid var(--border);
-    padding: 12px 16px;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 11px;
-    color: #93c5fd;
-    white-space: pre-wrap;
-    word-break: break-all;
-    line-height: 1.6;
-    margin-top: 10px;
-  }
-
-  .quick-test-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 14px;
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    color: white;
-    border: none;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: 'Inter', sans-serif;
-  }
-  .quick-test-btn:hover {
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
-    transform: translateY(-1px);
-  }
-  .quick-test-btn:disabled {
-    opacity: 0.5; cursor: not-allowed; transform: none;
-  }
-
-  .doc-content table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 20px 0;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 0;
-    overflow: hidden;
-  }
-  .doc-content th, .doc-content td {
-    padding: 12px 16px;
-    text-align: left;
-    font-size: 13px;
-    border-bottom: 1px solid var(--border);
-  }
-  .doc-content th {
-    background: rgba(255, 255, 255, 0.03);
-    color: #ffffff;
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: 11px;
-    letter-spacing: 0.5px;
-  }
-  .doc-content td { color: #b0b0b0; }
-  .doc-content tr:last-child td { border-bottom: none; }
-  .doc-content tr:hover { background: rgba(255, 255, 255, 0.02); }
-
-  .doc-toc-right {
-    position: sticky;
-    top: 80px;
-    height: calc(100vh - 100px);
-    overflow-y: auto;
-    padding: 24px 0;
-  }
-  .toc-title {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: #888;
-    margin-bottom: 12px;
-  }
-  .toc-link {
-    display: block;
-    padding: 6px 0 6px 12px;
-    font-size: 12px;
-    color: #666;
-    text-decoration: none;
-    border-left: 2px solid transparent;
-    transition: all 0.15s;
-    line-height: 1.4;
-  }
-  .toc-link:hover { color: #ffffff; }
-  .toc-link.active {
-    color: #ffffff;
-    border-left-color: #ffffff;
-    font-weight: 500;
-  }
-
-  .quick-start-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
-    margin: 24px 0;
-  }
-
-  .quick-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 0;
-    padding: 20px;
-    transition: all 0.3s;
-    cursor: pointer;
-    text-decoration: none;
-    display: block;
-  }
-  .quick-card:hover {
-    background: var(--bg-card-hover);
-    border-color: var(--border-hover);
-    transform: translateY(-2px);
-  }
-
-  .quick-card-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    margin-bottom: 12px;
-  }
-
-  .quick-card-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffffff;
-    margin-bottom: 6px;
-  }
-  .quick-card-desc {
-    font-size: 12px;
-    color: #888;
-    line-height: 1.5;
-  }
-
-  .mobile-sidebar-toggle {
-    display: none;
-  }
-
-  @media (max-width: 1024px) {
-    .mobile-sidebar-toggle {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      width: 100%;
-      margin-bottom: 20px;
-      font-family: 'Inter', sans-serif;
-    }
-
-    .doc-sidebar.mobile-open {
-      display: block;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 320px;
-      max-width: 85vw;
-      height: 100vh;
-      background: var(--bg-sidebar);
-      z-index: 100;
-      padding: 20px;
-      border-right: 1px solid var(--border);
-      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
-    }
-  }
-
-  .footer-dark {
-    background: #050505;
-    border-top: 1px solid var(--border);
-  }
-  .footer-dark a { transition: color 0.2s ease; }
-  .footer-dark h4 { color: #ffffff; }
-
-  #mobile-menu {
-    background: rgba(17, 17, 17, 0.98) !important;
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--border) !important;
-  }
-  #mobile-menu a { color: #a1a1a1 !important; }
-  #mobile-menu a:hover {
-    background: rgba(255, 255, 255, 0.05) !important;
-    color: #ffffff !important;
-  }
-
-  .version-selector {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-size: 12px;
-    color: #a1a1a1;
-    cursor: pointer;
-    font-family: 'Roboto Mono', monospace;
-    transition: all 0.2s;
-  }
-  .version-selector:hover {
-    border-color: var(--border-hover);
-    color: #ffffff;
-  }
-  .version-selector .version-badge {
-    padding: 1px 8px;
-    background: #ffffff;
-    color: #000000;
-    border-radius: 4px;
-    font-weight: 700;
-    font-size: 10px;
-  }
-
-  .changelog-item {
-    padding: 20px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .changelog-item:last-child { border-bottom: none; }
-
-  .changelog-version {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffffff;
-    font-family: 'Roboto Mono', monospace;
-    margin-bottom: 8px;
-  }
-  .changelog-date {
-    font-size: 12px;
-    color: #666;
-    font-family: 'Roboto Mono', monospace;
-  }
-  .changelog-tag {
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .changelog-tag.added { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-  .changelog-tag.fixed { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
-  .changelog-tag.changed { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-
-  .breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: #666;
-    font-family: 'Roboto Mono', monospace;
-    margin-bottom: 16px;
-  }
-  .breadcrumb a { color: #888; text-decoration: none; }
-  .breadcrumb a:hover { color: #ffffff; }
-  .breadcrumb .separator { color: #444; }
-  .breadcrumb .current { color: #ffffff; }
-
-  @media (max-width: 768px) {
-    .doc-content h1 { font-size: 32px; }
-    .doc-content h2 { font-size: 22px; }
-    .doc-content h3 { font-size: 17px; }
-    .doc-content p { font-size: 14px; }
-    .mega-menu-grid { grid-template-columns: 1fr; }
-    .endpoint-header { flex-wrap: wrap; }
-    .try-it-btn { width: 100%; justify-content: center; margin-left: 0; margin-top: 8px; }
-  }
-
-  @media (max-width: 480px) {
-    .doc-layout { padding: 0 16px; }
-    .doc-content h1 { font-size: 26px; }
-    .code-tab { padding: 8px 12px; font-size: 10px; }
-  }
-  </style>
+    {% include '_mf_theme_boot.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <title>{{ _("Documentation · Mindus Forge") }}</title>
+    <meta name="description" content="{{ _('Complete API documentation for Mindus Forge: authentication, endpoints, guides and OpenAPI spec') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     {% include '_pwa_head.html' %}
-    <style id="mf-dashboard-shared">
-        /* ============================================================
-           MF — STYLE PARTAGÉ AVEC LE DASHBOARD
-           (thème sombre, bordures, barre latérale, sélecteur de langue, bouton Télécharger)
-        ============================================================ */
+
+    <style>
         :root {
-    --bg-dark: #0a0a0a;
-    --bg-card: #111111;
-    --bg-card-hover: #161616;
-    --bg-light-section: #f5f5f0;
-    --text-primary: #ededed;
-    --text-secondary: #888888;
-    --text-muted: #666666;
-    --border-color: rgba(255, 255, 255, 0.12);
-    --border-hover: rgba(255, 255, 255, 0.18);
-    --mf-surface-raised: #101512;
-    --mf-line-strong: rgba(202, 222, 211, 0.28);
-    --mf-mint: #a9cbb9;
-    --mf-radius: 3px;
+            --dc-radius: 8px;
+            --dc-code-bg: #000; --dc-code-head: #0d0d0d;
+            --tk-str: #86efac; --tk-key: #93c5fd; --tk-num: #fbbf24; --tk-kw: #f9a8d4; --tk-com: #6b7280;
+            --m-get: #34d399; --m-post: #60a5fa; --m-patch: #fbbf24; --m-put: #fbbf24; --m-delete: #f87171;
+            --dc-ok: #34d399; --dc-warn: #fbbf24; --dc-bad: #f87171; --dc-info: #93c5fd;
         }
-        html, body { background: var(--bg-dark); color: var(--text-primary); }
+        html[data-theme="light"] {
+            --dc-code-bg: #f4f6f3; --dc-code-head: #e9eee9;
+            --tk-str: #15803d; --tk-key: #1d4ed8; --tk-num: #b45309; --tk-kw: #be185d; --tk-com: #6b7280;
+            --m-get: #047857; --m-post: #1d4ed8; --m-patch: #92400e; --m-put: #92400e; --m-delete: #b91c1c;
+            --dc-ok: #047857; --dc-warn: #92400e; --dc-bad: #b91c1c; --dc-info: #1d4ed8;
+        }
+        .dc-layout * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-        /* SIDEBAR HUBS */
-        .hub-group { margin-bottom: 0.25rem; }
-        .hub-header {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 0.6rem 0.75rem; border-radius: 4px;
-            cursor: pointer; transition: all 0.2s;
-            font-weight: 600; font-size: 0.8125rem;
-            color: #ededed; user-select: none;
-        }
-        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
-        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
-        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #888; }
-        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #666; }
-        .hub-header .hub-chevron.open { transform: rotate(180deg); }
-        .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-        .hub-body.open { max-height: 800px; }
-        .hub-body .hub-link {
-            display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius: 3px; transition: all 0.15s;
-            color: #a1a1a1; text-decoration: none;
-            font-size: 0.8125rem; font-weight: 400;
-        }
-        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
-        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #666; }
-        .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
+        .dc-layout { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1380px; margin: 0 auto; padding: 0 16px 80px; gap: 0 40px; }
+        @media (min-width: 1024px) { .dc-layout { grid-template-columns: 250px minmax(0, 1fr); padding: 0 28px 64px; } }
+        @media (min-width: 1360px) { .dc-layout { grid-template-columns: 250px minmax(0, 1fr) 200px; } }
 
-        .sidebar-footer {
-            border-top: 1px solid var(--border-color);
-            padding-top: 0.75rem; margin-top: 0.5rem;
-        }
-        .sidebar-footer .sidebar-link {
-            display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.6rem 0.75rem; border-radius: 0;
-            transition: all 0.2s; color: #ef4444;
-            text-decoration: none; font-weight: 500; font-size: 0.875rem;
-        }
-        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
-        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+        /* ---------- Navigation de la doc ---------- */
+        .dc-navwrap { min-width: 0; }
+        @media (min-width: 1024px) { .dc-navwrap { display: contents; } }
+        .dc-nav { display: none; position: sticky; top: 0; align-self: start; max-height: 100%; height: calc(100dvh - 64px); overflow-y: auto; padding: 24px 4px 32px 0; border-right: 1px solid var(--border-color); }
+        .dc-nav.open { display: block; position: static; height: auto; border: 1px solid var(--border-color); border-radius: var(--dc-radius); padding: 14px; margin-bottom: 16px; }
+        @media (min-width: 1024px) { .dc-nav { display: block; } .dc-nav.open { position: sticky; border: 0; border-right: 1px solid var(--border-color); border-radius: 0; padding: 24px 4px 32px 0; margin: 0; } .dc-menu-btn { display: none !important; } }
+        .dc-search { position: relative; margin-bottom: 18px; }
+        .dc-search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-muted); pointer-events: none; }
+        .dc-search input { width: 100%; padding: 9px 34px 9px 32px; border-radius: var(--dc-radius); border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font: 400 .8125rem 'Inter', sans-serif; outline: none; }
+        .dc-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(41,121,255,.16); }
+        .dc-search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 500 .6875rem 'Roboto Mono', monospace; color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 4px; padding: 0 5px; }
+        .dc-group { margin-bottom: 18px; }
+        .dc-group > .dc-group-title { font-size: .8125rem; font-weight: 600; color: var(--text-primary); padding: 4px 8px; margin-bottom: 2px; display: flex; align-items: center; justify-content: space-between; cursor: default; }
+        details.dc-group > summary { cursor: pointer; list-style: none; }
+        details.dc-group > summary::-webkit-details-marker { display: none; }
+        details.dc-group > summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); transform: rotate(45deg); margin-right: 4px; transition: transform .15s; }
+        details.dc-group[open] > summary::after { transform: rotate(-135deg); }
+        .dc-link { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: .8125rem; color: var(--text-secondary); text-decoration: none; line-height: 1.4; }
+        .dc-link:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .dc-link.active { background: var(--bg-card-hover); color: var(--text-primary); font-weight: 500; }
+        .dc-link .m { font: 700 .5625rem 'Roboto Mono', monospace; width: 34px; flex-shrink: 0; text-align: left; }
+        .dc-link .p { font-family: 'Roboto Mono', monospace; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .dc-menu-btn { display: inline-flex; align-items: center; gap: 8px; margin: 16px 0 12px; padding: 9px 14px; border-radius: var(--dc-radius); border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); font: 500 .875rem 'Inter', sans-serif; cursor: pointer; }
+        .dc-menu-btn svg { width: 16px; height: 16px; }
+        .m-get { color: var(--m-get); } .m-post { color: var(--m-post); } .m-patch { color: var(--m-patch); } .m-put { color: var(--m-put); } .m-delete { color: var(--m-delete); }
 
-        /* SIDEBAR USER CARD (avec bouton langue) */
-        .sidebar-user {
-            display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
-            border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0;
-            border: 1px solid var(--border-color);
-            position: relative;
-        }
-        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
-        .sidebar-user .placeholder-avatar {
-            width: 40px; height: 40px; border-radius: 50%;
-            background: #333; display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 16px; color: #aaa; flex-shrink: 0;
-        }
-        .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; /* Place pour l'icône */ }
-        .sidebar-user .user-info .name {
-            font-weight: 600; font-size: 0.875rem; color: #ededed;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        .sidebar-user .user-info .email {
-            font-size: 0.75rem; color: #888;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-            max-width: 100%; /* Permet le tronquage */
-        }
+        /* ---------- Contenu ---------- */
+        .dc-main { min-width: 0; padding-top: 28px; max-width: 800px; }
+        .dc-hero h1 { font-size: 2rem; font-weight: 700; letter-spacing: -.02em; margin: 0 0 10px; color: var(--text-primary); }
+        .dc-hero p { font-size: 1.0625rem; line-height: 1.6; color: var(--text-secondary); margin: 0 0 20px; max-width: 640px; }
+        .dc-facts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 0 0 8px; }
+        .dc-fact { border: 1px solid var(--border-color); border-radius: var(--dc-radius); padding: 12px 14px; background: var(--bg-card); min-width: 0; }
+        .dc-fact small { display: block; font-size: .75rem; color: var(--text-muted); margin-bottom: 4px; }
+        .dc-fact code, .dc-fact span { font: 500 .8125rem 'Roboto Mono', monospace; color: var(--text-primary); word-break: break-all; }
+        .dc-fact a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; font-size: .875rem; }
+        .dc-copy-inline { margin-left: 6px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; vertical-align: middle; padding: 2px; }
+        .dc-copy-inline:hover { color: var(--text-primary); }
+        .dc-copy-inline svg { width: 14px; height: 14px; }
 
-        /* BOUTON LANGUE (dans la sidebar) */
-        .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
-        .lang-btn-mini {
-            display: flex; align-items: center; justify-content: center;
-            width: 28px; height: 28px; padding: 0;
-            color: #a1a1a1; background: transparent;
-            border: 1px solid transparent; border-radius: 3px;
-            cursor: pointer; transition: all 0.2s;
-        }
-        .lang-btn-mini:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: var(--border-color); }
-        .lang-card-mini {
-            position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
-            width: 180px; max-height: 240px; overflow-y: auto;
-            padding: 4px; text-align: left;
-            background: var(--mf-surface-raised);
-            border: 1px solid var(--mf-line-strong);
-            border-radius: 3px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-            opacity: 0; visibility: hidden; transform: translateY(-4px);
-            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
-        }
-        .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
-        .lang-option-mini {
-            display: flex; width: 100%; align-items: center; justify-content: space-between;
-            padding: 6px 8px; font-size: 12px; text-align: left;
-            color: #cbd8d0; background: transparent; border: 0;
-            border-radius: 2px; cursor: pointer; transition: background 0.15s;
-        }
-        .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
-        .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+        .dc-main section { padding-top: 44px; scroll-margin-top: 12px; }
+        .dc-main h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; margin: 0 0 14px; color: var(--text-primary); padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .dc-main h3 { font-size: 1.0625rem; font-weight: 600; margin: 28px 0 8px; color: var(--text-primary); }
+        .dc-main p, .dc-main li { font-size: .9375rem; line-height: 1.7; color: var(--text-secondary); }
+        .dc-main p { margin: 0 0 14px; max-width: 70ch; }
+        .dc-main ul, .dc-main ol { padding-left: 1.25rem; margin: 0 0 14px; max-width: 70ch; }
+        .dc-main ul { list-style: disc; } .dc-main ol { list-style: decimal; }
+        .dc-main li { margin-bottom: 4px; }
+        .dc-main a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+        .dc-main strong { color: var(--text-primary); font-weight: 600; }
+        .dc-main code:not(pre code) { font: 500 .8125em 'Roboto Mono', monospace; background: var(--bg-card-hover); border: 1px solid var(--border-color); border-radius: 5px; padding: 1px 6px; color: var(--text-primary); }
 
+        .dc-table-wrap { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--border-color); border-radius: var(--dc-radius); }
+        .dc-main table { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+        .dc-main th { text-align: left; font-weight: 600; padding: 9px 12px; color: var(--text-primary); background: var(--bg-card); border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        .dc-main td { padding: 9px 12px; color: var(--text-secondary); border-bottom: 1px solid var(--border-color); vertical-align: top; line-height: 1.55; }
+        .dc-main tr:last-child td { border-bottom: 0; }
+        .dc-main td:first-child { white-space: nowrap; }
 
-        /* Bouton Télécharger dans la barre latérale */
-        .sidebar-footer .sidebar-link.sidebar-download { color: #ededed; }
-        .sidebar-footer .sidebar-link.sidebar-download i { color: #888; }
-        .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
-        .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #ffffff; }
+        .dc-callout { display: flex; gap: 12px; padding: 13px 15px; border-radius: var(--dc-radius); border: 1px solid var(--border-color); background: var(--bg-card); margin: 0 0 18px; }
+        .dc-callout svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 3px; }
+        .dc-callout p { margin: 0; font-size: .875rem; }
+        .dc-callout.warn svg { color: var(--dc-warn); } .dc-callout.info svg { color: var(--dc-info); } .dc-callout.bad svg { color: var(--dc-bad); }
+
+        .dc-steps { counter-reset: s; list-style: none !important; padding: 0 !important; }
+        .dc-steps li { counter-increment: s; position: relative; padding-left: 38px; margin-bottom: 14px; }
+        .dc-steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font: 600 .75rem 'Inter', sans-serif; color: var(--text-primary); }
+
+        /* ---------- Blocs de code ---------- */
+        .dc-code { margin: 0 0 18px; border: 1px solid var(--border-color); border-radius: var(--dc-radius); overflow: hidden; background: var(--dc-code-bg); }
+        .dc-code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 6px 0 4px; background: var(--dc-code-head); border-bottom: 1px solid var(--border-color); min-height: 38px; }
+        .dc-tabs { display: flex; gap: 2px; overflow-x: auto; padding: 4px 0; }
+        .dc-tab { padding: 4px 10px; border-radius: 6px; border: 0; background: transparent; color: var(--text-secondary); font: 500 .75rem 'Inter', sans-serif; cursor: pointer; white-space: nowrap; }
+        .dc-tab:hover { color: var(--text-primary); }
+        .dc-tab[aria-selected="true"] { background: var(--bg-card-hover); color: var(--text-primary); }
+        .dc-label { padding: 0 10px; font: 500 .75rem 'Roboto Mono', monospace; color: var(--text-muted); }
+        .dc-copy { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font: 500 .75rem 'Inter', sans-serif; cursor: pointer; flex-shrink: 0; }
+        .dc-copy:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .dc-copy svg { width: 13px; height: 13px; }
+        .dc-code pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: 400 .78rem/1.65 'Roboto Mono', monospace; color: var(--text-primary); tab-size: 2; max-height: 460px; }
+        .tk-s { color: var(--tk-str); } .tk-k { color: var(--tk-key); } .tk-n { color: var(--tk-num); } .tk-w { color: var(--tk-kw); } .tk-c { color: var(--tk-com); font-style: italic; }
+        .dc-resp-status { font: 700 .6875rem 'Roboto Mono', monospace; padding: 2px 8px; border-radius: 5px; margin: 0 8px; }
+        .dc-resp-status.ok { background: rgba(16,185,129,.15); color: var(--dc-ok); }
+
+        /* ---------- Cartes d'endpoint ---------- */
+        .dc-tag-desc { margin-bottom: 8px; }
+        .dc-ep { border: 1px solid var(--border-color); border-radius: 12px; margin: 22px 0 0; background: var(--bg-card); scroll-margin-top: 12px; }
+        .dc-ep-head { padding: 16px 18px 6px; }
+        .dc-ep-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+        .dc-method { font: 700 .75rem 'Roboto Mono', monospace; padding: 3px 9px; border-radius: 6px; background: var(--bg-card-hover); border: 1px solid var(--border-color); }
+        .dc-path { font: 500 .875rem 'Roboto Mono', monospace; color: var(--text-primary); word-break: break-all; }
+        .dc-path em { font-style: normal; color: var(--dc-warn); }
+        .dc-scope { margin-left: auto; font-size: .6875rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); }
+        .dc-scope.write { color: var(--dc-warn); } .dc-scope.admin { color: var(--dc-bad); } .dc-scope.public { color: var(--dc-ok); }
+        .dc-ep h3 { margin: 10px 0 6px; font-size: 1.0625rem; }
+        .dc-ep-body { padding: 0 18px 18px; }
+        .dc-ep-body > p { margin-bottom: 12px; }
+        .dc-ep h4 { font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); margin: 18px 0 8px; }
+        .dc-req { color: var(--dc-bad); font-size: .6875rem; font-weight: 600; margin-left: 6px; }
+        .dc-ep-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+        .dc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); font: 500 .75rem 'Inter', sans-serif; text-decoration: none !important; cursor: pointer; }
+        .dc-btn:hover { background: var(--bg-card-hover); }
+        .dc-btn svg { width: 13px; height: 13px; }
+        .dc-errs { display: flex; flex-wrap: wrap; gap: 6px; }
+        .dc-errs span { font: 500 .6875rem 'Roboto Mono', monospace; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--border-color); color: var(--text-secondary); }
+        .dc-loading, .dc-empty { padding: 24px; text-align: center; color: var(--text-muted); font-size: .875rem; }
+        .dc-hidden { display: none !important; }
+        mark.dc-hit { background: rgba(251,191,36,.35); color: inherit; border-radius: 2px; }
+
+        /* ---------- Sommaire de droite ---------- */
+        .dc-toc { display: none; position: sticky; top: 0; align-self: start; padding-top: 28px; height: calc(100dvh - 64px); overflow-y: auto; }
+        @media (min-width: 1360px) { .dc-toc { display: block; } }
+        .dc-toc h4 { font-size: .75rem; font-weight: 600; color: var(--text-primary); margin: 0 0 10px; }
+        .dc-toc a { display: block; padding: 4px 0 4px 12px; border-left: 1px solid var(--border-color); font-size: .8125rem; color: var(--text-secondary); text-decoration: none; line-height: 1.4; }
+        .dc-toc a:hover { color: var(--text-primary); }
+        .dc-toc a.active { color: var(--text-primary); border-left-color: var(--text-primary); font-weight: 500; }
+
+        .dc-foot { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border-color); font-size: .8125rem; color: var(--text-muted); }
     </style>
-<style id="mf-light-auto">
-/* MF-LIGHT-AUTO — mode clair (documentation). Généré à partir du CSS sombre de la page. */
-html[data-theme="light"] { --bg-dark: #f4f7f3; --bg-sidebar: #f7f9f6; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #5a6a60; --accent: #0f1a14; }
-html[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(15,32,22,0.085); }
-html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(15,32,22,0.17); }
-html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(15,32,22,0.085); }
-html[data-theme="light"] .sidebar-search input { color: #0f1a14; }
-html[data-theme="light"] .sidebar-search input::placeholder { color: #617167; }
-html[data-theme="light"] .sidebar-search input:focus { border-color: rgba(15,32,22,0.255); }
-html[data-theme="light"] .sidebar-search i { color: #617167; }
-html[data-theme="light"] .sidebar-section-title { color: #5a6a60; }
-html[data-theme="light"] .sidebar-section-title:hover { background: rgba(15,32,22,0.025); }
-html[data-theme="light"] .sidebar-link { color: #4c5c52; }
-html[data-theme="light"] .sidebar-link:hover { color: #0f1a14; background: rgba(15,32,22,0.034); }
-html[data-theme="light"] .sidebar-link.active { color: #0f1a14; background: rgba(15,32,22,0.051); }
-html[data-theme="light"] .sidebar-link.active::before { background: #0f1a14; }
-html[data-theme="light"] .badge-post { color: #094cb9; }
-html[data-theme="light"] .badge-delete { color: #d31212; }
-html[data-theme="light"] .doc-content h1 { color: #0f1a14; }
-html[data-theme="light"] .doc-content h2 { color: #0f1a14; }
-html[data-theme="light"] .doc-content h3 { color: #0f1a14; }
-html[data-theme="light"] .doc-content h4 { color: #0f1a14; }
-html[data-theme="light"] .doc-content p { color: #46564c; }
-html[data-theme="light"] .doc-content ul, html[data-theme="light"] .doc-content ol { color: #46564c; }
-html[data-theme="light"] .doc-content a { color: #0f1a14; }
-html[data-theme="light"] .doc-content strong { color: #0f1a14; }
-html[data-theme="light"] .doc-content code.inline-code { background: rgba(15,32,22,0.051); color: #0f1a14; }
-html[data-theme="light"] .callout-info i { color: #094cb9; }
-html[data-theme="light"] .callout-danger i { color: #d31212; }
-html[data-theme="light"] .callout p { color: #36463c; }
-html[data-theme="light"] .callout strong { color: #0f1a14; }
-html[data-theme="light"] .endpoint-path { color: #0f1a14; }
-html[data-theme="light"] .endpoint-url { color: #617167; }
-html[data-theme="light"] .try-it-btn { background: #0f1a14; color: #f4f7f3; }
-html[data-theme="light"] .try-it-btn:hover { background: #1f2e25; }
-html[data-theme="light"] .code-block-wrapper { background: #f7f9f6; }
-html[data-theme="light"] .code-tabs { background: #f4f7f3; }
-html[data-theme="light"] .code-tab { color: #617167; }
-html[data-theme="light"] .code-tab:hover { color: #4c5c52; }
-html[data-theme="light"] .code-tab.active { color: #0f1a14; border-bottom-color: #0f1a14; background: rgba(15,32,22,0.017); }
-html[data-theme="light"] .copy-code-btn { background: rgba(15,32,22,0.051); color: #334339; }
-html[data-theme="light"] .copy-code-btn:hover { background: rgba(15,32,22,0.102); color: #0f1a14; }
-html[data-theme="light"] .CodeMirror { background: #f7f9f6 !important; }
-html[data-theme="light"] .CodeMirror-gutters { background: #f4f7f3 !important; }
-html[data-theme="light"] .CodeMirror-linenumber { color: #9ba79f !important; }
-html[data-theme="light"] .playground-title { color: #0f1a14; }
-html[data-theme="light"] .playground-panel { background: #f4f7f3; }
-html[data-theme="light"] .playground-panel-header { background: rgba(15,32,22,0.017); color: #5a6a60; }
-html[data-theme="light"] .playground-panel-body { color: #36463c; }
-html[data-theme="light"] .playground-input { color: #0f1a14; }
-html[data-theme="light"] .playground-send-btn { background: #0f1a14; color: #f4f7f3; }
-html[data-theme="light"] .playground-send-btn:hover { background: #1f2e25; }
-html[data-theme="light"] .method-post { color: #094cb9; }
-html[data-theme="light"] .method-delete { color: #d31212; }
-html[data-theme="light"] .proxy-status-error { color: #a30505; }
-html[data-theme="light"] .proxy-status-info { color: #0354af; }
-html[data-theme="light"] .proxy-status-warning { color: #d5a404; }
-html[data-theme="light"] .proxy-curl-block { background: #f4f7f3; color: #0354af; }
-html[data-theme="light"] .doc-content th { background: rgba(15,32,22,0.025); color: #0f1a14; }
-html[data-theme="light"] .doc-content td { color: #46564c; }
-html[data-theme="light"] .doc-content tr:hover { background: rgba(15,32,22,0.017); }
-html[data-theme="light"] .toc-title { color: #5a6a60; }
-html[data-theme="light"] .toc-link { color: #617167; }
-html[data-theme="light"] .toc-link:hover { color: #0f1a14; }
-html[data-theme="light"] .toc-link.active { color: #0f1a14; border-left-color: #0f1a14; }
-html[data-theme="light"] .quick-card-icon { background: rgba(15,32,22,0.043); color: #0f1a14; }
-html[data-theme="light"] .quick-card-title { color: #0f1a14; }
-html[data-theme="light"] .quick-card-desc { color: #5a6a60; }
-@media (max-width: 1024px) {
-  html[data-theme="light"] .mobile-sidebar-toggle { color: #0f1a14; }
-  html[data-theme="light"] .doc-sidebar.mobile-open { box-shadow: 4px 0 24px rgba(15,32,22,0.225); }
-}
-html[data-theme="light"] .footer-dark { background: #f4f7f3; }
-html[data-theme="light"] .footer-dark h4 { color: #0f1a14; }
-html[data-theme="light"] .version-selector { color: #4c5c52; }
-html[data-theme="light"] .version-selector:hover { color: #0f1a14; }
-html[data-theme="light"] .version-selector .version-badge { background: #0f1a14; color: #f4f7f3; }
-html[data-theme="light"] .changelog-version { color: #0f1a14; }
-html[data-theme="light"] .changelog-date { color: #617167; }
-html[data-theme="light"] .changelog-tag.fixed { color: #094cb9; }
-html[data-theme="light"] .breadcrumb { color: #617167; }
-html[data-theme="light"] .breadcrumb a { color: #5a6a60; }
-html[data-theme="light"] .breadcrumb a:hover { color: #0f1a14; }
-html[data-theme="light"] .breadcrumb .separator { color: #9ba79f; }
-html[data-theme="light"] .breadcrumb .current { color: #0f1a14; }
-html[data-theme="light"] { --bg-dark: #f4f7f3; --bg-card: #fefefd; --bg-card-hover: #f4f7f4; --text-primary: #0f1a14; --text-secondary: #5a6a60; --text-muted: #617167; --border-color: rgba(15,32,22,0.102); --border-hover: rgba(15,32,22,0.153); --mf-surface-raised: #eef2ef; --mf-line-strong: rgba(15,32,22,0.238); }
-html[data-theme="light"] .hub-header { color: #0f1a14; }
-html[data-theme="light"] .hub-header:hover { background: rgba(15,32,22,0.043); }
-html[data-theme="light"] .hub-header .hub-icon i { color: #5a6a60; }
-html[data-theme="light"] .hub-header .hub-chevron { color: #617167; }
-html[data-theme="light"] .hub-body .hub-link { color: #4c5c52; }
-html[data-theme="light"] .hub-body .hub-link:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
-html[data-theme="light"] .hub-body .hub-link i { color: #617167; }
-html[data-theme="light"] .hub-body .hub-link.active-link { background: rgba(15,32,22,0.068); color: #0f1a14; }
-html[data-theme="light"] .sidebar-footer .sidebar-link { color: #d31212; }
-html[data-theme="light"] .sidebar-footer .sidebar-link:hover { color: #be0909; }
-html[data-theme="light"] .sidebar-user { background: rgba(15,32,22,0.025); }
-html[data-theme="light"] .sidebar-user .placeholder-avatar { background: #dce2dc; color: #48584e; }
-html[data-theme="light"] .sidebar-user .user-info .name { color: #0f1a14; }
-html[data-theme="light"] .sidebar-user .user-info .email { color: #5a6a60; }
-html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download { color: #0f1a14; }
-html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download i { color: #5a6a60; }
-html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
-html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover i { color: #0f1a14; }
-html[data-theme="light"] .bg-white\/5 { background-color: rgba(15,32,22,0.043) !important; }
-html[data-theme="light"] .bg-white\/\[0\.03\] { background-color: rgba(15,32,22,0.025) !important; }
-html[data-theme="light"] .border-white\/5 { border-color: rgba(15,32,22,0.043) !important; }
-html[data-theme="light"] .hover\:text-emerald-300:hover { color: #047857 !important; }
-html[data-theme="light"] .hover\:text-white:hover { color: #0f1a14 !important; }
-html[data-theme="light"] .text-blue-400 { color: #1d4ed8 !important; }
-html[data-theme="light"] .text-emerald-400 { color: #047857 !important; }
-html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
-html[data-theme="light"] .text-white { color: #0f1a14 !important; }
-</style>
-<style id="mf-light-inline">
-/* MF-LIGHT-INLINE — styles inline convertis pour le mode clair */
-html[data-theme="light"] [data-mfs="1"] { background: linear-gradient(135deg, #0f1a14 0%, #849388 100%) !important; }
-html[data-theme="light"] [data-mfs="2"] { background: #f4f7f3 !important; color: #0f1a14 !important; }
-html[data-theme="light"] [data-mfs="3"] { color: #617167 !important; }
-html[data-theme="light"] [data-mfs="4"] { color: #5a6a60 !important; }
-html[data-theme="light"] [data-mfs="5"] { color: #4c5c52 !important; }
-</style>
-<link rel="stylesheet" href="/static/css/public-theme.css?v=1">
 </head>
-<body class="antialiased min-h-screen w-full">
+<body class="h-dvh flex overflow-hidden">
 
-<canvas id="branchCanvas"></canvas>
+{% set shell_title = _("Documentation") %}
+{% set shell_active = 'documentation' %}
+{% include '_mf_shell_top.html' %}
 
-{% include '_public_nav.html' %}
+<div class="dc-layout">
 
-<main class="pt-24 pb-0 relative z-10 w-full overflow-x-hidden">
-
-  <div style="max-width: 1600px; margin: 0 auto; padding: 32px 24px 0;" class="text-center">
-    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs font-mono uppercase tracking-widest text-gray-400 mb-6 border border-[color:var(--border-color)]">
-      <i data-lucide="code-2" class="w-3 h-3"></i>
-      <span>{{ _("Developer Documentation") }}</span>
+    <!-- ===== Navigation ===== -->
+    <div class="dc-navwrap">
+        <button type="button" class="dc-menu-btn" id="menuBtn" aria-expanded="false" aria-controls="docNav">
+            <i data-lucide="menu"></i><span>{{ _("Documentation menu") }}</span>
+        </button>
+        <nav class="dc-nav custom-scrollbar" id="docNav" aria-label="{{ _('Documentation') }}">
+            <div class="dc-search">
+                <i data-lucide="search"></i>
+                <input type="search" id="docSearch" placeholder="{{ _('Search the docs') }}" autocomplete="off" aria-label="{{ _('Search the docs') }}">
+                <kbd>/</kbd>
+            </div>
+            <div id="navMount"></div>
+            <p class="dc-empty dc-hidden" id="navEmpty">{{ _("No result") }}</p>
+        </nav>
     </div>
-    <h1 class="text-4xl md:text-6xl font-black text-white mb-4 tracking-tight" style="letter-spacing: -2px;">
-      API <span style="background: linear-gradient(135deg, #ffffff 0%, #888888 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;" data-mfs="1">{{ _("Documentation") }}</span>
-    </h1>
-    <p class="text-gray-400 text-base max-w-2xl mx-auto">
-      {{ _("Complete reference for integrating Mindus Forge into your applications. Build powerful code generation workflows with our RESTful API.") }}
-    </p>
-  </div>
 
-  <div class="doc-layout pt-12 pb-16">
+    <!-- ===== Contenu ===== -->
+    <main class="dc-main" id="docMain">
 
-    <aside class="doc-sidebar custom-scrollbar" id="docSidebar">
-      
-      <div class="sidebar-search">
-        <i data-lucide="search"></i>
-        <input type="text" id="sidebarSearch" placeholder="{{ _('Search documentation...') }}">
-      </div>
+        <header class="dc-hero">
+            <h1>{{ _("Mindus Forge API") }}</h1>
+            <p>{{ _("Read and manage your account programmatically: profile, credits, AI models, usage, notifications, generation tasks, chats, hosted sites and the Explore Hub.") }}</p>
+            <div class="dc-facts">
+                <div class="dc-fact"><small>{{ _("Base URL") }}</small><code id="baseUrlText"></code>
+                    <button class="dc-copy-inline" id="copyBase" aria-label="{{ _('Copy') }}"><i data-lucide="copy"></i></button></div>
+                <div class="dc-fact"><small>{{ _("Authentication") }}</small><span>Authorization: Bearer mf_…</span></div>
+                <div class="dc-fact"><small>{{ _("Format") }}</small><span>JSON · UTF-8</span></div>
+                <div class="dc-fact"><small>{{ _("Specification") }}</small><a href="/api/v1/openapi.json" target="_blank" rel="noopener">openapi.json</a></div>
+            </div>
+        </header>
 
-      <div class="sidebar-section">
-        <div class="sidebar-section-title" onclick="toggleSidebarSection(this)">
-          <i data-lucide="rocket" class="w-3.5 h-3.5"></i>
-          <span>{{ _("Getting Started") }}</span>
-          <i data-lucide="chevron-down" class="chevron"></i>
-        </div>
-        <div class="sidebar-section-body">
-          <a href="#introduction" class="sidebar-link">{{ _("Introduction") }}</a>
-          <a href="#quick-start" class="sidebar-link">{{ _("Quick Start") }}</a>
-          <a href="#authentication" class="sidebar-link">{{ _("Authentication") }}</a>
-        </div>
-      </div>
+        <!-- Getting started -->
+        <section id="quickstart">
+            <h2>{{ _("Quickstart") }}</h2>
+            <ol class="dc-steps">
+                <li><strong>{{ _("Create a key.") }}</strong> {{ _("Open the") }} <a href="/api-keys">{{ _("API Keys") }}</a> {{ _("page, click Create API Key and copy the secret. It is shown only once.") }}</li>
+                <li><strong>{{ _("Store it safely.") }}</strong> {{ _("Put it in an environment variable named MINDUS_API_KEY. Never commit it and never ship it in a browser or mobile app.") }}</li>
+                <li><strong>{{ _("Make your first call.") }}</strong> {{ _("This request returns the profile that owns the key:") }}</li>
+            </ol>
+            <div class="dc-sample" data-method="GET" data-path="/me"></div>
+            <p>{{ _("You should receive a response like this:") }}</p>
+            <div class="dc-sample-resp" data-op="me"></div>
+        </section>
 
-      <div class="sidebar-section">
-        <div class="sidebar-section-title" onclick="toggleSidebarSection(this)">
-          <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
-          <span>{{ _("API Reference") }}</span>
-          <i data-lucide="chevron-down" class="chevron"></i>
-        </div>
-        <div class="sidebar-section-body">
-          <a href="#api-keys-mgmt" class="sidebar-link">{{ _("API Keys") }} <span class="badge-method badge-get">{{ _("GET") }}</span></a>
-          <a href="#endpoint-forge" class="sidebar-link">{{ _("Forge") }} <span class="badge-method badge-post">{{ _("POST") }}</span></a>
-          <a href="#endpoint-chat" class="sidebar-link">{{ _("Chat") }} <span class="badge-method badge-post">{{ _("POST") }}</span></a>
-          <a href="#endpoint-repos" class="sidebar-link">{{ _("Repositories") }} <span class="badge-method badge-get">{{ _("GET") }}</span></a>
-          <a href="#endpoint-webhooks" class="sidebar-link">{{ _("Webhooks") }}</a>
-        </div>
-      </div>
+        <section id="authentication">
+            <h2>{{ _("Authentication") }}</h2>
+            <p>{{ _("Send your secret key in the Authorization header of every request, using the Bearer scheme. Requests without a valid key receive a 401 error.") }}</p>
+            {% raw %}<div class="dc-code"><div class="dc-code-head"><span class="dc-label">HTTP</span></div><pre data-lang="bash">Authorization: Bearer mf_your_secret_key</pre></div>{% endraw %}
+            <h3 id="scopes">{{ _("Scopes") }}</h3>
+            <p>{{ _("Each key has scopes that limit what it can do. Scopes are hierarchical: a higher scope includes the lower ones.") }}</p>
+            <div class="dc-table-wrap"><table>
+                <thead><tr><th>{{ _("Scope") }}</th><th>{{ _("Includes") }}</th><th>{{ _("Allows") }}</th></tr></thead>
+                <tbody>
+                    <tr><td><code>read</code></td><td>—</td><td>{{ _("Reading your data: profile, credits, models, usage, notifications, tasks, chats, sites, Explore Hub.") }}</td></tr>
+                    <tr><td><code>write</code></td><td><code>read</code></td><td>{{ _("Creating, renaming and deleting your notifications and chat sessions.") }}</td></tr>
+                    <tr><td><code>admin</code></td><td><code>write</code>, <code>read</code></td><td>{{ _("Creating and revoking API keys.") }}</td></tr>
+                </tbody>
+            </table></div>
+            <div class="dc-callout warn"><i data-lucide="shield-alert"></i><p><strong>{{ _("Keep keys secret.") }}</strong> {{ _("A key acts on your behalf. Give each application its own key with the smallest scope it needs, and delete keys you no longer use.") }}</p></div>
+        </section>
 
-      <div class="sidebar-section">
-        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
-          <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-          <span>{{ _("Guides") }}</span>
-          <i data-lucide="chevron-down" class="chevron"></i>
-        </div>
-        <div class="sidebar-section-body collapsed">
-          <a href="#guide-discord" class="sidebar-link">{{ _("Discord Bot") }}</a>
-          <a href="#guide-cicd" class="sidebar-link">{{ _("CI/CD Integration") }}</a>
-        </div>
-      </div>
-
-      <div class="sidebar-section">
-        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
-          <i data-lucide="package" class="w-3.5 h-3.5"></i>
-          <span>{{ _("SDKs & Libraries") }}</span>
-          <i data-lucide="chevron-down" class="chevron"></i>
-        </div>
-        <div class="sidebar-section-body collapsed">
-          <a href="#sdk-python" class="sidebar-link">Python</a>
-          <a href="#sdk-javascript" class="sidebar-link">JavaScript</a>
-          <a href="#sdk-go" class="sidebar-link">{{ _("Go") }}</a>
-          <a href="#sdk-ruby" class="sidebar-link">{{ _("Ruby") }}</a>
-          <a href="#sdk-php" class="sidebar-link">{{ _("PHP") }}</a>
-          <a href="#sdk-rust" class="sidebar-link">{{ _("Rust") }}</a>
-        </div>
-      </div>
-
-      <div class="sidebar-section">
-        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
-          <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
-          <span>{{ _("Tools") }}</span>
-          <i data-lucide="chevron-down" class="chevron"></i>
-        </div>
-        <div class="sidebar-section-body collapsed">
-          <a href="#playground" class="sidebar-link">{{ _("API Playground") }}</a>
-        </div>
-      </div>
-
-      <div class="sidebar-section">
-        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
-          <i data-lucide="life-buoy" class="w-3.5 h-3.5"></i>
-          <span>{{ _("Troubleshooting") }}</span>
-          <i data-lucide="chevron-down" class="chevron"></i>
-        </div>
-        <div class="sidebar-section-body collapsed">
-          <a href="#errors" class="sidebar-link">{{ _("Error Handling") }}</a>
-          <a href="#rate-limits" class="sidebar-link">{{ _("Rate Limits") }}</a>
-          <a href="#faq" class="sidebar-link">{{ _("FAQ") }}</a>
-        </div>
-      </div>
-
-      <div class="sidebar-section">
-        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
-          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
-          <span>{{ _("Changelog") }}</span>
-          <i data-lucide="chevron-down" class="chevron"></i>
-        </div>
-        <div class="sidebar-section-body collapsed">
-          <a href="#changelog" class="sidebar-link">{{ _("Version History") }}</a>
-        </div>
-      </div>
-
-    <div class="sidebar-section">
-        <div class="sidebar-section-body" style="max-height:none;">
-          <a href="/download" id="download-app-btn-sidebar" class="sidebar-link" style="display:flex;align-items:center;gap:8px;">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i><span>{{ _("Download the app") }}</span>
-          </a>
-        </div>
-      </div>
-
-    </aside>
-
-    <div class="doc-content">
-
-      <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">
-        <i data-lucide="menu" class="w-4 h-4"></i>
-        <span>{{ _("Documentation Menu") }}</span>
-      </button>
-
-      <div class="breadcrumb">
-        <a href="/">{{ _("Home") }}</a>
-        <span class="separator">/</span>
-        <a href="/documentation">{{ _("Documentation") }}</a>
-        <span class="separator">/</span>
-        <span class="current">{{ _("Getting Started") }}</span>
-      </div>
-
-      <section id="introduction">
-        <h1>{{ _("Introduction") }}</h1>
-        <p>
-          {{ _("Welcome to the") }} <strong>{{ _("Mindus Forge API") }}</strong> {{ _("— a powerful RESTful API that lets you integrate AI-driven code generation into your applications, CI/CD pipelines, and development workflows.") }}
-        </p>
-        <p>
-          {{ _("The API is built on modern web standards: predictable resource-oriented URLs, JSON request/response bodies, standard HTTP verbs, and API key authentication. Whether you're building a plugin, automating code generation in your pipeline, or creating a custom development tool, you have everything you need here.") }}
-        </p>
-        <p>
-          {{ _("Powered by advanced AI models including OpenRouter and DeepSeek, the API generates production-ready code across dozens of programming languages and frameworks.") }}
-        </p>
-
-        <div class="quick-start-grid">
-          <a href="#quick-start" class="quick-card">
-            <div class="quick-card-icon"><i data-lucide="rocket" class="w-5 h-5"></i></div>
-            <div class="quick-card-title">{{ _("Quick Start") }}</div>
-            <div class="quick-card-desc">{{ _("Get up and running in 5 minutes with your first API call.") }}</div>
-          </a>
-          <a href="#authentication" class="quick-card">
-            <div class="quick-card-icon"><i data-lucide="key" class="w-5 h-5"></i></div>
-            <div class="quick-card-title">{{ _("Authentication") }}</div>
-            <div class="quick-card-desc">{{ _("Learn how to authenticate with API keys.") }}</div>
-          </a>
-          <a href="#playground" class="quick-card">
-            <div class="quick-card-icon"><i data-lucide="terminal" class="w-5 h-5"></i></div>
-            <div class="quick-card-title">{{ _("API Playground") }}</div>
-            <div class="quick-card-desc">{{ _("Test endpoints live from your browser.") }}</div>
-          </a>
-          <a href="#sdks" class="quick-card">
-            <div class="quick-card-icon"><i data-lucide="package" class="w-5 h-5"></i></div>
-            <div class="quick-card-title">{{ _("SDKs") }}</div>
-            <div class="quick-card-desc">{{ _("Official client libraries for 6+ languages.") }}</div>
-          </a>
-        </div>
-      </section>
-
-      <section id="quick-start">
-        <h2>{{ _("Quick Start in 5 Minutes") }}</h2>
-        <p>{{ _("Follow these steps to make your first API call:") }}</p>
-
-        <h3>{{ _("Step 1 — Get your API key") }}</h3>
-        <p>
-          {{ _("Navigate to") }} <a href="/api-keys">{{ _("API Keys") }}</a> {{ _("in your dashboard and create a new key. Copy it immediately — it will only be shown once.") }}
-        </p>
-
-        <h3>{{ _("Step 2 — Install an SDK (optional)") }}</h3>
-        <div class="code-block-wrapper">
-          <div class="code-tabs">
-            <button class="code-tab active" onclick="switchCodeTab(this, 'bash')">{{ _("cURL") }}</button>
-            <button class="code-tab" onclick="switchCodeTab(this, 'python')">Python</button>
-            <button class="code-tab" onclick="switchCodeTab(this, 'javascript')">Node.js</button>
-            <button class="code-tab" onclick="switchCodeTab(this, 'go')">{{ _("Go") }}</button>
-          </div>
-          <div class="code-panel active" data-lang="bash">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor"># No installation needed for cURL
-# Just make sure you have curl installed</textarea>
-          </div>
-          <div class="code-panel" data-lang="python">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">pip install mindus-forge</textarea>
-          </div>
-          <div class="code-panel" data-lang="javascript">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">npm install @mindus/forge</textarea>
-          </div>
-          <div class="code-panel" data-lang="go">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">go get github.com/mindus/forge-go</textarea>
-          </div>
-        </div>
-
-        <h3>{{ _("Step 3 — Make your first request") }}</h3>
-        <div class="code-block-wrapper">
-          <div class="code-tabs">
-            <button class="code-tab active" onclick="switchCodeTab(this, 'bash')">{{ _("cURL") }}</button>
-            <button class="code-tab" onclick="switchCodeTab(this, 'python')">Python</button>
-            <button class="code-tab" onclick="switchCodeTab(this, 'javascript')">Node.js</button>
-            <button class="code-tab" onclick="switchCodeTab(this, 'go')">{{ _("Go") }}</button>
-          </div>
-          <div class="code-panel active" data-lang="bash">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">curl -X GET https://api.mindusforge.com/v1/ping \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json"</textarea>
-          </div>
-          <div class="code-panel" data-lang="python">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">from mindus_forge import MindusForge
-
-client = MindusForge(api_key="YOUR_API_KEY")
-
-# Vérifier que la clé est valide
-pong = client.ping()
-print("API is reachable:", pong['message'])</textarea>
-          </div>
-          <div class="code-panel" data-lang="javascript">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">import { MindusForge } from '@mindus/forge';
-
-const client = new MindusForge({ apiKey: 'YOUR_API_KEY' });
-
-const pong = await client.ping();
-console.log('API is reachable:', pong.message);</textarea>
-          </div>
-          <div class="code-panel" data-lang="go">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">package main
-
-import (
-    "fmt"
-    "github.com/mindus/forge-go"
-)
-
-func main() {
-    client := forge.NewClient("YOUR_API_KEY")
-    pong, _ := client.Ping()
-    fmt.Println("API is reachable:", pong.Message)
-}</textarea>
-          </div>
-        </div>
-
-        <div class="callout callout-success">
-          <i data-lucide="check-circle"></i>
-          <p><strong>{{ _("Success!") }}</strong> {{ _("You should receive a JSON response with") }} <code class="inline-code">"message": "pong"</code>{{ _(". Now you're ready to explore the API.") }}</p>
-        </div>
-      </section>
-
-      <section id="authentication">
-        <h2>{{ _("Authentication") }}</h2>
-        <p>
-          {{ _("All API requests must include your API key in the") }} <code class="inline-code">Authorization</code> {{ _("header using the Bearer scheme. Keys can be created from the") }} <a href="/api-keys">{{ _("API Keys page") }}</a>.
-        </p>
-
-        <div class="code-block-wrapper">
-          <div class="code-tabs">
-            <button class="code-tab active" onclick="switchCodeTab(this, 'bash')">{{ _("cURL") }}</button>
-            <button class="code-tab" onclick="switchCodeTab(this, 'python')">Python</button>
-            <button class="code-tab" onclick="switchCodeTab(this, 'javascript')">Node.js</button>
-          </div>
-          <div class="code-panel active" data-lang="bash">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">curl -X GET https://api.mindusforge.com/api/v1/me \
-  -H "Authorization: Bearer YOUR_API_KEY"</textarea>
-          </div>
-          <div class="code-panel" data-lang="python">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">import requests
-
-headers = {
-    "Authorization": "Bearer YOUR_API_KEY",
-    "Content-Type": "application/json"
-}
-
-response = requests.get(
-    "https://api.mindusforge.com/api/v1/me",
-    headers=headers
-)
-print(response.json())</textarea>
-          </div>
-          <div class="code-panel" data-lang="javascript">
-            <button class="copy-code-btn" onclick="copyCode(this)">
-              <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-            </button>
-            <textarea class="code-editor">const response = await fetch('https://api.mindusforge.com/api/v1/me', {
-  headers: {
-    'Authorization': 'Bearer YOUR_API_KEY',
-    'Content-Type': 'application/json'
-  }
-});
-
-const data = await response.json();
-console.log(data);</textarea>
-          </div>
-        </div>
-
-        <h3>{{ _("API Key Scopes") }}</h3>
-        <p>{{ _("Keys can be scoped to limit their capabilities. Available scopes:") }}</p>
-        <table>
-          <thead>
-            <tr><th>{{ _("Scope") }}</th><th>{{ _("Description") }}</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code class="inline-code">read</code></td><td>{{ _("Read-only access to resources") }}</td></tr>
-            <tr><td><code class="inline-code">write</code></td><td>{{ _("Create and modify resources") }}</td></tr>
-            <tr><td><code class="inline-code">admin</code></td><td>{{ _("Full access including key management") }}</td></tr>
-          </tbody>
-        </table>
-
-        <div class="callout callout-danger">
-          <i data-lucide="alert-triangle"></i>
-          <p><strong>{{ _("Security warning:") }}</strong> {{ _("Never expose your API key in client-side code, public repositories, or commit it to version control. Use environment variables and rotate keys immediately if compromised.") }}</p>
-        </div>
-      </section>
-
-      <section id="api-reference">
-        <h2>{{ _("API Reference") }}</h2>
-        <p>{{ _("Complete reference for every endpoint available in the Mindus Forge API.") }}</p>
-      </section>
-
-      <section id="api-keys-mgmt">
-        <h3>{{ _("Public v1 Endpoints (testable)") }}</h3>
-        <p>
-          {{ _("These endpoints are exposed publicly under the") }} <code class="inline-code">/api/v1</code> {{ _("prefix and can be called with any valid API key. They are the") }} <strong>{{ _("only endpoints testable") }}</strong> {{ _("from the playground below (whitelist enforced server-side).") }}
-        </p>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/v1/ping</span>
-          <span class="endpoint-url">{{ _("Health check — no scope required") }}</span>
-          <button class="try-it-btn" onclick="scrollToPlaygroundAndPrefill('GET', '/api/v1/ping', '')">
-            <i data-lucide="play" class="w-3 h-3"></i>
-            {{ _("Try it") }}
-          </button>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/v1/me</span>
-          <span class="endpoint-url">{{ _("Get current user — scope: read") }}</span>
-          <button class="try-it-btn" onclick="scrollToPlaygroundAndPrefill('GET', '/api/v1/me', '')">
-            <i data-lucide="play" class="w-3 h-3"></i>
-            {{ _("Try it") }}
-          </button>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/v1/credits</span>
-          <span class="endpoint-url">{{ _("Get Forge credits — scope: read") }}</span>
-          <button class="try-it-btn" onclick="scrollToPlaygroundAndPrefill('GET', '/api/v1/credits', '')">
-            <i data-lucide="play" class="w-3 h-3"></i>
-            {{ _("Try it") }}
-          </button>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/v1/keys</span>
-          <span class="endpoint-url">{{ _("List your API keys — scope: read") }}</span>
-          <button class="try-it-btn" onclick="scrollToPlaygroundAndPrefill('GET', '/api/v1/keys', '')">
-            <i data-lucide="play" class="w-3 h-3"></i>
-            {{ _("Try it") }}
-          </button>
-        </div>
-
-        <h3 style="margin-top:40px;">{{ _("Management Endpoints (session only)") }}</h3>
-        <p>
-          {{ _("These endpoints require a") }} <strong>{{ _("browser session") }}</strong> {{ _("(not an API key). They are used by the") }}
-          <a href="/api-keys">/api-keys</a> {{ _("page and are not callable via Bearer token.") }}
-        </p>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/user/api-keys</span>
-          <span class="endpoint-url">{{ _("List all API keys (session)") }}</span>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method post">{{ _("POST") }}</span>
-          <span class="endpoint-path">/api/user/api-keys</span>
-          <span class="endpoint-url">{{ _("Create a new key (session)") }}</span>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method delete">{{ _("DELETE") }}</span>
-          <span class="endpoint-path">/api/user/api-keys/KEY_ID</span>
-          <span class="endpoint-url">{{ _("Revoke a specific key (session)") }}</span>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method post">{{ _("POST") }}</span>
-          <span class="endpoint-path">/api/user/api-keys/test-key</span>
-          <span class="endpoint-url">{{ _("Proxy test (session only — used by playground)") }}</span>
-        </div>
-
-        <h4>{{ _("Response format (v1 endpoints)") }}</h4>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">{
+        <!-- Concepts -->
+        <section id="response-format">
+            <h2>{{ _("Response format") }}</h2>
+            <p>{{ _("Every response is a JSON object with a success flag. On success, the payload is in data and context is in meta. On failure, you get an error message and a stable code you can branch on.") }}</p>
+            {% raw %}<div class="dc-code"><div class="dc-code-head"><span class="dc-label">200 OK</span></div><pre data-lang="json">{
   "success": true,
-  "data": {
-    "message": "pong",
-    "timestamp": "2026-06-04T12:34:56.789Z",
-    "server": "mindus-forge",
-    "api_version": "v1"
-  },
+  "data": { "message": "pong" },
   "meta": {
     "key_id": 5,
     "scopes": ["read"],
-    "user_id": 12
+    "user_id": 12,
+    "request_id": "req_9f3c1a2b7d4e8a01"
   }
-}</textarea>
-        </div>
-      </section>
-
-      <section id="endpoint-forge">
-        <h3>{{ _("Forge — Code Generation") }}</h3>
-        <p>{{ _("The Forge endpoint is the core of Mindus Forge. It generates code using AI and optionally pushes it to your Git repository.") }}</p>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method post">{{ _("POST") }}</span>
-          <span class="endpoint-path">/api/forge/execute</span>
-          <span class="endpoint-url">{{ _("Generate code") }}</span>
-        </div>
-
-        <h4>{{ _("Request Body") }}</h4>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">{
-  "prompt": "Create a REST API endpoint for user authentication in Python using Flask",
-  "platform": "github",
-  "repository": {
-    "owner": "username",
-    "repo": "my-project"
-  },
-  "branch": "main",
-  "commit_message": "Add authentication endpoint",
-  "project_context": "We're building a web app with Flask and SQLAlchemy"
-}</textarea>
-        </div>
-
-        <h4>{{ _("Parameters") }}</h4>
-        <table>
-          <thead>
-            <tr><th>{{ _("Field") }}</th><th>{{ _("Type") }}</th><th>{{ _("Required") }}</th><th>{{ _("Description") }}</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code class="inline-code">prompt</code></td><td>{{ _("string") }}</td><td>{{ _("Yes") }}</td><td>{{ _("Natural language description of the code to generate") }}</td></tr>
-            <tr><td><code class="inline-code">platform</code></td><td>{{ _("string") }}</td><td>{{ _("Yes") }}</td><td>{{ _("One of:") }} <code class="inline-code">github</code>, <code class="inline-code">gitlab</code>, <code class="inline-code">bitbucket</code></td></tr>
-            <tr><td><code class="inline-code">repository</code></td><td>{{ _("object") }}</td><td>{{ _("Yes") }}</td><td>{{ _("Repository identifiers. Format varies per platform.") }}</td></tr>
-            <tr><td><code class="inline-code">branch</code></td><td>{{ _("string") }}</td><td>{{ _("No") }}</td><td>{{ _("Target branch (default:") }} <code class="inline-code">main</code>)</td></tr>
-            <tr><td><code class="inline-code">commit_message</code></td><td>{{ _("string") }}</td><td>{{ _("No") }}</td><td>{{ _("Custom commit message (auto-generated if omitted)") }}</td></tr>
-            <tr><td><code class="inline-code">project_context</code></td><td>{{ _("string") }}</td><td>{{ _("No") }}</td><td>{{ _("Additional context for better code generation") }}</td></tr>
-          </tbody>
-        </table>
-
-        <h4>{{ _("Response") }}</h4>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">{
-  "success": true,
-  "files": ["app.py", "auth.py", "models.py"],
-  "files_count": 3,
-  "commit_sha": "a1b2c3d4e5f6...",
-  "branch": "main",
-  "platform": "github",
-  "provider": "openrouter"
-}</textarea>
-        </div>
-      </section>
-
-      <section id="endpoint-chat">
-        <h3>{{ _("Chat — Interactive AI") }}</h3>
-        <p>{{ _("Interactive conversations with the AI assistant for code review, debugging, and learning.") }}</p>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method post">{{ _("POST") }}</span>
-          <span class="endpoint-path">/api/gemini/chat/message</span>
-          <span class="endpoint-url">{{ _("Send a message") }}</span>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method post">{{ _("POST") }}</span>
-          <span class="endpoint-path">/api/gemini/chat/message/stream</span>
-          <span class="endpoint-url">{{ _("Stream responses (SSE)") }}</span>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/gemini/chat/history/ID</span>
-          <span class="endpoint-url">{{ _("Get conversation history") }}</span>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/gemini/chat/conversations</span>
-          <span class="endpoint-url">{{ _("List all conversations") }}</span>
-        </div>
-      </section>
-
-      <section id="endpoint-repos">
-        <h3>{{ _("Repositories") }}</h3>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/forge/repositories</span>
-          <span class="endpoint-url">{{ _("List accessible repositories") }}</span>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method get">{{ _("GET") }}</span>
-          <span class="endpoint-path">/api/forge/repositories/ID/structure</span>
-          <span class="endpoint-url">{{ _("Get repository file tree") }}</span>
-        </div>
-
-        <div class="endpoint-header">
-          <span class="endpoint-method post">{{ _("POST") }}</span>
-          <span class="endpoint-path">/api/forge/extract-structure</span>
-          <span class="endpoint-url">{{ _("Extract file structure") }}</span>
-        </div>
-      </section>
-
-      <section id="endpoint-webhooks">
-        <h3>{{ _("Webhooks") }}</h3>
-        <p>{{ _("Receive real-time notifications when events happen in your account.") }}</p>
-
-        <h4>{{ _("Available Events") }}</h4>
-        <table>
-          <thead>
-            <tr><th>{{ _("Event") }}</th><th>{{ _("Description") }}</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code class="inline-code">forge.completed</code></td><td>{{ _("Code generation finished successfully") }}</td></tr>
-            <tr><td><code class="inline-code">forge.failed</code></td><td>{{ _("Code generation encountered an error") }}</td></tr>
-            <tr><td><code class="inline-code">push.success</code></td><td>{{ _("Code successfully pushed to repository") }}</td></tr>
-            <tr><td><code class="inline-code">api_key.created</code></td><td>{{ _("A new API key was created") }}</td></tr>
-          </tbody>
-        </table>
-
-        <div class="callout callout-info">
-          <i data-lucide="info"></i>
-          <p><strong>{{ _("Webhook security:") }}</strong> {{ _("Every webhook request is signed with HMAC-SHA256 using your secret. Always verify the signature before processing.") }}</p>
-        </div>
-      </section>
-
-      <!-- ============================================================
-           🆕 PLAYGROUND (reparé via proxy)
-      ============================================================ -->
-      <section id="playground">
-        <h2>{{ _("API Playground") }}</h2>
-        <p>
-          {{ _("Test the public") }} <code class="inline-code">/api/v1/*</code> {{ _("endpoints directly from your browser. Requests are proxied through our server to avoid CORS issues — your API key is") }}
-          <strong>{{ _("never logged or stored") }}</strong>.
-        </p>
-
-        <div class="callout callout-info">
-          <i data-lucide="info"></i>
-          <p>
-            <strong>{{ _("Only whitelisted endpoints can be tested.") }}</strong>
-            {{ _("For full control (custom path, custom headers, etc.), use the dedicated") }}
-            <a href="/api-keys">/api-keys</a> {{ _("page.") }}
-          </p>
-        </div>
-
-        <div class="playground">
-          <div class="playground-header">
-            <div class="playground-title">
-              <i data-lucide="terminal"></i>
-              <span>{{ _("Interactive Playground") }}</span>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <select id="playgroundEndpointSelect"
-                      style="background:#0a0a0a;border:1px solid var(--border);color:#fff;padding:6px 12px;border-radius:8px;font-family:'Roboto Mono',monospace;font-size:12px;min-width:280px;" data-mfs="2">
-                <option value="">{{ _("Loading endpoints...") }}</option>
-              </select>
-              <button class="quick-test-btn" onclick="scrollToApiKeysPage()" title="{{ _('Open the dedicated tester') }}">
-                <i data-lucide="external-link" class="w-3 h-3"></i>
-                {{ _("Open /api-keys") }}
-              </button>
-            </div>
-          </div>
-
-          <!-- Info sur l'endpoint sélectionné -->
-          <div id="playgroundEndpointInfo" class="mb-4 p-3 bg-white/[0.03] border border-white/5 text-xs text-gray-400" style="display:none;">
-            <div class="flex items-start gap-2">
-              <i data-lucide="info" class="w-3.5 h-3.5 text-blue-400 flex-shrink-0 mt-0.5"></i>
-              <div id="playgroundEndpointInfoText"></div>
-            </div>
-          </div>
-
-          <div class="playground-body">
-            <div class="playground-panel">
-              <div class="playground-panel-header">
-                <span>{{ _("Request") }}</span>
-                <span id="playgroundEndpointMethod" style="color:#666;" data-mfs="3">—</span>
-              </div>
-              <textarea id="playgroundBody" class="playground-input"
-                        placeholder='{{ _("Request body (only for POST/PUT — usually empty for v1 endpoints)") }}'></textarea>
-              <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                <input type="password" id="playgroundApiKey" placeholder="{{ _('Your API key (mf_...)') }}" 
-                       style="background:#0a0a0a;border:1px solid var(--border);color:#fff;padding:8px 12px;border-radius:8px;font-family:'Roboto Mono',monospace;font-size:12px;flex:1;min-width:200px;" data-mfs="2">
-                <button class="playground-send-btn" onclick="sendPlaygroundRequest()" id="playgroundSendBtn">
-                  <i data-lucide="send" class="w-3 h-3"></i>
-                  {{ _("Send Request") }}
-                </button>
-              </div>
-            </div>
-
-            <div class="playground-panel">
-              <div class="playground-panel-header">
-                <span>{{ _("Response") }}</span>
-                <span id="playgroundStatus" style="color:#666;" data-mfs="3">—</span>
-              </div>
-              <div class="playground-panel-body" id="playgroundResponse">
-{{ _("// Response will appear here...") }}
-              </div>
-            </div>
-          </div>
-
-          <!-- cURL équivalent -->
-          <div id="playgroundCurlSection" style="display:none; margin-top:16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <span style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:1px;font-family:'Roboto Mono',monospace;" data-mfs="4">{{ _("Equivalent cURL") }}</span>
-              <button type="button" onclick="copyPlaygroundCurl()" 
-                      style="font-size:11px;color:#a1a1a1;padding:4px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;" data-mfs="5">
-                {{ _("Copy") }}
-              </button>
-            </div>
-            <div class="proxy-curl-block" id="playgroundCurlBlock"></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="guides">
-        <h2>{{ _("Guides") }}</h2>
-        <p>{{ _("Step-by-step tutorials to help you build real applications with Mindus Forge.") }}</p>
-
-        <h3 id="guide-discord">{{ _("Build a Discord Bot") }}</h3>
-        <p>{{ _("Create a Discord bot that generates code snippets on demand using our Chat API.") }}</p>
-
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">import discord
-from mindus_forge import MindusForge
-
-client = MindusForge(api_key="YOUR_API_KEY")
-bot = discord.Client(intents=discord.Intents.default())
-
-@bot.event
-async def on_message(message):
-    if message.author == bot.user:
-        return
-    
-    if message.content.startswith("!forge "):
-        prompt = message.content[7:]
-        response = client.chat.send(prompt)
-        await message.channel.send(f"```\n{response['text']}\n```")
-
-bot.run("DISCORD_BOT_TOKEN")</textarea>
-        </div>
-
-        <h3 id="guide-cicd">{{ _("CI/CD Integration") }}</h3>
-        <p>{{ _("Automatically generate boilerplate code when new features are requested in your issue tracker.") }}</p>
-
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor"># .github/workflows/auto-forge.yml
-name: Auto-Forge on Issue
-
-on:
-  issues:
-    types: [labeled]
-
-jobs:
-  forge:
-    if: github.event.label.name == 'forge-me'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Generate code with Mindus Forge
-        env:
-          MINDUS_API_KEY: ${% raw %}{{ secrets.MINDUS_API_KEY }}{% endraw %}
-        run: |
-          curl -X POST https://api.mindusforge.com/api/forge/execute \
-            -H "Authorization: Bearer $MINDUS_API_KEY" \
-            -H "Content-Type: application/json" \
-            -d "{\"prompt\": \"Add a new feature\", \"platform\": \"github\"}"</textarea>
-        </div>
-
-        <div class="callout callout-info">
-          <i data-lucide="info"></i>
-          <p><strong>{{ _("Tip:") }}</strong> {{ _("For GitHub Actions, store secrets in your repository settings and reference them using the") }} <code class="inline-code">secrets</code> {{ _("context. You can safely use the") }} <code class="inline-code">$MINDUS_API_KEY</code> {{ _("variable in your shell commands.") }}</p>
-        </div>
-      </section>
-
-      <section id="sdks">
-        <h2>{{ _("SDKs & Libraries") }}</h2>
-        <p>{{ _("Official client libraries to speed up your integration.") }}</p>
-
-        <h3 id="sdk-python">Python</h3>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">pip install mindus-forge</textarea>
-        </div>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">from mindus_forge import MindusForge
-
-client = MindusForge(api_key="YOUR_API_KEY")
-
-# Generate code
-result = client.forge.execute(
-    prompt="Create a FastAPI endpoint",
-    platform="github",
-    repository={"owner": "me", "repo": "app"}
-)
-print(result.files_count, "files generated")</textarea>
-        </div>
-
-        <h3 id="sdk-javascript">{{ _("JavaScript / TypeScript") }}</h3>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">npm install @mindus/forge</textarea>
-        </div>
-
-        <h3 id="sdk-go">{{ _("Go") }}</h3>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">go get github.com/mindus/forge-go</textarea>
-        </div>
-
-        <h3 id="sdk-ruby">{{ _("Ruby") }}</h3>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">gem install mindus-forge</textarea>
-        </div>
-
-        <h3 id="sdk-php">{{ _("PHP") }}</h3>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">composer require mindus/forge-php</textarea>
-        </div>
-
-        <h3 id="sdk-rust">{{ _("Rust") }}</h3>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">cargo add mindus-forge</textarea>
-        </div>
-      </section>
-
-      <section id="errors">
-        <h2>{{ _("Error Handling") }}</h2>
-        <p>{{ _("The API uses standard HTTP status codes to indicate success or failure.") }}</p>
-
-        <table>
-          <thead>
-            <tr><th>{{ _("Code") }}</th><th>{{ _("Status") }}</th><th>{{ _("Description") }}</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code class="inline-code">200</code></td><td class="method-get">OK</td><td>{{ _("Request successful") }}</td></tr>
-            <tr><td><code class="inline-code">201</code></td><td class="method-get">{{ _("Created") }}</td><td>{{ _("Resource created successfully") }}</td></tr>
-            <tr><td><code class="inline-code">400</code></td><td class="method-put">{{ _("Bad Request") }}</td><td>{{ _("Malformed request or missing parameters") }}</td></tr>
-            <tr><td><code class="inline-code">401</code></td><td class="method-delete">{{ _("Unauthorized") }}</td><td>{{ _("Authentication failed or invalid key") }}</td></tr>
-            <tr><td><code class="inline-code">403</code></td><td class="method-delete">{{ _("Forbidden") }}</td><td>{{ _("Insufficient permissions (missing scope)") }}</td></tr>
-            <tr><td><code class="inline-code">404</code></td><td class="method-delete">{{ _("Not Found") }}</td><td>{{ _("Resource does not exist") }}</td></tr>
-            <tr><td><code class="inline-code">429</code></td><td class="method-put">{{ _("Too Many Requests") }}</td><td>{{ _("Rate limit exceeded") }}</td></tr>
-            <tr><td><code class="inline-code">500</code></td><td class="method-delete">{{ _("Server Error") }}</td><td>{{ _("Internal error, retry later") }}</td></tr>
-          </tbody>
-        </table>
-
-        <h4>{{ _("Error Response Format") }}</h4>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">{
-  "success": false,
-  "error": "Invalid or revoked API key",
-  "code": "INVALID_API_KEY",
-  "meta": {}
-}</textarea>
-        </div>
-
-        <h4>{{ _("Scope error format") }}</h4>
-        <div class="code-block-wrapper">
-          <button class="copy-code-btn" onclick="copyCode(this)">
-            <i data-lucide="copy" class="w-3 h-3"></i> {{ _("Copy") }}
-          </button>
-          <textarea class="code-editor">{
+}</pre></div>
+<div class="dc-code"><div class="dc-code-head"><span class="dc-label">403 Forbidden</span></div><pre data-lang="json">{
   "success": false,
   "error": "Insufficient scopes. Missing: write",
   "code": "INSUFFICIENT_SCOPE",
-  "details": {
-    "required": ["write"],
-    "present": ["read"],
-    "missing": ["write"]
+  "details": { "required": ["write"], "present": ["read"], "missing": ["write"] },
+  "request_id": "req_9f3c1a2b7d4e8a01"
+}</pre></div>{% endraw %}
+            <p>{{ _("Every response carries an X-Request-Id header, also returned as request_id. Include it when you contact support.") }}</p>
+        </section>
+
+        <section id="pagination">
+            <h2>{{ _("Pagination") }}</h2>
+            <p>{{ _("List endpoints accept limit (1 to 100, default 20) and offset. The meta.pagination object tells you whether more pages exist.") }}</p>
+            {% raw %}<div class="dc-code"><div class="dc-code-head"><span class="dc-label">meta.pagination</span></div><pre data-lang="json">{ "limit": 20, "offset": 0, "total": 42, "has_more": true }</pre></div>{% endraw %}
+            <p>{{ _("Request the next page by adding limit to offset until has_more is false. See the pagination guide below for a ready-made loop.") }}</p>
+        </section>
+
+        <section id="errors">
+            <h2>{{ _("Errors") }}</h2>
+            <p>{{ _("HTTP status codes tell you the category of the problem; the code field tells you exactly what happened.") }}</p>
+            <div class="dc-table-wrap"><table>
+                <thead><tr><th>HTTP</th><th>code</th><th>{{ _("Meaning") }}</th></tr></thead>
+                <tbody>
+                    <tr><td>400</td><td><code>VALIDATION_ERROR</code></td><td>{{ _("A parameter is missing or invalid. details.field names it.") }}</td></tr>
+                    <tr><td>400</td><td><code>INVALID_JSON</code></td><td>{{ _("The body is not a JSON object. Send Content-Type: application/json.") }}</td></tr>
+                    <tr><td>401</td><td><code>MISSING_API_KEY</code></td><td>{{ _("No Authorization header.") }}</td></tr>
+                    <tr><td>401</td><td><code>INVALID_API_KEY</code></td><td>{{ _("The key does not exist or was deleted.") }}</td></tr>
+                    <tr><td>403</td><td><code>KEY_INACTIVE</code></td><td>{{ _("The key is not active.") }}</td></tr>
+                    <tr><td>403</td><td><code>INSUFFICIENT_SCOPE</code></td><td>{{ _("The key lacks a required scope. details.missing lists them.") }}</td></tr>
+                    <tr><td>404</td><td><code>NOT_FOUND</code></td><td>{{ _("The resource does not exist or does not belong to you.") }}</td></tr>
+                    <tr><td>405</td><td><code>METHOD_NOT_ALLOWED</code></td><td>{{ _("This path does not support that HTTP method.") }}</td></tr>
+                    <tr><td>429</td><td><code>RATE_LIMITED</code></td><td>{{ _("Too many requests. Wait Retry-After seconds.") }}</td></tr>
+                    <tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td>{{ _("Unexpected server error. Retry with backoff, then contact support with the request_id.") }}</td></tr>
+                    <tr><td>503</td><td>—</td><td>{{ _("Returned by the status endpoint when a dependency is degraded.") }}</td></tr>
+                </tbody>
+            </table></div>
+        </section>
+
+        <section id="rate-limits">
+            <h2>{{ _("Rate limits") }}</h2>
+            <p>{{ _("Limits apply per API key over a rolling one-minute window and depend on your plan.") }}</p>
+            <div class="dc-table-wrap"><table>
+                <thead><tr><th>{{ _("Plan") }}</th><th>{{ _("Requests per minute") }}</th></tr></thead>
+                <tbody>
+                    <tr><td>{{ _("Free") }}</td><td>60</td></tr>
+                    <tr><td>{{ _("Paid plans") }}</td><td>300</td></tr>
+                    <tr><td>VIP</td><td>600</td></tr>
+                </tbody>
+            </table></div>
+            <p>{{ _("Each response reports your quota in three headers:") }}</p>
+            <div class="dc-table-wrap"><table>
+                <tbody>
+                    <tr><td><code>X-RateLimit-Limit</code></td><td>{{ _("Requests allowed per minute for this key.") }}</td></tr>
+                    <tr><td><code>X-RateLimit-Remaining</code></td><td>{{ _("Requests left in the current window.") }}</td></tr>
+                    <tr><td><code>X-RateLimit-Reset</code></td><td>{{ _("Unix time at which the oldest counted request leaves the window.") }}</td></tr>
+                </tbody>
+            </table></div>
+            <p>{{ _("When you exceed the limit you receive 429 with a Retry-After header. Counters are kept per server process, so treat the limit as approximate and always handle 429 gracefully:") }}</p>
+            <div class="dc-tabgroup">
+{% raw %}<pre data-lang="python" data-label="Python">import time, requests
+
+def call(method, url, **kw):
+    for attempt in range(5):
+        r = requests.request(method, url, **kw)
+        if r.status_code != 429:
+            return r
+        wait = int(r.headers.get("Retry-After", 2 ** attempt))
+        time.sleep(wait)
+    r.raise_for_status()</pre>
+<pre data-lang="javascript" data-label="JavaScript">async function call(url, options = {}) {
+  for (let attempt = 0; attempt &lt; 5; attempt++) {
+    const res = await fetch(url, options);
+    if (res.status !== 429) return res;
+    const wait = Number(res.headers.get("Retry-After")) || 2 ** attempt;
+    await new Promise((ok) =&gt; setTimeout(ok, wait * 1000));
   }
-}</textarea>
-        </div>
-      </section>
+  throw new Error("Rate limited");
+}</pre>{% endraw %}
+            </div>
+        </section>
 
-      <section id="rate-limits">
-        <h2>{{ _("Rate Limits") }}</h2>
-        <p>{{ _("Rate limits are enforced per API key to ensure fair usage.") }}</p>
+        <!-- Référence générée depuis /api/v1/openapi.json -->
+        <section id="reference">
+            <h2>{{ _("API reference") }}</h2>
+            <p>{{ _("Generated live from the OpenAPI specification, so it always matches the server. Code samples follow the language you pick.") }}</p>
+            <div id="refMount"><div class="dc-loading">{{ _("Loading the reference…") }}</div></div>
+        </section>
 
-        <table>
-          <thead>
-            <tr><th>{{ _("Plan") }}</th><th>{{ _("Per Minute") }}</th><th>{{ _("Per Day") }}</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>{{ _("Free") }}</td><td>50</td><td>1,000</td></tr>
-            <tr><td>{{ _("Pro") }}</td><td>500</td><td>50,000</td></tr>
-            <tr><td>{{ _("Enterprise") }}</td><td>{{ _("Custom") }}</td><td>{{ _("Custom") }}</td></tr>
-          </tbody>
-        </table>
+        <!-- Guides -->
+        <section id="guide-poll-task">
+            <h2>{{ _("Guide: follow a task until it finishes") }}</h2>
+            <p>{{ _("Generation tasks run in the background. Poll the task by its UUID until it has a completion time or a final status.") }}</p>
+            <div class="dc-tabgroup">
+{% raw %}<pre data-lang="python" data-label="Python">import os, time, requests
 
-        <div class="callout callout-warning">
-          <i data-lucide="alert-triangle"></i>
-          <p><strong>{{ _("Best practice:") }}</strong> {{ _("Implement exponential backoff when handling 429 responses. Check the") }} <code class="inline-code">Retry-After</code> {{ _("header for the recommended wait time.") }}</p>
-        </div>
-      </section>
+BASE = "__BASE__"
+HEADERS = {"Authorization": f"Bearer {os.environ['MINDUS_API_KEY']}"}
 
-      <section id="faq">
-        <h2>{{ _("Frequently Asked Questions") }}</h2>
+def wait_for_task(task_uuid, timeout=300, every=3):
+    deadline = time.time() + timeout
+    while time.time() &lt; deadline:
+        r = requests.get(f"{BASE}/tasks/{task_uuid}", headers=HEADERS)
+        r.raise_for_status()
+        task = r.json()["data"]
+        if task["completed_at"] or task["status"] in ("completed", "failed"):
+            return task
+        time.sleep(every)
+    raise TimeoutError(f"Task {task_uuid} still running after {timeout}s")</pre>
+<pre data-lang="javascript" data-label="JavaScript">const BASE = "__BASE__";
+const headers = { Authorization: `Bearer ${process.env.MINDUS_API_KEY}` };
 
-        <h4>{{ _("Can I use my own AI model?") }}</h4>
-        <p>{{ _("Yes. Scale and Enterprise plans allow you to bring your own API key (Gemini, OpenAI) for any generation level.") }}</p>
+async function waitForTask(taskUuid, timeoutMs = 300000, everyMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() &lt; deadline) {
+    const res = await fetch(`${BASE}/tasks/${taskUuid}`, { headers });
+    const { data } = await res.json();
+    if (data.completed_at || ["completed", "failed"].includes(data.status)) return data;
+    await new Promise((ok) =&gt; setTimeout(ok, everyMs));
+  }
+  throw new Error(`Task ${taskUuid} still running`);
+}</pre>{% endraw %}
+            </div>
+        </section>
 
-        <h4>{{ _("What happens if I exceed my rate limit?") }}</h4>
-        <p>{{ _("You'll receive a") }} <code class="inline-code">429 Too Many Requests</code> {{ _("response. We recommend retrying with exponential backoff.") }}</p>
+        <section id="guide-pagination">
+            <h2>{{ _("Guide: read every page of a list") }}</h2>
+            <p>{{ _("A generator that walks a list endpoint until has_more is false:") }}</p>
+            <div class="dc-tabgroup">
+{% raw %}<pre data-lang="python" data-label="Python">import os, requests
 
-        <h4>{{ _("Is there a sandbox environment?") }}</h4>
-        <p>{{ _("Yes! Use any key with scope") }} <code class="inline-code">read</code> {{ _("against") }} <code class="inline-code">sandbox.api.mindusforge.com</code> {{ _("for testing without affecting real data.") }}</p>
+BASE = "__BASE__"
+HEADERS = {"Authorization": f"Bearer {os.environ['MINDUS_API_KEY']}"}
 
-        <h4>{{ _("How do I rotate my API keys?") }}</h4>
-        <p>{{ _("Create a new key, update your applications, then delete the old one. You can have multiple active keys at once for zero-downtime rotation.") }}</p>
+def paginate(path, key, **params):
+    offset = 0
+    while True:
+        r = requests.get(f"{BASE}{path}", headers=HEADERS,
+                         params={**params, "limit": 100, "offset": offset})
+        r.raise_for_status()
+        body = r.json()
+        yield from body["data"][key]
+        page = body["meta"]["pagination"]
+        if not page["has_more"]:
+            return
+        offset += page["limit"]
 
-        <h4>{{ _("Why can't I test a specific endpoint in the playground?") }}</h4>
-        <p>
-          {{ _("The playground only allows a") }} <strong>{{ _("whitelist") }}</strong> {{ _("of public") }} <code class="inline-code">/api/v1/*</code> {{ _("endpoints to prevent abuse. For other endpoints, use the dedicated") }} <a href="/api-keys">/api-keys</a> {{ _("page.") }}
-        </p>
-      </section>
+for task in paginate("/tasks", "tasks", status="completed"):
+    print(task["project_name"], task["repository_url"])</pre>
+<pre data-lang="javascript" data-label="JavaScript">const BASE = "__BASE__";
+const headers = { Authorization: `Bearer ${process.env.MINDUS_API_KEY}` };
 
-      <section id="changelog">
-        <h2>{{ _("Changelog") }}</h2>
-        <p>{{ _("Track API changes across versions.") }}</p>
+async function* paginate(path, key, params = {}) {
+  let offset = 0;
+  while (true) {
+    const qs = new URLSearchParams({ ...params, limit: 100, offset });
+    const res = await fetch(`${BASE}${path}?${qs}`, { headers });
+    const body = await res.json();
+    yield* body.data[key];
+    if (!body.meta.pagination.has_more) return;
+    offset += body.meta.pagination.limit;
+  }
+}
 
-        <div class="changelog-item">
-          <div class="changelog-version">
-            <span>{{ _("v1.2.0") }}</span>
-            <span class="changelog-tag added">{{ _("Added") }}</span>
-          </div>
-          <p class="changelog-date">{{ _("June 4, 2026") }}</p>
-          <ul>
-            <li>{{ _("New public endpoints:") }} <code class="inline-code">/api/v1/ping</code>, <code class="inline-code">/api/v1/me</code>, <code class="inline-code">/api/v1/credits</code>, <code class="inline-code">/api/v1/keys</code></li>
-            <li>{{ _("Standardized response format with") }} <code class="inline-code">meta.key_id</code>, <code class="inline-code">meta.scopes</code>, <code class="inline-code">meta.user_id</code></li>
-            <li>{{ _("New scope enforcement middleware") }}</li>
-            <li>{{ _("Playground now proxies through server (CORS-safe)") }}</li>
-          </ul>
-        </div>
+for await (const task of paginate("/tasks", "tasks", { status: "completed" })) {
+  console.log(task.project_name, task.repository_url);
+}</pre>{% endraw %}
+            </div>
+        </section>
 
-        <div class="changelog-item">
-          <div class="changelog-version">
-            <span>{{ _("v1.1.0") }}</span>
-            <span class="changelog-tag added">{{ _("Added") }}</span>
-          </div>
-          <p class="changelog-date">{{ _("May 24, 2026") }}</p>
-          <ul>
-            <li>{{ _("New endpoint:") }} <code class="inline-code">POST /api/forge/execute</code> {{ _("with streaming support") }}</li>
-            <li>{{ _("Webhooks for") }} <code class="inline-code">forge.completed</code> {{ _("and") }} <code class="inline-code">push.success</code></li>
-            <li>{{ _("SDK for Rust released") }}</li>
-          </ul>
-        </div>
+        <section id="guide-rotate-keys">
+            <h2>{{ _("Guide: rotate a key without downtime") }}</h2>
+            <p>{{ _("Use a key with the admin scope to create the replacement, deploy it, then delete the old one. Both keys work during the switch.") }}</p>
+            <div class="dc-tabgroup">
+{% raw %}<pre data-lang="python" data-label="Python">import os, requests
 
-        <div class="changelog-item">
-          <div class="changelog-version">
-            <span>{{ _("v1.0.0") }}</span>
-            <span class="changelog-tag added">{{ _("Added") }}</span>
-          </div>
-          <p class="changelog-date">{{ _("January 15, 2026") }}</p>
-          <ul>
-            <li>{{ _("Initial public release of the Mindus Forge API") }}</li>
-            <li>{{ _("Chat, Forge, and Repositories endpoints") }}</li>
-            <li>{{ _("SDKs for Python, JavaScript, Go") }}</li>
-          </ul>
-        </div>
-      </section>
+BASE = "__BASE__"
+admin = {"Authorization": f"Bearer {os.environ['MINDUS_ADMIN_KEY']}"}
 
-      <section id="support">
-        <h2>{{ _("Support & Resources") }}</h2>
-        <p>{{ _("We're here to help. Here are your options:") }}</p>
-        <ul>
-          <li><strong>{{ _("Documentation:") }}</strong> {{ _("You're reading it!") }}</li>
-          <li><strong>{{ _("Status page:") }}</strong> <a href="#">{{ _("status.mindusforge.com") }}</a> {{ _("for real-time system health") }}</li>
-          <li><strong>{{ _("Community:") }}</strong> <a href="#">{{ _("community.mindusforge.com") }}</a> {{ _("for discussions") }}</li>
-          <li><strong>{{ _("Email:") }}</strong> <a href="mailto:developers@mindusforge.dev">developers@mindusforge.dev</a></li>
-        </ul>
+# 1. Create the new key (the secret is returned only once)
+r = requests.post(f"{BASE}/keys", headers=admin,
+                  json={"name": "CI pipeline (2026-12)", "scopes": ["read", "write"]})
+r.raise_for_status()
+new_key = r.json()["data"]
+print("Store this secret now:", new_key["key"])
 
-        <div class="callout callout-info">
-          <i data-lucide="mail"></i>
-          <p><strong>{{ _("Questions about the API?") }}</strong> {{ _("Our developer relations team responds within 24 business hours.") }}</p>
-        </div>
+# 2. Update your applications to use new_key["key"], then...
 
-        <div style="margin-top:32px; padding:20px; background:var(--bg-card); border:1px solid var(--border); text-align:center; border-radius:0;">
-          <p style="color:#666; font-size:12px; margin:0; font-family:'Roboto Mono',monospace;" data-mfs="3">
-            {{ _("Mindus SAS – 12 rue de la Fonderie, 75011 Paris – RCS Paris 912 345 678") }}<br>
-            {{ _("API Version: v1.2.0 · Last updated: June 4, 2026") }}
-          </p>
-        </div>
-      </section>
+# 3. Delete the old key
+old_key_id = 5
+requests.delete(f"{BASE}/keys/{old_key_id}", headers=admin).raise_for_status()</pre>
+<pre data-lang="javascript" data-label="JavaScript">const BASE = "__BASE__";
+const admin = { Authorization: `Bearer ${process.env.MINDUS_ADMIN_KEY}`, "Content-Type": "application/json" };
 
-    </div>
+// 1. Create the new key (the secret is returned only once)
+const created = await fetch(`${BASE}/keys`, {
+  method: "POST", headers: admin,
+  body: JSON.stringify({ name: "CI pipeline (2026-12)", scopes: ["read", "write"] }),
+});
+const { data } = await created.json();
+console.log("Store this secret now:", data.key);
 
-    <aside class="doc-toc-right custom-scrollbar">
-      <div class="toc-title">{{ _("On this page") }}</div>
-      <div id="tocContainer"></div>
+// 2. Update your applications to use data.key, then...
+
+// 3. Delete the old key
+await fetch(`${BASE}/keys/5`, { method: "DELETE", headers: admin });</pre>{% endraw %}
+            </div>
+        </section>
+
+        <section id="guide-export-chats">
+            <h2>{{ _("Guide: back up your chat history") }}</h2>
+            <p>{{ _("List your sessions, fetch each one with its messages and save everything to a JSON file:") }}</p>
+{% raw %}<div class="dc-code"><div class="dc-code-head"><span class="dc-label">Python</span></div><pre data-lang="python">import json, os, requests
+
+BASE = "__BASE__"
+HEADERS = {"Authorization": f"Bearer {os.environ['MINDUS_API_KEY']}"}
+
+def get(path, **params):
+    r = requests.get(f"{BASE}{path}", headers=HEADERS, params=params)
+    r.raise_for_status()
+    return r.json()
+
+backup, offset = [], 0
+while True:
+    page = get("/chat/sessions", limit=100, offset=offset)
+    for s in page["data"]["sessions"]:
+        full = get(f"/chat/sessions/{s['session_uuid']}", limit=200)["data"]
+        backup.append(full)
+    if not page["meta"]["pagination"]["has_more"]:
+        break
+    offset += 100
+
+with open("mindus-chats.json", "w", encoding="utf-8") as f:
+    json.dump(backup, f, ensure_ascii=False, indent=2)
+print(f"Saved {len(backup)} conversations")</pre></div>{% endraw %}
+        </section>
+
+        <!-- Outils -->
+        <section id="openapi">
+            <h2>{{ _("OpenAPI and client generation") }}</h2>
+            <p>{{ _("The full specification is available at a public URL. Use it to explore the API in Postman or Insomnia, or to generate a typed client in your language.") }}</p>
+            <div class="dc-code"><div class="dc-code-head"><span class="dc-label">{{ _("Generate a client") }}</span></div><pre data-lang="bash" id="genCmd"></pre></div>
+            <ul>
+                <li><strong>Postman</strong> — {{ _("Import, then Link, then paste the openapi.json URL.") }}</li>
+                <li><strong>Insomnia</strong> — {{ _("Create, then Import from URL.") }}</li>
+                <li><strong>Swagger UI</strong> — {{ _("Point it at the openapi.json URL.") }}</li>
+            </ul>
+        </section>
+
+        <section id="clients">
+            <h2>{{ _("A minimal client") }}</h2>
+            <p>{{ _("Copy this small wrapper to get authentication, retries on 429 and automatic pagination in one place.") }}</p>
+            <div class="dc-tabgroup">
+{% raw %}<pre data-lang="python" data-label="Python">import os, time, requests
+
+class Mindus:
+    def __init__(self, key=None, base="__BASE__"):
+        self.base = base
+        self.http = requests.Session()
+        self.http.headers["Authorization"] = f"Bearer {key or os.environ['MINDUS_API_KEY']}"
+
+    def request(self, method, path, **kw):
+        for attempt in range(5):
+            r = self.http.request(method, self.base + path, **kw)
+            if r.status_code == 429:
+                time.sleep(int(r.headers.get("Retry-After", 2 ** attempt)))
+                continue
+            body = r.json()
+            if not body["success"]:
+                raise RuntimeError(f"{body['code']}: {body['error']} ({body.get('request_id')})")
+            return body
+        raise RuntimeError("Rate limited")
+
+    def get(self, path, **params):
+        return self.request("GET", path, params=params)
+
+    def pages(self, path, key, **params):
+        offset = 0
+        while True:
+            body = self.get(path, limit=100, offset=offset, **params)
+            yield from body["data"][key]
+            if not body["meta"]["pagination"]["has_more"]:
+                return
+            offset += 100
+
+api = Mindus()
+print(api.get("/credits")["data"]["forge_credits"])</pre>
+<pre data-lang="javascript" data-label="JavaScript">export class Mindus {
+  constructor(key = process.env.MINDUS_API_KEY, base = "__BASE__") {
+    this.base = base;
+    this.headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  }
+
+  async request(method, path, { params, body } = {}) {
+    const url = this.base + path + (params ? "?" + new URLSearchParams(params) : "");
+    for (let attempt = 0; attempt &lt; 5; attempt++) {
+      const res = await fetch(url, { method, headers: this.headers, body: body && JSON.stringify(body) });
+      if (res.status === 429) {
+        const wait = Number(res.headers.get("Retry-After")) || 2 ** attempt;
+        await new Promise((ok) =&gt; setTimeout(ok, wait * 1000));
+        continue;
+      }
+      const json = await res.json();
+      if (!json.success) throw new Error(`${json.code}: ${json.error} (${json.request_id})`);
+      return json;
+    }
+    throw new Error("Rate limited");
+  }
+
+  get(path, params) { return this.request("GET", path, { params }); }
+}
+
+const api = new Mindus();
+console.log((await api.get("/credits")).data.forge_credits);</pre>{% endraw %}
+            </div>
+        </section>
+
+        <section id="changelog">
+            <h2>{{ _("Changelog") }}</h2>
+            <h3>v1.1 — {{ _("November 2026") }}</h3>
+            <ul>
+                <li>{{ _("New endpoints: status, key, models, usage, notifications, tasks, chat sessions, sites and Explore Hub search.") }}</li>
+                <li>{{ _("Keys can now be created and revoked through the API with an admin key.") }}</li>
+                <li>{{ _("Per-key rate limits with X-RateLimit headers and Retry-After on 429.") }}</li>
+                <li>{{ _("Every response includes a request id. Scopes are now hierarchical.") }}</li>
+                <li>{{ _("OpenAPI 3 specification published at /api/v1/openapi.json.") }}</li>
+            </ul>
+            <h3>v1.0</h3>
+            <ul><li>{{ _("First release: ping, me, credits and keys.") }}</li></ul>
+        </section>
+
+        <section id="faq">
+            <h2>{{ _("FAQ") }}</h2>
+            <h3>{{ _("I lost my secret key. Can I recover it?") }}</h3>
+            <p>{{ _("No. Only a hash is stored, so the secret cannot be shown again. Create a new key and delete the old one.") }}</p>
+            <h3>{{ _("Can I call the API from a browser?") }}</h3>
+            <p>{{ _("Do not. A key in client-side code is visible to everyone. Call the API from your server and expose only the results you need.") }}</p>
+            <h3>{{ _("Why do I get 403 on a request that worked yesterday?") }}</h3>
+            <p>{{ _("Check details.missing in the error. The key probably lacks a scope, or it was revoked (KEY_INACTIVE).") }}</p>
+            <h3>{{ _("Can I start a code generation through the API?") }}</h3>
+            <p>{{ _("Not yet. Generation is launched from Mindus Forge; the API lets you follow your tasks and sites. Contact support if you need it for your workflow.") }}</p>
+        </section>
+
+        <p class="dc-foot">{{ _("Need help? Include the request_id of the failing call and") }} <a href="/contact">{{ _("contact support") }}</a>.</p>
+    </main>
+
+    <!-- ===== Sommaire ===== -->
+    <aside class="dc-toc" aria-label="{{ _('On this page') }}">
+        <h4>{{ _("On this page") }}</h4>
+        <div id="tocMount"></div>
     </aside>
+</div>
 
-  </div>
-
-</main>
-
-<footer class="footer-dark">
-  <div style="max-width: 1600px; margin: 0 auto; padding: 64px 24px;">
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
-      
-      <div class="lg:col-span-2">
-        <div class="flex items-center space-x-3 mb-6">
-          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-9 w-auto">
-          <span class="font-bold text-xl text-white">Mindus Forge</span>
-        </div>
-        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
-          {{ _("The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.") }}
-        </p>
-        <div class="flex space-x-4">
-          <a href="#" class="text-gray-500 hover:text-white transition-colors">
-            <i data-lucide="github" class="w-5 h-5"></i>
-          </a>
-          <a href="#" class="text-gray-500 hover:text-white transition-colors">
-            <i data-lucide="twitter" class="w-5 h-5"></i>
-          </a>
-          <a href="#" class="text-gray-500 hover:text-white transition-colors">
-            <i data-lucide="linkedin" class="w-5 h-5"></i>
-          </a>
-        </div>
-      </div>
-      
-      <div>
-        <h4 class="font-semibold text-base mb-4">{{ _("Documentation") }}</h4>
-        <ul class="space-y-3">
-          <li><a href="#introduction" class="text-gray-500 hover:text-white text-sm">{{ _("Introduction") }}</a></li>
-          <li><a href="#quick-start" class="text-gray-500 hover:text-white text-sm">{{ _("Quick Start") }}</a></li>
-          <li><a href="#api-reference" class="text-gray-500 hover:text-white text-sm">{{ _("API Reference") }}</a></li>
-          <li><a href="#guides" class="text-gray-500 hover:text-white text-sm">{{ _("Guides") }}</a></li>
-          <li><a href="#sdks" class="text-gray-500 hover:text-white text-sm">{{ _("SDKs") }}</a></li>
-        </ul>
-      </div>
-      
-      <div>
-        <h4 class="font-semibold text-base mb-4">{{ _("Tools") }}</h4>
-        <ul class="space-y-3">
-          <li><a href="#playground" class="text-gray-500 hover:text-white text-sm">{{ _("API Playground") }}</a></li>
-          <li><a href="#changelog" class="text-gray-500 hover:text-white text-sm">{{ _("Changelog") }}</a></li>
-          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">{{ _("API Keys") }}</a></li>
-          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">{{ _("Pricing") }}</a></li>
-        </ul>
-      </div>
-      
-      <div>
-        <h4 class="font-semibold text-base mb-4">{{ _("Support") }}</h4>
-        <ul class="space-y-3">
-          <li><a href="#support" class="text-gray-500 hover:text-white text-sm">{{ _("Help Center") }}</a></li>
-          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">{{ _("Contact Support") }}</a></li>
-          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">{{ _("Privacy Policy") }}</a></li>
-          <li><a href="/terme" class="text-gray-500 hover:text-white text-sm">{{ _("Terms of Service") }}</a></li>
-        </ul>
-      </div>
-    </div>
-    
-    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
-      <p class="text-gray-600 text-sm">{{ _("© 2026 Mindus Forge. All rights reserved.") }}</p>
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2 text-xs">
-          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
-          <span class="text-emerald-400 font-mono">{{ _("All systems operational") }}</span>
-        </div>
-        <div class="flex space-x-5">
-          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">{{ _("Privacy") }}</a>
-          <a href="/terme" class="text-gray-600 hover:text-white text-xs">{{ _("Terms") }}</a>
-          <a href="/notice" class="text-gray-600 hover:text-white text-xs">{{ _("Legal") }}</a>
-          <a href="/explore" class="text-gray-600 hover:text-white text-xs">{{ _("Explore") }}</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</footer>
+{% include '_mf_shell_bottom.html' %}
 
 <script>
-// ============================================================
-// BACKGROUND ANIMATION
-// ============================================================
-(function() {
-  const canvas = document.getElementById('branchCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  
-  let width, height;
-  let branches = [];
-  let particles = [];
-
-  function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-  }
-
-  class Branch {
-    constructor(x, y, angle, length, width, depth, life) {
-      this.x = x; this.y = y; this.angle = angle; this.length = length;
-      this.width = width; this.depth = depth; this.life = life;
-      this.grown = 0;
-      this.growthSpeed = 0.003 + Math.random() * 0.004;
-      this.children = [];
-      this.sway = Math.random() * Math.PI * 2;
-      this.swaySpeed = 0.0005 + Math.random() * 0.001;
-    }
-    update() {
-      if (this.grown < 1) { this.grown += this.growthSpeed; if (this.grown > 1) this.grown = 1; }
-      this.sway += this.swaySpeed;
-      if (this.grown > 0.5 && this.children.length === 0 && this.depth > 0) {
-        const childCount = 2 + Math.floor(Math.random() * 2);
-        for (let i = 0; i < childCount; i++) {
-          const spread = (Math.random() - 0.5) * 1.2;
-          const newAngle = this.angle + spread;
-          const newLength = this.length * (0.6 + Math.random() * 0.3);
-          const newWidth = this.width * 0.55;
-          const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
-          const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
-          this.children.push(new Branch(endX, endY, newAngle, newLength, newWidth, this.depth - 1, this.life * 0.85));
+    window.MFDOC = {
+        t: {
+            copy: {{ _("Copy")|tojson }}, copied: {{ _("Copied")|tojson }}, tryIt: {{ _("Try it")|tojson }},
+            parameters: {{ _("Parameters")|tojson }}, body: {{ _("Request body")|tojson }}, request: {{ _("Request")|tojson }},
+            response: {{ _("Response")|tojson }}, errors: {{ _("Possible errors")|tojson }}, required: {{ _("required")|tojson }},
+            pub: {{ _("Public")|tojson }}, name: {{ _("Name")|tojson }}, type: {{ _("Type")|tojson }}, where: {{ _("In")|tojson }},
+            desc: {{ _("Description")|tojson }}, def: {{ _("default")|tojson }}, oneOf: {{ _("one of")|tojson }},
+            gettingStarted: {{ _("Getting started")|tojson }}, concepts: {{ _("Concepts")|tojson }}, reference: {{ _("API reference")|tojson }},
+            guides: {{ _("Guides")|tojson }}, tools: {{ _("Tools")|tojson }}, more: {{ _("More")|tojson }},
+            quickstart: {{ _("Quickstart")|tojson }}, auth: {{ _("Authentication")|tojson }}, format: {{ _("Response format")|tojson }},
+            pagination: {{ _("Pagination")|tojson }}, errorsT: {{ _("Errors")|tojson }}, rate: {{ _("Rate limits")|tojson }},
+            gPoll: {{ _("Follow a task")|tojson }}, gPage: {{ _("Read every page")|tojson }}, gRotate: {{ _("Rotate a key")|tojson }}, gExport: {{ _("Back up chats")|tojson }},
+            openapi: {{ _("OpenAPI and clients")|tojson }}, client: {{ _("A minimal client")|tojson }}, changelog: {{ _("Changelog")|tojson }}, faq: {{ _("FAQ")|tojson }},
+            loadFail: {{ _("Could not load the reference. Reload the page or open openapi.json directly.")|tojson }},
+            link: {{ _("Copy link")|tojson }}
         }
-      }
-      for (const c of this.children) c.update();
-    }
-    draw(ctx) {
-      const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
-      const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
-      const swayX = Math.sin(this.sway) * 2 * this.depth;
-      const swayY = Math.cos(this.sway) * 2 * this.depth;
-      const alpha = Math.max(0, this.life) * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(this.x + swayX, this.y + swayY);
-      const midX = (this.x + endX) / 2 + Math.sin(this.sway + this.depth) * 8;
-      const midY = (this.y + endY) / 2 + Math.cos(this.sway + this.depth) * 8;
-      ctx.quadraticCurveTo(midX + swayX, midY + swayY, endX + swayX, endY + swayY);
-      const gradient = ctx.createLinearGradient(this.x, this.y, endX, endY);
-      gradient.addColorStop(0, 'rgba(120, 100, 80, ' + (alpha * 0.6) + ')');
-      gradient.addColorStop(1, 'rgba(255, 255, 255, ' + (alpha * 0.3) + ')');
-      ctx.strokeStyle = gradient;
-      ctx.lineWidth = Math.max(0.5, this.width * this.grown);
-      ctx.lineCap = 'round';
-      ctx.stroke();
-      for (const c of this.children) c.draw(ctx);
-    }
-  }
-
-  class Particle {
-    constructor() { this.reset(); this.y = Math.random() * height; }
-    reset() {
-      this.x = Math.random() * width;
-      this.y = height + 10;
-      this.size = 0.5 + Math.random() * 2;
-      this.speed = 0.2 + Math.random() * 0.5;
-      this.opacity = 0.1 + Math.random() * 0.4;
-      this.wobble = Math.random() * Math.PI * 2;
-      this.wobbleSpeed = 0.01 + Math.random() * 0.02;
-    }
-    update() {
-      this.y -= this.speed;
-      this.wobble += this.wobbleSpeed;
-      this.x += Math.sin(this.wobble) * 0.3;
-      if (this.y < -10) this.reset();
-    }
-    draw(ctx) {
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, ' + this.opacity + ')';
-      ctx.fill();
-    }
-  }
-
-  function initBranches() {
-    branches = [];
-    const rootX = width * 0.08;
-    const rootY = height * 1.05;
-    for (let i = 0; i < 3; i++) {
-      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
-      branches.push(new Branch(rootX + (Math.random() - 0.5) * 100, rootY, angle, 180 + Math.random() * 100, 8 + Math.random() * 4, 5, 1));
-    }
-    const rootX2 = width * 0.92;
-    for (let i = 0; i < 2; i++) {
-      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6 + Math.PI * 0.15;
-      branches.push(new Branch(rootX2 + (Math.random() - 0.5) * 100, rootY, angle, 150 + Math.random() * 100, 6 + Math.random() * 4, 4, 1));
-    }
-  }
-
-  function initParticles() {
-    particles = [];
-    for (let i = 0; i < 40; i++) particles.push(new Particle());
-  }
-
-  function animate() {
-    ctx.clearRect(0, 0, width, height);
-    for (const b of branches) { b.update(); b.draw(ctx); }
-    for (const p of particles) { p.update(); p.draw(ctx); }
-    requestAnimationFrame(animate);
-  }
-
-  resize();
-  initBranches();
-  initParticles();
-  animate();
-
-  let resizeTimeout;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimeout);
-    resizeTimeout = setTimeout(() => { resize(); initBranches(); initParticles(); }, 300);
-  });
-})();
-
-// ============================================================
-// NAVBAR & MEGA MENU
-// ============================================================
-document.addEventListener('DOMContentLoaded', function() {
-  if (window.lucide) lucide.createIcons();
-  
-  const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', function() {
-    if (window.scrollY > 10) nav.classList.add('scrolled');
-    else nav.classList.remove('scrolled');
-  });
-  
-  const megaWrappers = document.querySelectorAll('.mega-menu-wrapper');
-  let closeTimer = null;
-  
-  megaWrappers.forEach(wrapper => {
-    const menuName = wrapper.getAttribute('data-menu');
-    const menu = document.querySelector('[data-menu-content="' + menuName + '"]');
-    if (!menu) return;
-    
-    function openMenu() {
-      clearTimeout(closeTimer);
-      document.querySelectorAll('.mega-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
-      menu.classList.add('open');
-    }
-    function scheduleClose() {
-      clearTimeout(closeTimer);
-      closeTimer = setTimeout(() => menu.classList.remove('open'), 200);
-    }
-    
-    wrapper.addEventListener('mouseenter', openMenu);
-    wrapper.addEventListener('mouseleave', scheduleClose);
-    menu.addEventListener('mouseenter', () => clearTimeout(closeTimer));
-    menu.addEventListener('mouseleave', scheduleClose);
-  });
-  
-  const menuBtn = document.getElementById('mobile-menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu');
-  const menuIcon = document.getElementById('menu-icon');
-  
-  if (menuBtn && mobileMenu) {
-    menuBtn.addEventListener('click', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      const isHidden = mobileMenu.classList.contains('hidden');
-      mobileMenu.classList.toggle('hidden');
-      if (menuIcon) {
-        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
-        if (window.lucide) lucide.createIcons();
-      }
-    });
-  }
-  
-  initCodeMirror();
-  buildTOC();
-  updateActiveTOC();
-  loadPlaygroundEndpoints(); // 🆕
-});
-
-function toggleSidebarSection(el) {
-  el.classList.toggle('collapsed');
-  const body = el.nextElementSibling;
-  if (body) body.classList.toggle('collapsed');
-}
-
-function toggleMobileSidebar() {
-  const sidebar = document.getElementById('docSidebar');
-  sidebar.classList.toggle('mobile-open');
-}
-
-function switchCodeTab(btn, lang) {
-  const wrapper = btn.closest('.code-block-wrapper');
-  const tabs = wrapper.querySelectorAll('.code-tab');
-  const panels = wrapper.querySelectorAll('.code-panel');
-  
-  tabs.forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  
-  panels.forEach(p => {
-    p.classList.remove('active');
-    if (p.getAttribute('data-lang') === lang) {
-      p.classList.add('active');
-      const textarea = p.querySelector('.code-editor');
-      if (textarea && textarea.nextElementSibling && textarea.nextElementSibling.CodeMirror) {
-        setTimeout(() => textarea.nextElementSibling.CodeMirror.refresh(), 50);
-      }
-    }
-  });
-}
-
-function initCodeMirror() {
-  const codeBlocks = document.querySelectorAll('.code-editor');
-  codeBlocks.forEach((textarea) => {
-    if (textarea.nextElementSibling && textarea.nextElementSibling.CodeMirror) return;
-    
-    const panel = textarea.closest('.code-panel');
-    const wrapper = textarea.closest('.code-block-wrapper');
-    let lang = panel ? panel.getAttribute('data-lang') : (wrapper ? wrapper.getAttribute('data-lang') : 'javascript');
-    
-    let mode = 'text/javascript';
-    switch(lang) {
-      case 'python': mode = 'text/x-python'; break;
-      case 'go': mode = 'text/x-go'; break;
-      case 'ruby': mode = 'text/x-ruby'; break;
-      case 'php': mode = 'application/x-httpd-php'; break;
-      case 'rust': mode = 'text/x-rustsrc'; break;
-      case 'bash': case 'shell': mode = 'text/x-sh'; break;
-      case 'yaml': mode = 'text/x-yaml'; break;
-      case 'json': mode = 'application/json'; break;
-      case 'xml': case 'html': mode = 'text/html'; break;
-      case 'javascript': case 'js': mode = 'text/javascript'; break;
-      default: mode = 'text/javascript';
-    }
-    
-    const editor = CodeMirror.fromTextArea(textarea, {
-      lineNumbers: true,
-      mode: mode,
-      theme: 'dracula',
-      readOnly: true,
-      lineWrapping: true,
-      viewportMargin: Infinity,
-      matchBrackets: true,
-      autoCloseBrackets: true
-    });
-    editor.setSize(null, 'auto');
-  });
-}
-
-function copyCode(button) {
-  const panel = button.closest('.code-panel') || button.closest('.code-block-wrapper');
-  const textarea = panel.querySelector('.code-editor');
-  const code = textarea.value;
-  
-  navigator.clipboard.writeText(code).then(() => {
-    const originalText = button.innerHTML;
-    button.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> Copied!';
-    button.classList.add('copied');
-    if (window.lucide) lucide.createIcons();
-    
-    setTimeout(() => {
-      button.innerHTML = originalText;
-      button.classList.remove('copied');
-      if (window.lucide) lucide.createIcons();
-    }, 2000);
-  }).catch(err => {
-    console.error('Failed to copy:', err);
-  });
-}
-window.copyCode = copyCode;
-
-function buildTOC() {
-  const tocContainer = document.getElementById('tocContainer');
-  if (!tocContainer) return;
-  
-  const headings = document.querySelectorAll('.doc-content h2, .doc-content h3');
-  const fragment = document.createDocumentFragment();
-  
-  headings.forEach(h => {
-    if (!h.id) {
-      h.id = h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    }
-    const link = document.createElement('a');
-    link.href = '#' + h.id;
-    link.className = 'toc-link';
-    link.textContent = h.textContent;
-    link.style.paddingLeft = h.tagName === 'H3' ? '24px' : '12px';
-    fragment.appendChild(link);
-  });
-  
-  tocContainer.appendChild(fragment);
-}
-
-function updateActiveTOC() {
-  const tocLinks = document.querySelectorAll('.toc-link');
-  const headings = document.querySelectorAll('.doc-content h2, .doc-content h3');
-  
-  function update() {
-    let current = '';
-    const scrollPos = window.scrollY + 120;
-    
-    headings.forEach(h => {
-      if (h.offsetTop <= scrollPos) {
-        current = h.id;
-      }
-    });
-    
-    tocLinks.forEach(link => {
-      link.classList.remove('active');
-      if (link.getAttribute('href') === '#' + current) {
-        link.classList.add('active');
-      }
-    });
-    
-    const sidebarLinks = document.querySelectorAll('.sidebar-link');
-    sidebarLinks.forEach(link => {
-      link.classList.remove('active');
-      if (link.getAttribute('href') === '#' + current) {
-        link.classList.add('active');
-      }
-    });
-  }
-  
-  window.addEventListener('scroll', update);
-  window.addEventListener('load', update);
-}
-
-// ============================================================
-// 🆕 PLAYGROUND (via proxy)
-// ============================================================
-let playgroundEndpoints = [];
-let lastPlaygroundCurl = '';
-
-async function loadPlaygroundEndpoints() {
-  const select = document.getElementById('playgroundEndpointSelect');
-  if (!select) return;
-  
-  try {
-    const response = await fetch('/api/user/api-keys/testable-endpoints');
-    const data = await response.json();
-    if (data.success && Array.isArray(data.endpoints)) {
-      playgroundEndpoints = data.endpoints;
-      if (playgroundEndpoints.length === 0) {
-        select.innerHTML = '<option value="">No testable endpoints available</option>';
-        return;
-      }
-      select.innerHTML = playgroundEndpoints.map(ep =>
-        `<option value="${ep.path}">${ep.method} ${ep.path} — ${ep.label}</option>`
-      ).join('');
-      onPlaygroundEndpointChange();
-    } else {
-      select.innerHTML = '<option value="">Failed to load endpoints (login required)</option>';
-    }
-  } catch (e) {
-    console.error('Error loading playground endpoints:', e);
-    select.innerHTML = '<option value="">Network error</option>';
-  }
-}
-
-function onPlaygroundEndpointChange() {
-  const select = document.getElementById('playgroundEndpointSelect');
-  const path = select.value;
-  const ep = playgroundEndpoints.find(e => e.path === path);
-  
-  const infoBox = document.getElementById('playgroundEndpointInfo');
-  const infoText = document.getElementById('playgroundEndpointInfoText');
-  const methodLabel = document.getElementById('playgroundEndpointMethod');
-  
-  if (!ep) {
-    infoBox.style.display = 'none';
-    methodLabel.textContent = '—';
-    return;
-  }
-  
-  methodLabel.textContent = ep.method;
-  methodLabel.style.color = ep.method === 'GET' ? '#10b981' : '#3b82f6';
-  
-  infoText.innerHTML = `
-    <div><strong class="text-white">${escapeHtml(ep.label)}</strong></div>
-    <div class="mt-1">${escapeHtml(ep.description || '')}</div>
-    ${ep.required_scope
-      ? `<div class="mt-2"><span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:rgba(41,121,255,0.12);color:#93c5fd;border:1px solid rgba(41,121,255,0.3);font-size:10px;">Scope required: ${escapeHtml(ep.required_scope)}</span></div>`
-      : `<div class="mt-2 text-emerald-400 text-xs">No scope required</div>`}
-  `;
-  infoBox.style.display = 'block';
-  if (window.lucide) lucide.createIcons();
-}
-
-// Pré-remplir le playground depuis les boutons "Try it"
-function scrollToPlaygroundAndPrefill(method, path, body) {
-  const select = document.getElementById('playgroundEndpointSelect');
-  if (select) {
-    // Essayer de sélectionner l'endpoint
-    select.value = path;
-    if (select.value !== path) {
-      // Pas trouvé → fallback : scroller vers /api-keys
-      window.location.href = '/api-keys';
-      return;
-    }
-    onPlaygroundEndpointChange();
-  }
-  if (body) {
-    document.getElementById('playgroundBody').value = body;
-  }
-  document.getElementById('playground').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  setTimeout(() => {
-    document.getElementById('playgroundApiKey').focus();
-  }, 500);
-}
-window.scrollToPlaygroundAndPrefill = scrollToPlaygroundAndPrefill;
-
-function scrollToApiKeysPage() {
-  window.location.href = '/api-keys';
-}
-window.scrollToApiKeysPage = scrollToApiKeysPage;
-
-async function sendPlaygroundRequest() {
-  const endpointPath = document.getElementById('playgroundEndpointSelect').value;
-  const body = document.getElementById('playgroundBody').value;
-  const apiKey = document.getElementById('playgroundApiKey').value.trim();
-  const responseDiv = document.getElementById('playgroundResponse');
-  const statusSpan = document.getElementById('playgroundStatus');
-  const sendBtn = document.getElementById('playgroundSendBtn');
-  
-  if (!endpointPath) {
-    setPlaygroundStatus('NO ENDPOINT', 'error');
-    responseDiv.textContent = '// Error: please select an endpoint';
-    return;
-  }
-  
-  if (!apiKey) {
-    setPlaygroundStatus('NO KEY', 'error');
-    responseDiv.textContent = '// Error: please enter your API key';
-    return;
-  }
-  
-  const ep = playgroundEndpoints.find(e => e.path === endpointPath);
-  if (!ep) {
-    setPlaygroundStatus('NOT WHITELISTED', 'error');
-    responseDiv.textContent = '// Error: this endpoint is not in the testable whitelist';
-    return;
-  }
-  
-  // Parser le body si nécessaire
-  let parsedBody = null;
-  if ((ep.method === 'POST' || ep.method === 'PUT') && body.trim()) {
-    try {
-      parsedBody = JSON.parse(body);
-    } catch (e) {
-      setPlaygroundStatus('INVALID JSON', 'error');
-      responseDiv.textContent = '// Error: Invalid JSON in request body\n// ' + e.message;
-      return;
-    }
-  }
-  
-  // UI: loading
-  sendBtn.disabled = true;
-  sendBtn.innerHTML = '<span style="display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.6s linear infinite;"></span> Sending...';
-  setPlaygroundStatus('...', 'info');
-  responseDiv.textContent = '// Sending request...';
-  
-  try {
-    const response = await fetch('/api/user/api-keys/test-key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        key: apiKey,
-        endpoint_path: endpointPath,
-        method: ep.method,
-        body: parsedBody,
-      }),
-    });
-    const data = await response.json();
-    
-    if (!response.ok || !data.success) {
-      const errMsg = data.error || `HTTP ${response.status}`;
-      const errCode = data.code || 'ERROR';
-      setPlaygroundStatus(errCode, 'error');
-      responseDiv.textContent = JSON.stringify({
-        success: false,
-        error: errMsg,
-        code: errCode,
-        details: data.details || null,
-      }, null, 2);
-      return;
-    }
-    
-    const result = data.result || {};
-    const sc = result.status_code || 0;
-    const stText = result.status_text || '';
-    const duration = result.duration_ms != null ? result.duration_ms : null;
-    
-    const isSuccess = sc >= 200 && sc < 300;
-    const isWarning = sc >= 300 && sc < 400;
-    
-    setPlaygroundStatus(`${sc} ${stText}${duration != null ? ' · ' + duration + 'ms' : ''}`, 
-                        isSuccess ? 'success' : (isWarning ? 'warning' : 'error'));
-    responseDiv.textContent = JSON.stringify(result.body || {}, null, 2);
-    
-    // cURL
-    if (result.curl_command) {
-      lastPlaygroundCurl = result.curl_command;
-      document.getElementById('playgroundCurlBlock').textContent = result.curl_command;
-      document.getElementById('playgroundCurlSection').style.display = 'block';
-    } else {
-      document.getElementById('playgroundCurlSection').style.display = 'none';
-    }
-  } catch (error) {
-    console.error('Playground error:', error);
-    setPlaygroundStatus('NETWORK ERROR', 'error');
-    responseDiv.textContent = '// Error: ' + (error.message || 'unknown') +
-      '\n\n// The proxy may be unreachable. Check server logs.';
-  } finally {
-    sendBtn.disabled = false;
-    sendBtn.innerHTML = '<i data-lucide="send" class="w-3 h-3"></i> Send Request';
-    if (window.lucide) lucide.createIcons();
-  }
-}
-window.sendPlaygroundRequest = sendPlaygroundRequest;
-
-function setPlaygroundStatus(text, type) {
-  const span = document.getElementById('playgroundStatus');
-  if (!span) return;
-  const colors = {
-    success: '#10b981',
-    error: '#ef4444',
-    info: '#3b82f6',
-    warning: '#f59e0b',
-  };
-  span.textContent = text;
-  span.style.color = colors[type] || '#666';
-  span.style.fontFamily = "'Roboto Mono', monospace";
-  span.style.fontWeight = '700';
-}
-
-function copyPlaygroundCurl() {
-  if (!lastPlaygroundCurl) return;
-  navigator.clipboard.writeText(lastPlaygroundCurl).then(() => {
-    const btn = event?.target?.closest('button');
-    // Juste un feedback visuel minimal
-  }).catch(() => {});
-}
-window.copyPlaygroundCurl = copyPlaygroundCurl;
-
-// Écouteur sur le select
-document.addEventListener('DOMContentLoaded', () => {
-  const sel = document.getElementById('playgroundEndpointSelect');
-  if (sel) sel.addEventListener('change', onPlaygroundEndpointChange);
-});
-
-// ============================================================
-// HELPERS
-// ============================================================
-function escapeHtml(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  const searchInput = document.getElementById('sidebarSearch');
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      const q = e.target.value.toLowerCase();
-      const links = document.querySelectorAll('.sidebar-link');
-      links.forEach(link => {
-        const text = link.textContent.toLowerCase();
-        link.style.display = q === '' || text.includes(q) ? 'flex' : 'none';
-      });
-    });
-  }
-});
-
-function initLucide() { if (window.lucide) lucide.createIcons(); }
-window.addEventListener('load', () => { initLucide(); });
-setTimeout(initLucide, 100);
-setTimeout(initLucide, 300);
+    };
 </script>
+{% raw %}
+<script>
+(function () {
+    'use strict';
+    var T = window.MFDOC.t;
+    var $ = function (s, r) { return (r || document).querySelector(s); };
+    var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function icons() { if (window.mfRefreshIcons) window.mfRefreshIcons(); else if (window.lucide) lucide.createIcons(); }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-<!-- Spinner animation pour le bouton playground -->
-<style>
-@keyframes spin { to { transform: rotate(360deg); } }
-</style>
+    var ORIGIN = location.origin;
+    var BASE = ORIGIN + '/api/v1';
 
-
-    <!-- SÉLECTEUR DE LANGUE (Script pour la sidebar) -->
-    <script>
-    (function () {
-      'use strict';
-
-      var LANGS = [
-        ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'],
-        ['pt', 'Português'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'],
-        ['ru', 'Русский'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['ja', '日本語'],
-        ['ko', '한국어'], ['zh', '中文 (简体)'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية'],
-        ['sv', 'Svenska'], ['ro', 'Română'], ['cs', 'Čeština'], ['el', 'Ελληνικά']
-      ];
-      var ENDPOINT = '/api/translate/set-language';
-      var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
-      var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-      
-      var switches = Array.prototype.slice.call(document.querySelectorAll('.lang-switch-mini'));
-
-      function esc(s) {
-        return s.replace(/[&<>"]/g, function (c) {
-          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
-        });
-      }
-
-      function options(sw) { return Array.prototype.slice.call(sw.querySelectorAll('.lang-option-mini')); }
-
-      function openCard(sw) {
-        switches.forEach(function (other) { if (other !== sw) closeCard(other, false); });
-        sw.classList.add('open');
-        sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true');
-        var selected = sw.querySelector('.lang-option-mini[aria-selected="true"]') || options(sw)[0];
-        if (selected) {
-          selected.scrollIntoView({ block: 'nearest' });
-          selected.focus({ preventScroll: true });
+    /* ================= Coloration syntaxique minimale ================= */
+    var KW = {
+        python: 'import|from|def|return|if|else|elif|for|in|while|try|except|raise|with|as|class|None|True|False|yield|not|and|or|lambda|continue|break',
+        javascript: 'const|let|var|await|async|function|return|if|else|for|of|while|new|throw|null|true|false|class|import|export|from|try|catch|break|continue',
+        php: 'function|return|if|else|foreach|as|new|echo|true|false|null|array',
+        go: 'package|import|func|return|if|else|for|range|var|defer|nil|true|false|err|string|int',
+        bash: 'curl|export'
+    };
+    var COMMENT = { python: '#[^\\n]*', bash: '#[^\\n]*', javascript: '\\/\\/[^\\n]*', go: '\\/\\/[^\\n]*', php: '(?:#|\\/\\/)[^\\n]*', json: '' };
+    function highlight(code, lang) {
+        var parts = [];
+        if (COMMENT[lang]) parts.push('(' + COMMENT[lang] + ')'); else parts.push('(^\\b$)');
+        parts.push('("(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'|`(?:\\\\.|[^`\\\\])*`)');
+        parts.push('\\b(-?\\d+(?:\\.\\d+)?)\\b');
+        parts.push(KW[lang] ? '\\b(' + KW[lang] + ')\\b' : '(^\\b$)');
+        var re = new RegExp(parts.join('|'), 'g'), out = '', last = 0, m;
+        while ((m = re.exec(code))) {
+            out += esc(code.slice(last, m.index));
+            var cls = m[1] ? 'tk-c' : m[2] ? 'tk-s' : m[3] ? 'tk-n' : 'tk-w';
+            if (m[2] && (lang === 'json') && /^\s*:/.test(code.slice(re.lastIndex, re.lastIndex + 6))) cls = 'tk-k';
+            out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+            last = re.lastIndex;
+            if (m[0].length === 0) re.lastIndex++;
         }
-      }
+        return out + esc(code.slice(last));
+    }
 
-      function closeCard(sw, returnFocus) {
-        if (!sw.classList.contains('open')) return;
-        sw.classList.remove('open');
-        var btn = sw.querySelector('.lang-btn-mini');
-        btn.setAttribute('aria-expanded', 'false');
-        if (returnFocus) btn.focus();
-      }
+    /* ================= Copie ================= */
+    function copy(text, btn) {
+        var done = function () {
+            if (!btn) return; var s = btn.querySelector('span'); if (!s) return;
+            var old = s.textContent; s.textContent = T.copied; setTimeout(function () { s.textContent = old; }, 1400);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+        else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(ta); }
+    }
+    function copyBtn(getText) {
+        var b = el('button', 'dc-copy'); b.type = 'button';
+        var i = document.createElement('i'); i.setAttribute('data-lucide', 'copy'); b.appendChild(i); b.appendChild(el('span', null, T.copy));
+        b.addEventListener('click', function () { copy(getText(), b); }); return b;
+    }
 
-      function choose(code, sw) {
-        if (!code) return;
-        if (code === current) { closeCard(sw, true); return; }
-        sw.classList.add('is-busy');
-        fetch(ENDPOINT, {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ language: code })
-        }).then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          window.location.reload();
-        }).catch(function () {
-          sw.classList.remove('is-busy');
-          alert('Could not change the language. Try again.');
+    /* ================= Langue globale des exemples ================= */
+    var LANGS = [['curl', 'cURL', 'bash'], ['python', 'Python', 'python'], ['javascript', 'JavaScript', 'javascript'], ['php', 'PHP', 'php'], ['go', 'Go', 'go']];
+    var lang = 'curl';
+    try { lang = localStorage.getItem('mf_doc_lang') || 'curl'; } catch (e) {}
+    if (!LANGS.some(function (l) { return l[0] === lang; })) lang = 'curl';
+    var sampleBlocks = [];
+
+    function snippet(l, method, url, body) {
+        var has = body != null && method !== 'GET' && method !== 'DELETE';
+        var json = has ? JSON.stringify(body, null, 2) : null;
+        if (l === 'curl') {
+            var s = 'curl ' + (method === 'GET' ? '' : '-X ' + method + ' ') + '"' + url + '" \\\n  -H "Authorization: Bearer $MINDUS_API_KEY"';
+            if (has) s += ' \\\n  -H "Content-Type: application/json" \\\n  -d \'' + json.replace(/'/g, "'\\''") + '\'';
+            return s;
+        }
+        if (l === 'python') {
+            var p = 'import os, requests\n\nresponse = requests.' + method.toLowerCase() + '(\n    "' + url + '",\n    headers={"Authorization": f"Bearer {os.environ[\'MINDUS_API_KEY\']}"},';
+            if (has) p += '\n    json=' + json.replace(/\n/g, '\n    ').replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False').replace(/\bnull\b/g, 'None') + ',';
+            return p + '\n)\nprint(response.status_code, response.json())';
+        }
+        if (l === 'javascript') {
+            var j = 'const response = await fetch("' + url + '", {\n  method: "' + method + '",\n  headers: {\n    Authorization: `Bearer ${process.env.MINDUS_API_KEY}`,';
+            if (has) j += '\n    "Content-Type": "application/json",';
+            j += '\n  },';
+            if (has) j += '\n  body: JSON.stringify(' + json.replace(/\n/g, '\n  ') + '),';
+            return j + '\n});\nconsole.log(response.status, await response.json());';
+        }
+        if (l === 'php') {
+            var h = '<?php\n$ch = curl_init("' + url + '");\ncurl_setopt_array($ch, [\n    CURLOPT_CUSTOMREQUEST => "' + method + '",\n    CURLOPT_RETURNTRANSFER => true,\n    CURLOPT_HTTPHEADER => [\n        "Authorization: Bearer " . getenv("MINDUS_API_KEY"),';
+            if (has) h += '\n        "Content-Type: application/json",';
+            h += '\n    ],';
+            if (has) h += '\n    CURLOPT_POSTFIELDS => \'' + JSON.stringify(body).replace(/'/g, "\\'") + '\',';
+            return h + '\n]);\n$body = curl_exec($ch);\necho curl_getinfo($ch, CURLINFO_HTTP_CODE), " ", $body;';
+        }
+        var g = 'package main\n\nimport (\n\t"fmt"\n\t"io"\n\t"net/http"\n\t"os"';
+        if (has) g += '\n\t"strings"';
+        g += '\n)\n\nfunc main() {\n';
+        g += has ? '\tpayload := strings.NewReader(`' + JSON.stringify(body) + '`)\n\treq, _ := http.NewRequest("' + method + '", "' + url + '", payload)\n\treq.Header.Set("Content-Type", "application/json")\n'
+                 : '\treq, _ := http.NewRequest("' + method + '", "' + url + '", nil)\n';
+        return g + '\treq.Header.Set("Authorization", "Bearer "+os.Getenv("MINDUS_API_KEY"))\n\tres, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdefer res.Body.Close()\n\tdata, _ := io.ReadAll(res.Body)\n\tfmt.Println(res.StatusCode, string(data))\n}';
+    }
+
+    function sampleBlock(method, url, body) {
+        var wrap = el('div', 'dc-code'), head = el('div', 'dc-code-head'), tabs = el('div', 'dc-tabs'), pre = el('pre');
+        tabs.setAttribute('role', 'tablist');
+        var btns = LANGS.map(function (l) {
+            var b = el('button', 'dc-tab', l[1]); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.lang = l[0];
+            b.addEventListener('click', function () { setLang(l[0]); }); tabs.appendChild(b); return b;
         });
-      }
+        head.appendChild(tabs); head.appendChild(copyBtn(function () { return pre.textContent; }));
+        wrap.appendChild(head); wrap.appendChild(pre);
+        var api = { paint: function () {
+            btns.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.lang === lang)); });
+            var meta = LANGS.filter(function (l) { return l[0] === lang; })[0];
+            pre.innerHTML = highlight(snippet(lang, method, url, body), meta[2]);
+        } };
+        sampleBlocks.push(api); api.paint(); return wrap;
+    }
+    function setLang(l) { lang = l; try { localStorage.setItem('mf_doc_lang', l); } catch (e) {} sampleBlocks.forEach(function (b) { b.paint(); }); }
 
-      switches.forEach(function (sw) {
-        var btn = sw.querySelector('.lang-btn-mini');
-        var card = sw.querySelector('.lang-card-mini');
-
-        card.innerHTML =
-          '<div role="listbox" aria-label="Language">' +
-          LANGS.map(function (l) {
-            return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] +
-                   '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '">' +
-                   '<span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
-          }).join('') +
-          '</div>';
-
-        btn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          if (sw.classList.contains('open')) closeCard(sw, false); else openCard(sw);
+    /* ================= Blocs statiques : <pre data-lang> ================= */
+    function decorateStatic() {
+        // groupes d'onglets (Python / JavaScript)
+        $$('.dc-tabgroup').forEach(function (g) {
+            var pres = $$('pre', g), wrap = el('div', 'dc-code'), head = el('div', 'dc-code-head'), tabs = el('div', 'dc-tabs'), cur = 0;
+            tabs.setAttribute('role', 'tablist');
+            var saved = null; try { saved = localStorage.getItem('mf_doc_gl'); } catch (e) {}
+            pres.forEach(function (p, i) { p.__done = true; if (p.dataset.lang === saved) cur = i; });
+            var btns = pres.map(function (p, i) {
+                p.textContent = p.textContent.replace(/__BASE__/g, BASE);
+                p.innerHTML = highlight(p.textContent, p.dataset.lang);
+                var b = el('button', 'dc-tab', p.dataset.label || p.dataset.lang); b.type = 'button'; b.setAttribute('role', 'tab');
+                b.addEventListener('click', function () { cur = i; try { localStorage.setItem('mf_doc_gl', p.dataset.lang); } catch (e) {} $$('.dc-tabgroup').forEach(function (o) { if (o.__show) o.__show(p.dataset.lang); }); });
+                tabs.appendChild(b); return b;
+            });
+            g.__show = function (lg) { pres.forEach(function (p, i) { var on = p.dataset.lang === lg || (i === 0 && !pres.some(function (x) { return x.dataset.lang === lg; })); p.style.display = on ? '' : 'none'; btns[i].setAttribute('aria-selected', String(on)); if (on) cur = i; }); };
+            head.appendChild(tabs); head.appendChild(copyBtn(function () { return pres[cur].textContent; }));
+            wrap.appendChild(head); pres.forEach(function (p) { wrap.appendChild(p); }); g.appendChild(wrap); g.__show(pres[cur].dataset.lang);
         });
-
-        card.addEventListener('click', function (e) {
-          var opt = e.target.closest('.lang-option-mini');
-          if (opt) choose(opt.getAttribute('data-lang'), sw);
+        // blocs simples : <div class="dc-code"> contenant déjà un <pre data-lang>
+        $$('.dc-code > pre[data-lang]').forEach(function (p) {
+            if (p.__done) return; p.__done = true;
+            p.textContent = p.textContent.replace(/__BASE__/g, BASE);
+            p.innerHTML = highlight(p.textContent, p.dataset.lang);
+            var head = p.previousElementSibling; if (head && head.classList.contains('dc-code-head')) head.appendChild(copyBtn(function () { return p.textContent; }));
         });
-      });
+    }
 
-      document.addEventListener('click', function (e) {
-        switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw, false); });
-      });
-    })();
-    </script>
+    /* ================= Référence OpenAPI ================= */
+    var spec = null;
+    var EXAMPLE = { integer: 5, string: 'value', boolean: true };
+    var PATH_EX = { task_uuid: '3f1c9a52-7d0e-4b1a-9c55-2f6a1e0d8b21', session_uuid: '9d2b6c1e-41aa-4f0e-8a3b-0c7f5e2d1a90' };
+    function mdInline(s) { return esc(s || '').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'); }
+    function fullUrl(path, params) {
+        var u = path;
+        (params || []).forEach(function (p) { if (p.in === 'path') u = u.replace('{' + p.name + '}', PATH_EX[p.name] || EXAMPLE[p.schema.type] || 'id'); });
+        return BASE + u;
+    }
+    function table(heads, rows) {
+        var w = el('div', 'dc-table-wrap'), t = el('table'), th = el('thead'), tr = el('tr');
+        heads.forEach(function (h) { tr.appendChild(el('th', null, h)); }); th.appendChild(tr); t.appendChild(th);
+        var tb = el('tbody'); rows.forEach(function (r) { var row = el('tr'); r.forEach(function (c) { var td = el('td'); if (c && c.nodeType) td.appendChild(c); else td.innerHTML = c; row.appendChild(td); }); tb.appendChild(row); });
+        t.appendChild(tb); w.appendChild(t); return w;
+    }
+    function codeCell(name, req) { var s = '<code>' + esc(name) + '</code>' + (req ? '<span class="dc-req">' + esc(T.required) + '</span>' : ''); return s; }
 
-    <!-- Bouton Télécharger : masqué quand l'app est déjà installée (identique au dashboard) -->
-    <script>
-        (function () {
-            var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-            if (standalone) {
-                ['download-app-btn', 'download-app-btn-sidebar'].forEach(function (id) {
-                    var b = document.getElementById(id);
-                    if (b) b.style.display = 'none';
-                });
-            }
-        })();
-    </script>
-{% include '_public_theme_fab.html' %}
+    function endpointCard(path, method, op) {
+        var id = 'ep-' + op.operationId, M = method.toUpperCase(), scope = op['x-required-scope'], secured = op.security && op.security.length;
+        var card = el('article', 'dc-ep'); card.id = id; card.dataset.search = (M + ' ' + path + ' ' + op.summary + ' ' + (op.description || '') + ' ' + op.tags.join(' ')).toLowerCase();
+
+        var head = el('div', 'dc-ep-head'), line = el('div', 'dc-ep-line');
+        line.appendChild(el('span', 'dc-method m-' + method, M));
+        var pe = el('span', 'dc-path'); pe.innerHTML = esc('/api/v1').concat(esc(path).replace(/\{([^}]+)\}/g, '<em>{$1}</em>')); line.appendChild(pe);
+        var sc = el('span', 'dc-scope ' + (!secured ? 'public' : (scope || '')), !secured ? T.pub : (scope || 'any key')); line.appendChild(sc);
+        head.appendChild(line); head.appendChild(el('h3', null, op.summary)); card.appendChild(head);
+
+        var body = el('div', 'dc-ep-body');
+        if (op.description) { var p = el('p'); p.innerHTML = mdInline(op.description); body.appendChild(p); }
+
+        var params = op.parameters || [];
+        if (params.length) {
+            body.appendChild(el('h4', null, T.parameters));
+            body.appendChild(table([T.name, T.where, T.type, T.desc], params.map(function (q) {
+                var d = mdInline(q.description); if (q.schema.default !== undefined) d += ' <em>(' + esc(T.def) + ': <code>' + esc(JSON.stringify(q.schema.default)) + '</code>)</em>';
+                if (q.schema.enum) d += ' <em>(' + esc(T.oneOf) + ': ' + q.schema.enum.map(function (v) { return '<code>' + esc(v) + '</code>'; }).join(', ') + ')</em>';
+                return [codeCell(q.name, q.required), q.in, '<code>' + esc(q.schema.type) + '</code>', d];
+            })));
+        }
+        var rb = op.requestBody && op.requestBody.content['application/json'], bodyEx = rb ? rb.example : null;
+        if (rb) {
+            var props = rb.schema.properties || {}, req = rb.schema.required || [];
+            body.appendChild(el('h4', null, T.body));
+            body.appendChild(table([T.name, T.type, T.desc], Object.keys(props).map(function (k) {
+                var ty = props[k].type === 'array' ? props[k].items.type + '[]' : props[k].type;
+                return [codeCell(k, req.indexOf(k) > -1), '<code>' + esc(ty) + '</code>', mdInline(props[k].description)];
+            })));
+        }
+
+        body.appendChild(el('h4', null, T.request));
+        body.appendChild(sampleBlock(M, fullUrl(path, params), bodyEx));
+
+        var codes = Object.keys(op.responses), okCode = codes.filter(function (c) { return c[0] === '2'; })[0], ok = op.responses[okCode];
+        var ex = ok && ok.content && ok.content['application/json'] && ok.content['application/json'].example;
+        if (ex) {
+            body.appendChild(el('h4', null, T.response));
+            var wrap = el('div', 'dc-code'), h = el('div', 'dc-code-head'), lab = el('span', 'dc-label', ''); lab.appendChild(el('span', 'dc-resp-status ok', okCode + ' ' + (ok.description || '')));
+            var pre = el('pre'); pre.innerHTML = highlight(JSON.stringify(ex, null, 2), 'json');
+            h.appendChild(lab); h.appendChild(copyBtn(function () { return pre.textContent; })); wrap.appendChild(h); wrap.appendChild(pre); body.appendChild(wrap);
+        }
+        var errs = codes.filter(function (c) { return c[0] !== '2'; });
+        if (errs.length) { body.appendChild(el('h4', null, T.errors)); var er = el('div', 'dc-errs'); errs.forEach(function (c) { er.appendChild(el('span', null, c + ' ' + (op.responses[c].description || ''))); }); body.appendChild(er); }
+
+        var acts = el('div', 'dc-ep-actions');
+        if (op['x-testable']) {
+            var a = el('a', 'dc-btn'); a.href = '/api-keys?try=' + encodeURIComponent(op.operationId) + '#tester';
+            var i = document.createElement('i'); i.setAttribute('data-lucide', 'flask-conical'); a.appendChild(i); a.appendChild(el('span', null, T.tryIt)); acts.appendChild(a);
+        }
+        var lk = el('button', 'dc-btn'); lk.type = 'button'; var li = document.createElement('i'); li.setAttribute('data-lucide', 'link'); lk.appendChild(li); lk.appendChild(el('span', null, T.link));
+        lk.addEventListener('click', function () { copy(location.origin + location.pathname + '#' + id, lk); }); acts.appendChild(lk);
+        body.appendChild(acts);
+        card.appendChild(body); return card;
+    }
+
+    function renderReference(s) {
+        var mount = $('#refMount'); mount.textContent = '';
+        var groups = {}; var order = (s.tags || []).map(function (t) { return t.name; });
+        Object.keys(s.paths).forEach(function (path) {
+            Object.keys(s.paths[path]).forEach(function (m) {
+                var op = s.paths[path][m], tag = op.tags[0]; (groups[tag] = groups[tag] || []).push({ path: path, method: m, op: op });
+            });
+        });
+        order.forEach(function (tag) {
+            if (!groups[tag]) return;
+            var sec = el('div'); sec.id = 'tag-' + tag.toLowerCase().replace(/\W+/g, '-'); sec.dataset.tag = tag;
+            var h = el('h3', null, tag); h.style.marginTop = '40px'; h.dataset.tocSub = '1'; sec.appendChild(h);
+            var desc = (s.tags.filter(function (t) { return t.name === tag; })[0] || {}).description; if (desc) sec.appendChild(el('p', 'dc-tag-desc', desc));
+            groups[tag].forEach(function (e) { sec.appendChild(endpointCard(e.path, e.method, e.op)); });
+            mount.appendChild(sec);
+        });
+        icons(); buildNav(groups, order);
+    }
+
+    /* ================= Navigation ================= */
+    var linkEls = [];
+    function navLink(href, text, cls, method) {
+        var a = el('a', 'dc-link' + (cls ? ' ' + cls : '')); a.href = href;
+        if (method) { a.appendChild(el('span', 'm m-' + method, method.toUpperCase().slice(0, 6))); a.appendChild(el('span', 'p', text)); } else a.textContent = text;
+        a.dataset.search = text.toLowerCase(); linkEls.push(a); return a;
+    }
+    function group(title, links, collapsible, open) {
+        var g = el(collapsible ? 'details' : 'div', 'dc-group'); if (collapsible && open) g.open = true;
+        var t = el(collapsible ? 'summary' : 'div', 'dc-group-title', title); g.appendChild(t); links.forEach(function (l) { g.appendChild(l); }); return g;
+    }
+    var staticNav = [
+        [T.gettingStarted, [['#quickstart', T.quickstart], ['#authentication', T.auth], ['#scopes', 'Scopes']]],
+        [T.concepts, [['#response-format', T.format], ['#pagination', T.pagination], ['#errors', T.errorsT], ['#rate-limits', T.rate]]]
+    ];
+    var staticNavAfter = [
+        [T.guides, [['#guide-poll-task', T.gPoll], ['#guide-pagination', T.gPage], ['#guide-rotate-keys', T.gRotate], ['#guide-export-chats', T.gExport]]],
+        [T.tools, [['#openapi', T.openapi], ['#clients', T.client]]],
+        [T.more, [['#changelog', T.changelog], ['#faq', T.faq]]]
+    ];
+    function buildNav(groups, order) {
+        var mount = $('#navMount'); mount.textContent = ''; linkEls = [];
+        staticNav.forEach(function (g) { mount.appendChild(group(g[0], g[1].map(function (l) { return navLink(l[0], l[1]); }))); });
+        if (groups) {
+            var refLinks = [];
+            order.forEach(function (tag) {
+                if (!groups[tag]) return;
+                var links = groups[tag].map(function (e) { var a = navLink('#ep-' + e.op.operationId, e.path, '', e.method); a.dataset.search = (e.method + ' ' + e.path + ' ' + e.op.summary).toLowerCase(); return a; });
+                refLinks.push(group(tag, links, true, false));
+            });
+            var wrap = el('div', 'dc-group'); wrap.appendChild(el('div', 'dc-group-title', T.reference));
+            refLinks.forEach(function (g) { g.style.marginLeft = '8px'; g.style.marginBottom = '6px'; wrap.appendChild(g); }); mount.appendChild(wrap);
+        } else mount.appendChild(group(T.reference, [navLink('#reference', T.reference)]));
+        staticNavAfter.forEach(function (g) { mount.appendChild(group(g[0], g[1].map(function (l) { return navLink(l[0], l[1]); }))); });
+        buildToc(); observe();
+    }
+
+    function buildToc() {
+        var mount = $('#tocMount'); mount.textContent = '';
+        $$('#docMain section[id]').forEach(function (s) {
+            var h = $('h2', s); if (!h) return; var a = el('a', null, h.textContent); a.href = '#' + s.id; mount.appendChild(a);
+        });
+    }
+
+    var io = null;
+    function observe() {
+        if (io) io.disconnect();
+        var root = $('#mf-scroll'), targets = $$('#docMain section[id], #docMain .dc-ep');
+        io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (!en.isIntersecting) return;
+                var id = en.target.id;
+                $$('.dc-link.active, .dc-toc a.active').forEach(function (a) { a.classList.remove('active'); });
+                $$('.dc-link[href="#' + id + '"], .dc-toc a[href="#' + id + '"]').forEach(function (a) { a.classList.add('active'); });
+                if (id.indexOf('ep-') === 0) { var d = $('.dc-link.active') && $('.dc-link.active').closest('details'); if (d) d.open = true; }
+            });
+        }, { root: root, rootMargin: '0px 0px -75% 0px', threshold: 0 });
+        targets.forEach(function (t) { io.observe(t); });
+    }
+
+    /* ================= Recherche ================= */
+    var search = $('#docSearch');
+    function applySearch() {
+        var q = search.value.trim().toLowerCase(), any = false;
+        $$('.dc-ep').forEach(function (c) { var hit = !q || c.dataset.search.indexOf(q) > -1; c.classList.toggle('dc-hidden', !hit); });
+        $$('#refMount > div').forEach(function (g) { g.classList.toggle('dc-hidden', !!q && !$('.dc-ep:not(.dc-hidden)', g)); });
+        linkEls.forEach(function (a) { var hit = !q || a.dataset.search.indexOf(q) > -1; a.classList.toggle('dc-hidden', !hit); if (hit) any = true; });
+        $$('#navMount .dc-group').forEach(function (g) {
+            var vis = $('.dc-link:not(.dc-hidden)', g); g.classList.toggle('dc-hidden', !vis);
+            if (g.tagName === 'DETAILS' && q && vis) g.open = true;
+        });
+        $('#navEmpty').classList.toggle('dc-hidden', any || !q);
+        if (q) { var first = $('.dc-ep:not(.dc-hidden)'); if (first && q.length > 2) { /* ne défile pas automatiquement : évite les sauts */ } }
+    }
+    search.addEventListener('input', applySearch);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); search.focus(); }
+        if (e.key === 'Escape' && document.activeElement === search) { search.value = ''; applySearch(); search.blur(); }
+    });
+
+    /* ================= Menu mobile ================= */
+    $('#menuBtn').addEventListener('click', function () { var n = $('#docNav'), o = n.classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); });
+    $('#navMount').addEventListener('click', function (e) { if (e.target.closest('a') && window.innerWidth < 1024) $('#docNav').classList.remove('open'); });
+
+    /* ================= Init ================= */
+    $('#baseUrlText').textContent = BASE;
+    $('#copyBase').addEventListener('click', function () { copy(BASE); });
+    $('#genCmd').textContent = 'npx @openapitools/openapi-generator-cli generate \\\n  -i ' + BASE + '/openapi.json \\\n  -g python \\\n  -o ./mindus-client';
+
+    $$('.dc-sample').forEach(function (d) { d.appendChild(sampleBlock(d.dataset.method, BASE + d.dataset.path, null)); });
+    decorateStatic();
+    buildNav(null, []);
+    icons();
+
+    fetch('/api/v1/openapi.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (s) {
+        spec = s;
+        // réponse de l'exemple du quickstart
+        $$('.dc-sample-resp').forEach(function (d) {
+            var op = Object.keys(s.paths).map(function (p) { return s.paths[p].get; }).filter(function (o) { return o && o.operationId === d.dataset.op; })[0];
+            var ex = op && op.responses['200'].content['application/json'].example; if (!ex) return;
+            var wrap = el('div', 'dc-code'), h = el('div', 'dc-code-head'), pre = el('pre');
+            var lab = el('span', 'dc-label'); lab.appendChild(el('span', 'dc-resp-status ok', '200 OK')); h.appendChild(lab);
+            pre.innerHTML = highlight(JSON.stringify(ex, null, 2), 'json'); h.appendChild(copyBtn(function () { return pre.textContent; }));
+            wrap.appendChild(h); wrap.appendChild(pre); d.appendChild(wrap);
+        });
+        renderReference(s); icons();
+        if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(function () { t.scrollIntoView(); }, 60); }
+    }).catch(function () { $('#refMount').innerHTML = '<p class="dc-empty">' + esc(T.loadFail) + '</p>'; });
+})();
+</script>
+{% endraw %}
+{% include '_mf_theme_tail.html' %}
 </body>
 </html>
 {% endif %}

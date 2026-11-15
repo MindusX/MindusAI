@@ -1,0 +1,470 @@
+{#- ============================================================
+   COQUE D'APPLICATION MINDUS FORGE — PARTIE HAUTE
+   Barre latérale + barre horizontale IDENTIQUES au dashboard.
+
+   Utilisation (dans <body class="h-dvh flex overflow-hidden">) :
+
+       {% set shell_title  = _("API Keys") %}      titre affiché en haut de la barre latérale
+       {% set shell_active = 'api-keys' %}         lien actif : api-keys | documentation | token-guide
+                                                   | settings | generation-levels
+       {% include '_mf_shell_top.html' %}
+           … contenu de la page …
+       {% include '_mf_shell_bottom.html' %}
+
+   Prérequis dans le <head> de la page : Tailwind CDN, lucide, _mf_theme_boot.html.
+   Ce partial ouvre <main> et la zone défilante (#mf-scroll) ;
+   _mf_shell_bottom.html les referme.
+   ============================================================ -#}
+<style id="mf-shell-css">
+    :root {
+        --bg-dark: #0a0a0a;
+        --bg-card: #111111;
+        --bg-card-hover: #161616;
+        --bg-input: #161616;
+        --text-primary: #ededed;
+        --text-secondary: #888888;
+        --text-muted: #666666;
+        --border-color: rgba(255, 255, 255, 0.12);
+        --border-hover: rgba(255, 255, 255, 0.18);
+        --mf-surface-raised: #101512;
+        --mf-line-strong: rgba(202, 222, 211, 0.28);
+        --mf-mint: #a9cbb9;
+        --accent: #2979FF;
+    }
+    html, body { background: var(--bg-dark); color: var(--text-primary); }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; }
+    .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+
+    .sidebar-transition { transition: width 0.3s ease-in-out, transform 0.3s ease-in-out; }
+
+    /* ---------- Barre latérale ---------- */
+    .hub-group { margin-bottom: 0.25rem; }
+    .hub-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0.6rem 0.75rem; border-radius: 4px; cursor: pointer; transition: all 0.2s;
+        font-weight: 600; font-size: 0.8125rem; color: #ededed; user-select: none;
+    }
+    .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
+    .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+    .hub-header .hub-icon i, .hub-header .hub-icon svg { width: 1.25rem; height: 1.25rem; color: #888; }
+    .hub-header .hub-chevron { transition: transform 0.25s ease; color: #666; }
+    .hub-header .hub-chevron.open { transform: rotate(180deg); }
+    .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    .hub-body.open { max-height: 800px; }
+    .hub-body .hub-link {
+        display: flex; align-items: center; gap: 0.75rem; padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+        border-radius: 3px; transition: all 0.15s; color: #a1a1a1; text-decoration: none;
+        font-size: 0.8125rem; font-weight: 400;
+    }
+    .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+    .hub-body .hub-link i, .hub-body .hub-link svg { width: 1rem; height: 1rem; color: #666; }
+    .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
+
+    .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.5rem; }
+    .sidebar-footer .sidebar-link {
+        display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem;
+        transition: all 0.2s; color: #ef4444; text-decoration: none; font-weight: 500; font-size: 0.875rem;
+    }
+    .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+    .sidebar-footer .sidebar-link i, .sidebar-footer .sidebar-link svg { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+    .sidebar-footer .sidebar-link.sidebar-download { color: #ededed; }
+    .sidebar-footer .sidebar-link.sidebar-download i, .sidebar-footer .sidebar-link.sidebar-download svg { color: #888; }
+    .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+    .sidebar-footer .sidebar-link.sidebar-download:hover i, .sidebar-footer .sidebar-link.sidebar-download:hover svg { color: #ffffff; }
+
+    .sidebar-user {
+        display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+        border-radius: 4px; margin-bottom: 1rem; flex-shrink: 0; border: 1px solid var(--border-color); position: relative;
+    }
+    .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .sidebar-user .placeholder-avatar {
+        width: 40px; height: 40px; border-radius: 50%; background: #333; display: flex; align-items: center;
+        justify-content: center; font-weight: 700; font-size: 16px; color: #aaa; flex-shrink: 0;
+    }
+    .sidebar-user .user-info { flex: 1; min-width: 0; padding-right: 32px; }
+    .sidebar-user .user-info .name { font-weight: 600; font-size: 0.875rem; color: #ededed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user .user-info .email { font-size: 0.75rem; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+    /* Sélecteur de langue (dans la carte profil) */
+    .lang-switch-mini { position: absolute; top: 0.5rem; right: 0.5rem; }
+    .lang-btn-mini {
+        display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+        color: #a1a1a1; background: transparent; border: 1px solid transparent; border-radius: 3px; cursor: pointer; transition: all 0.2s;
+    }
+    .lang-btn-mini:hover { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: var(--border-color); }
+    .lang-card-mini {
+        position: absolute; top: calc(100% + 6px); right: 0; z-index: 70; width: 180px; max-height: 240px; overflow-y: auto;
+        padding: 4px; text-align: left; background: var(--mf-surface-raised); border: 1px solid var(--mf-line-strong); border-radius: 3px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); opacity: 0; visibility: hidden; transform: translateY(-4px);
+        transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+    }
+    .lang-switch-mini.open .lang-card-mini { opacity: 1; visibility: visible; transform: none; }
+    .lang-option-mini {
+        display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 6px 8px; font-size: 12px;
+        text-align: left; color: #cbd8d0; background: transparent; border: 0; border-radius: 2px; cursor: pointer; transition: background 0.15s;
+    }
+    .lang-option-mini:hover { background: rgba(173, 211, 190, 0.1); color: #fff; }
+    .lang-option-mini[aria-selected="true"] { color: var(--mf-mint); font-weight: 600; }
+
+    /* ---------- Barre horizontale ---------- */
+    .credits-nav-item {
+        display: flex; align-items: center; gap: 0.5rem; background: rgba(255, 255, 255, 0.05);
+        padding: 0.5rem 1rem; border: 1px solid var(--border-color); cursor: pointer; transition: all 0.2s; margin-right: 0.5rem;
+    }
+    .credits-nav-item:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+    .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+    .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
+    .vip-dot { width: 8px; height: 8px; background: #f59e0b; display: inline-block; margin-left: 4px; }
+
+    .notification-badge, .message-badge {
+        position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; font-size: 0.6rem; font-weight: 600;
+        padding: 0.1rem 0.3rem; border: 2px solid var(--bg-dark); min-width: 18px; height: 18px;
+        display: flex; align-items: center; justify-content: center; line-height: 1;
+    }
+    .notification-badge.hidden, .message-badge.hidden { display: none; }
+    .notif-bell-btn, .messages-btn {
+        position: relative; padding: 0.5rem; transition: all 0.2s; background: transparent; border: none; cursor: pointer; color: var(--text-secondary);
+    }
+    .notif-bell-btn:hover, .messages-btn:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+
+    .credit-popup {
+        position: absolute; top: 60px; right: 80px; background: var(--bg-card); border: 1px solid var(--border-color);
+        box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6); width: 280px; z-index: 200;
+        opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+    .credit-popup.show { opacity: 1; visibility: visible; }
+    .credit-popup-header { padding: 1rem; background: #0d0d0d; border-bottom: 1px solid var(--border-color); color: white; }
+    .credit-amount-large { font-size: 2rem; font-weight: 800; }
+    .credit-plan-badge { display: inline-block; background: rgba(255, 255, 255, 0.1); padding: 0.2rem 0.7rem; font-size: 0.7rem; margin-top: 0.5rem; border: 1px solid var(--border-color); }
+    .upgrade-message { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); padding: 0.75rem; margin: 0.75rem; font-size: 0.75rem; color: #fbbf24; }
+    .popup-action-btn {
+        display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem 1rem; background: transparent; border: none;
+        font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 0.2s; color: var(--text-primary); text-align: left; font-family: inherit;
+    }
+    .popup-action-btn:hover { background: rgba(255, 255, 255, 0.05); }
+    .popup-divider { height: 1px; background: var(--border-color); margin: 0.5rem 1rem; }
+
+    .bottom-nav {
+        position: fixed; bottom: 0; left: 0; right: 0; background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(10px);
+        border-top: 1px solid var(--border-color); display: flex; justify-content: space-around;
+        padding: 6px 0 env(safe-area-inset-bottom, 8px) 0; z-index: 40;
+    }
+    .bottom-nav a {
+        display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500;
+        color: var(--text-secondary); text-decoration: none; padding: 4px 8px; transition: 0.2s; position: relative;
+    }
+    .bottom-nav a.active { color: #ffffff; }
+    .bottom-nav a i, .bottom-nav a svg { width: 22px; height: 22px; }
+    .bottom-nav .nav-badge {
+        position: absolute; top: 0; right: -2px; background: #ef4444; color: white; font-size: 9px; font-weight: 600;
+        min-width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--bg-dark);
+    }
+    .bottom-nav .nav-badge.hidden { display: none; }
+
+    @media (min-width: 1024px) { .bottom-nav { display: none; } }
+    @media (max-width: 640px) {
+        .credit-popup { right: 10px; width: 260px; }
+        .bottom-nav a { font-size: 9px; }
+        .bottom-nav a i, .bottom-nav a svg { width: 20px; height: 20px; }
+    }
+</style>
+<style id="mf-shell-light">
+/* Mode clair — barre latérale / barre horizontale (mêmes valeurs que le dashboard) */
+html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #dce2dc; }
+html[data-theme="light"] .custom-scrollbar { scrollbar-color: #dce2dc transparent; }
+html[data-theme="light"] .hub-header { color: #0f1a14; }
+html[data-theme="light"] .hub-header:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .hub-header .hub-icon i, html[data-theme="light"] .hub-header .hub-icon svg { color: #5a6a60; }
+html[data-theme="light"] .hub-header .hub-chevron { color: #617167; }
+html[data-theme="light"] .hub-body .hub-link { color: #4c5c52; }
+html[data-theme="light"] .hub-body .hub-link:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .hub-body .hub-link i, html[data-theme="light"] .hub-body .hub-link svg { color: #617167; }
+html[data-theme="light"] .hub-body .hub-link.active-link { background: rgba(15,32,22,0.068); color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link { color: #d31212; }
+html[data-theme="light"] .sidebar-footer .sidebar-link:hover { color: #be0909; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download { color: #0f1a14; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download i, html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download svg { color: #5a6a60; }
+html[data-theme="light"] .sidebar-footer .sidebar-link.sidebar-download:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .sidebar-user { background: rgba(15,32,22,0.025); }
+html[data-theme="light"] .sidebar-user .placeholder-avatar { background: #dce2dc; color: #48584e; }
+html[data-theme="light"] .sidebar-user .user-info .name { color: #0f1a14; }
+html[data-theme="light"] .sidebar-user .user-info .email { color: #5a6a60; }
+html[data-theme="light"] .lang-btn-mini { color: #4c5c52; }
+html[data-theme="light"] .lang-btn-mini:hover { background: rgba(15,32,22,0.085); color: #0f1a14; }
+html[data-theme="light"] .lang-card-mini { box-shadow: 0 10px 25px rgba(15,32,22,0.225); }
+html[data-theme="light"] .lang-option-mini { color: #324238; }
+html[data-theme="light"] .lang-option-mini:hover { color: #0f1a14; }
+html[data-theme="light"] .credit-popup { box-shadow: 0 20px 35px -10px rgba(15,32,22,0.27); }
+html[data-theme="light"] .credit-popup-header { background: #f7f8f6; color: #0f1a14; }
+html[data-theme="light"] .credit-plan-badge { background: rgba(15,32,22,0.085); }
+html[data-theme="light"] .upgrade-message { color: #be8a03; }
+html[data-theme="light"] .popup-action-btn:hover { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .credits-nav-item { background: rgba(15,32,22,0.043); }
+html[data-theme="light"] .credits-nav-item:hover { background: rgba(15,32,22,0.085); }
+html[data-theme="light"] .notif-bell-btn:hover, html[data-theme="light"] .messages-btn:hover { background: rgba(15,32,22,0.043); color: #0f1a14; }
+html[data-theme="light"] .bottom-nav { background: rgba(244,246,243,0.95); }
+html[data-theme="light"] .bottom-nav a.active { color: #0f1a14; }
+html[data-theme="light"] .bg-\[\#0a0a0a\] { background-color: #f4f6f3 !important; }
+html[data-theme="light"] .bg-\[\#0a0a0a\]\/80 { background-color: rgba(244,246,243,0.8) !important; }
+html[data-theme="light"] .border-white\/5 { border-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .hover\:bg-white\/5:hover { background-color: rgba(15,32,22,0.043) !important; }
+html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
+html[data-theme="light"] .text-gray-500 { color: #66766c !important; }
+html[data-theme="light"] .text-white { color: #0f1a14 !important; }
+</style>
+
+<!-- OVERLAY MOBILE -->
+<div id="sidebarOverlayMobile" onclick="closeSidebar()"
+     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
+     style="display: none;"></div>
+
+<!-- SIDEBAR (identique au dashboard) -->
+<aside id="sidebar"
+       class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
+    <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
+        <div class="flex items-center gap-2">
+            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-8 w-auto">
+            <span class="font-bold text-white text-xl">{{ shell_title|default(_("Dashboard")) }}</span>
+        </div>
+        <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden" aria-label="{{ _('Close') }}">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+    </div>
+
+    <div class="px-4 mb-4 min-w-[320px]">
+        <div class="sidebar-user">
+            <img id="sidebar-avatar" src="" alt="{{ _('Avatar') }}" style="display:none;">
+            <div id="sidebar-avatar-placeholder" class="placeholder-avatar">{{ ((user.name if user and user.name else 'U')[0])|upper }}</div>
+            <div class="user-info">
+                <div class="name" id="sidebar-name">{{ user.name if user and user.name else _('User') }}</div>
+                <div class="email" id="sidebar-email">{{ user.email if user and user.email else '' }}</div>
+            </div>
+            <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
+                <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+                    <i data-lucide="globe" class="w-4 h-4"></i>
+                </button>
+                <div class="lang-card-mini"></div>
+            </div>
+        </div>
+    </div>
+
+    {% set _settings_open = (shell_active|default('')) in ['api-keys', 'documentation', 'token-guide', 'settings', 'generation-levels'] %}
+    <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
+                <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
+                <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
+                <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
+                <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
+                <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
+            </div>
+        </div>
+
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
+                <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
+                <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
+                <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
+                <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
+            </div>
+        </div>
+
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
+                <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
+                <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
+                <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
+            </div>
+        </div>
+
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+                <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
+            </div>
+            <div class="hub-body">
+                <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
+                <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
+            </div>
+        </div>
+
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
+                <i data-lucide="chevron-down" class="hub-chevron {{ 'open' if _settings_open else '' }}"></i>
+            </div>
+            <div class="hub-body {{ 'open' if _settings_open else '' }}">
+                <a href="/parametre" class="hub-link {{ 'active-link' if shell_active|default('') == 'settings' else '' }}"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
+                <a href="/api-keys" class="hub-link {{ 'active-link' if shell_active|default('') == 'api-keys' else '' }}"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
+                <a href="/token-documentation" class="hub-link {{ 'active-link' if shell_active|default('') == 'token-guide' else '' }}"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
+                <a href="/documentation" class="hub-link {{ 'active-link' if shell_active|default('') == 'documentation' else '' }}"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
+                <a href="/generation-levels" class="hub-link {{ 'active-link' if shell_active|default('') == 'generation-levels' else '' }}"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
+            </div>
+        </div>
+
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
+                <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
+                <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
+                <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+        <a href="/download" id="download-app-btn-sidebar" class="sidebar-link sidebar-download" title="{{ _('Download the app') }}">
+            <i data-lucide="download"></i>
+            <span>{{ _("Download") }}</span>
+        </a>
+        <a href="/auth/logout" class="sidebar-link">
+            <i data-lucide="log-out"></i>
+            <span>{{ _("Logout") }}</span>
+        </a>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+    {% if session.get('user_id') and twofa_is_enabled is defined and not twofa_is_enabled() %}
+    <!-- 🔐 BANNIÈRE 2FA (identique au dashboard) -->
+    <div id="twofa-banner" role="alert" class="flex-none flex items-start sm:items-center gap-3 px-4 md:px-6 py-3 bg-yellow-400 text-black border-b border-yellow-600 z-30">
+        <i data-lucide="shield-alert" class="w-5 h-5 flex-shrink-0 mt-0.5 sm:mt-0"></i>
+        <p class="flex-1 text-sm font-medium leading-snug">
+            {{ _("For your account's security, enable two-factor authentication (2FA).") }}
+            <a href="/parametre#security-section" class="font-bold underline underline-offset-2 hover:no-underline whitespace-nowrap">{{ _("Enable 2FA now") }} →</a>
+        </p>
+        <button type="button" onclick="dismissTwofaBanner()" class="flex-shrink-0 p-1 hover:bg-black/10 transition-colors" aria-label="{{ _('Close') }}" title="{{ _('Close') }}">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem('twofa_banner_dismissed') === '1') {
+                    var b = document.getElementById('twofa-banner');
+                    if (b) b.style.display = 'none';
+                }
+            } catch (e) {}
+        })();
+        function dismissTwofaBanner() {
+            var b = document.getElementById('twofa-banner');
+            if (b) b.style.display = 'none';
+            try { sessionStorage.setItem('twofa_banner_dismissed', '1'); } catch (e) {}
+        }
+    </script>
+    {% endif %}
+
+    <!-- TOP NAVBAR (identique au dashboard) -->
+    <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
+        <div class="flex items-center justify-between px-4 md:px-6 py-3">
+            <div class="flex items-center gap-2">
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}" aria-label="{{ _('Toggle sidebar') }}">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto ml-1">
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <div class="credits-nav-item" id="credits-nav-trigger">
+                    <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+                    <div class="hidden sm:block">
+                        <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+                        <span class="credits-nav-label"> {{ _("credits") }}</span>
+                    </div>
+                    <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
+                </div>
+
+                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Search projects') }}" aria-label="{{ _('Search projects') }}">
+                    <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                </button>
+
+                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                </a>
+
+                <button id="notification-bell" class="notif-bell-btn" data-notif-bell aria-label="{{ _('Notifications') }}">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span id="notification-count" class="notification-badge hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NOTIFICATIONS PANEL -->
+    <div id="notifications-container"></div>
+    {% include 'notifications_panel.html' %}
+
+    <!-- CREDIT POPUP -->
+    <div id="credit-popup" class="credit-popup">
+        <div class="credit-popup-header">
+            <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">{{ _("Your Credits") }}</span>
+                <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white" aria-label="{{ _('Close') }}">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+            <div>
+                <span class="credit-plan-badge" id="popup-plan-badge">{{ _("Free Plan") }}</span>
+            </div>
+        </div>
+        <div class="p-3">
+            <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
+                <div class="flex items-start gap-2">
+                    <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
+                    <div>
+                        <strong>{{ _("Upgrade for more features") }}</strong><br>
+                        <span class="text-xs">{{ _("Get more credits, advanced AI, and priority support.") }}</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+                <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
+                <span>{{ _("Credits Management") }}</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+                <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
+                <span>{{ _("View Pricing Plans") }}</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+                <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
+                <span>{{ _("VIP Access") }}</span>
+            </button>
+            <div class="popup-divider"></div>
+            <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                <span>{{ _("Close") }}</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ZONE DÉFILANTE -->
+    <div id="mf-scroll" class="flex-1 overflow-y-auto custom-scrollbar">
