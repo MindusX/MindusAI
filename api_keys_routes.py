@@ -1,28 +1,33 @@
 """
-api_keys_routes.py — Routes API pour la gestion des clés API.
+api_keys_routes.py — Routes pour la gestion des clés API (session navigateur).
 
 Endpoints exposés :
     GET    /api/user/api-keys                       → Liste des clés de l'utilisateur
-    POST   /api/user/api-keys                       → Créer une nouvelle clé
+    POST   /api/user/api-keys                       → Créer une nouvelle clé (scopes validés)
     DELETE /api/user/api-keys/<key_id>              → Supprimer une clé
-    GET    /api/user/api-keys/testable-endpoints    → 🆕 Liste blanche des endpoints testables
-    GET    /api/user/api-keys/<key_id>/details      → 🆕 Récupérer les détails d'une clé (pour pré-remplir le test)
-    POST   /api/user/api-keys/test-key              → 🆕 Proxy de test d'une clé API
+    GET    /api/user/api-keys/testable-endpoints    → Endpoints testables (générés depuis api_public_routes)
+    GET    /api/user/api-keys/<key_id>/details      → Métadonnées d'une clé
+    POST   /api/user/api-keys/test-key              → Proxy de test d'une clé API
     GET    /api/debug/api-keys-structure            → Debug interne
     POST   /api/user/api-keys/test                  → Debug interne (test création)
 
 Notes :
     - Toutes les routes sont protégées par @login_required (session Flask).
-    - Le proxy de test /test-key utilise le blueprint api_public_bp en interne
-      pour éviter les problèmes CORS côté navigateur.
-    - Option A : l'utilisateur colle la clé brute pour la tester.
-      ⚠️ On ne peut PAS re-tester une clé existante (hash irréversible).
-      L'UI doit avertir : "Pour tester une clé existante, régénérez-la."
+    - La liste des endpoints testables N'EST PLUS écrite à la main : elle est
+      dérivée de API_REGISTRY (api_public_routes.py). Un endpoint déclaré avec
+      @endpoint(..., testable=True) apparaît automatiquement dans le testeur.
+    - Le proxy accepte les chemins avec paramètres (/api/v1/tasks/<uuid>) et une
+      query string (?limit=5), validés par expression régulière.
+    - ⚠️ Une clé existante ne peut pas être re-testée (hash irréversible) :
+      l'utilisateur colle la clé brute.
 """
 
 from flask import request, jsonify, session
 from datetime import datetime
+import json as _json
 import logging
+import os
+import re
 import time
 import requests
 
@@ -40,52 +45,44 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# CONSTANTES : WHITELIST DES ENDPOINTS TESTABLES
+# WHITELIST DES ENDPOINTS TESTABLES (dérivée du registre de l'API)
 # ============================================================
-# Ces endpoints DOIVENT correspondre aux routes définies dans
-# api_public_routes.py (blueprint api_public_bp, préfixe /api/v1).
-#
-# Si tu ajoutes un endpoint dans api_public_routes.py, ajoute-le ici
-# pour qu'il soit testable depuis l'UI.
-# ============================================================
-TESTABLE_ENDPOINTS = [
-    {
-        'id': 'ping',
-        'method': 'GET',
-        'path': '/api/v1/ping',
-        'label': 'Ping',
-        'description': 'Vérifie que la clé est valide. Aucun scope requis.',
-        'required_scope': None,
-        'sample_body': None,
-    },
-    {
-        'id': 'me',
-        'method': 'GET',
-        'path': '/api/v1/me',
-        'label': 'Mon profil',
-        'description': 'Retourne les informations de votre compte.',
-        'required_scope': 'read',
-        'sample_body': None,
-    },
-    {
-        'id': 'credits',
-        'method': 'GET',
-        'path': '/api/v1/credits',
-        'label': 'Mes crédits',
-        'description': 'Retourne vos crédits Forge et vos quotas AI Site / CV Analysis.',
-        'required_scope': 'read',
-        'sample_body': None,
-    },
-    {
-        'id': 'keys',
-        'method': 'GET',
-        'path': '/api/v1/keys',
-        'label': 'Mes clés API',
-        'description': 'Liste toutes vos clés API (sans révéler la clé brute).',
-        'required_scope': 'read',
-        'sample_body': None,
-    },
-]
+VALID_SCOPES = ('read', 'write', 'admin')
+
+# Valeur d'un paramètre de chemin (UUID, entier, slug) : jamais de "/" ni de "."
+_PATH_PARAM_RE = r'[A-Za-z0-9_\-]{1,64}'
+# Query string autorisée : caractères URL usuels uniquement
+_QUERY_RE = re.compile(r'^[A-Za-z0-9_\-.=&%~+,:*@]{0,300}$')
+
+
+def _testable_endpoints():
+    """Retourne la liste des endpoints testables, construite depuis API_REGISTRY."""
+    from api_public_routes import registry_with_full_paths
+
+    out = []
+    for ep in registry_with_full_paths():
+        if not ep.get('testable') or not ep.get('auth'):
+            continue
+        body = ep.get('body') or {}
+        out.append({
+            'id': ep['id'],
+            'method': ep['method'],
+            'path': ep['full_path'],
+            'label': ep['summary'],
+            'tag': ep['tag'],
+            'description': ep['description'],
+            'required_scope': ep['scope'],
+            'params': ep['params'],
+            'sample_body': body.get('example'),
+        })
+    return out
+
+
+def _template_to_regex(path_template):
+    """'/api/v1/tasks/{task_uuid}' → regex qui n'accepte que des valeurs sûres."""
+    parts = re.split(r'(\{[A-Za-z_][A-Za-z0-9_]*\})', path_template)
+    rx = ''.join(_PATH_PARAM_RE if p.startswith('{') else re.escape(p) for p in parts)
+    return re.compile('^' + rx + '$')
 
 
 # ============================================================
@@ -124,12 +121,42 @@ def _get_internal_base_url():
         return 'http://127.0.0.1:5000'
 
 
-def _find_endpoint_by_path(path):
-    """Retrouve la config d'un endpoint testable par son path."""
-    for ep in TESTABLE_ENDPOINTS:
-        if ep['path'] == path:
-            return ep
-    return None
+def _split_path_and_query(endpoint_path):
+    """'/api/v1/tasks?limit=5' → ('/api/v1/tasks', 'limit=5')"""
+    path, _, query = (endpoint_path or '').partition('?')
+    return path.strip(), query
+
+
+def _find_endpoints_for_path(endpoint_path):
+    """
+    Retourne TOUS les endpoints testables dont le gabarit correspond au chemin
+    concret (ex: /api/v1/tasks/3f1c… ). Un même chemin peut exister avec
+    plusieurs méthodes (GET et POST /api/v1/chat/sessions).
+    """
+    path, _query = _split_path_and_query(endpoint_path)
+    return [ep for ep in _testable_endpoints() if _template_to_regex(ep['path']).match(path)]
+
+
+def _find_endpoint_by_path(endpoint_path, method=None):
+    """Un endpoint pour ce chemin (et cette méthode si fournie, sinon GET en priorité)."""
+    matches = _find_endpoints_for_path(endpoint_path)
+    if method:
+        matches = [ep for ep in matches if ep['method'] == method]
+    elif len(matches) > 1:
+        matches = sorted(matches, key=lambda ep: ep['method'] != 'GET')
+    return matches[0] if matches else None
+
+
+def _public_base_url():
+    """URL publique du site (pour l'affichage des exemples cURL / Python / JS)."""
+    env = (os.environ.get('PUBLIC_BASE_URL') or '').strip().rstrip('/')
+    if env:
+        return env
+    try:
+        proto = request.headers.get('X-Forwarded-Proto', request.scheme)
+        return f'{proto}://{request.host}'
+    except Exception:
+        return 'https://your-domain.com'
 
 
 # ============================================================
@@ -163,6 +190,7 @@ def init_api_keys_routes(app):
                         'last_used': key.get('Dernier_Acces'),
                         'status': key.get('Statut', 'active'),
                         'scopes': key.get('Scopes', 'read'),
+                        'scopes_list': _parse_scopes(key.get('Scopes', 'read')),
                     })
                 return jsonify({'success': True, 'api_keys': formatted_keys})
             except Exception as e:
@@ -178,20 +206,25 @@ def init_api_keys_routes(app):
             if not data:
                 return jsonify({'success': False, 'error': 'No data received'}), 400
 
-            name = data.get('name', '').strip()
+            name = str(data.get('name', '') or '').strip()
 
             if not name:
                 return jsonify({'success': False, 'error': 'Name is required'}), 400
+            if len(name) > 100:
+                return jsonify({'success': False, 'error': 'Name must be 100 characters or fewer'}), 400
 
-            scopes = data.get('scopes', 'read')
-
-            api_keys_table_id = app.config.get('BASEROW_API_KEYS_TABLE_ID')
-            if not api_keys_table_id:
-                logger.error("BASEROW_API_KEYS_TABLE_ID not configured")
+            # Scopes : liste ou chaîne CSV, limités aux valeurs connues
+            requested = _parse_scopes(data.get('scopes', 'read'))
+            invalid = [x for x in requested if x not in VALID_SCOPES]
+            if invalid or not requested:
                 return jsonify({
                     'success': False,
-                    'error': 'API Keys feature is not configured.',
-                }), 500
+                    'error': 'Invalid scopes. Allowed: ' + ', '.join(VALID_SCOPES),
+                }), 400
+            scopes = ','.join(x for x in VALID_SCOPES if x in requested)
+
+            # (Ancienne vérification BASEROW_API_KEYS_TABLE_ID supprimée : les clés sont
+            #  stockées dans PostgreSQL via SQLAlchemy, plus dans Baserow.)
 
             logger.info(f"Creating API key for user {user_id} - Name: {name}, Scopes: {scopes}")
 
@@ -208,6 +241,7 @@ def init_api_keys_routes(app):
                         'key': raw_key,
                         'created_at': key_record.get('Date_Creation'),
                         'scopes': scopes,
+                        'scopes_list': scopes.split(','),
                     }
                 })
             else:
@@ -278,7 +312,8 @@ def init_api_keys_routes(app):
         """
         return jsonify({
             'success': True,
-            'endpoints': TESTABLE_ENDPOINTS,
+            'endpoints': _testable_endpoints(),
+            'base_url': _public_base_url(),
         })
 
     # ==========================================================
@@ -353,40 +388,20 @@ def init_api_keys_routes(app):
         Proxy de test d'une clé API.
 
         L'utilisateur colle sa clé brute + choisit un endpoint de la whitelist.
-        Le serveur fait l'appel HTTP en interne (pas de CORS) et retourne :
-            - status HTTP
-            - temps de réponse (ms)
-            - body JSON parsé
-            - headers retournés (subset)
+        Le serveur fait l'appel HTTP en interne (pas de CORS) et retourne le
+        statut, la durée, le body JSON, les en-têtes utiles (quota, request-id)
+        et des exemples de code équivalents (cURL / Python / JavaScript).
 
         Body attendu :
             {
-                "key": "mf_xxxxx",                    (requis)
-                "endpoint_path": "/api/v1/ping",      (requis, doit être dans la whitelist)
-                "method": "GET",                      (optionnel, défaut: GET)
-                "body": {}                            (optionnel, pour POST/PUT)
+                "key": "mf_xxxxx",                          (requis)
+                "endpoint_path": "/api/v1/tasks/3f1c…?x=1", (requis — gabarit whitelist + query optionnelle)
+                "method": "GET",                            (optionnel — doit correspondre à l'endpoint)
+                "body": {}                                  (optionnel, pour POST/PATCH/PUT)
             }
 
-        Réponse succès :
-            {
-                "success": true,
-                "result": {
-                    "status_code": 200,
-                    "status_text": "OK",
-                    "duration_ms": 42,
-                    "body": {...},
-                    "headers": {...},
-                    "endpoint": {...},
-                    "curl_command": "curl -X GET ..."
-                }
-            }
-
-        Réponse erreur :
-            {
-                "success": false,
-                "error": "...",
-                "code": "INVALID_KEY" | "MISSING_PARAMS" | "ENDPOINT_NOT_ALLOWED" | ...
-            }
+        Codes d'erreur : MISSING_KEY, MISSING_ENDPOINT, INVALID_METHOD, METHOD_MISMATCH,
+        ENDPOINT_NOT_ALLOWED, INVALID_QUERY, TIMEOUT, CONNECTION_ERROR, INTERNAL_ERROR.
         """
         try:
             if not request.is_json:
@@ -399,62 +414,69 @@ def init_api_keys_routes(app):
             data = request.get_json() or {}
             raw_key = (data.get('key') or '').strip()
             endpoint_path = (data.get('endpoint_path') or '').strip()
-            method = (data.get('method') or 'GET').strip().upper()
+            method = (data.get('method') or '').strip().upper()
             body = data.get('body')
 
             # -------- Validation des paramètres --------
             if not raw_key:
-                return jsonify({
-                    'success': False,
-                    'error': 'Missing "key" in request body',
-                    'code': 'MISSING_KEY',
-                }), 400
+                return jsonify({'success': False, 'error': 'Missing "key" in request body', 'code': 'MISSING_KEY'}), 400
 
             if not endpoint_path:
-                return jsonify({
-                    'success': False,
-                    'error': 'Missing "endpoint_path" in request body',
-                    'code': 'MISSING_ENDPOINT',
-                }), 400
+                return jsonify({'success': False, 'error': 'Missing "endpoint_path" in request body',
+                                'code': 'MISSING_ENDPOINT'}), 400
 
-            if method not in ('GET', 'POST', 'PUT', 'DELETE'):
-                return jsonify({
-                    'success': False,
-                    'error': f'Unsupported method: {method}',
-                    'code': 'INVALID_METHOD',
-                }), 400
+            if method and method not in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE'):
+                return jsonify({'success': False, 'error': f'Unsupported method: {method}', 'code': 'INVALID_METHOD'}), 400
 
             # -------- Vérification de la whitelist --------
-            endpoint_config = _find_endpoint_by_path(endpoint_path)
-            if not endpoint_config:
+            path_only, query = _split_path_and_query(endpoint_path)
+            candidates = _find_endpoints_for_path(path_only)
+            if not candidates:
                 return jsonify({
                     'success': False,
-                    'error': f'Endpoint "{endpoint_path}" is not in the testable whitelist',
+                    'error': f'Endpoint "{path_only}" is not in the testable whitelist',
                     'code': 'ENDPOINT_NOT_ALLOWED',
-                    'details': {
-                        'allowed_paths': [ep['path'] for ep in TESTABLE_ENDPOINTS],
-                    }
+                    'details': {'allowed_paths': sorted({ep['path'] for ep in _testable_endpoints()})},
+                }), 400
+
+            # La méthode est imposée par l'endpoint (omise → GET si possible)
+            endpoint_config = _find_endpoint_by_path(path_only, method or None)
+            if not endpoint_config:
+                accepted = sorted({ep['method'] for ep in candidates})
+                return jsonify({
+                    'success': False,
+                    'error': f'This endpoint only accepts {" / ".join(accepted)}',
+                    'code': 'METHOD_MISMATCH',
+                    'details': {'expected': accepted, 'received': method},
+                }), 400
+            method = endpoint_config['method']
+
+            if query and not _QUERY_RE.match(query):
+                return jsonify({
+                    'success': False,
+                    'error': 'Query string contains unsupported characters or is too long',
+                    'code': 'INVALID_QUERY',
                 }), 400
 
             # -------- Construction de l'URL cible --------
             base_url = _get_internal_base_url()
-            target_url = f"{base_url}{endpoint_path}"
+            target_url = f"{base_url}{path_only}" + (f"?{query}" if query else '')
 
             headers = {
                 'Authorization': f'Bearer {raw_key}',
                 'Accept': 'application/json',
-                'User-Agent': 'MindusForge-ProxiedTest/1.0',
+                'User-Agent': 'MindusForge-ProxiedTest/1.1',
             }
 
             json_body = None
-            if method in ('POST', 'PUT') and body is not None:
+            if method in ('POST', 'PUT', 'PATCH') and body is not None:
                 headers['Content-Type'] = 'application/json'
                 json_body = body
 
             # -------- Appel HTTP interne --------
             logger.info(
                 f"[TEST_KEY_PROXY] user={session.get('user_id')} "
-                f"method={method} url={target_url}"
+                f"method={method} path={path_only}"
             )
 
             start_ts = time.time()
@@ -491,7 +513,6 @@ def init_api_keys_routes(app):
                 }), 500
 
             # -------- Parse du body (JSON si possible, sinon texte) --------
-            parsed_body = None
             content_type = resp.headers.get('Content-Type', '')
             if 'application/json' in content_type:
                 try:
@@ -503,17 +524,16 @@ def init_api_keys_routes(app):
 
             # -------- Headers utiles (subset) --------
             useful_headers = {}
-            for h in ('Content-Type', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'Retry-After'):
+            for h in ('Content-Type', 'X-Request-Id', 'X-RateLimit-Limit', 'X-RateLimit-Remaining',
+                      'X-RateLimit-Reset', 'Retry-After'):
                 if h in resp.headers:
                     useful_headers[h] = resp.headers[h]
 
-            # -------- Génération de la commande cURL équivalente --------
-            curl_cmd = _build_curl_command(
-                method=method,
-                url=endpoint_path,   # on montre le path relatif
-                raw_key=raw_key,
-                body=body if method in ('POST', 'PUT') else None,
-            )
+            # -------- Exemples de code équivalents --------
+            display_path = path_only + (f"?{query}" if query else '')
+            public_base = _public_base_url()
+            send_body = body if method in ('POST', 'PUT', 'PATCH') else None
+            snippets = _build_snippets(method, public_base, display_path, send_body)
 
             return jsonify({
                 'success': True,
@@ -530,7 +550,8 @@ def init_api_keys_routes(app):
                         'label': endpoint_config['label'],
                         'required_scope': endpoint_config.get('required_scope'),
                     },
-                    'curl_command': curl_cmd,
+                    'curl_command': snippets['curl'],
+                    'snippets': snippets,
                 }
             })
 
@@ -623,22 +644,43 @@ def init_api_keys_routes(app):
 # HELPERS DE FORMATAGE
 # ============================================================
 
-def _build_curl_command(method, url, raw_key, body=None):
+def _build_snippets(method, base_url, path, body=None):
     """
-    Construit une commande cURL équivalente pour que l'utilisateur
-    puisse la copier et l'exécuter dans son terminal.
+    Construit des exemples prêts à copier (cURL, Python, JavaScript).
 
-    ⚠️ On remplace la clé brute par 'YOUR_API_KEY' pour la sécurité
-    (l'utilisateur a déjà sa clé, on ne l'expose pas dans un copier-coller).
+    ⚠️ La clé brute est remplacée par YOUR_API_KEY : on ne la réexpose jamais.
     """
-    lines = [f"curl -X {method} \\"]
-    lines.append(f"  \"https://api.mindusforge.com{url}\" \\")
-    lines.append(f"  -H \"Authorization: Bearer YOUR_API_KEY\" \\")
-    lines.append(f"  -H \"Accept: application/json\"")
-    if method in ('POST', 'PUT') and body is not None:
-        import json as _json
-        body_str = _json.dumps(body, indent=2)
+    url = f"{base_url}{path}"
+    has_body = body is not None and method in ('POST', 'PUT', 'PATCH')
+    body_json = _json.dumps(body, indent=2, ensure_ascii=False) if has_body else None
+
+    # ---- cURL ----
+    lines = [f"curl -X {method} \\", f"  \"{url}\" \\", "  -H \"Authorization: Bearer YOUR_API_KEY\""]
+    if has_body:
         lines[-1] += " \\"
-        lines.append(f"  -H \"Content-Type: application/json\" \\")
-        lines.append(f"  -d '{body_str}'")
-    return "\n".join(lines)
+        lines.append("  -H \"Content-Type: application/json\" \\")
+        lines.append("  -d '" + body_json.replace("'", "'\\''") + "'")
+    curl = "\n".join(lines)
+
+    # ---- Python ----
+    py = ["import requests", "", f"response = requests.{method.lower()}(", f"    \"{url}\","]
+    py.append("    headers={\"Authorization\": \"Bearer YOUR_API_KEY\"},")
+    if has_body:
+        py.append("    json=" + body_json.replace("\n", "\n    ") + ",")
+    py += [")", "print(response.status_code)", "print(response.json())"]
+    python = "\n".join(py)
+
+    # ---- JavaScript (fetch) ----
+    js = [f"const response = await fetch(\"{url}\", {{", f"  method: \"{method}\","]
+    if has_body:
+        js.append("  headers: {")
+        js.append("    \"Authorization\": \"Bearer YOUR_API_KEY\",")
+        js.append("    \"Content-Type\": \"application/json\",")
+        js.append("  },")
+        js.append("  body: JSON.stringify(" + body_json.replace("\n", "\n  ") + "),")
+    else:
+        js.append("  headers: { \"Authorization\": \"Bearer YOUR_API_KEY\" },")
+    js += ["});", "console.log(response.status, await response.json());"]
+    javascript = "\n".join(js)
+
+    return {'curl': curl, 'python': python, 'javascript': javascript}
