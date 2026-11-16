@@ -310,7 +310,7 @@ html[data-theme="light"] .pp { --pp-bg: #f0f2f5; --pp-card: #ffffff; --pp-input:
 <div class="pp" id="pp" data-tab="all"
      data-uid="{{ profile_user_id|default('', true) }}"
      data-me="{{ (user.id if user and user.id else session.get('user_id'))|default('', true) }}"
-     data-fallback="{{ back_fallback|default('/', true) }}">
+     data-fallback="{{ back_fallback|default('/dashboard', true) }}">
   <header class="pp-topbar" id="pp-topbar">
     <div class="pp-topbar-in">
       <button type="button" class="pp-tb-btn" id="pp-back" data-act="back" aria-label="{{ _('Back') }}" title="{{ _('Back') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
@@ -799,16 +799,17 @@ html[data-theme="light"] .pp { --pp-bg: #f0f2f5; --pp-card: #ffffff; --pp-input:
 
   /* Retour : on revient EXACTEMENT à la page d'où l'utilisateur est venu (historique du navigateur).
      Si la page a été ouverte directement (pas d'historique), on va vers la page de secours. */
-  var FALLBACK = root.getAttribute('data-fallback') || '/';
+  var FALLBACK = root.getAttribute('data-fallback') || '/dashboard';
   function goBack() {
+    var ref = document.referrer, sameOrigin = false, samePage = false;
+    try { var u = new URL(ref); sameOrigin = u.origin === location.origin; samePage = u.pathname === location.pathname; } catch (e) { /* pas de referrer */ }
+    // Page d'origine du même site (autre que cette page) ou referrer masqué avec de l'historique : retour exact.
+    var canBack = window.history.length > 1 && ((sameOrigin && !samePage) || !ref);
+    if (!canBack) { window.location.href = FALLBACK; return; }
     var left = false;
     window.addEventListener('pagehide', function () { left = true; }, { once: true });
-    if (window.history.length > 1) {
-      window.history.back();
-      setTimeout(function () { if (!left && document.visibilityState === 'visible') window.location.href = FALLBACK; }, 900);
-    } else {
-      window.location.href = FALLBACK;
-    }
+    window.history.back();
+    setTimeout(function () { if (!left && document.visibilityState === 'visible') window.location.href = FALLBACK; }, 900);
   }
 
   function render() {
