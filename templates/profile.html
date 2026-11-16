@@ -5,7 +5,7 @@
     <meta name="robots" content="noindex, nofollow">
     <meta http-equiv="refresh" content="0;url={{ url_for('connect') }}">
     <title>Mindus Forge</title>
-    <style>html,body{background:#0a0a0a;margin:0}</style>
+    <style>html,body{background:#18191a;margin:0}</style>
 </head>
 <body>
     <script>window.location.replace({{ url_for('connect')|tojson }});</script>
@@ -22,24 +22,30 @@
     <meta name="robots" content="noindex, nofollow">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        html, body { margin: 0; padding: 0; background: #18191a; }
+        html[data-theme="light"], html[data-theme="light"] body { background: #ffffff; }
+        @media (min-width: 640px) {
+            html, body { background: #18191a; }
+            html[data-theme="light"], html[data-theme="light"] body { background: #f0f2f5; }
+        }
+    </style>
     {% include '_pwa_head.html' %}
 </head>
-<body class="h-dvh flex overflow-hidden">
+<body>
 
-{% set shell_title = _("My Profile") %}
-{% set shell_active = 'profile' %}
-{% include '_mf_shell_top.html' %}
-
-{# ============================================================
-   PAGE « MON PROFIL » (route /profile) : l'utilisateur modifie son propre profil
-   Tout le contenu (en-tête style Facebook, sections style LinkedIn, éditeurs,
-   envoi de photos, export des données) est dans _profile_pro.html
-   ============================================================ #}
+{#- ============================================================
+   PAGE « MON PROFIL » (route /profile)
+   PAGE PLEINE : aucune barre horizontale en haut, aucune barre latérale.
+   Le contenu (couverture, photo, boutons, onglets, détails, éditeurs, envoi de photos,
+   export) et la flèche retour sont dans _profile_pro.html, toujours branchés sur l'API /api/profile/...
+   La flèche retour renvoie à la page précédente (historique du navigateur).
+   Si la page est ouverte directement (sans historique), elle va vers back_fallback ci-dessous.
+   ============================================================ -#}
+{% set back_fallback = '/' %}
 {% include '_profile_pro.html' %}
 
-{% include '_mf_shell_bottom.html' %}
 {% include '_mf_theme_tail.html' %}
 </body>
 </html>

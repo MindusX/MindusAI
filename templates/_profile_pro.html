@@ -5,12 +5,17 @@
    Style : noir et blanc, variables du thème (sombre / clair automatiques).
    ============================================================ -#}
 <style id="pp-css">
-.pp { --pp-bg: var(--bg-dark, #0a0a0a); --pp-card: var(--bg-card, #111); --pp-input: var(--bg-input, #161616);
-      --pp-line: var(--border-color, rgba(255,255,255,.12)); --pp-line-2: var(--border-hover, rgba(255,255,255,.22));
-      --pp-text: var(--text-primary, #ededed); --pp-sub: var(--text-secondary, #a1a1a1); --pp-mute: var(--text-muted, #666);
-      --pp-hover: rgba(127,127,127,.14); --pp-cover-ph: linear-gradient(135deg,#1c1c1c,#0b0b0b);
+.pp { --pp-bg: #18191a; --pp-card: #242526; --pp-input: #3a3b3c;
+      --pp-line: rgba(255,255,255,.12); --pp-line-2: rgba(255,255,255,.22);
+      --pp-text: #e4e6eb; --pp-sub: #b0b3b8; --pp-mute: #8a8d91;
+      --pp-accent: #0866ff; --pp-accent-soft: rgba(8,102,255,.22); --pp-accent-text: #4599ff;
+      --pp-hover: rgba(127,127,127,.16); --pp-cover-ph: linear-gradient(135deg,#3a3b3c,#18191a);
       font-family: 'Inter', system-ui, sans-serif; color: var(--pp-text); }
-html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9c9c9); }
+html[data-theme="light"] .pp { --pp-bg: #f0f2f5; --pp-card: #ffffff; --pp-input: #f0f2f5;
+      --pp-line: rgba(0,0,0,.12); --pp-line-2: rgba(0,0,0,.24);
+      --pp-text: #050505; --pp-sub: #65676b; --pp-mute: #8a8d91;
+      --pp-accent-soft: rgba(8,102,255,.12); --pp-accent-text: #0866ff;
+      --pp-cover-ph: linear-gradient(135deg,#e4e6eb,#c9ccd1); }
 .pp *, .pp *::before, .pp *::after { box-sizing: border-box; }
 .pp button { font-family: inherit; }
 .pp-wrap { max-width: 1080px; margin: 0 auto; padding: 16px 12px 110px; }
@@ -221,6 +226,82 @@ html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9
 @keyframes pp-up { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (min-width: 1024px) { .pp-toast { bottom: 28px; } }
 .pp [hidden] { display: none !important; }
+
+/* ============================================================
+   MODE « PAGE PLEINE » (style Facebook) : pas de barre en haut, pas de barre latérale.
+   Seule une barre flottante transparente (flèche retour, partager, plus) est affichée sur la couverture.
+   ============================================================ */
+.pp#pp { min-height: 100dvh; background: var(--pp-card); -webkit-tap-highlight-color: transparent; }
+@media (min-width: 640px) { .pp#pp { background: var(--pp-bg); } }
+
+.pp-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding-top: env(safe-area-inset-top, 0px);
+  background: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,0)); transition: background .2s, box-shadow .2s; }
+.pp-topbar-in { max-width: 1080px; margin: 0 auto; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+@media (min-width: 640px) { .pp-topbar-in { padding: 0 28px; } }
+.pp-tb-btn { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.5); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pp-tb-btn svg { width: 22px; height: 22px; display: block; }
+.pp-tb-title { flex: 1; min-width: 0; font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--pp-text); opacity: 0; transition: opacity .2s; }
+.pp-tb-right { display: flex; gap: 8px; margin-left: auto; }
+.pp-topbar.solid { background: var(--pp-card); box-shadow: 0 1px 0 var(--pp-line); }
+.pp-topbar.solid .pp-tb-btn { background: transparent; color: var(--pp-text); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pp-topbar.solid .pp-tb-btn:hover { background: var(--pp-hover); }
+.pp-topbar.solid .pp-tb-title { opacity: 1; }
+
+.pp-wrap { padding: 0 0 calc(40px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 640px) { .pp-wrap { padding: 12px 20px 90px; } }
+
+.pp-hero { background: transparent; border: 0; border-radius: 0; }
+@media (min-width: 640px) { .pp-hero { background: var(--pp-card); border: 1px solid var(--pp-line); border-radius: 8px; } }
+
+.pp-cover { aspect-ratio: auto; height: calc(150px + env(safe-area-inset-top, 0px)); border-radius: 0; }
+@media (min-width: 640px) { .pp-cover { aspect-ratio: 16 / 5; height: auto; max-height: 360px; border-radius: 8px 8px 0 0; } }
+.pp-cover-shade { height: 30%; }
+
+.pp-head { position: relative; z-index: 1; margin-top: -22px; background: var(--pp-card); border-radius: 22px 22px 0 0; padding: 0 16px; align-items: flex-start; }
+@media (min-width: 640px) { .pp-head { margin-top: 0; background: transparent; border-radius: 0; padding: 0 24px; align-items: flex-end; } }
+.pp-avatar-box { margin-top: -34px; width: 104px; height: 104px; }
+@media (min-width: 640px) { .pp-avatar-box { margin-top: -84px; width: 168px; height: 168px; } }
+.pp-id { padding: 14px 0 4px; }
+@media (min-width: 640px) { .pp-id { padding: 0 0 8px; } }
+.pp-name { font-size: 24px; }
+@media (min-width: 640px) { .pp-name { font-size: 30px; } }
+.pp-counts { font-size: 15px; font-weight: 500; }
+.pp-counts b, .pp-counts .pp-link { font-weight: 600; }
+.pp-body { padding: 4px 16px 14px; }
+@media (min-width: 640px) { .pp-body { padding: 8px 24px 22px; } }
+.pp-bio { font-size: 16px; line-height: 1.4; }
+@media (min-width: 640px) { .pp-bio { font-size: 14px; } }
+.pp-inforow { font-size: 15px; }
+
+.pp .pp-btn { border-radius: 8px; }
+.pp .pp-actions .pp-btn { padding: 11px 16px; font-size: 15px; font-weight: 600; justify-content: center; }
+.pp .pp-actions .pp-btn:not(.primary) { background: var(--pp-input); border-color: transparent; }
+.pp .pp-actions .pp-btn:not(.primary):hover { background: var(--pp-hover); }
+.pp .pp-btn.primary { background: var(--pp-accent); border-color: var(--pp-accent); color: #fff; }
+.pp .pp-btn.primary:hover { background: var(--pp-accent); opacity: .9; }
+.pp .pp-btn.float { background: rgba(0,0,0,.62); border-color: rgba(255,255,255,.25); color: #fff; }
+
+.pp-tabs { top: calc(env(safe-area-inset-top, 0px) + 52px); border: 0; border-bottom: 1px solid var(--pp-line); border-radius: 0; padding: 8px 12px; gap: 4px; margin-bottom: 0; }
+@media (min-width: 640px) { .pp-tabs { border: 1px solid var(--pp-line); border-top: 0; border-radius: 0 0 8px 8px; padding: 6px 12px; margin-bottom: 14px; } }
+.pp-tab { padding: 10px 16px; border-bottom: 0; border-radius: 999px; font-size: 15px; }
+.pp-tab:hover { background: var(--pp-hover); }
+.pp-tab[aria-selected="true"] { background: var(--pp-accent-soft); color: var(--pp-accent-text); border-bottom: 0; }
+
+@media (max-width: 639px) {
+  .pp-grid { gap: 0; }
+  .pp-card { background: transparent; border: 0; border-radius: 0; padding: 18px 16px 6px; margin-bottom: 0; }
+  .pp-card-h h2 { font-size: 20px; }
+  .pp-card-h h2 svg { display: none; }
+  .pp-kv { gap: 16px; padding: 12px 0; font-size: 16px; align-items: center; }
+  .pp-kv svg { width: 24px; height: 24px; color: var(--pp-text); margin-top: 0; }
+  .pp-kv .l { font-size: 12px; }
+  .pp-item { padding: 12px 0; }
+  .pp-stat { background: var(--pp-input); border: 0; border-radius: 8px; }
+}
+@media (min-width: 640px) { .pp-card { border-radius: 8px; } }
+
+.pp-toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 </style>
 
 <!-- ============================================================
@@ -228,7 +309,15 @@ html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9
      ============================================================ -->
 <div class="pp" id="pp" data-tab="all"
      data-uid="{{ profile_user_id|default('', true) }}"
-     data-me="{{ (user.id if user and user.id else session.get('user_id'))|default('', true) }}">
+     data-me="{{ (user.id if user and user.id else session.get('user_id'))|default('', true) }}"
+     data-fallback="{{ back_fallback|default('/', true) }}">
+  <header class="pp-topbar" id="pp-topbar">
+    <div class="pp-topbar-in">
+      <button type="button" class="pp-tb-btn" id="pp-back" data-act="back" aria-label="{{ _('Back') }}" title="{{ _('Back') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
+      <div class="pp-tb-title" id="pp-tb-title"></div>
+      <div class="pp-tb-right" id="pp-tb-right"></div>
+    </div>
+  </header>
   <div class="pp-wrap">
     <section class="pp-hero" id="pp-hero" aria-live="polite">
       <div class="pp-cover pp-skel" style="border-radius:4px 4px 0 0"></div>
@@ -276,7 +365,7 @@ html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9
     loadFailed: {{ _("Could not load the profile.")|tojson }}, retry: {{ _("Try again")|tojson }},
     notFound: {{ _("This profile was not found or is private.")|tojson }},
     editProfile: {{ _("Edit profile")|tojson }}, addSection: {{ _("Add section")|tojson }}, share: {{ _("Share profile")|tojson }},
-    more: {{ _("More")|tojson }}, follow: {{ _("Follow")|tojson }}, following: {{ _("Following")|tojson }},
+    back: {{ _("Back")|tojson }}, more: {{ _("More")|tojson }}, follow: {{ _("Follow")|tojson }}, following: {{ _("Following")|tojson }},
     message: {{ _("Message")|tojson }}, connect: {{ _("Connect")|tojson }}, connected: {{ _("Connected")|tojson }},
     pending: {{ _("Pending")|tojson }}, respond: {{ _("Respond")|tojson }}, whatsapp: {{ _("WhatsApp")|tojson }},
     followers: {{ _("followers")|tojson }}, followingWord: {{ _("following")|tojson }}, connections: {{ _("connections")|tojson }},
@@ -492,16 +581,13 @@ html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9
     h += '<div class="pp-actions">';
     if (own) {
       h += '<button class="pp-btn primary grow" data-act="edit-profile">' + ic('pencil') + esc(T.editProfile) + '</button>' +
-           '<button class="pp-btn" data-act="add-menu">' + ic('plus') + esc(T.addSection) + '</button>' +
-           '<button class="pp-btn icon" data-act="share" aria-label="' + esc(T.share) + '" title="' + esc(T.share) + '">' + ic('share-2') + '</button>' +
-           '<button class="pp-btn icon" data-act="own-menu" aria-label="' + esc(T.more) + '" title="' + esc(T.more) + '">' + ic('more-horizontal') + '</button>';
+           '<button class="pp-btn" data-act="add-menu">' + ic('plus') + esc(T.addSection) + '</button>' ;
     } else {
       h += '<button class="pp-btn primary grow" data-act="follow">' + (p.is_following ? ic('user-check') + esc(T.following) : ic('user-plus') + esc(T.follow)) + '</button>' +
            '<a class="pp-btn grow" href="/messages?user=' + p.id + '">' + ic('message-circle') + esc(T.message) + '</a>' + connBtn(p);
       if (p.whatsapp && digits(p.whatsapp).length > 5) {
         h += '<a class="pp-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + digits(p.whatsapp) + '">' + ic('phone') + esc(T.whatsapp) + '</a>';
       }
-      h += '<button class="pp-btn icon" data-act="other-menu" aria-label="' + esc(T.more) + '" title="' + esc(T.more) + '">' + ic('more-horizontal') + '</button>';
     }
     h += '</div></div>';
     return h;
@@ -697,13 +783,41 @@ html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9
   }
   function sideHTML(p) { return detailsCard(p) + linksCard(p) + contactCard(p) + alsoCard(p); }
 
+  var ICO_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+  var ICO_MORE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  var topbarEl = $('pp-topbar'), tbTitle = $('pp-tb-title'), tbRight = $('pp-tb-right');
+  function renderTopbar() {
+    var p = S.p; if (!p) { tbTitle.textContent = ''; tbRight.innerHTML = ''; return; }
+    tbTitle.textContent = p.name || '';
+    tbRight.innerHTML = '<button type="button" class="pp-tb-btn" data-act="share" aria-label="' + esc(T.share) + '" title="' + esc(T.share) + '">' + ICO_SHARE + '</button>' +
+      '<button type="button" class="pp-tb-btn" data-act="' + (S.own ? 'own-menu' : 'other-menu') + '" aria-label="' + esc(T.more) + '" title="' + esc(T.more) + '">' + ICO_MORE + '</button>';
+  }
+  function onScroll() {
+    var c = $('pp-cover'), lim = c ? Math.max(40, c.offsetHeight - 70) : 80;
+    topbarEl.classList.toggle('solid', (window.pageYOffset || document.documentElement.scrollTop || 0) > lim);
+  }
+
+  /* Retour : on revient EXACTEMENT à la page d'où l'utilisateur est venu (historique du navigateur).
+     Si la page a été ouverte directement (pas d'historique), on va vers la page de secours. */
+  var FALLBACK = root.getAttribute('data-fallback') || '/';
+  function goBack() {
+    var left = false;
+    window.addEventListener('pagehide', function () { left = true; }, { once: true });
+    if (window.history.length > 1) {
+      window.history.back();
+      setTimeout(function () { if (!left && document.visibilityState === 'visible') window.location.href = FALLBACK; }, 900);
+    } else {
+      window.location.href = FALLBACK;
+    }
+  }
+
   function render() {
     var p = S.p;
     heroEl.innerHTML = heroHTML(p);
     tabsEl.innerHTML = tabsHTML();
     mainEl.innerHTML = mainHTML(p);
     sideEl.innerHTML = sideHTML(p);
-    applyTab(); refreshIcons(); fitBio(); syncSidebar(p);
+    renderTopbar(); applyTab(); refreshIcons(); fitBio(); syncSidebar(p); onScroll();
     document.title = (p.name || 'Profile') + ' · Mindus Forge';
   }
   function renderHero() { heroEl.innerHTML = heroHTML(S.p); refreshIcons(); fitBio(); }
@@ -1228,6 +1342,7 @@ html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9
                experience: ['add', 'experience'], education: ['add', 'education'], skills: ['add', 'skill'], contact: ['add', 'link'], extras: ['add', 'certification'] };
 
   var H = {
+    'back': function () { goBack(); },
     'tab': function (el) { S.tab = el.getAttribute('data-tab'); applyTab(); },
     'reload': function () { load(); },
     'bio-toggle': function (el) { var b = $('pp-bio'); if (!b) return; var open = b.classList.toggle('open'); el.textContent = open ? T.seeLess : T.seeMore; },
@@ -1362,6 +1477,7 @@ html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9
      CHARGEMENT
      ============================================================ */
   function showError(status) {
+    S.p = null; renderTopbar();
     tabsEl.innerHTML = ''; mainEl.innerHTML = ''; sideEl.innerHTML = '';
     heroEl.innerHTML = '<div class="pp-body" style="padding:48px 20px;text-align:center"><p style="margin:0 0 16px;font-size:15px">' + esc(status === 404 ? T.notFound : T.loadFailed) +
       '</p><button class="pp-btn primary" data-act="reload">' + esc(T.retry) + '</button></div>';
@@ -1390,7 +1506,8 @@ html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9
     var m = topModal(); if (m) { closeModal(m); return; }
     if (S.repos) S.repos.stop(S.repos.orig);
   });
-  window.addEventListener('resize', fitBio);
+  window.addEventListener('resize', function () { fitBio(); onScroll(); });
+  window.addEventListener('scroll', onScroll, { passive: true });
   $('pp-file-avatar').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; openCrop(f); });
   $('pp-file-cover').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; startCover(f); });
 
