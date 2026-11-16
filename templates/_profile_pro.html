@@ -1,0 +1,1399 @@
+{#- ============================================================
+   PROFIL AVANCÉ (style Facebook + LinkedIn) — partial partagé
+   Inclus par profile.html (mon profil) et profile_view.html (profil d'un autre).
+   Tout le rendu est fait en JavaScript à partir de /api/profile/me ou /api/profile/<id>.
+   Style : noir et blanc, variables du thème (sombre / clair automatiques).
+   ============================================================ -#}
+<style id="pp-css">
+.pp { --pp-bg: var(--bg-dark, #0a0a0a); --pp-card: var(--bg-card, #111); --pp-input: var(--bg-input, #161616);
+      --pp-line: var(--border-color, rgba(255,255,255,.12)); --pp-line-2: var(--border-hover, rgba(255,255,255,.22));
+      --pp-text: var(--text-primary, #ededed); --pp-sub: var(--text-secondary, #a1a1a1); --pp-mute: var(--text-muted, #666);
+      --pp-hover: rgba(127,127,127,.14); --pp-cover-ph: linear-gradient(135deg,#1c1c1c,#0b0b0b);
+      font-family: 'Inter', system-ui, sans-serif; color: var(--pp-text); }
+html[data-theme="light"] .pp { --pp-cover-ph: linear-gradient(135deg,#e4e4e4,#c9c9c9); }
+.pp *, .pp *::before, .pp *::after { box-sizing: border-box; }
+.pp button { font-family: inherit; }
+.pp-wrap { max-width: 1080px; margin: 0 auto; padding: 16px 12px 110px; }
+@media (min-width: 640px) { .pp-wrap { padding: 20px 20px 90px; } }
+
+/* ---------- Carte héros ---------- */
+.pp-hero { background: var(--pp-card); border: 1px solid var(--pp-line); border-radius: 4px; overflow: visible; }
+.pp-cover { position: relative; width: 100%; aspect-ratio: 5 / 2; background: var(--pp-cover-ph); overflow: hidden; border-radius: 4px 4px 0 0; }
+@media (min-width: 640px) { .pp-cover { aspect-ratio: 16 / 5; max-height: 360px; } }
+.pp-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; user-select: none; }
+.pp-cover.repos .pp-cover-img { cursor: grab; touch-action: none; }
+.pp-cover.repos.drag .pp-cover-img { cursor: grabbing; }
+.pp-cover-shade { position: absolute; inset: auto 0 0 0; height: 38%; background: linear-gradient(transparent, rgba(0,0,0,.35)); pointer-events: none; }
+.pp-cover-tools { position: absolute; right: 10px; bottom: 10px; z-index: 3; }
+.pp-repos-bar { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 10px; z-index: 4; pointer-events: none; }
+.pp-repos-bar > * { pointer-events: auto; }
+.pp-repos-hint { background: rgba(0,0,0,.72); color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 4px; }
+.pp-uploading::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+.pp-uploading::before { content: ""; position: absolute; z-index: 5; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  border: 3px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: pp-spin .8s linear infinite; }
+@keyframes pp-spin { to { transform: rotate(360deg); } }
+
+.pp-head { display: flex; gap: 14px; padding: 0 16px; align-items: flex-start; }
+@media (min-width: 640px) { .pp-head { padding: 0 24px; gap: 22px; align-items: flex-end; } }
+.pp-avatar-box { position: relative; flex: none; margin-top: -52px; width: 104px; height: 104px; }
+@media (min-width: 640px) { .pp-avatar-box { margin-top: -84px; width: 168px; height: 168px; } }
+.pp-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; background: var(--pp-input);
+  border: 4px solid var(--pp-card); cursor: zoom-in; position: relative; }
+.pp-avatar-ph { width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--pp-input); border: 4px solid var(--pp-card); font-size: 44px; font-weight: 700; color: var(--pp-sub); }
+.pp-avatar-box.pp-uploading::after, .pp-avatar-box.pp-uploading::before { border-radius: 50%; }
+.pp-avatar-cam { position: absolute; right: 2px; bottom: 6px; z-index: 3; }
+.pp-dot { position: absolute; right: 12px; bottom: 14px; width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--pp-card); background: #22c55e; z-index: 2; }
+.pp-dot.away { background: #f59e0b; }
+.pp-id { flex: 1; min-width: 0; padding: 12px 0 4px; }
+@media (min-width: 640px) { .pp-id { padding: 0 0 8px; } }
+.pp-name { font-size: 22px; line-height: 1.2; font-weight: 800; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; word-break: break-word; }
+@media (min-width: 640px) { .pp-name { font-size: 30px; } }
+.pp-pron { font-size: 14px; font-weight: 500; color: var(--pp-mute); }
+.pp-headline { color: var(--pp-sub); font-size: 14px; margin: 4px 0 0; }
+.pp-counts { margin: 6px 0 0; font-size: 14px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; color: var(--pp-text); }
+.pp-counts .sep { color: var(--pp-mute); }
+.pp-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: none; }
+.pp-link:hover { text-decoration: underline; }
+.pp-badge { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--pp-line-2); padding: 2px 8px; font-size: 11px; font-weight: 700; border-radius: 3px; letter-spacing: .02em; }
+.pp-badge.solid { background: var(--pp-text); color: var(--pp-bg); border-color: var(--pp-text); }
+
+.pp-body { padding: 4px 16px 18px; }
+@media (min-width: 640px) { .pp-body { padding: 8px 24px 22px; } }
+.pp-bio { font-size: 14px; line-height: 1.55; color: var(--pp-text); margin: 10px 0 0; white-space: pre-wrap; word-break: break-word;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pp-bio.open { -webkit-line-clamp: unset; display: block; }
+.pp-more { background: none; border: 0; padding: 0; margin-top: 4px; color: var(--pp-sub); font-weight: 600; font-size: 13px; cursor: pointer; }
+.pp-more:hover { color: var(--pp-text); }
+.pp-bio-empty { color: var(--pp-mute); font-size: 14px; margin: 10px 0 0; }
+.pp-inforow { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; font-size: 14px; font-weight: 600; align-items: center; }
+.pp-inforow span { display: inline-flex; align-items: center; gap: 6px; }
+.pp-inforow svg { width: 16px; height: 16px; color: var(--pp-sub); }
+.pp-otw { margin-top: 14px; border: 1px solid var(--pp-line-2); padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; border-radius: 4px; }
+.pp-otw b { font-size: 14px; } .pp-otw p { margin: 2px 0 0; font-size: 13px; color: var(--pp-sub); }
+.pp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; position: relative; }
+.pp-actions .grow { flex: 1 1 140px; justify-content: center; }
+
+/* ---------- Boutons ---------- */
+.pp-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1px solid var(--pp-line-2); background: transparent;
+  color: var(--pp-text); font-weight: 600; font-size: 13px; line-height: 1.2; border-radius: 4px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: background .15s, opacity .15s; }
+.pp-btn:hover { background: var(--pp-hover); }
+.pp-btn.primary { background: var(--pp-text); color: var(--pp-bg); border-color: var(--pp-text); }
+.pp-btn.primary:hover { opacity: .88; background: var(--pp-text); }
+.pp-btn.icon { padding: 9px 10px; }
+.pp-btn.sm { padding: 6px 12px; font-size: 12px; }
+.pp-btn[disabled] { opacity: .55; cursor: default; }
+.pp-btn svg, .pp-ico-btn svg { width: 16px; height: 16px; flex: none; }
+.pp-btn.float { background: rgba(0,0,0,.62); color: #fff; border-color: rgba(255,255,255,.25); backdrop-filter: blur(6px); }
+.pp-btn.float:hover { background: rgba(0,0,0,.8); }
+.pp-btn.round { border-radius: 50%; padding: 8px; background: var(--pp-card); }
+.pp-ico-btn { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 0;
+  border-radius: 4px; color: var(--pp-sub); cursor: pointer; }
+.pp-ico-btn:hover { background: var(--pp-hover); color: var(--pp-text); }
+
+/* ---------- Menus déroulants ---------- */
+.pp-menu { position: absolute; z-index: 60; min-width: 230px; background: var(--pp-card); border: 1px solid var(--pp-line-2); border-radius: 4px;
+  padding: 4px; box-shadow: 0 14px 32px rgba(0,0,0,.45); }
+.pp-menu button, .pp-menu a { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 10px; background: transparent; border: 0; border-radius: 3px;
+  color: var(--pp-text); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; text-decoration: none; }
+.pp-menu button:hover, .pp-menu a:hover { background: var(--pp-hover); }
+.pp-menu svg { width: 16px; height: 16px; color: var(--pp-sub); flex: none; }
+.pp-menu hr { border: 0; border-top: 1px solid var(--pp-line); margin: 4px 2px; }
+.pp-menu.up { bottom: calc(100% + 6px); } .pp-menu.right { right: 0; }
+
+/* ---------- Onglets ---------- */
+.pp-tabs { position: sticky; top: 0; z-index: 15; display: flex; gap: 2px; overflow-x: auto; background: var(--pp-card);
+  border: 1px solid var(--pp-line); border-top: 0; border-radius: 0 0 4px 4px; padding: 0 8px; scrollbar-width: none; margin-bottom: 14px; }
+.pp-tabs::-webkit-scrollbar { display: none; }
+.pp-tab { flex: none; padding: 14px 14px 12px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--pp-sub);
+  font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.pp-tab:hover { color: var(--pp-text); }
+.pp-tab[aria-selected="true"] { color: var(--pp-text); border-bottom-color: var(--pp-text); }
+
+/* ---------- Grille ---------- */
+.pp-grid { display: flex; flex-direction: column; gap: 0; }
+.pp-side { order: -1; }
+@media (min-width: 1024px) {
+  .pp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+  .pp-side { order: 0; }
+}
+@media (max-width: 1023px) {
+  .pp[data-tab]:not([data-tab="all"]):not([data-tab="about"]) .pp-side { display: none; }
+  .pp[data-tab="about"] .pp-main > .pp-card:not([data-group~="about"]) { display: none; }
+}
+
+/* ---------- Cartes de section ---------- */
+.pp-card { background: var(--pp-card); border: 1px solid var(--pp-line); border-radius: 4px; padding: 18px 16px; margin-bottom: 12px; }
+@media (min-width: 640px) { .pp-card { padding: 20px 22px; } }
+.pp-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.pp-card-h h2 { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.pp-card-h h2 svg { width: 18px; height: 18px; color: var(--pp-sub); }
+.pp-card-actions { display: flex; gap: 2px; }
+.pp-item { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--pp-line); }
+.pp-item:first-of-type { border-top: 0; }
+.pp-logo { flex: none; width: 46px; height: 46px; border: 1px solid var(--pp-line); display: flex; align-items: center; justify-content: center; color: var(--pp-sub); border-radius: 4px; background: var(--pp-input); }
+.pp-logo svg { width: 20px; height: 20px; }
+.pp-item-main { flex: 1; min-width: 0; }
+.pp-item-t { font-weight: 700; font-size: 15px; margin: 0; word-break: break-word; }
+.pp-item-s { font-size: 13.5px; color: var(--pp-text); margin: 2px 0 0; word-break: break-word; }
+.pp-item-m { font-size: 13px; color: var(--pp-sub); margin: 2px 0 0; }
+.pp-item-d { font-size: 13.5px; color: var(--pp-sub); margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+.pp-item a.ext { color: var(--pp-text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; }
+.pp-empty { color: var(--pp-mute); font-size: 13.5px; padding: 8px 0 2px; }
+.pp-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+.pp-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--pp-line-2); padding: 6px 12px; font-size: 13px; font-weight: 600; border-radius: 4px; background: transparent; color: var(--pp-text); }
+.pp-chip small { color: var(--pp-sub); font-weight: 500; font-size: 12px; }
+.pp-chip button { background: none; border: 0; color: var(--pp-sub); cursor: pointer; padding: 0; display: inline-flex; }
+.pp-chip button:hover { color: var(--pp-text); }
+.pp-chip button svg { width: 14px; height: 14px; }
+.pp-kv { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; font-size: 14px; }
+.pp-kv svg { width: 18px; height: 18px; color: var(--pp-sub); flex: none; margin-top: 1px; }
+.pp-kv .l { color: var(--pp-sub); font-size: 12px; display: block; }
+.pp-kv a { color: var(--pp-text); text-decoration: none; word-break: break-all; } .pp-kv a:hover { text-decoration: underline; }
+.pp-kv > div { min-width: 0; word-break: break-word; }
+.pp-sec-title { font-size: 17px; font-weight: 700; margin: 0 0 6px; }
+
+.pp-bar { height: 6px; background: var(--pp-line); border-radius: 3px; overflow: hidden; margin: 10px 0 8px; }
+.pp-bar i { display: block; height: 100%; background: var(--pp-text); border-radius: 3px; transition: width .5s ease; }
+.pp-todo { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; margin-top: 6px; background: transparent;
+  border: 1px solid var(--pp-line); border-radius: 4px; color: var(--pp-text); font-size: 13px; cursor: pointer; text-align: left; }
+.pp-todo:hover { border-color: var(--pp-line-2); background: var(--pp-hover); }
+.pp-todo em { font-style: normal; color: var(--pp-sub); font-size: 12px; white-space: nowrap; }
+.pp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.pp-stat { border: 1px solid var(--pp-line); padding: 12px; text-align: center; border-radius: 4px; }
+.pp-stat b { display: block; font-size: 22px; font-weight: 800; } .pp-stat span { font-size: 12px; color: var(--pp-sub); }
+.pp-people { display: flex; align-items: center; gap: 12px; padding: 8px 0; text-decoration: none; color: var(--pp-text); }
+.pp-people:hover .n { text-decoration: underline; }
+.pp-people img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--pp-input); flex: none; }
+.pp-people .n { font-weight: 600; font-size: 14px; } .pp-people .h { font-size: 12px; color: var(--pp-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-people > div { min-width: 0; }
+
+/* ---------- Chargement ---------- */
+.pp-skel { background: linear-gradient(90deg, var(--pp-line), var(--pp-hover), var(--pp-line)); background-size: 200% 100%; animation: pp-sh 1.3s infinite; border-radius: 4px; }
+@keyframes pp-sh { to { background-position: -200% 0; } }
+
+/* ---------- Fenêtres (modales / feuille du bas sur mobile) ---------- */
+.pp-bg { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.62); display: flex; align-items: flex-end; justify-content: center; padding: 0; }
+@media (min-width: 640px) { .pp-bg { align-items: center; padding: 20px; } }
+.pp-modal { width: 100%; max-width: 580px; max-height: 92dvh; display: flex; flex-direction: column; background: var(--pp-card); color: var(--pp-text);
+  border: 1px solid var(--pp-line-2); border-radius: 10px 10px 0 0; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+@media (min-width: 640px) { .pp-modal { border-radius: 6px; } }
+.pp-modal.narrow { max-width: 440px; }
+.pp-mh { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--pp-line); }
+.pp-mh h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.pp-mb { padding: 18px 20px; overflow-y: auto; flex: 1; }
+.pp-mf { padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--pp-line); display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.pp-mf .err { flex: 1; color: #ef4444; font-size: 13px; }
+.pp-fh { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--pp-sub); font-weight: 700; margin: 22px 0 10px; padding-top: 16px; border-top: 1px solid var(--pp-line); }
+.pp-fh:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.pp-f { margin-bottom: 14px; }
+.pp-f label { display: block; font-size: 12px; font-weight: 600; color: var(--pp-sub); margin-bottom: 6px; }
+.pp-f input[type=text], .pp-f input[type=email], .pp-f input[type=tel], .pp-f input[type=url], .pp-f input[type=date], .pp-f input[type=month], .pp-f select, .pp-f textarea {
+  width: 100%; background: var(--pp-input); color: var(--pp-text); border: 1px solid var(--pp-line); border-radius: 4px; padding: 10px 12px; font: 400 14px 'Inter', system-ui, sans-serif; }
+.pp-f textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+.pp-f input:focus, .pp-f select:focus, .pp-f textarea:focus { outline: none; border-color: var(--pp-text); }
+.pp-f .cnt { text-align: right; font-size: 11px; color: var(--pp-mute); margin-top: 4px; }
+.pp-f .help { font-size: 12px; color: var(--pp-mute); margin-top: 4px; }
+.pp-chk { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; cursor: pointer; margin-bottom: 14px; }
+.pp-chk input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--pp-text); flex: none; }
+.pp-chk small { display: block; color: var(--pp-sub); font-size: 12px; }
+.pp-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .pp-row2 { grid-template-columns: 1fr; } }
+
+.pp-crop { position: relative; width: min(320px, 78vw); aspect-ratio: 1; overflow: hidden; margin: 0 auto; background: #000; touch-action: none; cursor: grab; border-radius: 4px; }
+.pp-crop img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.pp-crop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.58); border: 2px solid rgba(255,255,255,.9); pointer-events: none; }
+.pp-zoom { display: flex; align-items: center; gap: 12px; margin: 16px auto 0; width: min(320px, 78vw); color: var(--pp-sub); }
+.pp-zoom input { flex: 1; accent-color: var(--pp-text); }
+.pp-opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: transparent; border: 1px solid var(--pp-line); color: var(--pp-text);
+  padding: 14px; border-radius: 4px; cursor: pointer; margin-bottom: 8px; }
+.pp-opt:hover { border-color: var(--pp-line-2); background: var(--pp-hover); }
+.pp-opt svg { width: 22px; height: 22px; color: var(--pp-sub); flex: none; }
+.pp-opt b { display: block; font-size: 14px; } .pp-opt span { font-size: 12.5px; color: var(--pp-sub); }
+.pp-opt[disabled] { opacity: .55; cursor: default; }
+.pp-lb { position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,.93); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+.pp-lb img { max-width: 94vw; max-height: 90dvh; object-fit: contain; }
+.pp-lb button { position: absolute; top: 14px; right: 14px; }
+.pp-toast { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 500; background: var(--pp-text); color: var(--pp-bg); padding: 12px 18px;
+  font-size: 14px; font-weight: 600; border-radius: 4px; max-width: 90vw; box-shadow: 0 10px 28px rgba(0,0,0,.4); animation: pp-up .2s ease; }
+.pp-toast.error { border-left: 4px solid #ef4444; }
+@keyframes pp-up { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (min-width: 1024px) { .pp-toast { bottom: 28px; } }
+.pp [hidden] { display: none !important; }
+</style>
+
+<!-- ============================================================
+     SQUELETTE : tout le contenu est rendu par le JavaScript plus bas
+     ============================================================ -->
+<div class="pp" id="pp" data-tab="all"
+     data-uid="{{ profile_user_id|default('', true) }}"
+     data-me="{{ (user.id if user and user.id else session.get('user_id'))|default('', true) }}">
+  <div class="pp-wrap">
+    <section class="pp-hero" id="pp-hero" aria-live="polite">
+      <div class="pp-cover pp-skel" style="border-radius:4px 4px 0 0"></div>
+      <div class="pp-head">
+        <div class="pp-avatar-box"><div class="pp-avatar pp-skel"></div></div>
+        <div class="pp-id"><div class="pp-skel" style="height:28px;width:60%;margin-top:12px"></div>
+          <div class="pp-skel" style="height:14px;width:40%;margin-top:10px"></div></div>
+      </div>
+      <div class="pp-body"><div class="pp-skel" style="height:14px;width:90%;margin-top:14px"></div>
+        <div class="pp-skel" style="height:14px;width:70%;margin-top:8px"></div></div>
+    </section>
+    <nav class="pp-tabs" id="pp-tabs" role="tablist" aria-label="{{ _('Profile sections') }}"></nav>
+    <div class="pp-grid">
+      <div class="pp-main" id="pp-main"></div>
+      <aside class="pp-side" id="pp-side"></aside>
+    </div>
+  </div>
+  <input type="file" id="pp-file-avatar" accept="image/*" hidden>
+  <input type="file" id="pp-file-cover" accept="image/*" hidden>
+</div>
+<div class="pp" id="pp-layer"></div>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('pp');
+  var layer = document.getElementById('pp-layer');
+  if (!root || !layer) return;
+  document.body.appendChild(layer);            // fenêtres et menus au niveau du <body>
+
+  var ME = parseInt(root.getAttribute('data-me'), 10) || null;
+  var TARGET = parseInt(root.getAttribute('data-uid'), 10) || null;
+  var LANG = (document.documentElement.getAttribute('lang') || 'en').split('-')[0];
+
+  /* ============================================================
+     TEXTES (passent par le système de traduction _())
+     ============================================================ */
+  var T = {
+    save: {{ _("Save")|tojson }}, cancel: {{ _("Cancel")|tojson }}, close: {{ _("Close")|tojson }},
+    del: {{ _("Delete")|tojson }}, edit: {{ _("Edit")|tojson }}, add: {{ _("Add")|tojson }}, remove: {{ _("Remove")|tojson }},
+    present: {{ _("Present")|tojson }}, seeMore: {{ _("See more")|tojson }}, seeLess: {{ _("See less")|tojson }},
+    saving: {{ _("Saving...")|tojson }}, saved: {{ _("Saved")|tojson }}, deleted: {{ _("Deleted")|tojson }},
+    error: {{ _("Something went wrong. Please try again.")|tojson }},
+    required: {{ _("Please fill in the required fields.")|tojson }},
+    loadFailed: {{ _("Could not load the profile.")|tojson }}, retry: {{ _("Try again")|tojson }},
+    notFound: {{ _("This profile was not found or is private.")|tojson }},
+    editProfile: {{ _("Edit profile")|tojson }}, addSection: {{ _("Add section")|tojson }}, share: {{ _("Share profile")|tojson }},
+    more: {{ _("More")|tojson }}, follow: {{ _("Follow")|tojson }}, following: {{ _("Following")|tojson }},
+    message: {{ _("Message")|tojson }}, connect: {{ _("Connect")|tojson }}, connected: {{ _("Connected")|tojson }},
+    pending: {{ _("Pending")|tojson }}, respond: {{ _("Respond")|tojson }}, whatsapp: {{ _("WhatsApp")|tojson }},
+    followers: {{ _("followers")|tojson }}, followingWord: {{ _("following")|tojson }}, connections: {{ _("connections")|tojson }},
+    followsYou: {{ _("Follows you")|tojson }}, openToWork: {{ _("Open to work")|tojson }}, hiring: {{ _("Hiring")|tojson }},
+    mutual: {{ _("mutual connections")|tojson }},
+    editCover: {{ _("Edit cover photo")|tojson }}, uploadPhoto: {{ _("Upload a photo")|tojson }},
+    reposition: {{ _("Reposition")|tojson }}, removePhoto: {{ _("Remove photo")|tojson }},
+    dragHint: {{ _("Drag the photo to reposition it")|tojson }}, changePhoto: {{ _("Change profile photo")|tojson }},
+    noReposition: {{ _("This photo cannot be repositioned.")|tojson }}, positionSaved: {{ _("Cover position saved")|tojson }},
+    downloadData: {{ _("Download your data")|tojson }}, privacy: {{ _("Privacy settings")|tojson }},
+    network: {{ _("My network")|tojson }}, copyLink: {{ _("Copy profile link")|tojson }}, linkCopied: {{ _("Profile link copied")|tojson }},
+    saveContact: {{ _("Save contact card")|tojson }},
+    tabAll: {{ _("All")|tojson }}, tabAbout: {{ _("About")|tojson }}, tabExperience: {{ _("Experience")|tojson }},
+    tabEducation: {{ _("Education")|tojson }}, tabSkills: {{ _("Skills")|tojson }}, tabProjects: {{ _("Projects")|tojson }},
+    tabRecs: {{ _("Recommendations")|tojson }}, nothing: {{ _("Nothing to show here yet.")|tojson }},
+    experience: {{ _("Experience")|tojson }}, education: {{ _("Education")|tojson }}, skills: {{ _("Skills")|tojson }},
+    projects: {{ _("Projects")|tojson }}, certifications: {{ _("Licenses & certifications")|tojson }},
+    languages: {{ _("Languages")|tojson }}, awards: {{ _("Honors & awards")|tojson }},
+    recommendations: {{ _("Recommendations")|tojson }}, details: {{ _("Details")|tojson }}, links: {{ _("Links")|tojson }},
+    contact: {{ _("Contact info")|tojson }}, alsoViewed: {{ _("People also viewed")|tojson }},
+    strength: {{ _("Profile strength")|tojson }}, forgeProjects: {{ _("Generated with Mindus Forge")|tojson }},
+    addBio: {{ _("Add a bio to tell people about yourself.")|tojson }},
+    noExperience: {{ _("Add your work experience.")|tojson }}, noEducation: {{ _("Add your education.")|tojson }},
+    noSkills: {{ _("Add the skills you are proud of.")|tojson }}, noProjects: {{ _("Show your best projects.")|tojson }},
+    noCerts: {{ _("Add your licenses and certifications.")|tojson }}, noLangs: {{ _("Add the languages you speak.")|tojson }},
+    noAwards: {{ _("Add your honors and awards.")|tojson }}, noLinks: {{ _("Add your website and social links.")|tojson }},
+    noContact: {{ _("Add your contact details so people can reach you.")|tojson }},
+    noRecs: {{ _("No recommendations yet.")|tojson }}, writeRec: {{ _("Write a recommendation")|tojson }},
+    location: {{ _("Location")|tojson }}, address: {{ _("Address")|tojson }}, category: {{ _("Profession")|tojson }},
+    industry: {{ _("Industry")|tojson }}, company: {{ _("Company")|tojson }}, birthday: {{ _("Birthday")|tojson }},
+    memberSince: {{ _("Member since")|tojson }}, email: {{ _("Email")|tojson }}, phone: {{ _("Phone")|tojson }},
+    website: {{ _("Website")|tojson }},
+    lvBeginner: {{ _("Beginner")|tojson }}, lvIntermediate: {{ _("Intermediate")|tojson }},
+    lvAdvanced: {{ _("Advanced")|tojson }}, lvAllStar: {{ _("All-Star")|tojson }},
+    m_photo: {{ _("Add a profile photo")|tojson }}, m_cover: {{ _("Add a cover photo")|tojson }},
+    m_headline: {{ _("Write a headline")|tojson }}, m_about: {{ _("Write a bio (40+ characters)")|tojson }},
+    m_location: {{ _("Add your location")|tojson }}, m_category: {{ _("Add your profession or industry")|tojson }},
+    m_experience: {{ _("Add your experience")|tojson }}, m_education: {{ _("Add your education")|tojson }},
+    m_skills: {{ _("Add at least 3 skills")|tojson }}, m_contact: {{ _("Add a website or a link")|tojson }},
+    m_extras: {{ _("Add a certification, a language or a project")|tojson }},
+    m_recommendation: {{ _("Get a recommendation")|tojson }},
+    stViews: {{ _("Profile views (30 days)")|tojson }}, stFollowers: {{ _("Followers")|tojson }}, stConnections: {{ _("Connections")|tojson }},
+    fBasic: {{ _("Basic info")|tojson }}, fName: {{ _("Full name")|tojson }}, fPronouns: {{ _("Pronouns")|tojson }},
+    fHeadline: {{ _("Headline")|tojson }}, fHeadlineHelp: {{ _("For example: Full-stack developer at Acme")|tojson }},
+    fCategory: {{ _("Profession or service")|tojson }}, fIndustry: {{ _("Industry")|tojson }},
+    fAbout: {{ _("About you")|tojson }}, fBio: {{ _("Bio")|tojson }}, fContact: {{ _("Contact & location")|tojson }},
+    fCompany: {{ _("Current company")|tojson }}, fWebsite: {{ _("Website")|tojson }}, fPhone: {{ _("Phone")|tojson }},
+    fWhatsapp: {{ _("WhatsApp number")|tojson }}, fContactEmail: {{ _("Contact email")|tojson }},
+    fBirthday: {{ _("Birthday")|tojson }}, fAvail: {{ _("Availability")|tojson }},
+    fOtw: {{ _("Open to work")|tojson }}, fOtwTitles: {{ _("Job titles you are looking for")|tojson }},
+    fOtwDetails: {{ _("Details (remote, full-time, locations...)")|tojson }},
+    fHiring: {{ _("I am hiring")|tojson }}, fVisibility: {{ _("Visibility")|tojson }},
+    fPublic: {{ _("Public profile")|tojson }}, fPublicHelp: {{ _("Anyone on Mindus Forge can find and view your profile.")|tojson }},
+    fShowEmail: {{ _("Show my contact email")|tojson }}, fShowPhone: {{ _("Show my phone and WhatsApp")|tojson }},
+    fShowBirthday: {{ _("Show my birthday (day and month only)")|tojson }},
+    tExperience: {{ _("Experience")|tojson }}, tEducation: {{ _("Education")|tojson }}, tSkill: {{ _("Skill")|tojson }},
+    tProject: {{ _("Project")|tojson }}, tCert: {{ _("License or certification")|tojson }},
+    tLanguage: {{ _("Language")|tojson }}, tAward: {{ _("Honor or award")|tojson }}, tLink: {{ _("Link")|tojson }},
+    fJobTitle: {{ _("Job title")|tojson }}, fEmployer: {{ _("Company")|tojson }}, fEmpType: {{ _("Employment type")|tojson }},
+    fStart: {{ _("Start date")|tojson }}, fEnd: {{ _("End date")|tojson }}, fCurrentJob: {{ _("I currently work here")|tojson }},
+    fDesc: {{ _("Description")|tojson }}, fSchool: {{ _("School")|tojson }}, fDegree: {{ _("Degree")|tojson }},
+    fField: {{ _("Field of study")|tojson }}, fCurrentStudy: {{ _("I currently study here")|tojson }},
+    fCertName: {{ _("Name")|tojson }}, fIssuer: {{ _("Issuing organization")|tojson }}, fIssued: {{ _("Issue date")|tojson }},
+    fExpires: {{ _("Expiration date")|tojson }}, fCredId: {{ _("Credential ID")|tojson }}, fCredUrl: {{ _("Credential URL")|tojson }},
+    fLanguage: {{ _("Language")|tojson }}, fLevel: {{ _("Proficiency")|tojson }},
+    fAwardTitle: {{ _("Title")|tojson }}, fProjTitle: {{ _("Project name")|tojson }}, fProjUrl: {{ _("Project link")|tojson }},
+    fLinkType: {{ _("Type")|tojson }}, fLinkLabel: {{ _("Label (optional)")|tojson }}, fLinkUrl: {{ _("URL")|tojson }},
+    fSkill: {{ _("Skill name (for example: Python)")|tojson }}, fRec: {{ _("Your recommendation")|tojson }},
+    et_full_time: {{ _("Full-time")|tojson }}, et_part_time: {{ _("Part-time")|tojson }}, et_freelance: {{ _("Freelance")|tojson }},
+    et_contract: {{ _("Contract")|tojson }}, et_internship: {{ _("Internship")|tojson }},
+    et_apprenticeship: {{ _("Apprenticeship")|tojson }}, et_self_employed: {{ _("Self-employed")|tojson }},
+    lv_elementary: {{ _("Elementary")|tojson }}, lv_limited_working: {{ _("Limited working")|tojson }},
+    lv_professional_working: {{ _("Professional working")|tojson }}, lv_full_professional: {{ _("Full professional")|tojson }},
+    lv_native: {{ _("Native or bilingual")|tojson }},
+    k_website: {{ _("Website")|tojson }}, k_portfolio: {{ _("Portfolio")|tojson }}, k_github: {{ _("GitHub")|tojson }},
+    k_gitlab: {{ _("GitLab")|tojson }}, k_bitbucket: {{ _("Bitbucket")|tojson }}, k_linkedin: {{ _("LinkedIn")|tojson }},
+    k_twitter: {{ _("X / Twitter")|tojson }}, k_facebook: {{ _("Facebook")|tojson }}, k_instagram: {{ _("Instagram")|tojson }},
+    k_youtube: {{ _("YouTube")|tojson }}, k_tiktok: {{ _("TikTok")|tojson }}, k_whatsapp: {{ _("WhatsApp")|tojson }},
+    k_telegram: {{ _("Telegram")|tojson }}, k_discord: {{ _("Discord")|tojson }}, k_other: {{ _("Other")|tojson }},
+    issued: {{ _("Issued")|tojson }}, expires: {{ _("Expires")|tojson }}, credId: {{ _("Credential ID")|tojson }},
+    showCred: {{ _("Show credential")|tojson }}, openLink: {{ _("Open link")|tojson }}, files: {{ _("files")|tojson }},
+    confirmDelete: {{ _("Delete this item? This cannot be undone.")|tojson }},
+    confirmRemoveAvatar: {{ _("Remove your profile photo?")|tojson }}, confirmRemoveCover: {{ _("Remove your cover photo?")|tojson }},
+    profileSaved: {{ _("Profile saved")|tojson }}, connectSent: {{ _("Connection request sent")|tojson }},
+    recSent: {{ _("Recommendation sent")|tojson }}, endorsed: {{ _("Skill endorsed")|tojson }},
+    endorseFailed: {{ _("You cannot endorse this skill.")|tojson }}, endorse: {{ _("Endorse this skill")|tojson }},
+    followFailed: {{ _("Could not update the follow status.")|tojson }},
+    cropTitle: {{ _("Adjust your profile photo")|tojson }}, zoom: {{ _("Zoom")|tojson }}, savePhoto: {{ _("Save photo")|tojson }},
+    invalidImage: {{ _("This file is not a valid image.")|tojson }}, photoUpdated: {{ _("Profile photo updated")|tojson }},
+    coverUpdated: {{ _("Cover photo updated")|tojson }}, photoRemoved: {{ _("Profile photo removed")|tojson }},
+    coverRemoved: {{ _("Cover photo removed")|tojson }}, uploadFailed: {{ _("Upload failed. Please try again.")|tojson }},
+    followersTitle: {{ _("Followers")|tojson }}, followingTitle: {{ _("Following")|tojson }},
+    noFollowers: {{ _("No followers yet.")|tojson }}, noFollowing: {{ _("Not following anyone yet.")|tojson }},
+    exportIntro: {{ _("Get a copy of your profile information. Access tokens, passwords and API keys are never included.")|tojson }},
+    expZip: {{ _("Complete archive (.zip)")|tojson }}, expZipD: {{ _("Profile data, printable CV, contact card and your photos")|tojson }},
+    expJson: {{ _("Data file (.json)")|tojson }}, expJsonD: {{ _("All your profile data in a machine-readable format")|tojson }},
+    expHtml: {{ _("Printable profile (.html)")|tojson }}, expHtmlD: {{ _("Open it, then choose Print and Save as PDF")|tojson }},
+    expVcf: {{ _("Contact card (.vcf)")|tojson }}, expVcfD: {{ _("Import it into your phone or address book")|tojson }},
+    dlStarted: {{ _("Download started")|tojson }}, dlFailed: {{ _("The download failed. Please try again.")|tojson }},
+    dlWait: {{ _("Please wait a few seconds before downloading again.")|tojson }},
+    online: {{ _("Online")|tojson }}, away: {{ _("Away")|tojson }}
+  };
+
+  /* ============================================================
+     OUTILS
+     ============================================================ */
+  var S = { p: null, own: false, tab: 'all', repos: null };
+  var $ = function (id) { return document.getElementById(id); };
+  var heroEl = $('pp-hero'), tabsEl = $('pp-tabs'), mainEl = $('pp-main'), sideEl = $('pp-side');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function safeHref(u) { u = String(u || '').trim(); return /^(https?:\/\/|mailto:|tel:)/i.test(u) ? esc(u) : '#'; }
+  function ic(name) { return '<i data-lucide="' + name + '"></i>'; }
+  function refreshIcons() { if (window.lucide) { try { window.lucide.createIcons(); } catch (e) { /* ignore */ } } }
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
+  function digits(s) { return String(s || '').replace(/\D+/g, ''); }
+
+  function fmtMonth(iso) {
+    var m = /^(\d{4})-(\d{2})/.exec(iso || '');
+    if (!m) return '';
+    try { return new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString(LANG, { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+    catch (e) { return m[1] + '-' + m[2]; }
+  }
+  function fmtDayMonth(md) {
+    var m = /^(\d{2})-(\d{2})$/.exec(md || '');
+    if (!m) return '';
+    try { return new Date(Date.UTC(2000, +m[1] - 1, +m[2])).toLocaleDateString(LANG, { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+    catch (e) { return md; }
+  }
+  function period(s, e, cur) {
+    var a = fmtMonth(s), b = cur ? T.present : fmtMonth(e);
+    return a && b ? a + ' – ' + b : (a || b || '');
+  }
+  function num(n) { try { return Number(n || 0).toLocaleString(LANG); } catch (e) { return String(n || 0); } }
+
+  function toast(msg, type) {
+    var el = document.createElement('div');
+    el.className = 'pp-toast' + (type === 'error' ? ' error' : '');
+    el.setAttribute('role', 'status');
+    el.textContent = msg;
+    layer.appendChild(el);
+    setTimeout(function () { el.remove(); }, type === 'error' ? 4800 : 2800);
+  }
+
+  function api(method, url, body) {
+    var opt = { method: method, credentials: 'same-origin', headers: { 'Accept': 'application/json' } };
+    if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(url, opt).then(function (r) {
+      return r.json().catch(function () { return { success: false, error: 'Invalid response' }; })
+        .then(function (j) { j._status = r.status; return j; });
+    }).catch(function () { return { success: false, error: 'Network error', _status: 0 }; });
+  }
+
+  /* ============================================================
+     RENDU : EN-TÊTE (style Facebook)
+     ============================================================ */
+  function connBtn(p) {
+    if (p.is_connected) return '<button class="pp-btn grow" disabled>' + ic('check') + T.connected + '</button>';
+    if (p.has_pending_connection && p.connection_request_sent) return '<button class="pp-btn grow" disabled>' + ic('clock') + T.pending + '</button>';
+    if (p.has_pending_connection) return '<a class="pp-btn grow" href="/profile/connections">' + ic('user-check') + T.respond + '</a>';
+    return '<button class="pp-btn grow" data-act="connect">' + ic('user-plus') + T.connect + '</button>';
+  }
+
+  function heroHTML(p) {
+    var own = S.own, pos = (p.cover_position_y == null ? 50 : p.cover_position_y), h = '';
+    h += '<div class="pp-cover" id="pp-cover">';
+    if (p.has_custom_cover) {
+      h += '<img class="pp-cover-img" id="pp-cover-img" data-view="cover" src="' + esc(p.cover_image_url) + '" alt="" draggable="false" style="object-position:50% ' + pos + '%">';
+    }
+    h += '<div class="pp-cover-shade"></div>';
+    if (own) h += '<div class="pp-cover-tools" id="pp-cover-tools"><button class="pp-btn float sm" data-act="cover-menu">' + ic('camera') + '<span>' + esc(T.editCover) + '</span></button></div>';
+    h += '</div>';
+
+    h += '<div class="pp-head"><div class="pp-avatar-box" id="pp-avatar-box">';
+    h += '<img class="pp-avatar" id="pp-avatar" data-view="avatar" src="' + esc(p.avatar_url) + '" alt="' + esc(p.name) + '">';
+    if (!own && p.show_status !== false && (p.presence_status === 'online' || p.presence_status === 'away')) {
+      h += '<span class="pp-dot ' + (p.presence_status === 'away' ? 'away' : '') + '" title="' + esc(p.presence_status === 'away' ? T.away : T.online) + '"></span>';
+    }
+    if (own) h += '<button class="pp-btn round pp-avatar-cam" data-act="avatar-menu" aria-label="' + esc(T.changePhoto) + '" title="' + esc(T.changePhoto) + '">' + ic('camera') + '</button>';
+    h += '</div><div class="pp-id"><h1 class="pp-name"><span>' + esc(p.name) + '</span>';
+    if (p.pronouns) h += '<span class="pp-pron">' + esc(p.pronouns) + '</span>';
+    if (p.is_vip) h += '<span class="pp-badge solid">VIP</span>';
+    if (p.hiring) h += '<span class="pp-badge">' + ic('briefcase') + esc(T.hiring) + '</span>';
+    if (p.follows_you) h += '<span class="pp-badge">' + esc(T.followsYou) + '</span>';
+    h += '</h1>';
+    if (p.headline) h += '<p class="pp-headline">' + esc(p.headline) + '</p>';
+    h += '<div class="pp-counts"><button class="pp-link" data-act="followers">' + num(p.followers_count) + ' ' + esc(T.followers) + '</button><span class="sep">·</span>' +
+         '<button class="pp-link" data-act="following">' + num(p.following_count) + ' ' + esc(T.followingWord) + '</button><span class="sep">·</span>' +
+         (own ? '<a class="pp-link" href="/profile/connections">' : '<span>') + num(p.connections_count) + ' ' + esc(T.connections) + (own ? '</a>' : '</span>');
+    if (!own && p.mutual_connections_count) h += '<span class="sep">·</span><span style="font-weight:500;color:var(--pp-sub)">' + num(p.mutual_connections_count) + ' ' + esc(T.mutual) + '</span>';
+    h += '</div></div></div>';
+
+    h += '<div class="pp-body">';
+    if (p.bio) h += '<p class="pp-bio" id="pp-bio">' + esc(p.bio) + '</p><button class="pp-more" id="pp-bio-more" data-act="bio-toggle" hidden>' + esc(T.seeMore) + '</button>';
+    else if (own) h += '<p class="pp-bio-empty">' + esc(T.addBio) + ' <button class="pp-link" data-act="edit-profile" style="font-weight:600;text-decoration:underline">' + esc(T.add) + '</button></p>';
+
+    var info = [];
+    if (p.category) info.push('<span>' + ic('briefcase') + esc(p.category) + '</span>');
+    if (p.phone) info.push('<span>' + ic('phone') + '<a href="tel:' + esc(String(p.phone).replace(/[^+\d]/g, '')) + '" style="color:inherit;text-decoration:none">' + esc(p.phone) + '</a></span>');
+    if (info.length) h += '<div class="pp-inforow">' + info.join('') + '</div>';
+
+    if (p.open_to_work) {
+      h += '<div class="pp-otw"><div><b>' + esc(T.openToWork) + '</b>' +
+           (p.open_to_work_titles ? '<p>' + esc(p.open_to_work_titles) + '</p>' : '') +
+           (p.open_to_work_details ? '<p>' + esc(p.open_to_work_details) + '</p>' : '') + '</div>' +
+           (own ? '<button class="pp-ico-btn" data-act="edit-profile" aria-label="' + esc(T.edit) + '">' + ic('pencil') + '</button>' : '') + '</div>';
+    }
+
+    h += '<div class="pp-actions">';
+    if (own) {
+      h += '<button class="pp-btn primary grow" data-act="edit-profile">' + ic('pencil') + esc(T.editProfile) + '</button>' +
+           '<button class="pp-btn" data-act="add-menu">' + ic('plus') + esc(T.addSection) + '</button>' +
+           '<button class="pp-btn icon" data-act="share" aria-label="' + esc(T.share) + '" title="' + esc(T.share) + '">' + ic('share-2') + '</button>' +
+           '<button class="pp-btn icon" data-act="own-menu" aria-label="' + esc(T.more) + '" title="' + esc(T.more) + '">' + ic('more-horizontal') + '</button>';
+    } else {
+      h += '<button class="pp-btn primary grow" data-act="follow">' + (p.is_following ? ic('user-check') + esc(T.following) : ic('user-plus') + esc(T.follow)) + '</button>' +
+           '<a class="pp-btn grow" href="/messages?user=' + p.id + '">' + ic('message-circle') + esc(T.message) + '</a>' + connBtn(p);
+      if (p.whatsapp && digits(p.whatsapp).length > 5) {
+        h += '<a class="pp-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + digits(p.whatsapp) + '">' + ic('phone') + esc(T.whatsapp) + '</a>';
+      }
+      h += '<button class="pp-btn icon" data-act="other-menu" aria-label="' + esc(T.more) + '" title="' + esc(T.more) + '">' + ic('more-horizontal') + '</button>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+
+  /* ============================================================
+     RENDU : ONGLETS ET SECTIONS (style LinkedIn)
+     ============================================================ */
+  var TABS = [['all', 'tabAll'], ['about', 'tabAbout'], ['experience', 'tabExperience'], ['education', 'tabEducation'],
+              ['skills', 'tabSkills'], ['projects', 'tabProjects'], ['recommendations', 'tabRecs']];
+
+  function tabsHTML() {
+    return TABS.map(function (t) {
+      return '<button class="pp-tab" role="tab" data-act="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + esc(T[t[1]]) + '</button>';
+    }).join('');
+  }
+
+  function card(group, id, icon, title, actions, body) {
+    return '<section class="pp-card" id="sec-' + id + '" data-group="' + group + '"><div class="pp-card-h"><h2>' + ic(icon) + esc(title) +
+           '</h2><div class="pp-card-actions">' + (actions || '') + '</div></div>' + body + '</section>';
+  }
+  function addBtn(form) {
+    return S.own ? '<button class="pp-ico-btn" data-act="add" data-form="' + form + '" aria-label="' + esc(T.add) + '" title="' + esc(T.add) + '">' + ic('plus') + '</button>' : '';
+  }
+  function editBtn(form, id) {
+    return S.own ? '<button class="pp-ico-btn" data-act="edit" data-form="' + form + '" data-id="' + id + '" aria-label="' + esc(T.edit) + '" title="' + esc(T.edit) + '">' + ic('pencil') + '</button>' : '';
+  }
+  function empty(msg) { return '<p class="pp-empty">' + esc(msg) + '</p>'; }
+  function item(icon, title, sub, meta, desc, extra, actions) {
+    return '<div class="pp-item"><div class="pp-logo">' + ic(icon) + '</div><div class="pp-item-main"><p class="pp-item-t">' + esc(title) + '</p>' +
+           (sub ? '<p class="pp-item-s">' + esc(sub) + '</p>' : '') + (meta ? '<p class="pp-item-m">' + esc(meta) + '</p>' : '') +
+           (desc ? '<p class="pp-item-d">' + esc(desc) + '</p>' : '') + (extra || '') + '</div>' + (actions || '') + '</div>';
+  }
+  function extLink(url, label) {
+    return '<a class="ext" target="_blank" rel="noopener noreferrer nofollow" href="' + safeHref(url) + '">' + esc(label) + ' ' + ic('external-link') + '</a>';
+  }
+
+  function strengthCard(p) {
+    var s = p.profile_strength;
+    if (!S.own || !s || s.score >= 100) return '';
+    var lv = { beginner: T.lvBeginner, intermediate: T.lvIntermediate, advanced: T.lvAdvanced, all_star: T.lvAllStar }[s.level] || '';
+    var todos = (s.missing || []).slice().sort(function (a, b) { return b.points - a.points; }).slice(0, 3).map(function (m) {
+      return '<button class="pp-todo" data-act="todo" data-key="' + esc(m.key) + '"><span>' + esc(T['m_' + m.key] || m.key) + '</span><em>+' + m.points + '%</em></button>';
+    }).join('');
+    return '<section class="pp-card" id="sec-strength" data-group="all"><div class="pp-card-h"><h2>' + ic('trending-up') + esc(T.strength) +
+           '</h2><span class="pp-badge">' + esc(lv) + '</span></div><div class="pp-bar"><i style="width:' + s.score + '%"></i></div>' +
+           '<div class="pp-item-m">' + s.score + '%</div>' + todos + '</section>';
+  }
+  function statsCard(p) {
+    if (!S.own) return '';
+    return '<section class="pp-card" id="sec-stats" data-group="all"><div class="pp-stats">' +
+      '<div class="pp-stat"><b>' + num(p.profile_views_30d) + '</b><span>' + esc(T.stViews) + '</span></div>' +
+      '<div class="pp-stat"><b>' + num(p.followers_count) + '</b><span>' + esc(T.stFollowers) + '</span></div>' +
+      '<div class="pp-stat"><b>' + num(p.connections_count) + '</b><span>' + esc(T.stConnections) + '</span></div></div></section>';
+  }
+
+  function experienceCard(p) {
+    var list = p.experiences || [];
+    if (!list.length && !S.own) return '';
+    var body = list.length ? list.map(function (e) {
+      var type = e.employment_type ? (T['et_' + e.employment_type] || '') : '';
+      var meta = period(e.start_date, e.end_date, e.is_current) + (e.location ? ' · ' + e.location : '');
+      return item('building-2', e.title, e.company + (type ? ' · ' + type : ''), meta, e.description, '', editBtn('experience', e.id));
+    }).join('') : empty(T.noExperience);
+    return card('experience', 'experience', 'briefcase', T.experience, addBtn('experience'), body);
+  }
+  function educationCard(p) {
+    var list = p.educations || [];
+    if (!list.length && !S.own) return '';
+    var body = list.length ? list.map(function (e) {
+      var sub = [e.degree, e.field_of_study].filter(Boolean).join(' · ');
+      return item('graduation-cap', e.school, sub, period(e.start_date, e.end_date, e.is_current), e.description, '', editBtn('education', e.id));
+    }).join('') : empty(T.noEducation);
+    return card('education', 'education', 'graduation-cap', T.education, addBtn('education'), body);
+  }
+  function skillsCard(p) {
+    var list = p.skills || [];
+    if (!list.length && !S.own) return '';
+    var body = list.length ? '<div class="pp-chips">' + list.map(function (s) {
+      var act = S.own
+        ? '<button data-act="del-skill" data-id="' + s.id + '" aria-label="' + esc(T.remove) + '" title="' + esc(T.remove) + '">' + ic('x') + '</button>'
+        : '<button data-act="endorse" data-id="' + s.id + '" aria-label="' + esc(T.endorse) + '" title="' + esc(T.endorse) + '">' + ic('plus') + '</button>';
+      return '<span class="pp-chip">' + esc(s.skill_name) + (s.endorsements_count ? '<small>· ' + num(s.endorsements_count) + '</small>' : '') + act + '</span>';
+    }).join('') + '</div>' : empty(T.noSkills);
+    return card('skills', 'skills', 'cpu', T.skills, addBtn('skill'), body);
+  }
+  function projectsCard(p) {
+    var mine = p.portfolio_projects || [], forge = p.projects || [];
+    if (!mine.length && !forge.length && !S.own) return '';
+    var body = '';
+    mine.forEach(function (x) {
+      body += item('folder', x.title, '', period(x.start_date, x.end_date, false), x.description, x.url ? extLink(x.url, T.openLink) : '', editBtn('project', x.id));
+    });
+    if (forge.length) {
+      body += '<p class="pp-item-m" style="margin-top:14px;font-weight:600">' + esc(T.forgeProjects) + '</p>';
+      forge.forEach(function (x) {
+        body += item('code', x.project_name || x.repository_name, x.platform || '', (x.files_count ? x.files_count + ' ' + T.files : ''), '', x.repository_url ? extLink(x.repository_url, T.openLink) : '', '');
+      });
+    }
+    if (!body) body = empty(T.noProjects);
+    return card('projects', 'projects', 'folder', T.projects, addBtn('project'), body);
+  }
+  function certsCard(p) {
+    var list = p.certifications || [];
+    if (!list.length && !S.own) return '';
+    var body = list.length ? list.map(function (c) {
+      var meta = [c.issue_date ? T.issued + ' ' + fmtMonth(c.issue_date) : '', c.expiry_date ? T.expires + ' ' + fmtMonth(c.expiry_date) : ''].filter(Boolean).join(' · ');
+      return item('badge-check', c.name, c.issuer, meta, c.credential_id ? T.credId + ': ' + c.credential_id : '', c.credential_url ? extLink(c.credential_url, T.showCred) : '', editBtn('certification', c.id));
+    }).join('') : empty(T.noCerts);
+    return card('education', 'certifications', 'badge-check', T.certifications, addBtn('certification'), body);
+  }
+  function languagesCard(p) {
+    var list = p.languages || [];
+    if (!list.length && !S.own) return '';
+    var body = list.length ? list.map(function (l) {
+      return item('languages', l.language, '', T['lv_' + l.proficiency] || '', '', '', editBtn('language', l.id));
+    }).join('') : empty(T.noLangs);
+    return card('skills about', 'languages', 'languages', T.languages, addBtn('language'), body);
+  }
+  function awardsCard(p) {
+    var list = p.awards || [];
+    if (!list.length && !S.own) return '';
+    var body = list.length ? list.map(function (a) {
+      return item('award', a.title, a.issuer, a.issue_date ? fmtMonth(a.issue_date) : '', a.description, '', editBtn('award', a.id));
+    }).join('') : empty(T.noAwards);
+    return card('experience about', 'awards', 'award', T.awards, addBtn('award'), body);
+  }
+  function recsCard(p) {
+    var list = p.recommendations || [];
+    if (!list.length && S.own) return '';
+    var actions = S.own ? '' : '<button class="pp-btn sm" data-act="write-rec">' + ic('pencil') + esc(T.writeRec) + '</button>';
+    var body = list.length ? list.map(function (r) {
+      var u = r.from_user || {}, mine = ME && u.id === ME;
+      return '<div class="pp-item"><a href="/profile/' + (u.id || '') + '"><img class="pp-logo" style="border-radius:50%;object-fit:cover" src="/api/profile/avatar/' + (u.id || 0) + '" alt=""></a>' +
+             '<div class="pp-item-main"><p class="pp-item-t"><a href="/profile/' + (u.id || '') + '" style="color:inherit;text-decoration:none">' + esc(u.name || u.username || '') + '</a></p>' +
+             '<p class="pp-item-m">' + esc(fmtMonth(r.created_at)) + '</p><p class="pp-item-d" style="color:var(--pp-text)">' + esc(r.content) + '</p></div>' +
+             (mine ? '<button class="pp-ico-btn" data-act="del-rec" data-id="' + r.id + '" aria-label="' + esc(T.del) + '" title="' + esc(T.del) + '">' + ic('trash-2') + '</button>' : '') + '</div>';
+    }).join('') : empty(T.noRecs);
+    return card('recommendations', 'recommendations', 'star', T.recommendations, actions, body);
+  }
+
+  function mainHTML(p) {
+    return strengthCard(p) + statsCard(p) + experienceCard(p) + educationCard(p) + skillsCard(p) + projectsCard(p) +
+           certsCard(p) + languagesCard(p) + awardsCard(p) + recsCard(p) +
+           '<div class="pp-card pp-empty" id="pp-nothing" hidden>' + esc(T.nothing) + '</div>';
+  }
+
+  /* ---------- Colonne latérale : Détails / Liens / Coordonnées (comme la capture Facebook) ---------- */
+  function kv(icon, label, valueHTML) {
+    return '<div class="pp-kv">' + ic(icon) + '<div><span class="l">' + esc(label) + '</span>' + valueHTML + '</div></div>';
+  }
+  var KIND_ICON = { website: 'globe', portfolio: 'briefcase', github: 'code', gitlab: 'code', bitbucket: 'code', linkedin: 'link',
+                    twitter: 'at-sign', facebook: 'users', instagram: 'camera', youtube: 'play', tiktok: 'music',
+                    whatsapp: 'message-circle', telegram: 'send', discord: 'message-square', other: 'link' };
+
+  function detailsCard(p) {
+    var rows = '';
+    if (p.location) rows += kv('map-pin', T.location, esc(p.location));
+    if (p.address) rows += kv('map', T.address, esc(p.address));
+    if (p.category) rows += kv('briefcase', T.category, esc(p.category));
+    if (p.industry) rows += kv('layers', T.industry, esc(p.industry));
+    if (p.company) rows += kv('building-2', T.company, esc(p.company));
+    if (p.birthday_md) rows += kv('cake', T.birthday, esc(fmtDayMonth(p.birthday_md)));
+    if (p.created_at) rows += kv('calendar', T.memberSince, esc(fmtMonth(p.created_at)));
+    if (!rows) return '';
+    return card('about', 'details', 'info', T.details, S.own ? '<button class="pp-ico-btn" data-act="edit-profile" aria-label="' + esc(T.edit) + '">' + ic('pencil') + '</button>' : '', rows);
+  }
+  function linksCard(p) {
+    var rows = '';
+    if (p.website) rows += kv('globe', T.website, '<a target="_blank" rel="noopener noreferrer nofollow" href="' + safeHref(p.website) + '">' + esc(host(p.website)) + '</a>');
+    (p.links || []).forEach(function (l) {
+      var label = l.label || T['k_' + l.kind] || host(l.url);
+      rows += '<div class="pp-kv">' + ic(KIND_ICON[l.kind] || 'link') + '<div style="flex:1"><span class="l">' + esc(T['k_' + l.kind] || '') + '</span>' +
+              '<a target="_blank" rel="noopener noreferrer nofollow" href="' + safeHref(l.url) + '">' + esc(label) + '</a></div>' + editBtn('link', l.id) + '</div>';
+    });
+    if (!rows && !S.own) return '';
+    return card('about', 'links', 'link', T.links, addBtn('link'), rows || empty(T.noLinks));
+  }
+  function contactCard(p) {
+    var rows = '';
+    if (p.phone) rows += kv('phone', T.phone, '<a href="tel:' + esc(String(p.phone).replace(/[^+\d]/g, '')) + '">' + esc(p.phone) + '</a>');
+    if (p.contact_email) rows += kv('mail', T.email, '<a href="mailto:' + esc(p.contact_email) + '">' + esc(p.contact_email) + '</a>');
+    if (p.whatsapp) rows += kv('message-circle', T.whatsapp, '<a target="_blank" rel="noopener noreferrer" href="https://wa.me/' + digits(p.whatsapp) + '">' + esc(p.whatsapp) + '</a>');
+    if (!rows && !S.own) return '';
+    return card('about', 'contact', 'contact', T.contact, S.own ? '<button class="pp-ico-btn" data-act="edit-profile" aria-label="' + esc(T.edit) + '">' + ic('pencil') + '</button>' : '', rows || empty(T.noContact));
+  }
+  function alsoCard(p) {
+    var list = (p.people_also_viewed || []).filter(function (x) { return x && x.id !== p.id; }).slice(0, 5);
+    if (!list.length) return '';
+    return card('about', 'also', 'users', T.alsoViewed, '', list.map(function (x) {
+      return '<a class="pp-people" href="/profile/' + x.id + '"><img src="/api/profile/avatar/' + x.id + '" alt="" loading="lazy"><div><div class="n">' + esc(x.name || x.username) + '</div><div class="h">' + esc(x.headline || '') + '</div></div></a>';
+    }).join(''));
+  }
+  function sideHTML(p) { return detailsCard(p) + linksCard(p) + contactCard(p) + alsoCard(p); }
+
+  function render() {
+    var p = S.p;
+    heroEl.innerHTML = heroHTML(p);
+    tabsEl.innerHTML = tabsHTML();
+    mainEl.innerHTML = mainHTML(p);
+    sideEl.innerHTML = sideHTML(p);
+    applyTab(); refreshIcons(); fitBio(); syncSidebar(p);
+    document.title = (p.name || 'Profile') + ' · Mindus Forge';
+  }
+  function renderHero() { heroEl.innerHTML = heroHTML(S.p); refreshIcons(); fitBio(); }
+
+  function applyTab() {
+    root.setAttribute('data-tab', S.tab);
+    var shown = 0;
+    [].forEach.call(mainEl.querySelectorAll('.pp-card[data-group]'), function (el) {
+      var ok = S.tab === 'all' || (el.getAttribute('data-group') || '').split(' ').indexOf(S.tab) > -1;
+      el.hidden = !ok; if (ok) shown++;
+    });
+    var none = $('pp-nothing'); if (none) none.hidden = shown > 0;
+    [].forEach.call(tabsEl.querySelectorAll('.pp-tab'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === S.tab)); });
+  }
+  function fitBio() {
+    var bio = $('pp-bio'), more = $('pp-bio-more');
+    if (bio && more) more.hidden = !(bio.classList.contains('open') || bio.scrollHeight > bio.clientHeight + 1);
+  }
+  function syncSidebar(p) {
+    if (!S.own) return;
+    var n = $('sidebar-name'); if (n && p.name) n.textContent = p.name;
+    setSidebarAvatar(p.avatar_url);
+  }
+  function setSidebarAvatar(url) {
+    var img = $('sidebar-avatar'), ph = $('sidebar-avatar-placeholder');
+    if (!img || !url) return;
+    img.onload = function () { img.style.display = 'block'; if (ph) ph.style.display = 'none'; };
+    img.src = url;
+  }
+
+  /* ============================================================
+     FENÊTRES, MENUS, CONFIRMATION
+     ============================================================ */
+  T.invalidDate = {{ _("Enter a valid date (YYYY-MM).")|tojson }};
+  T.send = {{ _("Send")|tojson }};
+
+  function openModal(html) {
+    var bg = document.createElement('div');
+    bg.className = 'pp-bg';
+    bg.innerHTML = html;
+    bg.addEventListener('mousedown', function (e) { if (e.target === bg) closeModal(bg); });
+    layer.appendChild(bg);
+    refreshIcons();
+    var f = bg.querySelector('input:not([type=hidden]):not([type=range]):not([type=checkbox]),textarea,select');
+    if (f && window.innerWidth > 640) setTimeout(function () { try { f.focus(); } catch (e) { /* ignore */ } }, 30);
+    return bg;
+  }
+  function closeModal(bg) {
+    if (!bg) return;
+    if (bg._resolve) { var r = bg._resolve; bg._resolve = null; r(false); }
+    if (bg._cleanup) { try { bg._cleanup(); } catch (e) { /* ignore */ } }
+    bg.remove();
+  }
+  function topModal() { var l = layer.querySelectorAll('.pp-bg'); return l.length ? l[l.length - 1] : null; }
+  function modalHead(title) {
+    return '<div class="pp-mh"><h3>' + esc(title) + '</h3><button class="pp-ico-btn" data-act="close-modal" aria-label="' + esc(T.close) + '">' + ic('x') + '</button></div>';
+  }
+  function askConfirm(msg, okLabel) {
+    return new Promise(function (resolve) {
+      var bg = openModal('<div class="pp-modal narrow" role="alertdialog" aria-modal="true"><div class="pp-mb"><p style="margin:0;font-size:15px;line-height:1.5">' + esc(msg) +
+        '</p></div><div class="pp-mf"><button class="pp-btn" data-act="confirm-no">' + esc(T.cancel) + '</button><button class="pp-btn primary" data-act="confirm-yes">' + esc(okLabel || T.del) + '</button></div></div>');
+      bg._resolve = resolve;
+    });
+  }
+  function closeMenus() { [].forEach.call(layer.querySelectorAll('.pp-menu'), function (m) { m.remove(); }); }
+  function openMenu(anchor, items) {
+    closeMenus();
+    var m = document.createElement('div');
+    m.className = 'pp-menu'; m.style.position = 'fixed'; m.style.zIndex = 350;
+    m.innerHTML = items.map(function (i) {
+      if (i === '-') return '<hr>';
+      if (i.href) return '<a href="' + esc(i.href) + '">' + ic(i.icon) + esc(i.label) + '</a>';
+      return '<button data-act="' + i.act + '"' + (i.attrs || '') + '>' + ic(i.icon) + esc(i.label) + '</button>';
+    }).join('');
+    layer.appendChild(m); refreshIcons();
+    var r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    var left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    m.style.left = left + 'px'; m.style.top = top + 'px';
+  }
+
+  /* ============================================================
+     FORMULAIRES (profil + toutes les sections)
+     ============================================================ */
+  function opts(list, prefix) { return list.map(function (k) { return [k, T[prefix + k]]; }); }
+  var ET = ['full_time', 'part_time', 'freelance', 'contract', 'internship', 'apprenticeship', 'self_employed'];
+  var LV = ['elementary', 'limited_working', 'professional_working', 'full_professional', 'native'];
+  var KINDS = ['website', 'portfolio', 'github', 'gitlab', 'bitbucket', 'linkedin', 'twitter', 'facebook', 'instagram', 'youtube', 'tiktok', 'whatsapp', 'telegram', 'discord', 'other'];
+  var SEC = '/api/profile/section/';
+
+  var FORMS = {
+    profile: { title: T.editProfile, custom: true, noDelete: true, fields: [
+      { h: T.fBasic },
+      { n: 'name', l: T.fName, t: 'text', req: 1, max: 255 },
+      [{ n: 'pronouns', l: T.fPronouns, t: 'text', max: 50 }, { n: 'category', l: T.fCategory, t: 'text', max: 120 }],
+      { n: 'headline', l: T.fHeadline, t: 'text', max: 255, help: T.fHeadlineHelp },
+      { n: 'industry', l: T.fIndustry, t: 'text', max: 120 },
+      { h: T.fAbout },
+      { n: 'bio', l: T.fBio, t: 'textarea', max: 2600, count: 1 },
+      { h: T.fContact },
+      [{ n: 'location', l: T.location, t: 'text', max: 255 }, { n: 'company', l: T.fCompany, t: 'text', max: 255 }],
+      { n: 'address', l: T.address, t: 'text', max: 255 },
+      [{ n: 'phone', l: T.fPhone, t: 'tel', max: 50 }, { n: 'whatsapp', l: T.fWhatsapp, t: 'tel', max: 50 }],
+      { n: 'contact_email', l: T.fContactEmail, t: 'email', max: 255 },
+      { n: 'website', l: T.fWebsite, t: 'url', max: 255 },
+      { n: 'birthday', l: T.fBirthday, t: 'date' },
+      { h: T.fAvail },
+      { n: 'open_to_work', l: T.fOtw, t: 'check' },
+      { n: 'open_to_work_titles', l: T.fOtwTitles, t: 'text', max: 255, showIf: 'open_to_work' },
+      { n: 'open_to_work_details', l: T.fOtwDetails, t: 'text', max: 255, showIf: 'open_to_work' },
+      { n: 'hiring', l: T.fHiring, t: 'check' },
+      { h: T.fVisibility },
+      { n: 'is_public', l: T.fPublic, s: T.fPublicHelp, t: 'check' },
+      { n: 'show_email', l: T.fShowEmail, t: 'check' },
+      { n: 'show_phone', l: T.fShowPhone, t: 'check' },
+      { n: 'show_birthday', l: T.fShowBirthday, t: 'check' }
+    ] },
+    experience: { title: T.tExperience, api: '/api/profile/experiences', list: 'experiences', fields: [
+      { n: 'title', l: T.fJobTitle, t: 'text', req: 1, max: 255 },
+      { n: 'company', l: T.fEmployer, t: 'text', req: 1, max: 255 },
+      { n: 'employment_type', l: T.fEmpType, t: 'select', o: [['', '—']].concat(opts(ET, 'et_')) },
+      { n: 'location', l: T.location, t: 'text', max: 255 },
+      { n: 'is_current', l: T.fCurrentJob, t: 'check' },
+      [{ n: 'start_date', l: T.fStart, t: 'month', req: 1 }, { n: 'end_date', l: T.fEnd, t: 'month', hideIf: 'is_current' }],
+      { n: 'description', l: T.fDesc, t: 'textarea', max: 2000 }
+    ] },
+    education: { title: T.tEducation, api: '/api/profile/educations', list: 'educations', fields: [
+      { n: 'school', l: T.fSchool, t: 'text', req: 1, max: 255 },
+      { n: 'degree', l: T.fDegree, t: 'text', max: 255 },
+      { n: 'field_of_study', l: T.fField, t: 'text', max: 255 },
+      { n: 'is_current', l: T.fCurrentStudy, t: 'check' },
+      [{ n: 'start_date', l: T.fStart, t: 'month', req: 1 }, { n: 'end_date', l: T.fEnd, t: 'month', hideIf: 'is_current' }],
+      { n: 'description', l: T.fDesc, t: 'textarea', max: 2000 }
+    ] },
+    certification: { title: T.tCert, api: SEC + 'certifications', list: 'certifications', fields: [
+      { n: 'name', l: T.fCertName, t: 'text', req: 1, max: 255 },
+      { n: 'issuer', l: T.fIssuer, t: 'text', max: 255 },
+      [{ n: 'issue_date', l: T.fIssued, t: 'month' }, { n: 'expiry_date', l: T.fExpires, t: 'month' }],
+      { n: 'credential_id', l: T.fCredId, t: 'text', max: 255 },
+      { n: 'credential_url', l: T.fCredUrl, t: 'url', max: 500 }
+    ] },
+    language: { title: T.tLanguage, api: SEC + 'languages', list: 'languages', defaults: { proficiency: 'professional_working' }, fields: [
+      { n: 'language', l: T.fLanguage, t: 'text', req: 1, max: 80 },
+      { n: 'proficiency', l: T.fLevel, t: 'select', o: opts(LV, 'lv_') }
+    ] },
+    award: { title: T.tAward, api: SEC + 'awards', list: 'awards', fields: [
+      { n: 'title', l: T.fAwardTitle, t: 'text', req: 1, max: 255 },
+      { n: 'issuer', l: T.fIssuer, t: 'text', max: 255 },
+      { n: 'issue_date', l: T.fIssued, t: 'month' },
+      { n: 'description', l: T.fDesc, t: 'textarea', max: 2000 }
+    ] },
+    project: { title: T.tProject, api: SEC + 'projects', list: 'portfolio_projects', fields: [
+      { n: 'title', l: T.fProjTitle, t: 'text', req: 1, max: 255 },
+      { n: 'url', l: T.fProjUrl, t: 'url', max: 500 },
+      [{ n: 'start_date', l: T.fStart, t: 'month' }, { n: 'end_date', l: T.fEnd, t: 'month' }],
+      { n: 'description', l: T.fDesc, t: 'textarea', max: 2000 }
+    ] },
+    link: { title: T.tLink, api: SEC + 'links', list: 'links', defaults: { kind: 'website' }, fields: [
+      { n: 'kind', l: T.fLinkType, t: 'select', o: opts(KINDS, 'k_') },
+      { n: 'label', l: T.fLinkLabel, t: 'text', max: 100 },
+      { n: 'url', l: T.fLinkUrl, t: 'url', req: 1, max: 500 }
+    ] },
+    skill: { title: T.tSkill, api: '/api/profile/skills', list: null, noDelete: true, fields: [
+      { n: 'skill_name', l: T.fSkill, t: 'text', req: 1, max: 100 }
+    ] }
+  };
+
+  function flat(fields) { var out = []; fields.forEach(function (f) { if (Array.isArray(f)) out = out.concat(f); else out.push(f); }); return out; }
+
+  function fieldHTML(f, v) {
+    if (Array.isArray(f)) return '<div class="pp-row2">' + f.map(function (x) { return fieldHTML(x, v); }).join('') + '</div>';
+    if (f.h) return '<div class="pp-fh">' + esc(f.h) + '</div>';
+    var val = v[f.n], id = 'ppf-' + f.n;
+    var cond = (f.hideIf ? ' data-hideif="' + f.hideIf + '"' : '') + (f.showIf ? ' data-showif="' + f.showIf + '"' : '');
+    if (f.t === 'check') {
+      return '<label class="pp-chk pp-f" data-f="' + f.n + '"' + cond + '><input type="checkbox" name="' + f.n + '"' + (val ? ' checked' : '') + '><span>' + esc(f.l) +
+             (f.s ? '<small>' + esc(f.s) + '</small>' : '') + '</span></label>';
+    }
+    var inner;
+    if (f.t === 'textarea') {
+      inner = '<textarea id="' + id + '" name="' + f.n + '"' + (f.max ? ' maxlength="' + f.max + '"' : '') + '>' + esc(val || '') + '</textarea>' + (f.count ? '<div class="cnt" data-cnt="' + f.n + '"></div>' : '');
+    } else if (f.t === 'select') {
+      inner = '<select id="' + id + '" name="' + f.n + '">' + f.o.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' + (String(val || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+      }).join('') + '</select>';
+    } else {
+      var type = { month: 'month', date: 'date', email: 'email', tel: 'tel' }[f.t] || 'text';
+      var shown = (f.t === 'month' && val) ? String(val).slice(0, 7) : (val || '');
+      inner = '<input id="' + id + '" name="' + f.n + '" type="' + type + '" value="' + esc(shown) + '"' + (f.max ? ' maxlength="' + f.max + '"' : '') +
+              (f.t === 'url' ? ' inputmode="url" autocapitalize="off" autocomplete="off"' : '') + (f.t === 'month' ? ' placeholder="YYYY-MM"' : '') + '>';
+    }
+    return '<div class="pp-f" data-f="' + f.n + '"' + cond + '><label for="' + id + '">' + esc(f.l) + (f.req ? ' *' : '') + '</label>' + inner + (f.help ? '<div class="help">' + esc(f.help) + '</div>' : '') + '</div>';
+  }
+
+  function syncConditionals(bg) {
+    [].forEach.call(bg.querySelectorAll('[data-hideif]'), function (w) {
+      var cb = bg.querySelector('[name="' + w.getAttribute('data-hideif') + '"]'); w.hidden = !!(cb && cb.checked);
+    });
+    [].forEach.call(bg.querySelectorAll('[data-showif]'), function (w) {
+      var cb = bg.querySelector('[name="' + w.getAttribute('data-showif') + '"]'); w.hidden = !(cb && cb.checked);
+    });
+    [].forEach.call(bg.querySelectorAll('[data-cnt]'), function (c) {
+      var t = bg.querySelector('[name="' + c.getAttribute('data-cnt') + '"]'); if (t) c.textContent = t.value.length + ' / ' + (t.getAttribute('maxlength') || '');
+    });
+  }
+
+  function formValues(key, id) {
+    var F = FORMS[key], v = {};
+    if (key === 'profile') {
+      var p = S.p;
+      ['name', 'headline', 'bio', 'location', 'company', 'website', 'phone', 'pronouns', 'category', 'industry', 'address', 'contact_email', 'whatsapp',
+       'birthday', 'show_birthday', 'open_to_work', 'open_to_work_titles', 'open_to_work_details', 'hiring', 'is_public', 'show_email', 'show_phone'
+      ].forEach(function (k) { v[k] = p[k]; });
+      if (v.is_public === undefined || v.is_public === null) v.is_public = true;
+      return v;
+    }
+    if (id && F.list) (S.p[F.list] || []).forEach(function (x) { if (x.id === id) v = x; });
+    return Object.assign({}, F.defaults || {}, v);
+  }
+
+  function openForm(key, id) {
+    var F = FORMS[key]; if (!F || !S.own) return;
+    var v = formValues(key, id);
+    var body = F.fields.map(function (f) { return fieldHTML(f, v); }).join('');
+    var bg = openModal('<div class="pp-modal" role="dialog" aria-modal="true" aria-label="' + esc(F.title) + '">' + modalHead(F.title) +
+      '<div class="pp-mb">' + body + '</div><div class="pp-mf"><span class="err" id="pp-err"></span>' +
+      (id && !F.noDelete ? '<button class="pp-btn" data-act="form-delete">' + esc(T.del) + '</button>' : '') +
+      '<button class="pp-btn" data-act="close-modal">' + esc(T.cancel) + '</button><button class="pp-btn primary" data-act="form-save">' + esc(T.save) + '</button></div></div>');
+    bg._form = { key: key, id: id || null, F: F };
+    bg.addEventListener('input', function () { syncConditionals(bg); });
+    bg.addEventListener('change', function () { syncConditionals(bg); });
+    syncConditionals(bg);
+  }
+
+  function normMonth(v) {
+    v = (v || '').trim(); if (!v) return '';
+    var m = /^(\d{4})-(\d{1,2})(?:-\d{1,2})?$/.exec(v);
+    if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-01';
+    m = /^(\d{1,2})[\/.-](\d{4})$/.exec(v);
+    if (m) return m[2] + '-' + ('0' + m[1]).slice(-2) + '-01';
+    return null;
+  }
+
+  function saveForm(bg) {
+    var cfg = bg._form, F = cfg.F, err = bg.querySelector('#pp-err'), v = {}, payload = {};
+    err.textContent = '';
+    var fields = flat(F.fields).filter(function (f) { return !f.h; });
+    fields.forEach(function (f) {
+      var el = bg.querySelector('[name="' + f.n + '"]'); if (!el) return;
+      v[f.n] = f.t === 'check' ? el.checked : el.value.trim();
+    });
+    function hidden(f) { var w = bg.querySelector('.pp-f[data-f="' + f.n + '"]'); return !!(w && w.hidden); }
+    var missing = fields.filter(function (f) { return f.req && !hidden(f) && (v[f.n] === '' || v[f.n] == null); });
+    if (missing.length) { err.textContent = T.required; var m = bg.querySelector('[name="' + missing[0].n + '"]'); if (m) m.focus(); return; }
+    for (var i = 0; i < fields.length; i++) {
+      var f = fields[i], x = v[f.n];
+      if (f.t === 'month') {
+        if (f.n === 'end_date' && v.is_current) { payload[f.n] = null; continue; }
+        if (!x) { payload[f.n] = null; continue; }
+        var n = normMonth(x);
+        if (n === null) { err.textContent = T.invalidDate; return; }
+        payload[f.n] = n;
+      } else if (f.t === 'check') { payload[f.n] = !!x; }
+      else { payload[f.n] = x; }
+    }
+    var btn = bg.querySelector('[data-act="form-save"]'); btn.disabled = true; btn.textContent = T.saving;
+    var method = F.custom ? 'PUT' : (cfg.id ? 'PUT' : 'POST');
+    var url = F.custom ? '/api/profile/me' : (cfg.id ? F.api + '/' + cfg.id : F.api);
+    api(method, url, payload).then(function (res) {
+      if (res.success) { bg.remove(); toast(F.custom ? T.profileSaved : T.saved); load(); return; }
+      btn.disabled = false; btn.textContent = T.save;
+      err.textContent = (res._status >= 400 && res._status < 500 && res.error) ? res.error : T.error;
+    });
+  }
+
+  function doDelete(url, msg, label) {
+    askConfirm(msg, label).then(function (ok) {
+      if (!ok) return;
+      api('DELETE', url).then(function (res) { if (res.success) { toast(T.deleted); load(); } else toast(T.error, 'error'); });
+    });
+  }
+
+  /* ============================================================
+     PHOTO DE PROFIL : recadrage + affichage IMMÉDIAT
+     ============================================================ */
+  var bc = null;
+  try { if ('BroadcastChannel' in window) bc = new BroadcastChannel('mf-profile'); } catch (e) { bc = null; }
+  function bcPost(msg) { try { if (bc) bc.postMessage(msg); } catch (e) { /* ignore */ } }
+  if (bc) {
+    bc.onmessage = function (e) {
+      var d = e.data || {};
+      if (d.type === 'avatar') {
+        if (d.uid === ME) setSidebarAvatar(d.url);
+        if (S.p && d.uid === S.p.id) { var a = $('pp-avatar'); if (a) a.src = d.url; S.p.avatar_url = d.url; }
+      } else if (d.type === 'cover' && S.p && d.uid === S.p.id) {
+        var c = $('pp-cover-img'); if (c) c.src = d.url; S.p.cover_image_url = d.url;
+      }
+    };
+  }
+  function preload(url, cb) { var i = new Image(); i.onload = i.onerror = function () { cb(); }; i.src = url; }
+  function setAvatarEverywhere(url) { var a = $('pp-avatar'); if (a) a.src = url; setSidebarAvatar(url); }
+
+  function openCrop(file) {
+    if (!file) return;
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onerror = function () { URL.revokeObjectURL(url); toast(T.invalidImage, 'error'); };
+    img.onload = function () {
+      var nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh) { URL.revokeObjectURL(url); toast(T.invalidImage, 'error'); return; }
+      var bg = openModal('<div class="pp-modal narrow" role="dialog" aria-modal="true">' + modalHead(T.cropTitle) +
+        '<div class="pp-mb"><div class="pp-crop" id="pp-crop"><img id="pp-crop-img" alt="" src="' + url + '"></div>' +
+        '<div class="pp-zoom">' + ic('zoom-out') + '<input type="range" id="pp-zoom" min="1" max="4" step="0.01" value="1" aria-label="' + esc(T.zoom) + '">' + ic('zoom-in') + '</div></div>' +
+        '<div class="pp-mf"><button class="pp-btn" data-act="close-modal">' + esc(T.cancel) + '</button><button class="pp-btn primary" data-act="crop-save">' + esc(T.savePhoto) + '</button></div></div>');
+      var box = bg.querySelector('#pp-crop'), pic = bg.querySelector('#pp-crop-img'), zoom = bg.querySelector('#pp-zoom');
+      var V = box.clientWidth, base = V / Math.min(nw, nh), z = 1, tx = 0, ty = 0;
+      pic.style.width = nw + 'px'; pic.style.height = nh + 'px';
+      function paint() {
+        var s = base * z;
+        tx = Math.min(0, Math.max(V - nw * s, tx)); ty = Math.min(0, Math.max(V - nh * s, ty));
+        pic.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+      }
+      function setZoom(nz) {
+        nz = Math.max(1, Math.min(4, nz));
+        var s0 = base * z, cx = (V / 2 - tx) / s0, cy = (V / 2 - ty) / s0;
+        z = nz; var s1 = base * z; tx = V / 2 - cx * s1; ty = V / 2 - cy * s1; zoom.value = z; paint();
+      }
+      tx = (V - nw * base) / 2; ty = (V - nh * base) / 2; paint();
+      zoom.addEventListener('input', function () { setZoom(parseFloat(zoom.value)); });
+      box.addEventListener('wheel', function (e) { e.preventDefault(); setZoom(z * (e.deltaY < 0 ? 1.08 : 0.93)); }, { passive: false });
+      var pts = {}, dist0 = 0, z0 = 1;
+      box.addEventListener('pointerdown', function (e) {
+        try { box.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+        pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+        var ids = Object.keys(pts);
+        if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; dist0 = Math.hypot(a.x - b.x, a.y - b.y); z0 = z; }
+      });
+      box.addEventListener('pointermove', function (e) {
+        var p = pts[e.pointerId]; if (!p) return;
+        var ids = Object.keys(pts);
+        if (ids.length === 1) { tx += e.clientX - p.x; ty += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; paint(); }
+        else if (ids.length === 2) {
+          p.x = e.clientX; p.y = e.clientY;
+          var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (dist0 > 0) setZoom(z0 * d / dist0);
+        }
+      });
+      function endPtr(e) { delete pts[e.pointerId]; }
+      box.addEventListener('pointerup', endPtr); box.addEventListener('pointercancel', endPtr);
+      bg._crop = function () {
+        var s = base * z, out = document.createElement('canvas'); out.width = out.height = 800;
+        var ctx = out.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 800, 800);
+        ctx.drawImage(img, -tx / s, -ty / s, V / s, V / s, 0, 0, 800, 800);
+        return new Promise(function (res) { out.toBlob(res, 'image/jpeg', 0.92); });
+      };
+      bg._cleanup = function () { URL.revokeObjectURL(url); };
+    };
+    img.src = url;
+  }
+
+  function uploadAvatar(blob) {
+    var prev = S.p.avatar_url, local = URL.createObjectURL(blob), box = $('pp-avatar-box');
+    setAvatarEverywhere(local);                         // 1) AFFICHAGE IMMÉDIAT (aperçu local)
+    if (box) box.classList.add('pp-uploading');
+    var fd = new FormData(); fd.append('file', blob, 'avatar.jpg');
+    fetch('/api/profile/upload-avatar', { method: 'POST', body: fd, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (box) box.classList.remove('pp-uploading');
+        if (!res.success) throw new Error(res.error || 'upload');
+        S.p.avatar_url = res.avatar_url; S.p.has_custom_avatar = true;
+        preload(res.avatar_url, function () {            // 2) URL versionnée du serveur (jamais en cache)
+          setAvatarEverywhere(res.avatar_url); URL.revokeObjectURL(local);
+        });
+        bcPost({ type: 'avatar', uid: S.p.id, url: res.avatar_url });
+        toast(T.photoUpdated); load();
+      })
+      .catch(function () {
+        if (box) box.classList.remove('pp-uploading');
+        setAvatarEverywhere(prev); URL.revokeObjectURL(local); toast(T.uploadFailed, 'error');
+      });
+  }
+
+  /* ============================================================
+     PHOTO DE COUVERTURE : aperçu immédiat + repositionnement
+     ============================================================ */
+  function downscale(file, maxW) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h || (w <= maxW && file.size < 1500000 && /^image\/(jpeg|webp)$/.test(file.type))) return resolve(file);
+        var sc = Math.min(1, maxW / w), c = document.createElement('canvas');
+        c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+        var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { resolve(b || file); }, 'image/jpeg', 0.9);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+
+  function startCover(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { toast(T.invalidImage, 'error'); return; }
+    var cover = $('pp-cover'), img = $('pp-cover-img'), local = URL.createObjectURL(file), prevSrc = img ? img.getAttribute('src') : null, created = false;
+    if (!img) {
+      img = document.createElement('img'); img.className = 'pp-cover-img'; img.id = 'pp-cover-img';
+      img.setAttribute('data-view', 'cover'); img.alt = ''; img.draggable = false; cover.insertBefore(img, cover.firstChild); created = true;
+    }
+    var prevPos = img.style.objectPosition;
+    img.style.objectPosition = '50% 50%'; img.src = local;     // AFFICHAGE IMMÉDIAT
+    cover.classList.add('pp-uploading');
+    function revert() {
+      cover.classList.remove('pp-uploading'); URL.revokeObjectURL(local);
+      if (created) img.remove(); else { img.src = prevSrc; img.style.objectPosition = prevPos; }
+      toast(T.uploadFailed, 'error');
+    }
+    downscale(file, 2400).then(function (blob) {
+      var fd = new FormData(); fd.append('file', blob, 'cover.jpg');
+      return fetch('/api/profile/upload-cover', { method: 'POST', body: fd, credentials: 'same-origin' });
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res.success) throw new Error(res.error || 'upload');
+      cover.classList.remove('pp-uploading');
+      S.p.cover_image_url = res.cover_url; S.p.has_custom_cover = true; S.p.cover_position_y = 50;
+      preload(res.cover_url, function () { img.src = res.cover_url; URL.revokeObjectURL(local); });
+      bcPost({ type: 'cover', uid: S.p.id, url: res.cover_url });
+      toast(T.coverUpdated); load();
+    }).catch(revert);
+  }
+
+  function startRepos() {
+    var cover = $('pp-cover'), img = $('pp-cover-img');
+    if (!img || S.repos) return;
+    var overflow = cover.clientWidth * (img.naturalHeight / img.naturalWidth) - cover.clientHeight;
+    if (!(overflow > 2)) { toast(T.noReposition, 'error'); return; }
+    var orig = (S.p.cover_position_y == null ? 50 : S.p.cover_position_y), pos = orig, startY = 0, startPos = 0, dragging = false;
+    cover.classList.add('repos');
+    var bar = document.createElement('div'); bar.className = 'pp-repos-bar';
+    bar.innerHTML = '<span class="pp-repos-hint">' + esc(T.dragHint) + '</span><span style="display:flex;gap:8px"><button class="pp-btn sm float" data-act="repos-cancel">' +
+      esc(T.cancel) + '</button><button class="pp-btn sm primary" data-act="repos-save">' + esc(T.save) + '</button></span>';
+    cover.appendChild(bar);
+    function down(e) { dragging = true; startY = e.clientY; startPos = pos; cover.classList.add('drag'); try { img.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } e.preventDefault(); }
+    function move(e) { if (!dragging) return; pos = Math.max(0, Math.min(100, startPos - ((e.clientY - startY) / overflow) * 100)); img.style.objectPosition = '50% ' + pos + '%'; }
+    function up() { dragging = false; cover.classList.remove('drag'); }
+    img.addEventListener('pointerdown', down); img.addEventListener('pointermove', move); img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
+    S.repos = {
+      pos: function () { return pos; }, orig: orig,
+      stop: function (finalPos) {
+        img.removeEventListener('pointerdown', down); img.removeEventListener('pointermove', move);
+        img.removeEventListener('pointerup', up); img.removeEventListener('pointercancel', up);
+        cover.classList.remove('repos', 'drag'); bar.remove(); img.style.objectPosition = '50% ' + finalPos + '%'; S.repos = null;
+      }
+    };
+  }
+
+  /* ============================================================
+     ABONNÉS, EXPORT, PARTAGE, RECOMMANDATIONS
+     ============================================================ */
+  function person(x) {
+    return '<a class="pp-people" href="/profile/' + x.id + '"><img src="/api/profile/avatar/' + x.id + '" alt="" loading="lazy"><div><div class="n">' + esc(x.name || x.username) +
+           '</div><div class="h">' + esc(x.username ? '@' + x.username : '') + '</div></div></a>';
+  }
+  function openFollows(kind) {
+    var bg = openModal('<div class="pp-modal" role="dialog" aria-modal="true">' + modalHead(kind === 'following' ? T.followingTitle : T.followersTitle) +
+      '<div class="pp-mb" id="pp-fl"><div class="pp-skel" style="height:48px"></div></div></div>');
+    api('GET', '/api/profile/follows?kind=' + kind + '&user_id=' + S.p.id).then(function (res) {
+      var box = bg.querySelector('#pp-fl'); if (!box) return;
+      if (!res.success) { box.textContent = T.error; return; }
+      box.innerHTML = res.items.length ? res.items.map(person).join('') : empty(kind === 'following' ? T.noFollowing : T.noFollowers);
+    });
+  }
+
+  function downloadFile(url, btn) {
+    if (btn) btn.disabled = true;
+    fetch(url, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) { var e = new Error(r.status === 429 ? T.dlWait : T.dlFailed); throw e; }
+      var cd = r.headers.get('Content-Disposition') || '', m = /filename="?([^";]+)"?/.exec(cd), name = m ? m[1] : 'mindus-profile';
+      return r.blob().then(function (b) { return { b: b, name: name }; });
+    }).then(function (o) {
+      var u = URL.createObjectURL(o.b), a = document.createElement('a');
+      a.href = u; a.download = o.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      toast(T.dlStarted);
+    }).catch(function (e) { toast(e.message || T.dlFailed, 'error'); })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+  function openExport() {
+    function opt(fmt, icon, t, d) { return '<button class="pp-opt" data-act="export" data-fmt="' + fmt + '">' + ic(icon) + '<div><b>' + esc(t) + '</b><span>' + esc(d) + '</span></div></button>'; }
+    openModal('<div class="pp-modal" role="dialog" aria-modal="true">' + modalHead(T.downloadData) + '<div class="pp-mb"><p style="margin:0 0 14px;font-size:13.5px;color:var(--pp-sub);line-height:1.5">' + esc(T.exportIntro) + '</p>' +
+      opt('zip', 'download', T.expZip, T.expZipD) + opt('json', 'file-text', T.expJson, T.expJsonD) + opt('html', 'file-down', T.expHtml, T.expHtmlD) + opt('vcf', 'contact', T.expVcf, T.expVcfD) + '</div></div>');
+  }
+  function shareProfile() {
+    var url = location.origin + '/profile/' + S.p.id;
+    if (navigator.share) { navigator.share({ title: S.p.name, url: url }).catch(function () { /* annulé */ }); return; }
+    copyText(url).then(function () { toast(T.linkCopied); });
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(function () { legacyCopy(t); });
+    legacyCopy(t); return Promise.resolve();
+  }
+  function legacyCopy(t) {
+    var x = document.createElement('textarea'); x.value = t; x.style.position = 'fixed'; x.style.opacity = '0';
+    document.body.appendChild(x); x.select(); try { document.execCommand('copy'); } catch (e) { /* ignore */ } x.remove();
+  }
+  function openRec() {
+    openModal('<div class="pp-modal" role="dialog" aria-modal="true">' + modalHead(T.writeRec) + '<div class="pp-mb"><div class="pp-f"><label for="pp-rec">' + esc(T.fRec) +
+      '</label><textarea id="pp-rec" maxlength="2000"></textarea></div></div><div class="pp-mf"><span class="err" id="pp-err"></span><button class="pp-btn" data-act="close-modal">' + esc(T.cancel) +
+      '</button><button class="pp-btn primary" data-act="rec-send">' + esc(T.send) + '</button></div></div>');
+  }
+  function openLightbox(src) {
+    var lb = document.createElement('div'); lb.className = 'pp-lb';
+    lb.innerHTML = '<button class="pp-btn float icon" data-act="lb-close" aria-label="' + esc(T.close) + '">' + ic('x') + '</button><img alt="" src="' + esc(src) + '">';
+    layer.appendChild(lb); refreshIcons();
+  }
+
+  /* ============================================================
+     ACTIONS (délégation de clics)
+     ============================================================ */
+  var TODO = { photo: 'avatar-pick', cover: 'cover-pick', headline: 'edit-profile', about: 'edit-profile', location: 'edit-profile', category: 'edit-profile',
+               experience: ['add', 'experience'], education: ['add', 'education'], skills: ['add', 'skill'], contact: ['add', 'link'], extras: ['add', 'certification'] };
+
+  var H = {
+    'tab': function (el) { S.tab = el.getAttribute('data-tab'); applyTab(); },
+    'reload': function () { load(); },
+    'bio-toggle': function (el) { var b = $('pp-bio'); if (!b) return; var open = b.classList.toggle('open'); el.textContent = open ? T.seeLess : T.seeMore; },
+    'edit-profile': function () { openForm('profile'); },
+    'add': function (el) { openForm(el.getAttribute('data-form')); },
+    'edit': function (el) { openForm(el.getAttribute('data-form'), parseInt(el.getAttribute('data-id'), 10)); },
+    'add-menu': function (el) {
+      openMenu(el, [['experience', 'briefcase', T.tExperience], ['education', 'graduation-cap', T.tEducation], ['skill', 'cpu', T.tSkill], ['project', 'folder', T.tProject],
+                    ['certification', 'badge-check', T.tCert], ['language', 'languages', T.tLanguage], ['award', 'award', T.tAward], ['link', 'link', T.tLink]]
+        .map(function (a) { return { act: 'add', attrs: ' data-form="' + a[0] + '"', icon: a[1], label: a[2] }; }));
+    },
+    'own-menu': function (el) {
+      openMenu(el, [{ act: 'export-open', icon: 'download', label: T.downloadData }, { act: 'copy-link', icon: 'link', label: T.copyLink }, '-',
+                    { href: '/profile/settings', icon: 'settings', label: T.privacy }, { href: '/profile/connections', icon: 'users', label: T.network }]);
+    },
+    'other-menu': function (el) { openMenu(el, [{ act: 'vcard', icon: 'contact', label: T.saveContact }, { act: 'copy-link', icon: 'link', label: T.copyLink }]); },
+    'avatar-menu': function (el) {
+      var items = [{ act: 'avatar-pick', icon: 'image', label: T.uploadPhoto }];
+      if (S.p.has_custom_avatar) items.push({ act: 'avatar-remove', icon: 'trash-2', label: T.removePhoto });
+      openMenu(el, items);
+    },
+    'cover-menu': function (el) {
+      var items = [{ act: 'cover-pick', icon: 'image', label: T.uploadPhoto }];
+      if (S.p.has_custom_cover) { items.push({ act: 'cover-repos', icon: 'move', label: T.reposition }); items.push({ act: 'cover-remove', icon: 'trash-2', label: T.removePhoto }); }
+      openMenu(el, items);
+    },
+    'avatar-pick': function () { $('pp-file-avatar').click(); },
+    'cover-pick': function () { $('pp-file-cover').click(); },
+    'avatar-remove': function () {
+      askConfirm(T.confirmRemoveAvatar, T.remove).then(function (ok) {
+        if (!ok) return;
+        api('DELETE', '/api/profile/avatar').then(function (res) {
+          if (!res.success) { toast(T.error, 'error'); return; }
+          S.p.has_custom_avatar = false; S.p.avatar_url = res.url; setAvatarEverywhere(res.url); bcPost({ type: 'avatar', uid: S.p.id, url: res.url }); toast(T.photoRemoved); load();
+        });
+      });
+    },
+    'cover-remove': function () {
+      askConfirm(T.confirmRemoveCover, T.remove).then(function (ok) {
+        if (!ok) return;
+        api('DELETE', '/api/profile/cover').then(function (res) { if (res.success) { toast(T.coverRemoved); load(); } else toast(T.error, 'error'); });
+      });
+    },
+    'cover-repos': function () { startRepos(); },
+    'repos-cancel': function () { if (S.repos) S.repos.stop(S.repos.orig); },
+    'repos-save': function (el) {
+      if (!S.repos) return; var v = Math.round(S.repos.pos()); el.disabled = true;
+      api('PUT', '/api/profile/cover/position', { position_y: v }).then(function (res) {
+        if (res.success && S.repos) { S.p.cover_position_y = v; S.repos.stop(v); toast(T.positionSaved); }
+        else { el.disabled = false; toast(T.error, 'error'); }
+      });
+    },
+    'share': function () { shareProfile(); },
+    'copy-link': function () { copyText(location.origin + '/profile/' + S.p.id).then(function () { toast(T.linkCopied); }); },
+    'export-open': function () { openExport(); },
+    'export': function (el) { downloadFile('/api/profile/export?format=' + el.getAttribute('data-fmt'), el); },
+    'vcard': function () { downloadFile('/api/profile/' + S.p.id + '/vcard'); },
+    'followers': function () { openFollows('followers'); },
+    'following': function () { openFollows('following'); },
+    'follow': function (el) {
+      el.disabled = true;
+      api(S.p.is_following ? 'DELETE' : 'POST', '/api/profile/follow/' + S.p.id).then(function (res) {
+        if (res.success) { S.p.is_following = !!res.is_following; S.p.followers_count = res.followers_count; renderHero(); }
+        else { el.disabled = false; toast(T.followFailed, 'error'); }
+      });
+    },
+    'connect': function (el) {
+      el.disabled = true;
+      api('POST', '/api/profile/connections/request', { to_user_id: S.p.id }).then(function (res) {
+        if (res.success) { S.p.has_pending_connection = true; S.p.connection_request_sent = true; renderHero(); toast(T.connectSent); }
+        else { el.disabled = false; toast(T.error, 'error'); }
+      });
+    },
+    'del-skill': function (el) { doDelete('/api/profile/skills/' + el.getAttribute('data-id'), T.confirmDelete, T.remove); },
+    'endorse': function (el) {
+      el.disabled = true;
+      api('POST', '/api/profile/skills/' + el.getAttribute('data-id') + '/endorse').then(function (res) {
+        if (res.success) { toast(T.endorsed); load(); } else { el.disabled = false; toast(T.endorseFailed, 'error'); }
+      });
+    },
+    'write-rec': function () { openRec(); },
+    'rec-send': function (el) {
+      var bg = el.closest('.pp-bg'), txt = bg.querySelector('#pp-rec'), err = bg.querySelector('#pp-err'), v = txt.value.trim();
+      if (!v) { err.textContent = T.required; return; }
+      el.disabled = true;
+      api('POST', '/api/profile/recommendations', { to_user_id: S.p.id, content: v }).then(function (res) {
+        if (res.success) { bg.remove(); toast(T.recSent); load(); } else { el.disabled = false; err.textContent = T.error; }
+      });
+    },
+    'del-rec': function (el) { doDelete('/api/profile/recommendations/' + el.getAttribute('data-id'), T.confirmDelete, T.del); },
+    'todo': function (el) {
+      var t = TODO[el.getAttribute('data-key')]; if (!t) return;
+      if (Array.isArray(t)) H[t[0]]({ getAttribute: function () { return t[1]; } }); else H[t](el);
+    },
+    'close-modal': function (el) { closeModal(el.closest('.pp-bg')); },
+    'form-save': function (el) { saveForm(el.closest('.pp-bg')); },
+    'form-delete': function (el) {
+      var bg = el.closest('.pp-bg'), cfg = bg._form;
+      askConfirm(T.confirmDelete, T.del).then(function (ok) {
+        if (!ok) return;
+        api('DELETE', cfg.F.api + '/' + cfg.id).then(function (res) { if (res.success) { bg.remove(); toast(T.deleted); load(); } else toast(T.error, 'error'); });
+      });
+    },
+    'confirm-yes': function (el) { var bg = el.closest('.pp-bg'), r = bg._resolve; bg._resolve = null; bg.remove(); if (r) r(true); },
+    'confirm-no': function (el) { closeModal(el.closest('.pp-bg')); },
+    'crop-save': function (el) {
+      var bg = el.closest('.pp-bg'); el.disabled = true;
+      bg._crop().then(function (blob) {
+        if (!blob) { el.disabled = false; toast(T.invalidImage, 'error'); return; }
+        closeModal(bg); uploadAvatar(blob);
+      });
+    },
+    'lb-close': function (el) { el.closest('.pp-lb').remove(); }
+  };
+
+  function onClick(e) {
+    var t = e.target; if (!t || !t.closest) return;
+    if (!t.closest('.pp-menu')) closeMenus();
+    var el = t.closest('[data-act]');
+    if (!el) {
+      var lb = t.closest('.pp-lb'); if (lb) { lb.remove(); return; }
+      var v = t.closest('[data-view]');
+      if (v && !S.repos && root.contains(v)) openLightbox(v.currentSrc || v.src);
+      return;
+    }
+    if (!(root.contains(el) || layer.contains(el))) return;
+    var fn = H[el.getAttribute('data-act')];
+    if (fn) { if (el.closest('.pp-menu')) closeMenus(); fn(el, e); }
+  }
+
+  /* ============================================================
+     CHARGEMENT
+     ============================================================ */
+  function showError(status) {
+    tabsEl.innerHTML = ''; mainEl.innerHTML = ''; sideEl.innerHTML = '';
+    heroEl.innerHTML = '<div class="pp-body" style="padding:48px 20px;text-align:center"><p style="margin:0 0 16px;font-size:15px">' + esc(status === 404 ? T.notFound : T.loadFailed) +
+      '</p><button class="pp-btn primary" data-act="reload">' + esc(T.retry) + '</button></div>';
+  }
+  var firstLoad = true;
+  function load() {
+    var url = (TARGET && TARGET !== ME) ? '/api/profile/' + TARGET : '/api/profile/me';
+    return api('GET', url).then(function (res) {
+      if (!res.success || !res.profile) { showError(res._status); return; }
+      S.p = res.profile;
+      S.own = !!(res.profile.is_own_profile || res.is_own_profile || (ME && res.profile.id === ME));
+      render();
+      if (firstLoad) {
+        firstLoad = false;
+        if (S.own && location.hash === '#edit') { openForm('profile'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } }
+      }
+    });
+  }
+
+  document.addEventListener('click', onClick);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var lb = layer.querySelector('.pp-lb');
+    if (lb) { lb.remove(); return; }
+    if (layer.querySelector('.pp-menu')) { closeMenus(); return; }
+    var m = topModal(); if (m) { closeModal(m); return; }
+    if (S.repos) S.repos.stop(S.repos.orig);
+  });
+  window.addEventListener('resize', fitBio);
+  $('pp-file-avatar').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; openCrop(f); });
+  $('pp-file-cover').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; startCover(f); });
+
+  load();
+})();
+</script>
