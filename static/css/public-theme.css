@@ -183,3 +183,30 @@ html[data-theme="light"] :is(
   [class*="bg-gradient-to"]
 ):is(.text-white, [class~="text-white"]) { color: #ffffff !important; }
 
+
+/* ============================================================
+   MF-FIX — corrections transverses des pages publiques
+   (chargé en dernier sur chaque page publique → gagne sur les styles de page)
+   ============================================================ */
+
+/* 1) Titres dégradés en mode clair.
+      Les règles de page écrivaient « background: linear-gradient(...) » : le raccourci remettait
+      background-clip à sa valeur par défaut, le texte devenait transparent et on voyait un BLOC plein.
+      On force ici le dégradé ET le découpage sur le texte, pour la classe commune et pour les
+      <span> dégradés écrits en style inline. */
+html[data-theme="light"] .text-gradient-modern,
+html[data-theme="light"] [style*="background-clip"] {
+  background-color: transparent !important;
+  background-image: linear-gradient(135deg, #0f1a14 0%, #849388 100%) !important;
+  -webkit-background-clip: text !important;
+          background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+/* 2) Boutons .btn-primary placés dans un bloc .legal-text :
+      la règle « .legal-text a » imposait la couleur du lien (blanc en sombre, noir en clair)
+      → texte identique au fond du bouton, donc illisible. (La barre du haut a ses propres règles #mainNav.) */
+a.btn-primary, .legal-text a.btn-primary { color: #000000 !important; }
+html[data-theme="light"] a.btn-primary,
+html[data-theme="light"] .legal-text a.btn-primary { color: #f4f7f3 !important; }
