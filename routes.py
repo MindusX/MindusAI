@@ -1654,8 +1654,8 @@ def init_routes(app):
                                    repo_sources={}, failed_platforms=[], repo_notes=[], no_git_token=False)
     
     @app.route('/documentation')
-    @login_required
     def documentation():
+        """Documentation de l'API : PUBLIQUE (lisible sans compte, comme /pricing ou /about)."""
         user_id = session.get('user_id')
         user_info = {
             'email': session.get('user_email'),
@@ -1667,17 +1667,9 @@ def init_routes(app):
         return render_template('documentation.html', user=user_info)
     
     @app.route('/api-docs')
-    @login_required
     def api_docs():
-        user_id = session.get('user_id')
-        user_info = {
-            'email': session.get('user_email'),
-            'name': session.get('user_name'),
-            'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar'),
-            'is_admin': is_admin_user(user_id) if user_id else False
-        }
-        return render_template('api_docs.html', user=user_info)
+        """Ancien alias : redirige vers la documentation publique."""
+        return redirect(url_for('documentation'), code=301)
     
     @app.route('/api/session-status')
     def session_status():
