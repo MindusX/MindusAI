@@ -23,7 +23,8 @@ class UserProfile(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
-    cover_data = db.Column(db.LargeBinary, nullable=True)
+    # Binaire différé : n'est chargé que si on y accède (évite de lire plusieurs Mo à chaque requête)
+    cover_data = deferred(db.Column(db.LargeBinary, nullable=True))
     cover_mime_type = db.Column(db.String(50), nullable=True)
     cover_image_url = db.Column(db.Text, nullable=True)
     headline = db.Column(db.String(255), nullable=True)
@@ -41,6 +42,24 @@ class UserProfile(db.Model):
     last_active_at = db.Column(db.DateTime, default=datetime.utcnow)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # ---- Profil avancé (style Facebook / LinkedIn) ----
+    pronouns = db.Column(db.String(50), nullable=True)
+    category = db.Column(db.String(120), nullable=True)          # profession / type de service
+    industry = db.Column(db.String(120), nullable=True)          # secteur d'activité
+    address = db.Column(db.String(255), nullable=True)
+    contact_email = db.Column(db.String(255), nullable=True)     # e-mail affiché sur le profil
+    whatsapp = db.Column(db.String(50), nullable=True)
+    birthday = db.Column(db.Date, nullable=True)
+    show_birthday = db.Column(db.Boolean, default=False)
+    open_to_work = db.Column(db.Boolean, default=False)
+    open_to_work_titles = db.Column(db.String(255), nullable=True)
+    open_to_work_details = db.Column(db.String(255), nullable=True)
+    hiring = db.Column(db.Boolean, default=False)
+    cover_position_y = db.Column(db.Integer, default=50)         # recadrage vertical (0-100 %)
+    # Horodatages des images : servent de numéro de version dans les URLs (?v=...)
+    avatar_updated_at = db.Column(db.DateTime, nullable=True)
+    cover_updated_at = db.Column(db.DateTime, nullable=True)
     
     user = db.relationship('User', backref='profile', uselist=False)
     
@@ -115,6 +134,8 @@ class UserExperience(db.Model):
     end_date = db.Column(db.Date, nullable=True)
     description = db.Column(db.Text, nullable=True)
     is_current = db.Column(db.Boolean, default=False)
+    location = db.Column(db.String(255), nullable=True)
+    employment_type = db.Column(db.String(50), nullable=True)   # full_time, part_time, freelance...
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -125,6 +146,7 @@ class UserExperience(db.Model):
             'start_date': self.start_date.isoformat() if self.start_date else None,
             'end_date': self.end_date.isoformat() if self.end_date else None,
             'description': self.description, 'is_current': self.is_current,
+            'location': self.location, 'employment_type': self.employment_type,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None
         }

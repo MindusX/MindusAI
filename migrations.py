@@ -812,6 +812,67 @@ def run_migrations(db):
                 logger.info("✅ 'cover_mime_type' ajoutée")
         
         # ============================================================
+        # 🆕 MIGRATION: PROFIL AVANCÉ (style Facebook / LinkedIn)
+        # ============================================================
+        # - nouvelles colonnes de user_profiles (infos pro, contact, versions d'images)
+        # - nouvelles colonnes de user_experiences (lieu, type de contrat)
+        # - nouvelles tables : certifications, langues, distinctions, projets,
+        #   liens, abonnés, vues de profil (définies dans profile_pro_models.py)
+        # Bloc isolé : une erreur ici n'empêche pas les migrations suivantes.
+        # ============================================================
+        try:
+            fresh = inspect(db.engine)
+            fresh_tables = fresh.get_table_names()
+
+            pro_columns = {
+                'user_profiles': {
+                    'pronouns': "VARCHAR(50)",
+                    'category': "VARCHAR(120)",
+                    'industry': "VARCHAR(120)",
+                    'address': "VARCHAR(255)",
+                    'contact_email': "VARCHAR(255)",
+                    'whatsapp': "VARCHAR(50)",
+                    'birthday': "DATE",
+                    'show_birthday': "BOOLEAN DEFAULT FALSE",
+                    'open_to_work': "BOOLEAN DEFAULT FALSE",
+                    'open_to_work_titles': "VARCHAR(255)",
+                    'open_to_work_details': "VARCHAR(255)",
+                    'hiring': "BOOLEAN DEFAULT FALSE",
+                    'cover_position_y': "INTEGER DEFAULT 50",
+                    'avatar_updated_at': "TIMESTAMP",
+                    'cover_updated_at': "TIMESTAMP",
+                },
+                'user_experiences': {
+                    'location': "VARCHAR(255)",
+                    'employment_type': "VARCHAR(50)",
+                },
+            }
+            for table_name, wanted in pro_columns.items():
+                if table_name not in fresh_tables:
+                    continue
+                existing = {col['name'] for col in fresh.get_columns(table_name)}
+                for col_name, col_type in wanted.items():
+                    if col_name in existing:
+                        continue
+                    logger.info(f"🔄 Ajout de '{col_name}' à {table_name}...")
+                    db.session.execute(text(
+                        f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col_name} {col_type};"
+                    ))
+                    db.session.commit()
+                    logger.info(f"✅ '{col_name}' ajoutée à {table_name}")
+
+            from profile_pro_models import PRO_TABLE_MODELS
+            for model in PRO_TABLE_MODELS:
+                if model.__tablename__ not in fresh_tables:
+                    logger.info(f"🔄 Création de la table '{model.__tablename__}'...")
+                    model.__table__.create(bind=db.engine, checkfirst=True)
+                    logger.info(f"✅ Table '{model.__tablename__}' créée")
+            logger.info("✅ Profil avancé : colonnes et tables vérifiées")
+        except Exception as pro_err:
+            db.session.rollback()
+            logger.error(f"❌ Migration profil avancé : {pro_err}")
+
+        # ============================================================
         # 🆕🆕🆕 MIGRATION: Table subscriptions (13 nouveaux champs)
         # ============================================================
         if 'subscriptions' in tables:

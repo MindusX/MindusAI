@@ -245,6 +245,14 @@ def get_public_profile(user_id: int, viewer_id: int = None) -> Optional[Dict[str
         else:
             result['mutual_connections_count'] = 0
         
+        # 🆕 Profil avancé : images versionnées, coordonnées filtrées par la vie privée,
+        # certifications, langues, liens, abonnés, statistiques...
+        try:
+            from profile_pro_handlers import enrich_profile
+            enrich_profile(result, user, profile, viewer_id)
+        except Exception as pro_err:
+            logger.error(f"❌ enrich_profile: {pro_err}")
+        
         logger.info(f"📋 Profil public récupéré pour user {user_id} (viewer: {viewer_id})")
         return result
         
@@ -259,6 +267,11 @@ def update_profile(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Met à jour les informations du profil d'un utilisateur.
     
+    Champs de base (table users) : name, bio, location, company, website, phone
+    Champs du profil (user_profiles) : headline, is_public, show_email, show_phone, ...
+    🆕 Champs avancés : pronouns, category, industry, address, contact_email, whatsapp,
+        birthday, show_birthday, open_to_work, open_to_work_titles, open_to_work_details, hiring
+    
     Args:
         user_id: ID de l'utilisateur
         data: Dictionnaire des champs à mettre à jour
@@ -267,31 +280,62 @@ def update_profile(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         Dictionnaire avec le résultat de l'opération
     """
     try:
+        from profile_pro_handlers import (
+            clean_text, safe_url, apply_advanced_fields, ADVANCED_PROFILE_FIELDS
+        )
+        
         user = User.query.get(user_id)
         if not user:
             return {'success': False, 'error': 'User not found'}
         
-        # Mettre à jour les champs de base de User
-        user_fields = ['name', 'bio', 'location', 'company', 'website', 'phone']
-        for field in user_fields:
-            if field in data:
-                setattr(user, field, data[field])
+        # ---- Champs de base de User (validés et limités en longueur) ----
+        if 'name' in data:
+            name = clean_text(data['name'], 255)
+            if not name:
+                return {'success': False, 'error': 'Name cannot be empty'}
+            user.name = name
+        if 'bio' in data:
+            user.bio = clean_text(data['bio'], 2600) or ''
+        if 'location' in data:
+            user.location = clean_text(data['location'], 255) or ''
+        if 'company' in data:
+            user.company = clean_text(data['company'], 255) or ''
+        if 'website' in data:
+            user.website = safe_url(data['website'], 255) or ''
+        if 'phone' in data:
+            phone = clean_text(data['phone'], 50) or ''
+            import re as _re
+            if phone and not _re.fullmatch(r'[+\d][\d\s().-]{5,}', phone):
+                return {'success': False, 'error': 'Invalid phone number'}
+            user.phone = phone
         
-        # Mettre à jour ou créer le profil
+        # ---- Profil (créé si besoin) ----
         profile = UserProfile.query.filter_by(user_id=user_id).first()
         if not profile:
             profile = UserProfile(user_id=user_id)
             db.session.add(profile)
         
-        profile_fields = [
-            'cover_image_url', 'headline', 'is_public',
-            'show_email', 'show_phone', 'show_status',
-            'notify_profile_views', 'notify_connections', 'notify_messages', 'notify_recommendations',
-            'connection_privacy', 'allow_suggestions'
+        if 'headline' in data:
+            profile.headline = clean_text(data['headline'], 255)
+        if 'cover_image_url' in data:
+            profile.cover_image_url = safe_url(data['cover_image_url'], 2000) if data['cover_image_url'] else None
+        
+        bool_fields = [
+            'is_public', 'show_email', 'show_phone', 'show_status',
+            'notify_profile_views', 'notify_connections', 'notify_messages',
+            'notify_recommendations', 'allow_suggestions'
         ]
-        for field in profile_fields:
+        for field in bool_fields:
             if field in data:
-                setattr(profile, field, data[field])
+                setattr(profile, field, bool(data[field]))
+        if 'connection_privacy' in data:
+            if data['connection_privacy'] not in ('everyone', 'connections', 'nobody'):
+                return {'success': False, 'error': 'Invalid connection_privacy'}
+            profile.connection_privacy = data['connection_privacy']
+        
+        # ---- 🆕 Champs avancés ----
+        if any(field in data for field in ADVANCED_PROFILE_FIELDS):
+            apply_advanced_fields(profile, data)
         
         profile.updated_at = datetime.utcnow()
         
@@ -302,6 +346,9 @@ def update_profile(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         updated_profile = get_public_profile(user_id, user_id)
         return {'success': True, 'profile': updated_profile}
         
+    except ValueError as e:
+        db.session.rollback()
+        return {'success': False, 'error': str(e)}
     except Exception as e:
         db.session.rollback()
         logger.error(f"❌ Erreur update_profile: {e}")
@@ -416,7 +463,9 @@ def add_experience(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             start_date=start_date,
             end_date=end_date,
             description=data.get('description', ''),
-            is_current=is_current
+            is_current=is_current,
+            location=(str(data.get('location')).strip()[:255] or None) if data.get('location') else None,
+            employment_type=(str(data.get('employment_type')).strip()[:50] or None) if data.get('employment_type') else None
         )
         
         db.session.add(new_exp)
@@ -438,7 +487,8 @@ def update_experience(user_id: int, exp_id: int, data: Dict[str, Any]) -> Dict[s
         if not exp:
             return {'success': False, 'error': 'Experience not found'}
         
-        updatable_fields = ['company', 'title', 'company_logo_url', 'description', 'is_current']
+        updatable_fields = ['company', 'title', 'company_logo_url', 'description', 'is_current',
+                            'location', 'employment_type']
         for field in updatable_fields:
             if field in data:
                 setattr(exp, field, data[field])

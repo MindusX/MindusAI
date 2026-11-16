@@ -7,6 +7,9 @@ recommandations, connexions et recherche avancée.
 🆕🆕 ROUTES POUR SERVIR LES IMAGES DEPUIS LA BASE
 ✅ CORRECTION: Gestion des relations profile (uselist=False)
 ✅ CORRECTION: URLs des images dans api_get_public_profile (BYTEA)
+🆕🆕🆕 PROFIL AVANCÉ : les routes d'images (versionnées, ETag) et toutes les nouvelles routes
+        (sections, abonnés, export des données) sont dans profile_pro_routes.py et attachées
+        à ce blueprint en bas de fichier via register_pro_routes(profile_bp).
 """
 
 from flask import Blueprint, request, jsonify, session, send_file, Response
@@ -104,32 +107,16 @@ def api_get_public_profile(user_id):
         suggestions = get_suggested_profiles(current_user_id, limit=5)
         profile['people_also_viewed'] = suggestions
         
-        # ✅ CORRECTION: Utiliser la fonction sécurisée pour récupérer le profil
-        user_profile = get_user_profile_safe(user)
+        # 🆕 Les URLs d'images versionnées (?v=...) sont déjà ajoutées par get_public_profile
+        # (profile_pro_handlers.enrich_profile) : ne pas les écraser ici.
         
-        # ============================================================
-        # ✅ CORRECTION MAJEURE: AJOUT DES URLs DES IMAGES BYTEA
-        # Ces URLs permettent à profile_view.html d'afficher les images
-        # stockées en base de données (BYTEA)
-        # ============================================================
-        
-        # 🆕 Ajouter l'URL de l'avatar depuis la base (BYTEA)
-        # La route /api/profile/avatar/{user_id} sert l'image depuis user.avatar_data
-        if user.avatar_data:
-            profile['avatar_url'] = f"/api/profile/avatar/{user_id}"
-        else:
-            profile['avatar_url'] = None
-        
-        # 🆕 Ajouter l'URL de la couverture depuis la base (BYTEA)
-        # La route /api/profile/cover/{user_id} sert l'image depuis user_profile.cover_data
-        if user_profile and user_profile.cover_data:
-            profile['cover_image_url'] = f"/api/profile/cover/{user_id}"
-        else:
-            profile['cover_image_url'] = None
-        
-        # ============================================================
-        # FIN DE LA CORRECTION
-        # ============================================================
+        # 🆕 Compte la vue (une par visiteur et par jour, jamais pour soi-même)
+        if current_user_id and current_user_id != user_id:
+            try:
+                from profile_pro_handlers import record_profile_view
+                record_profile_view(current_user_id, user_id)
+            except Exception as view_err:
+                logger.warning(f"⚠️ Vue de profil non comptée: {view_err}")
         
         return jsonify({
             'success': True,
@@ -165,19 +152,7 @@ def api_get_own_profile():
         suggestions = get_suggested_profiles(user_id, limit=5)
         profile['people_also_viewed'] = suggestions
         
-        # ✅ CORRECTION: Utiliser la fonction sécurisée pour récupérer le profil
-        user = User.query.get(user_id)
-        user_profile = get_user_profile_safe(user) if user else None
-        
-        if user:
-            # 🆕 Ajouter l'URL de l'avatar depuis la base
-            profile['avatar_url'] = f"/api/profile/avatar/{user_id}" if user.avatar_data else None
-            
-            # 🆕 Ajouter l'URL de la couverture depuis la base
-            if user_profile and user_profile.cover_data:
-                profile['cover_image_url'] = f"/api/profile/cover/{user_id}"
-            else:
-                profile['cover_image_url'] = None
+        # 🆕 Les URLs d'images versionnées sont déjà fournies par get_public_profile.
         
         return jsonify({
             'success': True,
@@ -231,6 +206,12 @@ def api_update_own_profile():
         result = update_profile(user_id, data)
         
         if result.get('success'):
+            # 🆕 Garde la session à jour (nom affiché dans la barre latérale, etc.)
+            try:
+                if result.get('profile') and result['profile'].get('name'):
+                    session['user_name'] = result['profile']['name']
+            except Exception:
+                pass
             return jsonify(result), 200
         else:
             return jsonify(result), 400
@@ -241,204 +222,12 @@ def api_update_own_profile():
 
 
 # ============================================================
-# 🆕 ROUTES POUR SERVIR LES IMAGES DEPUIS LA BASE DE DONNÉES
+# 🆕 IMAGES (avatar / couverture) : voir profile_pro_routes.py
+#    GET /avatar/<id>, GET /cover/<id>, POST /upload-avatar, POST /upload-cover,
+#    DELETE /avatar, DELETE /cover, PUT /cover/position
+#    -> validation Pillow, compression, ETag et numéro de version (?v=) :
+#       une nouvelle photo s'affiche immédiatement, sans rechargement forcé.
 # ============================================================
-
-@profile_bp.route('/avatar/<int:user_id>')
-def get_avatar(user_id):
-    """
-    Sert l'avatar d'un utilisateur depuis la base de données.
-    Si l'avatar n'existe pas, retourne une image par défaut.
-    """
-    try:
-        user = User.query.get(user_id)
-        if not user or not user.avatar_data:
-            # Retourner une image par défaut si aucun avatar n'est stocké
-            return send_file('static/default-avatar.png', mimetype='image/png')
-        
-        return Response(
-            user.avatar_data,
-            mimetype=user.avatar_mime_type or 'image/png'
-        )
-        
-    except Exception as e:
-        logger.error(f"❌ Erreur get_avatar: {e}")
-        return send_file('static/default-avatar.png', mimetype='image/png')
-
-
-@profile_bp.route('/cover/<int:user_id>')
-def get_cover(user_id):
-    """
-    Sert la couverture d'un utilisateur depuis la base de données.
-    Si la couverture n'existe pas, retourne une image par défaut.
-    """
-    try:
-        user = User.query.get(user_id)
-        if not user:
-            return send_file('static/default-cover.jpg', mimetype='image/jpeg')
-        
-        # ✅ CORRECTION: Utiliser la fonction sécurisée pour récupérer le profil
-        user_profile = get_user_profile_safe(user)
-        
-        if user_profile and user_profile.cover_data:
-            return Response(
-                user_profile.cover_data,
-                mimetype=user_profile.cover_mime_type or 'image/jpeg'
-            )
-        
-        return send_file('static/default-cover.jpg', mimetype='image/jpeg')
-        
-    except Exception as e:
-        logger.error(f"❌ Erreur get_cover: {e}")
-        import traceback
-        traceback.print_exc()
-        return send_file('static/default-cover.jpg', mimetype='image/jpeg')
-
-
-# ============================================================
-# 🆕 ROUTES D'UPLOAD D'IMAGES (STOCKAGE EN BASE DE DONNÉES)
-# ============================================================
-
-@profile_bp.route('/upload-avatar', methods=['POST'])
-@login_required
-def upload_avatar():
-    """
-    Upload une photo de profil directement en base de données.
-    Accepte les formats: JPEG, PNG, GIF, WEBP
-    Taille max: 5MB
-    """
-    try:
-        user_id = session.get('user_id')
-        
-        if not user_id:
-            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-        
-        if 'file' not in request.files:
-            return jsonify({'success': False, 'error': 'No file provided'}), 400
-        
-        file = request.files['file']
-        
-        if file.filename == '':
-            return jsonify({'success': False, 'error': 'No file selected'}), 400
-        
-        # Vérifier le type de fichier
-        allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
-        if file.content_type not in allowed_types:
-            return jsonify({
-                'success': False, 
-                'error': 'Invalid file type. Use JPG, PNG, GIF, or WEBP'
-            }), 400
-        
-        # Limiter la taille (5MB)
-        file.seek(0, 2)
-        file_size = file.tell()
-        file.seek(0)
-        if file_size > 5 * 1024 * 1024:
-            return jsonify({'success': False, 'error': 'File too large. Max 5MB'}), 400
-        
-        # Lire les données binaires
-        file_data = file.read()
-        
-        # Mettre à jour l'utilisateur
-        user = User.query.get(user_id)
-        if not user:
-            return jsonify({'success': False, 'error': 'User not found'}), 404
-        
-        # 🆕 Stocker en base de données (BYTEA)
-        user.avatar_data = file_data
-        user.avatar_mime_type = file.content_type
-        
-        # Mettre à jour la session
-        session['user_avatar'] = f"/api/profile/avatar/{user_id}"
-        
-        db.session.commit()
-        
-        logger.info(f"✅ Avatar stocké en base pour user {user_id} ({len(file_data)} bytes)")
-        
-        return jsonify({
-            'success': True,
-            'avatar_url': f"/api/profile/avatar/{user_id}",
-            'message': 'Avatar updated successfully'
-        })
-        
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"❌ Erreur upload_avatar: {e}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@profile_bp.route('/upload-cover', methods=['POST'])
-@login_required
-def upload_cover():
-    """
-    Upload une photo de couverture directement en base de données.
-    Accepte les formats: JPEG, PNG, GIF, WEBP
-    Taille max: 10MB
-    """
-    try:
-        user_id = session.get('user_id')
-        
-        if not user_id:
-            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-        
-        if 'file' not in request.files:
-            return jsonify({'success': False, 'error': 'No file provided'}), 400
-        
-        file = request.files['file']
-        
-        if file.filename == '':
-            return jsonify({'success': False, 'error': 'No file selected'}), 400
-        
-        # Vérifier le type de fichier
-        allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
-        if file.content_type not in allowed_types:
-            return jsonify({
-                'success': False, 
-                'error': 'Invalid file type. Use JPG, PNG, GIF, or WEBP'
-            }), 400
-        
-        # Limiter la taille (10MB)
-        file.seek(0, 2)
-        file_size = file.tell()
-        file.seek(0)
-        if file_size > 10 * 1024 * 1024:
-            return jsonify({'success': False, 'error': 'File too large. Max 10MB'}), 400
-        
-        # Lire les données binaires
-        file_data = file.read()
-        
-        # Mettre à jour le profil
-        user = User.query.get(user_id)
-        if not user:
-            return jsonify({'success': False, 'error': 'User not found'}), 404
-        
-        profile = UserProfile.query.filter_by(user_id=user_id).first()
-        if not profile:
-            profile = UserProfile(user_id=user_id)
-            db.session.add(profile)
-        
-        # 🆕 Stocker en base de données (BYTEA)
-        profile.cover_data = file_data
-        profile.cover_mime_type = file.content_type
-        
-        db.session.commit()
-        
-        logger.info(f"✅ Cover stockée en base pour user {user_id} ({len(file_data)} bytes)")
-        
-        return jsonify({
-            'success': True,
-            'cover_url': f"/api/profile/cover/{user_id}",
-            'message': 'Cover image updated successfully'
-        })
-        
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"❌ Erreur upload_cover: {e}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ============================================================
@@ -1044,3 +833,10 @@ def api_test_profile():
         'message': 'Profile API is working!',
         'user_id': session.get('user_id')
     })
+
+
+# ============================================================
+# 🆕🆕🆕 PROFIL AVANCÉ : attache les routes de profile_pro_routes.py à ce blueprint
+# ============================================================
+from profile_pro_routes import register_pro_routes
+register_pro_routes(profile_bp)

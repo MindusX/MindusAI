@@ -14,6 +14,8 @@ Structure:
     - models_social.py     → UserProfile, UserSkill, UserExperience, UserEducation,
                              UserRecommendation, UserConnection, DirectConversation,
                              DirectMessage, DirectAttachment, CallSession, CallSignal
+    - profile_pro_models.py→ UserCertification, UserLanguage, UserAward, UserProject,
+                             UserLink, UserFollow, UserProfileView  🆕 (profil avancé)
     - models_jobs.py       → JobOffer, JobApplication, JobMedia,
                              JobSiteTemplate, JobSitePreset, JobApplicationFile
     - models_translation.py→ TranslationCache  🆕
@@ -65,6 +67,18 @@ from models_social import (
     DirectAttachment,
     CallSession,
     CallSignal,
+)
+
+# 3b. 🆕 Profil avancé : certifications, langues, distinctions, projets, liens,
+#     abonnés, vues de profil (dépendent de User)
+from profile_pro_models import (
+    UserCertification,
+    UserLanguage,
+    UserAward,
+    UserProject,
+    UserLink,
+    UserFollow,
+    UserProfileView,
 )
 
 # 4. Modèles jobs (dépendent de User)
@@ -125,6 +139,14 @@ __all__ = [
     'DirectAttachment',
     'CallSession',
     'CallSignal',
+    # 🆕 Profil avancé
+    'UserCertification',
+    'UserLanguage',
+    'UserAward',
+    'UserProject',
+    'UserLink',
+    'UserFollow',
+    'UserProfileView',
     # Jobs
     'JobOffer',
     'JobApplication',
