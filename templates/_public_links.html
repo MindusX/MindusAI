@@ -1,0 +1,71 @@
+{#- ============================================================
+   MINDUS FORGE — SOURCE UNIQUE DES LIENS PUBLICS
+
+   Utilisé par :  _public_footer.html   et   _public_menu.html (menu mobile)
+   Pour ajouter / retirer / renommer un lien partout : modifier CE fichier seulement.
+
+   Usage dans un autre template :
+       {% import '_public_links.html' as L with context %}
+       {% for g in L.groups %} … {% endfor %}
+
+   Chaque lien : label, href, icon (nom lucide), desc (courte description, facultative)
+   Les réseaux sociaux ne s'affichent que si "href" est renseigné.
+   ============================================================ -#}
+
+{% set groups = [
+    {
+        'id': 'product', 'title': _("Product"), 'icon': 'layers',
+        'links': [
+            {'label': _("Forge"),            'href': '/#features',     'icon': 'hammer',         'desc': _("Autonomous code generation")},
+            {'label': _("Recruiting AI"),    'href': '/#cv-analysis',  'icon': 'users',          'desc': _("CV analysis and job matching")},
+            {'label': _("Chat & Calls"),     'href': '/#live',         'icon': 'message-circle', 'desc': _("Talk with your network")},
+            {'label': _("Explore Hub"),      'href': '/explore',       'icon': 'compass',        'desc': _("Browse shared projects")},
+            {'label': _("How it works"),     'href': '/#how_it_works', 'icon': 'workflow',       'desc': _("From idea to repository")},
+            {'label': _("FAQ"),              'href': '/#faq',          'icon': 'help-circle',    'desc': _("Quick answers")},
+        ]
+    },
+    {
+        'id': 'developers', 'title': _("Developers"), 'icon': 'code-2',
+        'links': [
+            {'label': _("Documentation"),     'href': '/documentation',       'icon': 'book-open', 'desc': _("Guides and API reference")},
+            {'label': _("API Keys"),          'href': '/api-keys',            'icon': 'key',       'desc': _("Create and manage your keys")},
+            {'label': _("Token Guide"),       'href': '/token-documentation', 'icon': 'shield',    'desc': _("Connect GitHub and GitLab")},
+            {'label': _("Generation Levels"), 'href': '/generation-levels',   'icon': 'zap',       'desc': _("Choose the right power")},
+            {'label': _("API status"),        'href': '/api/v1/status',       'icon': 'activity',  'desc': _("Live service health")},
+            {'label': _("OpenAPI spec"),      'href': '/api/v1/openapi.json', 'icon': 'file-json', 'desc': _("Import into Postman")},
+        ]
+    },
+    {
+        'id': 'company', 'title': _("Company"), 'icon': 'building-2',
+        'links': [
+            {'label': _("About"),          'href': '/about',    'icon': 'info',        'desc': _("Our mission and team")},
+            {'label': _("Pricing"),        'href': '/pricing',  'icon': 'credit-card', 'desc': _("Plans and credits")},
+            {'label': _("Download app"),   'href': '/download', 'icon': 'download',    'desc': _("Install Mindus Forge")},
+            {'label': _("Contact support"),'href': '/contact',  'icon': 'mail',        'desc': _("We answer within 24h")},
+        ]
+    },
+    {
+        'id': 'legal', 'title': _("Legal"), 'icon': 'scale',
+        'links': [
+            {'label': _("Terms of Service"), 'href': '/terme',   'icon': 'file-text',  'desc': _("Rules of use")},
+            {'label': _("Privacy Policy"),   'href': '/privacy', 'icon': 'lock',       'desc': _("How we protect your data")},
+            {'label': _("Legal notice"),     'href': '/notice',  'icon': 'landmark',   'desc': _("Publisher information")},
+        ]
+    },
+] %}
+
+{#- Réseaux sociaux : renseigne "href" pour les afficher (laisse '' pour les masquer) -#}
+{% set socials = [
+    {'label': 'GitHub',   'icon': 'github',   'href': ''},
+    {'label': 'X',        'icon': 'twitter',  'href': ''},
+    {'label': 'LinkedIn', 'icon': 'linkedin', 'href': ''},
+    {'label': 'YouTube',  'icon': 'youtube',  'href': ''},
+] %}
+
+{#- Liens de la ligne du bas du footer -#}
+{% set bottom_links = [
+    {'label': _("Privacy"), 'href': '/privacy'},
+    {'label': _("Terms"),   'href': '/terme'},
+    {'label': _("Legal"),   'href': '/notice'},
+    {'label': _("Status"),  'href': '/api/v1/status'},
+] %}

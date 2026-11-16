@@ -1,0 +1,209 @@
+{#- ============================================================
+   MINDUS FORGE — FOOTER PUBLIC PARTAGÉ
+
+   Usage (en bas de chaque page publique, avant les <script>) :
+       {% include '_public_footer.html' %}
+
+   - Liens : _public_links.html (source unique, partagée avec le menu mobile)
+   - Autonome : CSS + JS intégrés, thème clair / sombre automatique
+   - Statut en direct : lit /api/v1/status (sans clé API)
+   ============================================================ -#}
+{% import '_public_links.html' as L with context %}
+
+<footer class="mf-footer" role="contentinfo" aria-label="{{ _('Site footer') }}">
+  <div class="mf-footer-inner">
+
+    <div class="mf-footer-top">
+
+      <!-- Marque -->
+      <div class="mf-footer-brand">
+        <a href="/" class="mf-footer-logo" aria-label="Mindus Forge">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" width="36" height="36">
+          <span>Mindus Forge</span>
+        </a>
+        <p class="mf-footer-tagline">
+          {{ _("The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.") }}
+        </p>
+
+        <a href="/api/v1/status" class="mf-status" id="mf-status" data-state="loading" aria-live="polite">
+          <span class="mf-status-dot" aria-hidden="true"></span>
+          <span class="mf-status-text">{{ _("Checking status...") }}</span>
+        </a>
+
+        {% set active_socials = L.socials | selectattr('href') | list %}
+        {% if active_socials %}
+        <ul class="mf-social" aria-label="{{ _('Social networks') }}">
+          {% for s in active_socials %}
+          <li><a href="{{ s.href }}" target="_blank" rel="noopener noreferrer" aria-label="{{ s.label }}"><i data-lucide="{{ s.icon }}"></i></a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+
+      <!-- Colonnes de liens -->
+      <nav class="mf-footer-cols" aria-label="{{ _('Footer navigation') }}">
+        {% for g in L.groups %}
+        <details class="mf-fcol" open>
+          <summary>
+            <span>{{ g.title }}</span>
+            <svg class="mf-fchev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <ul>
+            {% for l in g.links %}
+            <li><a href="{{ l.href }}">{{ l.label }}</a></li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endfor %}
+      </nav>
+    </div>
+
+    <!-- Bandeau d'appel -->
+    <div class="mf-footer-cta">
+      <div>
+        <strong>{{ _("Ready to forge your next project?") }}</strong>
+        <span>{{ _("Start free. No credit card required.") }}</span>
+      </div>
+      {% if session.get('user_id') %}
+        <a href="/dashboard" class="mf-footer-btn">{{ _("Open dashboard") }}</a>
+      {% else %}
+        <a href="/connect" class="mf-footer-btn">{{ _("Start for free") }}</a>
+      {% endif %}
+    </div>
+
+    <!-- Bas de page -->
+    <div class="mf-footer-bottom">
+      <p>© <span data-mf-year>2026</span> Mindus Forge. {{ _("All rights reserved.") }}</p>
+      <ul>
+        {% for l in L.bottom_links %}
+        <li><a href="{{ l.href }}">{{ l.label }}</a></li>
+        {% endfor %}
+      </ul>
+      <button type="button" class="mf-totop" id="mf-totop" aria-label="{{ _('Back to top') }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+        <span>{{ _("Back to top") }}</span>
+      </button>
+    </div>
+  </div>
+</footer>
+
+<style id="mf-footer-css">
+  .mf-footer { --mff-bg: #070908; --mff-card: rgba(255,255,255,.04); --mff-line: rgba(255,255,255,.09); --mff-text: #ededed; --mff-muted: #8d9791;
+               --mff-link: #a8b2ac; --mff-accent: #dce9e1; --mff-accent-text: #08100b; --mff-ok: #34d399; --mff-warn: #fbbf24; --mff-bad: #f87171;
+               position: relative; z-index: 10; width: 100%; box-sizing: border-box; background: var(--mff-bg); color: var(--mff-text);
+               border-top: 1px solid var(--mff-line); font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  html[data-theme="light"] .mf-footer { --mff-bg: #eef2ee; --mff-card: rgba(15,32,22,.04); --mff-line: rgba(15,32,22,.12); --mff-text: #0f1a14; --mff-muted: #52625a;
+               --mff-link: #3d4d43; --mff-accent: #0f1a14; --mff-accent-text: #f4f7f3; --mff-ok: #047857; --mff-warn: #92400e; --mff-bad: #b91c1c; }
+  .mf-footer *, .mf-footer *::before, .mf-footer *::after { box-sizing: border-box; }
+  .mf-footer a { text-decoration: none; }
+  .mf-footer ul { list-style: none; margin: 0; padding: 0; }
+  .mf-footer-inner { max-width: 1280px; margin: 0 auto; padding: 56px 24px calc(84px + env(safe-area-inset-bottom, 0px)); }
+
+  .mf-footer-top { display: grid; gap: 40px; grid-template-columns: 1fr; }
+  @media (min-width: 1024px) { .mf-footer-top { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 64px; } }
+
+  .mf-footer-logo { display: inline-flex; align-items: center; gap: 12px; color: var(--mff-text); font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+  .mf-footer-logo img { height: 36px; width: auto; }
+  .mf-footer-tagline { margin: 18px 0 20px; max-width: 360px; font-size: 14px; line-height: 1.7; color: var(--mff-muted); }
+
+  .mf-status { display: inline-flex; align-items: center; gap: 9px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--mff-line);
+               background: var(--mff-card); font: 500 12px 'Roboto Mono', ui-monospace, monospace; color: var(--mff-muted); }
+  .mf-status:hover { border-color: var(--mff-muted); }
+  .mf-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mff-muted); flex-shrink: 0; }
+  .mf-status[data-state="ok"] { color: var(--mff-ok); } .mf-status[data-state="ok"] .mf-status-dot { background: var(--mff-ok); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: mf-pulse 2s infinite; }
+  .mf-status[data-state="degraded"] { color: var(--mff-warn); } .mf-status[data-state="degraded"] .mf-status-dot { background: var(--mff-warn); }
+  .mf-status[data-state="down"] { color: var(--mff-bad); } .mf-status[data-state="down"] .mf-status-dot { background: var(--mff-bad); }
+  @keyframes mf-pulse { 70% { box-shadow: 0 0 0 7px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+
+  .mf-social { display: flex; gap: 10px; margin-top: 20px !important; }
+  .mf-social a { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--mff-link);
+                 border: 1px solid var(--mff-line); background: var(--mff-card); transition: color .15s, border-color .15s, transform .15s; }
+  .mf-social a:hover { color: var(--mff-text); border-color: var(--mff-muted); transform: translateY(-2px); }
+  .mf-social svg { width: 17px; height: 17px; }
+
+  /* Colonnes */
+  .mf-footer-cols { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--mff-line); }
+  @media (min-width: 768px) { .mf-footer-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; border-top: 0; } }
+  .mf-fcol { border-bottom: 1px solid var(--mff-line); }
+  @media (min-width: 768px) { .mf-fcol { border-bottom: 0; } }
+  .mf-fcol summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 16px 2px;
+                     font: 600 12px 'Inter', sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--mff-text); -webkit-tap-highlight-color: transparent; }
+  .mf-fcol summary::-webkit-details-marker { display: none; }
+  @media (min-width: 768px) { .mf-fcol summary { cursor: default; padding: 0 0 16px; pointer-events: none; } .mf-fchev { display: none; } }
+  .mf-fchev { color: var(--mff-muted); transition: transform .2s ease; }
+  .mf-fcol[open] .mf-fchev { transform: rotate(180deg); }
+  .mf-fcol ul { display: grid; gap: 11px; padding: 2px 2px 18px; }
+  @media (min-width: 768px) { .mf-fcol ul { padding: 0; } }
+  .mf-fcol a { font-size: 14px; color: var(--mff-link); transition: color .15s; display: inline-block; padding: 1px 0; }
+  .mf-fcol a:hover, .mf-fcol a:focus-visible { color: var(--mff-text); }
+
+  /* Bandeau d'appel */
+  .mf-footer-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 48px; padding: 24px; border-radius: 16px;
+                   border: 1px solid var(--mff-line); background: var(--mff-card); }
+  @media (min-width: 720px) { .mf-footer-cta { flex-direction: row; align-items: center; justify-content: space-between; padding: 26px 30px; } }
+  .mf-footer-cta strong { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+  .mf-footer-cta span { display: block; margin-top: 4px; font-size: 14px; color: var(--mff-muted); }
+  .mf-footer-btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 22px; border-radius: 12px; font-weight: 600; font-size: 14px;
+                   background: var(--mff-accent); color: var(--mff-accent-text) !important; border: 1px solid var(--mff-accent); transition: transform .15s, opacity .15s; white-space: nowrap; }
+  .mf-footer-btn:hover { transform: translateY(-2px); opacity: .92; }
+
+  /* Bas de page */
+  .mf-footer-bottom { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--mff-line); }
+  @media (min-width: 900px) { .mf-footer-bottom { flex-direction: row; align-items: center; justify-content: space-between; } }
+  @media (min-width: 900px) { .mf-footer-inner { padding-bottom: 40px; } .mf-footer-bottom { padding-right: 72px; } }
+  .mf-footer-bottom p { margin: 0; font-size: 13px; color: var(--mff-muted); }
+  .mf-footer-bottom ul { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  .mf-footer-bottom ul a { font-size: 13px; color: var(--mff-muted); transition: color .15s; }
+  .mf-footer-bottom ul a:hover { color: var(--mff-text); }
+  .mf-totop { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; cursor: pointer; background: transparent;
+              color: var(--mff-muted); border: 1px solid var(--mff-line); font: 500 12px 'Inter', sans-serif; transition: color .15s, border-color .15s; }
+  .mf-totop:hover { color: var(--mff-text); border-color: var(--mff-muted); }
+
+  @media (prefers-reduced-motion: reduce) { .mf-status-dot, .mf-social a, .mf-footer-btn { animation: none !important; transition: none !important; } }
+</style>
+
+<script>
+(function () {
+  'use strict';
+  var footer = document.querySelector('.mf-footer');
+  if (!footer) return;
+
+  /* Année automatique */
+  [].forEach.call(footer.querySelectorAll('[data-mf-year]'), function (n) { n.textContent = new Date().getFullYear(); });
+
+  /* Colonnes : repliées sur mobile, toujours ouvertes sur grand écran */
+  var cols = [].slice.call(footer.querySelectorAll('.mf-fcol'));
+  var mq = window.matchMedia('(min-width: 768px)');
+  function layout() { cols.forEach(function (d) { d.open = mq.matches; }); }
+  layout();
+  if (mq.addEventListener) mq.addEventListener('change', layout); else if (mq.addListener) mq.addListener(layout);
+
+  /* Retour en haut */
+  var top = document.getElementById('mf-totop');
+  if (top) top.addEventListener('click', function () {
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  });
+
+  /* Statut en direct */
+  var pill = document.getElementById('mf-status');
+  if (pill) {
+    var text = pill.querySelector('.mf-status-text');
+    var T = {
+      ok: {{ _("All systems operational")|tojson }},
+      degraded: {{ _("Degraded performance")|tojson }},
+      down: {{ _("Status unavailable")|tojson }}
+    };
+    function set(state) { pill.setAttribute('data-state', state); text.textContent = T[state]; }
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
+    fetch('/api/v1/status', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) { var s = j && j.data && j.data.status; set(s === 'operational' ? 'ok' : (s ? 'degraded' : 'down')); })
+      .catch(function () { set('down'); })
+      .then(function () { clearTimeout(timer); });
+  }
+
+  if (window.lucide && window.lucide.createIcons) { try { window.lucide.createIcons(); } catch (e) {} }
+})();
+</script>

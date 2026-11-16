@@ -1,17 +1,3 @@
-{% if not session.get('user_id') %}<!DOCTYPE html>
-<html lang="{{ current_lang|default('en') }}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="robots" content="noindex, nofollow">
-    <meta http-equiv="refresh" content="0;url={{ url_for('connect') }}">
-    <title>Mindus Forge</title>
-    <style>html,body{background:#0a0a0a;margin:0}</style>
-</head>
-<body>
-    <script>window.location.replace({{ url_for('connect')|tojson }});</script>
-</body>
-</html>
-{% else %}
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
@@ -1772,80 +1758,7 @@ console.log((await api.get("/credits")).data.forge_credits);</pre>{% endraw %}
 
 </main>
 
-<footer class="footer-dark">
-  <div style="max-width: 1600px; margin: 0 auto; padding: 64px 24px;">
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
-      
-      <div class="lg:col-span-2">
-        <div class="flex items-center space-x-3 mb-6">
-          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-9 w-auto">
-          <span class="font-bold text-xl text-white">Mindus Forge</span>
-        </div>
-        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
-          {{ _("The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.") }}
-        </p>
-        <div class="flex space-x-4">
-          <a href="#" class="text-gray-500 hover:text-white transition-colors">
-            <i data-lucide="github" class="w-5 h-5"></i>
-          </a>
-          <a href="#" class="text-gray-500 hover:text-white transition-colors">
-            <i data-lucide="twitter" class="w-5 h-5"></i>
-          </a>
-          <a href="#" class="text-gray-500 hover:text-white transition-colors">
-            <i data-lucide="linkedin" class="w-5 h-5"></i>
-          </a>
-        </div>
-      </div>
-      
-      <div>
-        <h4 class="font-semibold text-base mb-4">{{ _("Documentation") }}</h4>
-        <ul class="space-y-3">
-          <li><a href="#introduction" class="text-gray-500 hover:text-white text-sm">{{ _("Introduction") }}</a></li>
-          <li><a href="#quick-start" class="text-gray-500 hover:text-white text-sm">{{ _("Quick Start") }}</a></li>
-          <li><a href="#api-reference" class="text-gray-500 hover:text-white text-sm">{{ _("API Reference") }}</a></li>
-          <li><a href="#guides" class="text-gray-500 hover:text-white text-sm">{{ _("Guides") }}</a></li>
-          <li><a href="#sdks" class="text-gray-500 hover:text-white text-sm">{{ _("SDKs") }}</a></li>
-        </ul>
-      </div>
-      
-      <div>
-        <h4 class="font-semibold text-base mb-4">{{ _("Tools") }}</h4>
-        <ul class="space-y-3">
-          <li><a href="#playground" class="text-gray-500 hover:text-white text-sm">{{ _("API Playground") }}</a></li>
-          <li><a href="#changelog" class="text-gray-500 hover:text-white text-sm">{{ _("Changelog") }}</a></li>
-          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">{{ _("API Keys") }}</a></li>
-          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">{{ _("Pricing") }}</a></li>
-        </ul>
-      </div>
-      
-      <div>
-        <h4 class="font-semibold text-base mb-4">{{ _("Support") }}</h4>
-        <ul class="space-y-3">
-          <li><a href="#support" class="text-gray-500 hover:text-white text-sm">{{ _("Help Center") }}</a></li>
-          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">{{ _("Contact Support") }}</a></li>
-          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">{{ _("Privacy Policy") }}</a></li>
-          <li><a href="/terme" class="text-gray-500 hover:text-white text-sm">{{ _("Terms of Service") }}</a></li>
-        </ul>
-      </div>
-    </div>
-    
-    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
-      <p class="text-gray-600 text-sm">{{ _("© 2026 Mindus Forge. All rights reserved.") }}</p>
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2 text-xs">
-          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
-          <span class="text-emerald-400 font-mono">{{ _("All systems operational") }}</span>
-        </div>
-        <div class="flex space-x-5">
-          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">{{ _("Privacy") }}</a>
-          <a href="/terme" class="text-gray-600 hover:text-white text-xs">{{ _("Terms") }}</a>
-          <a href="/notice" class="text-gray-600 hover:text-white text-xs">{{ _("Legal") }}</a>
-          <a href="/explore" class="text-gray-600 hover:text-white text-xs">{{ _("Explore") }}</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</footer>
+{% include '_public_footer.html' %}
 
 <script>
     window.MFDOC = {
@@ -2522,5 +2435,3 @@ document.addEventListener('DOMContentLoaded', function() {
 {% include '_public_theme_fab.html' %}
 </body>
 </html>
-{% endif %}
-
