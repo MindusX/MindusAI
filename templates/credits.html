@@ -989,8 +989,60 @@ html[data-theme="light"] .text-red-400 { color: #b91c1c !important; }
 html[data-theme="light"] .text-white { color: #0f1a14 !important; }
 html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important; }
 </style>
+    <style id="cr-css">
+        /* PAGE CRÉDITS — mise en page à plat (comme API Keys) */
+        .cr-page { max-width: 1040px; margin: 0 auto; padding: 28px 20px 96px; box-sizing: border-box; }
+        @media (min-width: 1024px) { .cr-page { padding: 40px 32px 56px; } }
+        .cr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }
+        .cr-head-text { min-width: 0; flex: 1 1 280px; }
+        .cr-title { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin: 0 0 10px; color: var(--text-primary); }
+        .cr-desc { font-size: .9375rem; line-height: 1.6; color: var(--text-secondary); max-width: 520px; margin: 0; }
+        .cr-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .cr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+        .cr-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+        .cr-metric { display: flex; flex-direction: column; gap: 6px; padding: 18px 16px 18px 0; min-width: 0; }
+        .cr-metric:nth-of-type(even) { padding-left: 16px; border-left: 1px solid var(--border-color); }
+        .cr-metric:nth-of-type(n+3) { border-top: 1px solid var(--border-color); }
+        .cr-label { font-size: .75rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+        .cr-number { font-size: 2.25rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+        .cr-value { font-size: 1.25rem; font-weight: 600; line-height: 1.2; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+        .cr-sub { font-size: .8125rem; color: var(--text-secondary); }
+        @media (min-width: 900px) {
+            .cr-overview { grid-template-columns: 1.2fr 1fr 1fr 1fr; }
+            .cr-metric { padding: 20px 20px; }
+            .cr-metric:first-of-type { padding-left: 0; }
+            .cr-metric:nth-of-type(n+2) { border-left: 1px solid var(--border-color); }
+            .cr-metric:nth-of-type(n+3) { border-top: 0; }
+        }
+        .cr-number.tick { animation: crTick .6s ease; }
+        @keyframes crTick { 0% { color: var(--accent, #2979FF); } 100% { color: var(--text-primary); } }
+
+        .cr-live { display: inline-flex; align-items: center; gap: 7px; margin: 10px 0 0; font-size: .75rem; color: var(--text-muted); }
+        .cr-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.55); animation: crPulse 2s infinite; }
+        .cr-live.offline .cr-live-dot { background: #f87171; animation: none; }
+        @keyframes crPulse { 70% { box-shadow: 0 0 0 7px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+
+        .cr-section { padding: 26px 0 8px; }
+        .cr-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+        .cr-h2 { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; margin: 0 0 4px; color: var(--text-primary); }
+        .cr-muted { font-size: .875rem; color: var(--text-secondary); margin: 0; }
+        .cr-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: .8125rem; color: var(--text-secondary); }
+        .cr-cols { display: grid; grid-template-columns: 1fr; gap: 0 40px; margin-top: 18px; border-top: 1px solid var(--border-color); }
+        @media (min-width: 900px) { .cr-cols { grid-template-columns: 1fr 1fr; } }
+        .cr-list > * { padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+        .cr-list > *:last-child { border-bottom: 0; }
+        .cr-note { display: flex; gap: 12px; margin-top: 26px; padding: 14px 16px; border-radius: 8px; background: color-mix(in srgb, var(--text-primary) 4%, transparent); color: var(--text-secondary); font-size: .875rem; line-height: 1.55; }
+        .cr-note svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+        .cr-note p { margin: 0 0 6px; } .cr-note p:last-child { margin: 0; }
+        .cr-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; }
+        .cr-back { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: .8125rem; color: var(--text-secondary); text-decoration: none; }
+        .cr-back:hover { color: var(--text-primary); }
+        .cr-back svg { width: 15px; height: 15px; }
+    </style>
+    <link rel="stylesheet" href="/static/css/mf-flat.css?v=1">
 </head>
-<body class="h-dvh flex overflow-hidden">
+<body class="mf-flat h-dvh flex overflow-hidden">
 
 <!-- ============================================================
      OVERLAY MOBILE
@@ -1202,16 +1254,19 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
          SCROLLABLE CONTENT
     ============================================================ -->
     <div class="flex-1 overflow-y-auto custom-scrollbar">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
+        <div class="cr-page">
 
-            <div class="section-header">
-                <div class="section-badge">
-                    <i data-lucide="coins"></i>
-                    <span>CREDITS_MANAGEMENT</span>
+            <!-- ===== En-tête ===== -->
+            <header class="cr-head">
+                <div class="cr-head-text">
+                    <h1 class="cr-title">{{ _("Credits") }}</h1>
+                    <p class="cr-desc">{{ _("Manage your credits and track your usage across the platform") }}</p>
                 </div>
-                <h1 class="section-heading">{{ _("Credit") }} <span class="text-gradient-modern">{{ _("Balance") }}</span></h1>
-                <p class="section-description">{{ _("Manage your credits and track your usage across the platform") }}</p>
-            </div>
+                <div class="cr-head-actions">
+                    <a href="/pricing#packs" class="mf-btn"><i data-lucide="package"></i><span>{{ _("Buy a Pack") }}</span></a>
+                    <a href="/pricing" class="mf-btn primary"><i data-lucide="arrow-up-circle"></i><span>{{ _("Upgrade Plan") }}</span></a>
+                </div>
+            </header>
 
             <div id="loadingState" class="flex justify-center py-12">
                 <div class="loading-spinner"></div>
@@ -1221,163 +1276,115 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
 
                 <div id="alertBanner" class="mb-6 rounded p-4" style="display: none;"></div>
 
-                <!-- ============================================================
-                     FORGE QUOTA CARD
-                ============================================================ -->
-                <div class="mb-8">
-                    <div class="quota-card">
-                        <div class="quota-header">
-                            <div class="quota-title">
-                                <div class="quota-title-icon">
-                                    <i data-lucide="hammer" class="w-5 h-5"></i>
-                                </div>
-                                <div class="quota-title-text">
-                                    <h3>{{ _("Forge Generations") }}</h3>
-                                    <p>{{ _("Code generation quota · Resets monthly") }}</p>
-                                </div>
-                            </div>
-                            <span class="quota-badge" id="forgeQuotaBadge">
-                                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                                <span id="forgeQuotaBadgeText">{{ _("Loading...") }}</span>
-                            </span>
-                        </div>
-
-                        <div class="quota-numbers">
-                            <span class="quota-current" id="forgeQuotaUsed">0</span>
-                            <span class="quota-separator">/</span>
-                            <span class="quota-total" id="forgeQuotaTotal">0</span>
-                            <span class="quota-unit">{{ _("generations this month") }}</span>
-                        </div>
-
-                        <div class="quota-progress-wrapper">
-                            <div class="quota-progress-header">
-                                <span><strong id="forgeQuotaPercent">0%</strong> {{ _("used") }}</span>
-                                <span><strong id="forgeQuotaRemaining">0</strong> {{ _("remaining") }}</span>
-                            </div>
-                            <div class="quota-progress-bar">
-                                <div class="quota-progress-fill" id="forgeQuotaProgress" style="width: 0%;"></div>
-                            </div>
-                        </div>
-
-                        <div class="quota-footer">
-                            <div class="quota-info">
-                                <i data-lucide="info" class="w-4 h-4"></i>
-                                <span id="forgeQuotaResetText">{{ _("Resets on the 1st of next month") }}</span>
-                            </div>
-                            <div class="quota-actions">
-                                <a href="/pricing" class="quota-btn quota-btn-secondary">
-                                    <i data-lucide="arrow-up-circle" class="w-4 h-4"></i>
-                                    {{ _("Upgrade Plan") }}
-                                </a>
-                                <a href="/pricing#packs" class="quota-btn quota-btn-primary">
-                                    <i data-lucide="package" class="w-4 h-4"></i>
-                                    {{ _("Buy a Pack") }}
-                                </a>
-                            </div>
-                        </div>
-
-                        <div id="forgeQuotaWarning" class="quota-warning-banner" style="display: none;">
-                            <div class="banner-icon">
-                                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400"></i>
-                            </div>
-                            <div class="banner-content">
-                                <div class="banner-title" id="forgeQuotaWarningTitle">{{ _("Running low on generations") }}</div>
-                                <div class="banner-text" id="forgeQuotaWarningText">
-                                    {{ _("You have 2 generations left this month. Consider upgrading or buying a pack.") }}
-                                </div>
-                            </div>
-                        </div>
+                <!-- ===== Vue d'ensemble (compteurs en direct) ===== -->
+                <section class="cr-overview" aria-labelledby="cr-ov-title">
+                    <h2 class="cr-sr" id="cr-ov-title">{{ _("Overview") }}</h2>
+                    <div class="cr-metric cr-metric-main">
+                        <span class="cr-label">{{ _("Available Credits") }}</span>
+                        <span class="cr-number" id="forgeCredits" aria-live="polite">0</span>
+                        <span class="cr-sub" id="creditsHint">{{ _("1 credit = 1 generation") }}</span>
                     </div>
+                    <div class="cr-metric">
+                        <span class="cr-label">{{ _("Current Plan") }}</span>
+                        <span class="cr-value" id="planType">{{ _("Loading...") }}</span>
+                        <span class="cr-sub" id="planStatus">{{ _("Status: --") }}</span>
+                    </div>
+                    <div class="cr-metric">
+                        <span class="cr-label">{{ _("Billing Cycle") }}</span>
+                        <span class="cr-value" id="billingInfo">--</span>
+                        <span class="cr-sub" id="nextBilling">{{ _("Next: --") }}</span>
+                    </div>
+                    <div class="cr-metric">
+                        <span class="cr-label">{{ _("API Calls") }}</span>
+                        <span class="cr-value" id="apiCalls">0</span>
+                        <span class="cr-sub" id="apiLimit">{{ _("Limit: --") }}</span>
+                    </div>
+                </section>
+                <div class="cr-live" id="creditsLive" role="status">
+                    <span class="cr-live-dot"></span>
+                    <span id="creditsLiveText">{{ _("Live") }}</span>
                 </div>
 
-                <!-- Stats Grid -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    <div class="stats-card p-6 text-center">
-                        <i data-lucide="coins" class="w-8 h-8 text-amber-400 mx-auto mb-3"></i>
-                        <p class="text-sm text-gray-400 mb-1">{{ _("Available Credits") }}</p>
-                        <p class="credits-number" id="forgeCredits">0</p>
-                        <p class="text-xs text-gray-500 mt-2" id="creditsHint">{{ _("1 credit = 1 generation") }}</p>
+                <!-- ===== Quota de générations ===== -->
+                <section class="cr-section" aria-labelledby="cr-quota-title">
+                    <div class="cr-section-head">
+                        <div>
+                            <h2 class="cr-h2" id="cr-quota-title">{{ _("Forge Generations") }}</h2>
+                            <p class="cr-muted">{{ _("Code generation quota · Resets monthly") }}</p>
+                        </div>
+                        <span class="quota-badge" id="forgeQuotaBadge">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                            <span id="forgeQuotaBadgeText">{{ _("Loading...") }}</span>
+                        </span>
                     </div>
 
-                    <div class="stats-card p-6 text-center">
-                        <i data-lucide="crown" class="w-8 h-8 text-purple-400 mx-auto mb-3"></i>
-                        <p class="text-sm text-gray-400 mb-1">{{ _("Current Plan") }}</p>
-                        <p class="text-2xl font-bold text-white" id="planType">{{ _("Loading...") }}</p>
-                        <p class="text-xs text-gray-500 mt-2" id="planStatus">{{ _("Status: --") }}</p>
+                    <div class="quota-numbers">
+                        <span class="quota-current" id="forgeQuotaUsed">0</span>
+                        <span class="quota-separator">/</span>
+                        <span class="quota-total" id="forgeQuotaTotal">0</span>
+                        <span class="quota-unit">{{ _("generations this month") }}</span>
                     </div>
 
-                    <div class="stats-card p-6 text-center">
-                        <i data-lucide="calendar" class="w-8 h-8 text-blue-400 mx-auto mb-3"></i>
-                        <p class="text-sm text-gray-400 mb-1">{{ _("Billing Cycle") }}</p>
-                        <p class="text-lg font-semibold text-white" id="billingInfo">--</p>
-                        <p class="text-xs text-gray-500 mt-2" id="nextBilling">{{ _("Next: --") }}</p>
+                    <div class="quota-progress-wrapper">
+                        <div class="quota-progress-header">
+                            <span><strong id="forgeQuotaPercent">0%</strong> {{ _("used") }}</span>
+                            <span><strong id="forgeQuotaRemaining">0</strong> {{ _("remaining") }}</span>
+                        </div>
+                        <div class="quota-progress-bar">
+                            <div class="quota-progress-fill" id="forgeQuotaProgress" style="width: 0%;"></div>
+                        </div>
                     </div>
 
-                    <div class="stats-card p-6 text-center">
-                        <i data-lucide="gauge" class="w-8 h-8 text-emerald-400 mx-auto mb-3"></i>
-                        <p class="text-sm text-gray-400 mb-1">{{ _("API Calls") }}</p>
-                        <p class="text-2xl font-bold text-white" id="apiCalls">0</p>
-                        <p class="text-xs text-gray-500 mt-2" id="apiLimit">{{ _("Limit: --") }}</p>
+                    <div class="cr-foot">
+                        <i data-lucide="info" class="w-4 h-4"></i>
+                        <span id="forgeQuotaResetText">{{ _("Resets on the 1st of next month") }}</span>
                     </div>
-                </div>
 
-                <!-- Plan Details -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                    <div class="card-corporate p-6">
-                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                            <i data-lucide="info" class="w-5 h-5 text-blue-400"></i>
-                            {{ _("Plan Features") }}
-                        </h3>
-                        <div id="planFeatures" class="space-y-2">
+                    <div id="forgeQuotaWarning" class="quota-warning-banner" style="display: none;">
+                        <div class="banner-icon">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400"></i>
+                        </div>
+                        <div class="banner-content">
+                            <div class="banner-title" id="forgeQuotaWarningTitle">{{ _("Running low on generations") }}</div>
+                            <div class="banner-text" id="forgeQuotaWarningText">
+                                {{ _("You have 2 generations left this month. Consider upgrading or buying a pack.") }}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===== Fonctionnalités + activité ===== -->
+                <div class="cr-cols">
+                    <section class="cr-section" aria-labelledby="cr-feat-title">
+                        <h2 class="cr-h2" id="cr-feat-title">{{ _("Plan Features") }}</h2>
+                        <div id="planFeatures" class="cr-list">
                             <div class="loading-spinner w-6 h-6"></div>
                         </div>
-                    </div>
+                    </section>
 
-                    <div class="card-corporate p-6">
-                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                            <i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i>
-                            {{ _("Recent Activity") }}
-                        </h3>
-                        <div id="recentActivity" class="space-y-3">
-                            <div class="text-center text-gray-500 py-4">{{ _("No recent activity") }}</div>
+                    <section class="cr-section" aria-labelledby="cr-act-title">
+                        <h2 class="cr-h2" id="cr-act-title">{{ _("Recent Activity") }}</h2>
+                        <div id="recentActivity" class="cr-list">
+                            <div class="cr-muted py-4">{{ _("No recent activity") }}</div>
                         </div>
-                    </div>
+                    </section>
                 </div>
 
-                <!-- What is a credit? -->
-                <div class="card-corporate p-6 mb-8">
-                    <h3 class="text-lg font-semibold text-white mb-3 flex items-center gap-2">
-                        <i data-lucide="help-circle" class="w-5 h-5 text-gray-400"></i>
-                        {{ _("What is a credit?") }}
-                    </h3>
-                    <div class="text-sm text-gray-400 space-y-2">
+                <!-- ===== Note ===== -->
+                <div class="cr-note">
+                    <i data-lucide="info"></i>
+                    <div>
                         <p>{{ _("1 credit = 1 complete generation session where Mindus Forge analyzes your context and produces production-ready code.") }}</p>
-                        <p class="text-xs text-gray-500">{{ _("Small iterative fixes within the same session do NOT count as a new generation.") }}</p>
+                        <p>{{ _("Small iterative fixes within the same session do NOT count as a new generation.") }}</p>
                     </div>
                 </div>
 
-                <!-- Action Buttons -->
-                <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                    <a href="/pricing" class="btn-primary px-8 py-3 rounded font-semibold text-center inline-flex items-center justify-center">
-                        <i data-lucide="credit-card" class="w-5 h-5 mr-2"></i>
-                        {{ _("Upgrade Plan") }}
-                    </a>
-                    <a href="/payments/portal" class="btn-secondary px-8 py-3 rounded font-semibold text-center inline-flex items-center justify-center">
-                        <i data-lucide="settings" class="w-5 h-5 mr-2"></i>
-                        {{ _("Manage Billing") }}
-                    </a>
-                    <a href="/mindus_forge" class="btn-secondary px-8 py-3 rounded font-semibold text-center inline-flex items-center justify-center">
-                        <i data-lucide="hammer" class="w-5 h-5 mr-2"></i>
-                        {{ _("Start Forging") }}
-                    </a>
+                <!-- ===== Liens ===== -->
+                <div class="cr-links">
+                    <a href="/payments/portal" class="mf-btn"><i data-lucide="settings"></i><span>{{ _("Manage Billing") }}</span></a>
+                    <a href="/mindus_forge" class="mf-btn"><i data-lucide="hammer"></i><span>{{ _("Start Forging") }}</span></a>
+                    <a href="/dashboard" class="cr-back"><i data-lucide="arrow-left"></i><span>{{ _("Back to Dashboard") }}</span></a>
                 </div>
-            </div>
-
-            <div class="text-center mt-12">
-                <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-white font-medium transition-colors">
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    {{ _("Back to Dashboard") }}
-                </a>
             </div>
         </div>
     </div>
@@ -1430,6 +1437,50 @@ const PLAN_FORGE_MONTHLY_QUOTA = {
 };
 
 let currentPlanType = 'free_tier';
+
+// ============================================================
+// COMPTEURS DYNAMIQUES (animation + mise à jour en direct)
+// ============================================================
+const _counterState = {};
+function setCounter(id, value, opts) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const target = Number(value);
+    if (!isFinite(target)) { el.textContent = value; return; }
+    const prev = _counterState[id];
+    _counterState[id] = target;
+    if (prev === undefined || prev === target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.textContent = target.toLocaleString();
+        return;
+    }
+    const start = performance.now(), dur = 700;
+    if (opts && opts.flash) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+    (function step(now) {
+        const t = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.round(prev + (target - prev) * e).toLocaleString();
+        if (t < 1) requestAnimationFrame(step); else el.textContent = target.toLocaleString();
+    })(start);
+}
+function setLiveStatus(ok) {
+    const box = document.getElementById('creditsLive'), txt = document.getElementById('creditsLiveText');
+    if (!box || !txt) return;
+    box.classList.toggle('offline', !ok);
+    txt.textContent = ok ? 'Live · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Offline · retrying';
+}
+// Quotas mensuels réels : lus depuis le backend (/payments/plans), plus de valeurs figées
+function applyPlansFromBackend(plansData) {
+    if (!plansData || !plansData.plans) return;
+    Object.keys(plansData.plans).forEach(function (key) {
+        const p = plansData.plans[key];
+        if (p && typeof p.forge_credits === 'number') {
+            PLAN_FORGE_MONTHLY_QUOTA[key] = p.forge_credits;
+            PLAN_CREDITS[key] = p.forge_credits;
+            if (PLAN_DISPLAY[key] && Array.isArray(p.features) && p.features.length) PLAN_DISPLAY[key].features = p.features;
+            if (PLAN_DISPLAY[key] && p.name) PLAN_DISPLAY[key].name = p.name;
+        }
+    });
+}
+
 let isVip = false;
 let forgeQuotaUsed = 0;
 let forgeQuotaTotal = 0;
@@ -1545,10 +1596,10 @@ function renderForgeQuota(data) {
     forgeQuotaUsed = used;
     forgeQuotaTotal = totalQuota;
 
-    document.getElementById('forgeQuotaUsed').textContent = used;
-    document.getElementById('forgeQuotaTotal').textContent = totalQuota;
+    setCounter('forgeQuotaUsed', used);
+    setCounter('forgeQuotaTotal', totalQuota);
     document.getElementById('forgeQuotaPercent').textContent = `${percent}%`;
-    document.getElementById('forgeQuotaRemaining').textContent = remaining;
+    setCounter('forgeQuotaRemaining', remaining);
 
     const progressFill = document.getElementById('forgeQuotaProgress');
     progressFill.style.width = `${percent}%`;
@@ -1643,10 +1694,13 @@ async function loadSidebarUserInfo() {
 // ============================================================
 async function loadCreditsData() {
     try {
-        const [creditsResponse, subscriptionResponse] = await Promise.all([
+        const [creditsResponse, subscriptionResponse, plansResponse] = await Promise.all([
             axios.get('/payments/credits'),
-            axios.get('/payments/subscription')
+            axios.get('/payments/subscription'),
+            axios.get('/payments/plans').catch(function () { return null; })
         ]);
+        if (plansResponse) applyPlansFromBackend(plansResponse.data);
+        setLiveStatus(true);
 
         const creditsData = creditsResponse.data;
         const subData = subscriptionResponse.data.subscription;
@@ -1657,7 +1711,7 @@ async function loadCreditsData() {
         const popupCreditsAmount = document.getElementById('popup-credits-amount');
         if (popupCreditsAmount) popupCreditsAmount.textContent = creditsData.forge_credits;
 
-        document.getElementById('forgeCredits').textContent = creditsData.forge_credits;
+        setCounter('forgeCredits', creditsData.forge_credits, { flash: true });
         document.getElementById('planType').textContent = PLAN_DISPLAY[creditsData.plan_type]?.name || creditsData.plan_type;
 
         let statusText = '';
@@ -1670,8 +1724,8 @@ async function loadCreditsData() {
             default: statusText = creditsData.plan_status;
         }
         document.getElementById('planStatus').innerHTML = `<span class="${statusColor}">${statusText}</span>`;
-        document.getElementById('apiCalls').textContent = creditsData.api_calls_used;
-        document.getElementById('apiLimit').textContent = `Limit: ${creditsData.api_calls_limit}`;
+        setCounter('apiCalls', creditsData.api_calls_used);
+        document.getElementById('apiLimit').textContent = `Limit: ${Number(creditsData.api_calls_limit).toLocaleString()}`;
 
         if (subData.current_period_end) {
             document.getElementById('billingInfo').textContent = 'Monthly';
@@ -1887,12 +1941,28 @@ async function updateNotificationBadge() {
 // CREDITS REFRESH
 // ============================================================
 let creditsInterval = null;
+let creditsLoading = false;
+
+async function refreshCreditsSafe() {
+    if (creditsLoading || document.hidden) return;
+    creditsLoading = true;
+    try { await loadCreditsData(); } catch (e) { setLiveStatus(false); }
+    finally { creditsLoading = false; }
+}
 
 function startCreditsRefresh() {
     if (creditsInterval) clearInterval(creditsInterval);
-    creditsInterval = setInterval(() => {
-        loadCreditsData();
-    }, 30000);
+    creditsInterval = setInterval(refreshCreditsSafe, 10000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshCreditsSafe(); });
+    window.addEventListener('focus', refreshCreditsSafe);
+    window.addEventListener('online', refreshCreditsSafe);
+    window.addEventListener('offline', function () { setLiveStatus(false); });
+    // Mise à jour immédiate quand un crédit est consommé ailleurs (autre onglet ou autre page)
+    window.addEventListener('mf:credits-changed', refreshCreditsSafe);
+    try {
+        if ('BroadcastChannel' in window) { new BroadcastChannel('mf-credits').onmessage = refreshCreditsSafe; }
+    } catch (e) {}
+    window.addEventListener('storage', function (e) { if (e.key === 'mf_credits_ping') refreshCreditsSafe(); });
 }
 
 // ============================================================
