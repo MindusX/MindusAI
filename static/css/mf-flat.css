@@ -1,0 +1,120 @@
+/* ============================================================
+   MINDUS FORGE — STYLE PLAT ET PRO (comme API Keys / Mon réseau)
+   Actif seulement sur <body class="mf-flat">.
+   Principe : pas de cartes encadrées, les champs et les listes sont
+   posés directement sur la page, séparés par de fines lignes ;
+   boutons compacts ; couleurs issues des variables du thème.
+   ============================================================ */
+body.mf-flat { --mf-radius: 8px; --mf-line: var(--border-color, rgba(255,255,255,.12)); }
+
+/* ---------- Cartes -> sections à plat ---------- */
+body.mf-flat .form-card,
+body.mf-flat .ai-site-card,
+body.mf-flat .stat-card,
+body.mf-flat .job-card,
+body.mf-flat .app-card,
+body.mf-flat .applicant-card,
+body.mf-flat .job-hero-card,
+body.mf-flat .hero-card,
+body.mf-flat .apply-card,
+body.mf-flat .build-card,
+body.mf-flat .preset-card,
+body.mf-flat .live-panel,
+body.mf-flat .live-stat-card,
+body.mf-flat .quota-card,
+body.mf-flat .stats-card,
+body.mf-flat .card-corporate,
+body.mf-flat .sticky-actions {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+}
+body.mf-flat .form-card,
+body.mf-flat .ai-site-card,
+body.mf-flat .build-card,
+body.mf-flat .live-panel,
+body.mf-flat .apply-card,
+body.mf-flat .card-corporate,
+body.mf-flat .quota-card {
+    padding: 22px 2px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid var(--mf-line) !important;
+}
+body.mf-flat .form-card:hover, body.mf-flat .job-card:hover, body.mf-flat .app-card:hover,
+body.mf-flat .applicant-card:hover, body.mf-flat .preset-card:hover, body.mf-flat .stat-card:hover,
+body.mf-flat .stats-card:hover { transform: none !important; box-shadow: none !important; }
+
+/* Listes (offres, candidatures, candidats, modèles) : lignes séparées */
+body.mf-flat .job-card,
+body.mf-flat .app-card,
+body.mf-flat .applicant-card,
+body.mf-flat .preset-card {
+    padding: 16px 4px !important;
+    border-bottom: 1px solid var(--mf-line) !important;
+}
+body.mf-flat .job-card:hover, body.mf-flat .app-card:hover,
+body.mf-flat .applicant-card:hover, body.mf-flat .preset-card:hover {
+    background: color-mix(in srgb, var(--text-primary, #ededed) 3%, transparent) !important;
+}
+
+/* Statistiques : chiffres alignés, séparés par un trait vertical */
+body.mf-flat .stat-card, body.mf-flat .stats-card, body.mf-flat .live-stat-card {
+    padding: 4px 16px !important; text-align: left !important;
+    border-left: 1px solid var(--mf-line) !important;
+}
+body.mf-flat .stat-card:first-child, body.mf-flat .stats-card:first-child, body.mf-flat .live-stat-card:first-child { border-left: 0 !important; padding-left: 0 !important; }
+
+/* ---------- Titres de sections et champs ---------- */
+body.mf-flat .form-card > h2, body.mf-flat .form-card > h3,
+body.mf-flat .form-section-title, body.mf-flat .section-title {
+    font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; margin: 0 0 14px; color: var(--text-primary, #ededed);
+}
+body.mf-flat .form-label { font-size: .8125rem; font-weight: 500; color: var(--text-secondary, #888); margin-bottom: 6px; }
+body.mf-flat .form-input, body.mf-flat select.form-input, body.mf-flat textarea.form-input {
+    background: transparent !important;
+    border: 1px solid var(--mf-line) !important;
+    border-radius: var(--mf-radius) !important;
+    padding: 10px 12px !important; font-size: .9375rem !important; min-height: 42px;
+    box-shadow: none !important;
+}
+body.mf-flat .form-input:focus { border-color: var(--text-primary, #ededed) !important; outline: none; }
+body.mf-flat .form-help { font-size: .8125rem; color: var(--text-muted, #666); }
+body.mf-flat .section-divider { margin: 22px 0 14px; }
+
+/* ---------- Boutons compacts ---------- */
+body.mf-flat .mf-btn, body.mf-flat .btn-primary, body.mf-flat .btn-secondary,
+body.mf-flat .btn-hero, body.mf-flat .btn-hero-primary, body.mf-flat .btn-hero-secondary,
+body.mf-flat .btn-apply, body.mf-flat .btn-owner-action, body.mf-flat .btn-secondary-action,
+body.mf-flat .btn-status-primary, body.mf-flat .btn-status-secondary,
+body.mf-flat .btn-ai-builder, body.mf-flat .btn-buy-credits, body.mf-flat .btn-continue-design,
+body.mf-flat .btn-dismiss-draft, body.mf-flat .btn-preview, body.mf-flat .btn-publish,
+body.mf-flat .btn-publish-quick, body.mf-flat .btn-view-drafts, body.mf-flat .btn-view-live,
+body.mf-flat .btn-unpublish, body.mf-flat .btn-skip, body.mf-flat .preset-btn,
+body.mf-flat .quota-btn, body.mf-flat .modal-btn-cancel, body.mf-flat .modal-btn-confirm {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 14px !important; min-height: 0 !important; width: auto !important;
+    font-size: .8125rem !important; font-weight: 500 !important; line-height: 1.2 !important;
+    border-radius: var(--mf-radius) !important; letter-spacing: 0 !important; text-transform: none !important;
+    box-shadow: none !important; white-space: nowrap;
+}
+body.mf-flat .mf-btn svg, body.mf-flat [class*="btn-"] svg { width: 15px; height: 15px; }
+body.mf-flat .mf-btn { border: 1px solid var(--mf-line); background: transparent; color: var(--text-primary, #ededed); cursor: pointer; transition: background .15s, border-color .15s, opacity .15s; }
+body.mf-flat .mf-btn:hover { background: var(--bg-card-hover, #161616); border-color: var(--border-hover, rgba(255,255,255,.2)); }
+body.mf-flat .mf-btn.primary { background: var(--text-primary, #ededed); color: var(--bg-dark, #0a0a0a); border-color: var(--text-primary, #ededed); font-weight: 600 !important; }
+body.mf-flat .mf-btn.primary:hover { opacity: .88; background: var(--text-primary, #ededed); }
+body.mf-flat .mf-btn.danger { color: #f87171; border-color: rgba(239,68,68,.35); }
+body.mf-flat .mf-btn.danger:hover { background: rgba(239,68,68,.1); }
+body.mf-flat .mf-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Barre d'actions du formulaire : plus de gros bloc collant */
+body.mf-flat .mf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 18px 2px 8px; }
+body.mf-flat .mf-actions .mf-spacer { margin-left: auto; }
+body.mf-flat .sticky-actions { position: static !important; padding: 0 !important; }
+
+/* ---------- Titres de page ---------- */
+body.mf-flat .mf-page-head { margin: 0 0 22px; }
+body.mf-flat .mf-page-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 8px; color: var(--text-primary, #ededed); }
+body.mf-flat .mf-page-desc { font-size: .9375rem; line-height: 1.55; color: var(--text-secondary, #888); max-width: 560px; margin: 0; }
