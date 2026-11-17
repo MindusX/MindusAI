@@ -57,7 +57,7 @@
         .sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
         /* ---- Barre de recherche (collée en haut) ---- */
-        .sp-top { position: sticky; top: 0; z-index: 40; background: var(--bg-dark); padding: 12px 16px; }
+        .sp-top { position: sticky; top: 0; z-index: 20; background: var(--bg-dark); padding: 12px 16px; }
         @media (min-width: 768px) { .sp-top { padding: 20px 20px 12px; } }
         .sp-form { display: flex; align-items: center; gap: 10px; }
         .sp-back { width: 40px; height: 40px; border: 0; padding: 0; background: transparent; color: var(--text-primary); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -131,34 +131,31 @@
         .sp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border-color); }
         .sp-head h1 { margin: 0; font-size: 1.0625rem; font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
         .sp-sort { height: 34px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); font-size: .8125rem; padding: 0 8px; max-width: 46%; }
-        .sp-row { display: flex; flex-wrap: wrap; gap: 12px 14px; padding: 16px; }
+        .sp-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; color: inherit; -webkit-tap-highlight-color: transparent; transition: background .15s; }
         .sp-row + .sp-row { border-top: 1px solid var(--border-color); }
-        .sp-av { position: relative; width: 64px; height: 64px; flex: none; border-radius: 50%; background: var(--bg-input, #161616); }
-        @media (min-width: 768px) { .sp-av { width: 72px; height: 72px; } }
+        .sp-row:hover, .sp-row:focus-visible { background: var(--sp-soft); outline: none; }
+        .sp-av { position: relative; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--bg-input, #161616); }
+        @media (min-width: 768px) { .sp-av { width: 64px; height: 64px; } }
         .sp-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
-        .sp-presence { position: absolute; right: 1px; bottom: 1px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--bg-card); }
+        .sp-presence { position: absolute; right: 0; bottom: 0; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--bg-card); }
         .sp-presence.online { background: var(--sp-ok); }
         .sp-presence.away { background: var(--sp-away); }
         .sp-main { flex: 1 1 0; min-width: 0; }
-        .sp-line1 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+        .sp-line1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
         .sp-name { font-size: 1.0625rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-        .sp-name:hover { text-decoration: underline; }
-        .sp-deg { font-size: .875rem; color: var(--text-secondary); }
-        .sp-flag { display: inline-flex; align-items: center; min-height: 20px; padding: 0 6px; border: 1px solid var(--border-color); border-radius: 3px; font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text-secondary); }
-        .sp-headline { margin: 3px 0 0; font-size: .9375rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-        .sp-sub { margin: 3px 0 0; font-size: .875rem; line-height: 1.4; color: var(--text-secondary); overflow-wrap: anywhere; }
+        .sp-row:hover .sp-name { text-decoration: underline; }
+        .sp-deg { font-size: .875rem; color: var(--text-secondary); white-space: nowrap; }
+        .sp-headline { margin: 2px 0 0; font-size: .9375rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+        .sp-sub { margin: 2px 0 0; font-size: .875rem; line-height: 1.4; color: var(--text-secondary); overflow-wrap: anywhere; }
+        .sp-snippet { margin: 6px 0 0; font-size: .875rem; line-height: 1.4; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+        .sp-snippet .lbl { color: var(--text-secondary); }
         .sp-mutual { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: .8125rem; color: var(--text-secondary); }
         .sp-mutual svg { width: 15px; height: 15px; }
-        .sp-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .sp-skill { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 3px; background: var(--sp-soft); font-size: .75rem; font-weight: 500; }
-        .sp-actions { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-        .sp-actions .sp-btn.grow { flex: 1 1 130px; }
-        @media (min-width: 768px) { .sp-actions { flex: 0 0 auto; flex-direction: column; align-items: stretch; width: 150px; align-self: center; } .sp-actions .sp-btn.grow { flex: 0 0 auto; } .sp-actions .sp-state, .sp-actions .sp-link { align-self: center; } }
         .sp-hl { background: var(--sp-hl); color: inherit; border-radius: 2px; padding: 0 1px; }
 
         .sp-skel { display: flex; gap: 14px; padding: 16px; }
         .sp-skel + .sp-skel { border-top: 1px solid var(--border-color); }
-        .sp-skel i { display: block; border-radius: 50%; width: 64px; height: 64px; background: var(--sp-skel); animation: sp-pulse 1.3s ease-in-out infinite; flex: none; }
+        .sp-skel i { display: block; border-radius: 50%; width: 56px; height: 56px; background: var(--sp-skel); animation: sp-pulse 1.3s ease-in-out infinite; flex: none; }
         .sp-skel div { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
         .sp-skel span { display: block; height: 12px; border-radius: 4px; background: var(--sp-skel); animation: sp-pulse 1.3s ease-in-out infinite; }
         .sp-skel span:nth-child(1) { width: 42%; } .sp-skel span:nth-child(2) { width: 78%; } .sp-skel span:nth-child(3) { width: 55%; }
@@ -297,7 +294,7 @@
         accept: {{ _("Accept")|tojson }}, ignore: {{ _("Ignore")|tojson }}, message: {{ _("Message")|tojson }},
         follow: {{ _("Follow")|tojson }}, following: {{ _("Following")|tojson }},
         first: {{ _("1st")|tojson }}, openToWork: {{ _("Open to work")|tojson }}, hiring: {{ _("Hiring")|tojson }},
-        mutual1: {{ _("1 mutual connection")|tojson }}, mutualN: {{ _("{n} mutual connections")|tojson }},
+        mutual1: {{ _("1 mutual connection")|tojson }}, currentRole: {{ _("Current position")|tojson }}, skillsLbl: {{ _("Skills")|tojson }}, mutualN: {{ _("{n} mutual connections")|tojson }},
         titleBrowse: {{ _("{n} members")|tojson }}, titleResults: {{ _("{n} results")|tojson }}, titleFor: {{ _("{n} results for “{q}”")|tojson }},
         recent: {{ _("Recent searches")|tojson }}, trending: {{ _("Trending searches")|tojson }}, clearAll: {{ _("Clear")|tojson }},
         members: {{ _("Members")|tojson }}, useSuggestion: {{ _("Use this suggestion")|tojson }}, noSuggest: {{ _("No suggestions. Press Enter to search.")|tojson }},
@@ -528,37 +525,24 @@
     }
 
     /* ---------- Résultats ---------- */
-    function relButtons(p) {
-        var h = '';
-        if (p.relation === 'connected') h += '<a class="sp-btn outline grow" href="/messages?user=' + p.id + '">' + IC.msg + '<span>' + esc(T.message) + '</span></a>';
-        else if (p.relation === 'pending_sent') h += '<span class="sp-state">' + IC.pend + esc(T.pending) + '</span><button type="button" class="sp-link" data-act="withdraw">' + esc(T.withdraw) + '</button>';
-        else if (p.relation === 'pending_received') h += '<button type="button" class="sp-btn primary grow" data-act="accept">' + IC.check + '<span>' + esc(T.accept) + '</span></button><button type="button" class="sp-btn neutral grow" data-act="reject">' + esc(T.ignore) + '</button>';
-        else h += '<button type="button" class="sp-btn primary grow" data-act="connect">' + IC.plus + '<span>' + esc(T.connect) + '</span></button>';
-        if (p.relation !== 'pending_received') {
-            h += p.is_following
-                ? '<button type="button" class="sp-btn neutral grow" data-act="unfollow" aria-pressed="true">' + IC.check + '<span>' + esc(T.following) + '</span></button>'
-                : '<button type="button" class="sp-btn neutral grow" data-act="follow" aria-pressed="false"><span>' + esc(T.follow) + '</span></button>';
-        }
-        return h;
-    }
     function rowHTML(p) {
         var ws = words(S.q), name = hl(p.name, ws);
         var pres = (p.presence_status === 'online' || p.presence_status === 'away') ? p.presence_status : '';
-        var where = [p.location, p.company].filter(Boolean).join(' · ');
         var skills = (p.skills || []).slice(0, 3);
-        return '<article class="sp-row" data-id="' + p.id + '">' +
-            '<a class="sp-av" href="/profile/' + p.id + '" aria-label="' + esc(p.name) + '">' + avatarImg(p.avatar_url, p.name) + (pres ? '<span class="sp-presence ' + pres + '"></span>' : '') + '</a>' +
-            '<div class="sp-main">' +
-                '<div class="sp-line1"><a class="sp-name" href="/profile/' + p.id + '">' + name + '</a>' +
-                    (p.relation === 'connected' ? '<span class="sp-deg">· ' + esc(T.first) + '</span>' : '') +
-                    (p.open_to_work ? '<span class="sp-flag">' + esc(T.openToWork) + '</span>' : '') +
-                    (p.hiring ? '<span class="sp-flag">' + esc(T.hiring) + '</span>' : '') + '</div>' +
+        var allWs = ws.concat(words(S.skill), words(S.company));
+        var snippet = '';
+        if (p.company) snippet = '<span class="lbl">' + esc(T.currentRole) + ' : </span>' + hl(p.company, allWs);
+        else if (skills.length) snippet = '<span class="lbl">' + esc(T.skillsLbl) + ' : </span>' + skills.map(function (x) { return hl(x, allWs); }).join(' · ');
+        return '<a class="sp-row" data-id="' + p.id + '" href="/profile/' + p.id + '">' +
+            '<span class="sp-av">' + avatarImg(p.avatar_url, p.name) + (pres ? '<span class="sp-presence ' + pres + '"></span>' : '') + '</span>' +
+            '<span class="sp-main">' +
+                '<span class="sp-line1"><span class="sp-name">' + name + '</span>' +
+                    (p.relation === 'connected' ? '<span class="sp-deg">· ' + esc(T.first) + '</span>' : '') + '</span>' +
                 (p.headline ? '<p class="sp-headline">' + hl(p.headline, ws) + '</p>' : '') +
-                (where ? '<p class="sp-sub">' + hl(where, ws) + '</p>' : '') +
-                (p.mutual_connections > 0 ? '<p class="sp-mutual">' + IC.users + '<span>' + esc(p.mutual_connections === 1 ? T.mutual1 : fmt(T.mutualN, num(p.mutual_connections))) + '</span></p>' : '') +
-                (skills.length ? '<div class="sp-skills">' + skills.map(function (s) { return '<span class="sp-skill">' + hl(s, ws.concat(words(S.skill))) + '</span>'; }).join('') + '</div>' : '') +
-            '</div>' +
-            '<div class="sp-actions">' + relButtons(p) + '</div></article>';
+                (p.location ? '<p class="sp-sub">' + hl(p.location, ws.concat(words(S.location))) + '</p>' : '') +
+                (snippet ? '<p class="sp-snippet">' + snippet + '</p>' : '') +
+                (p.mutual_connections > 0 ? '<span class="sp-mutual">' + IC.users + '<span>' + esc(p.mutual_connections === 1 ? T.mutual1 : fmt(T.mutualN, num(p.mutual_connections))) + '</span></span>' : '') +
+            '</span></a>';
     }
     function skeletons(n) {
         var h = ''; for (var i = 0; i < n; i++) h += '<div class="sp-skel" aria-hidden="true"><i></i><div><span></span><span></span><span></span></div></div>';
@@ -627,50 +611,6 @@
         runSearch(true);
     }
 
-    /* ---------- Actions sur un résultat ---------- */
-    function findP(id) { for (var i = 0; i < S.list.length; i++) if (S.list[i].id === id) return S.list[i]; return null; }
-    function refreshRow(p) {
-        var el = document.querySelector('#spList .sp-row[data-id="' + p.id + '"]'); if (!el) return;
-        var tmp = document.createElement('div'); tmp.innerHTML = rowHTML(p); el.replaceWith(tmp.firstChild);
-    }
-    function busy(b, on) { if (b) b.disabled = !!on; }
-    function fail(d) { toast((d && d.error) ? String(d.error) : T.genericErr, true); }
-    function netFail(e) { if (!e || e.message !== '401') toast(T.netErr, true); }
-
-    function act(name, p, btn) {
-        busy(btn, true);
-        var done = function () { busy(btn, false); };
-        if (name === 'connect') {
-            api('POST', '/api/profile/connections/request', { to_user_id: p.id }).then(function (d) {
-                done(); if (!d || !d.success) return fail(d);
-                var c = d.connection || {};
-                if (c.status === 'accepted') { p.relation = 'connected'; toast(T.accepted); } else { p.relation = 'pending_sent'; toast(T.sent); }
-                p.connection_id = c.id || null; refreshRow(p);
-            }).catch(function (e) { done(); netFail(e); });
-        } else if (name === 'withdraw') {
-            api('DELETE', '/api/profile/connections/withdraw/' + p.connection_id).then(function (d) {
-                done(); if (!d || !d.success) return fail(d);
-                p.relation = 'none'; p.connection_id = null; toast(T.withdrawn); refreshRow(p);
-            }).catch(function (e) { done(); netFail(e); });
-        } else if (name === 'accept') {
-            api('PUT', '/api/profile/connections/accept/' + p.connection_id).then(function (d) {
-                done(); if (!d || !d.success) return fail(d);
-                p.relation = 'connected'; toast(T.accepted); refreshRow(p);
-            }).catch(function (e) { done(); netFail(e); });
-        } else if (name === 'reject') {
-            api('PUT', '/api/profile/connections/reject/' + p.connection_id).then(function (d) {
-                done(); if (!d || !d.success) return fail(d);
-                p.relation = 'none'; p.connection_id = null; toast(T.ignored); refreshRow(p);
-            }).catch(function (e) { done(); netFail(e); });
-        } else if (name === 'follow' || name === 'unfollow') {
-            var on = name === 'follow';
-            api(on ? 'POST' : 'DELETE', '/api/profile/follow/' + p.id).then(function (d) {
-                done(); if (!d || !d.success) return fail(d);
-                p.is_following = on; toast(on ? T.followedMsg : T.unfollowedMsg); refreshRow(p);
-            }).catch(function (e) { done(); netFail(e); });
-        } else { done(); }
-    }
-
     /* ---------- Événements ---------- */
     input.addEventListener('focus', openSuggest);
     input.addEventListener('click', openSuggest);
@@ -732,8 +672,6 @@
             S.q = S.location = S.company = S.skill = ''; S.relation = 'all'; S.open = S.online = false; input.value = ''; $('spClear').hidden = true;
             runSearch(true); return;
         }
-        var row = btn.closest('.sp-row'); if (!row) return;
-        var p = findP(Number(row.getAttribute('data-id'))); if (p) act(name, p, btn);
     });
     window.addEventListener('popstate', function () { readUrl(); renderActive(); loadResults(1); $('spClear').hidden = !input.value; });
 
