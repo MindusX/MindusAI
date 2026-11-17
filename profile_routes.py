@@ -41,7 +41,12 @@ from profile_handlers import (
     get_connections,
     search_profiles,
     get_profile_stats,
-    get_suggested_profiles
+    get_suggested_profiles,
+    get_network_overview,
+    get_received_invitations,
+    get_sent_invitations,
+    withdraw_connection_request,
+    get_network_people
 )
 from models import db, User, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection
 
@@ -816,6 +821,64 @@ def api_get_suggestions():
     except Exception as e:
         logger.error(f"❌ Erreur api_get_suggestions: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# MON RÉSEAU (style LinkedIn)
+#   GET    /api/profile/network/overview                  chiffres de « Présentation du réseau »
+#   GET    /api/profile/network/people?q=&filter=&page=   TOUS les membres + relation avec chacun
+#   GET    /api/profile/connections/received              invitations reçues (en attente)
+#   GET    /api/profile/connections/sent                  invitations envoyées (en attente)
+#   DELETE /api/profile/connections/withdraw/<id>         retirer une invitation envoyée
+# (envoyer / accepter / refuser / supprimer / suivre : routes existantes plus haut)
+# ============================================================
+
+def _network_json(result, error_status=500):
+    return jsonify(result), (200 if result.get('success') else error_status)
+
+
+@profile_bp.route('/network/overview', methods=['GET'])
+@login_required
+def api_network_overview():
+    return _network_json(get_network_overview(session.get('user_id')))
+
+
+@profile_bp.route('/network/people', methods=['GET'])
+@login_required
+def api_network_people():
+    filter_by = request.args.get('filter', 'all')
+    if filter_by not in ('all', 'discover', 'connected', 'sent', 'following'):
+        filter_by = 'all'
+    return _network_json(get_network_people(
+        session.get('user_id'),
+        query=request.args.get('q', ''),
+        filter_by=filter_by,
+        limit=request.args.get('limit', 20, type=int),
+        page=request.args.get('page', 1, type=int)))
+
+
+@profile_bp.route('/connections/received', methods=['GET'])
+@login_required
+def api_received_invitations():
+    return _network_json(get_received_invitations(
+        session.get('user_id'),
+        limit=request.args.get('limit', 20, type=int),
+        page=request.args.get('page', 1, type=int)))
+
+
+@profile_bp.route('/connections/sent', methods=['GET'])
+@login_required
+def api_sent_invitations():
+    return _network_json(get_sent_invitations(
+        session.get('user_id'),
+        limit=request.args.get('limit', 20, type=int),
+        page=request.args.get('page', 1, type=int)))
+
+
+@profile_bp.route('/connections/withdraw/<int:connection_id>', methods=['DELETE'])
+@login_required
+def api_withdraw_invitation(connection_id):
+    return _network_json(withdraw_connection_request(session.get('user_id'), connection_id), 404)
 
 
 # ============================================================

@@ -737,13 +737,21 @@ def send_connection_request(from_user_id: int, to_user_id: int) -> Dict[str, Any
                     return accept_connection_request(to_user_id, existing.id)
                 return {'success': False, 'error': 'Connection request already sent'}
         
-        new_connection = UserConnection(
-            user_id=from_user_id,
-            connected_user_id=to_user_id,
-            status='pending'
-        )
-        
-        db.session.add(new_connection)
+        if existing:
+            # Ancienne demande refusée : on réutilise la ligne (la paire est unique en base)
+            existing.user_id = from_user_id
+            existing.connected_user_id = to_user_id
+            existing.status = 'pending'
+            existing.accepted_at = None
+            existing.created_at = datetime.utcnow()
+            new_connection = existing
+        else:
+            new_connection = UserConnection(
+                user_id=from_user_id,
+                connected_user_id=to_user_id,
+                status='pending'
+            )
+            db.session.add(new_connection)
         db.session.commit()
         
         logger.info(f"📨 Demande de connexion envoyée: {from_user_id} -> {to_user_id}")
@@ -757,7 +765,7 @@ def send_connection_request(from_user_id: int, to_user_id: int) -> Dict[str, Any
                 notification_type='connection_request',
                 title='🔗 Nouvelle demande de connexion',
                 message=f'{from_user.name or from_user.username} souhaite se connecter avec vous.',
-                link='/messages',
+                link='/profile/connections',
                 extra_data={
                     'from_user_id': from_user_id,
                     'from_user_name': from_user.name or from_user.username,
@@ -812,7 +820,7 @@ def accept_connection_request(user_id: int, connection_id: int) -> Dict[str, Any
                 notification_type='connection_accepted',
                 title='✅ Demande de connexion acceptée',
                 message='Votre demande de connexion a été acceptée.',
-                link='/messages',
+                link='/profile/connections',
                 extra_data={
                     'connection_id': connection.id,
                     'accepted_by': user_id
@@ -1305,3 +1313,242 @@ def get_suggested_profiles(user_id: int, limit: int = 5) -> List[Dict[str, Any]]
     except Exception as e:
         logger.error(f"❌ Erreur get_suggested_profiles: {e}")
         return []
+
+
+# ============================================================
+# MON RÉSEAU (style LinkedIn) : vue d'ensemble, invitations, tous les utilisateurs
+# ============================================================
+
+def _presence_from_user(user) -> str:
+    """Présence calculée depuis last_login déjà chargé (aucune requête supplémentaire)."""
+    try:
+        if user.last_login:
+            diff = (datetime.utcnow() - user.last_login).total_seconds()
+            if diff < 300:
+                return 'online'
+            if diff < 1800:
+                return 'away'
+    except Exception:
+        pass
+    return 'offline'
+
+
+def _member_card(user, profile, followers_count: int = 0) -> Dict[str, Any]:
+    """Fiche d'un membre (champs communs à toutes les listes de la page Mon réseau)."""
+    from profile_pro_handlers import image_url
+    headline = None
+    if profile is not None and profile.headline:
+        headline = profile.headline
+    elif user.bio:
+        headline = user.bio[:100]
+    elif user.company:
+        headline = user.company
+    return {
+        'id': user.id,
+        'name': user.name or user.username or 'User',
+        'username': user.username,
+        'headline': headline,
+        'company': user.company or None,
+        'location': user.location or None,
+        'avatar_url': image_url('avatar', user.id, profile.avatar_updated_at if profile is not None else None),
+        'cover_url': (image_url('cover', user.id, profile.cover_updated_at)
+                      if profile is not None and profile.cover_updated_at else None),
+        'followers_count': followers_count,
+        'connections_count': (profile.connections_count or 0) if profile is not None else 0,
+        'presence_status': _presence_from_user(user),
+    }
+
+
+def _my_connection_rows(user_id: int) -> Dict[int, Any]:
+    """Toutes les lignes de connexion qui concernent l'utilisateur : {autre_id: ligne} (refusées ignorées)."""
+    rows = UserConnection.query.filter(
+        or_(UserConnection.user_id == user_id, UserConnection.connected_user_id == user_id),
+        UserConnection.status.in_(['accepted', 'pending'])
+    ).all()
+    result = {}
+    for row in rows:
+        other_id = row.connected_user_id if row.user_id == user_id else row.user_id
+        result[other_id] = row
+    return result
+
+
+def _relation_of(user_id: int, other_id: int, rows: Dict[int, Any]) -> Dict[str, Any]:
+    """Relation entre l'utilisateur et un autre membre : none | connected | pending_sent | pending_received."""
+    row = rows.get(other_id)
+    if row is None:
+        return {'relation': 'none', 'connection_id': None}
+    if row.status == 'accepted':
+        return {'relation': 'connected', 'connection_id': row.id}
+    if row.user_id == user_id:
+        return {'relation': 'pending_sent', 'connection_id': row.id}
+    return {'relation': 'pending_received', 'connection_id': row.id}
+
+
+def _followers_map(ids: List[int]) -> Dict[int, int]:
+    from models import UserFollow
+    if not ids:
+        return {}
+    rows = db.session.query(UserFollow.followed_id, func.count(UserFollow.id)) \
+        .filter(UserFollow.followed_id.in_(ids)).group_by(UserFollow.followed_id).all()
+    return {r[0]: r[1] for r in rows}
+
+
+def get_network_overview(user_id: int) -> Dict[str, Any]:
+    """Chiffres de « Présentation du réseau » : relations, invitations, abonnements."""
+    try:
+        from models import UserFollow
+        connections = UserConnection.query.filter(
+            or_(UserConnection.user_id == user_id, UserConnection.connected_user_id == user_id),
+            UserConnection.status == 'accepted').count()
+        received = UserConnection.query.filter(
+            UserConnection.connected_user_id == user_id, UserConnection.status == 'pending').count()
+        sent = UserConnection.query.filter(
+            UserConnection.user_id == user_id, UserConnection.status == 'pending').count()
+        following = UserFollow.query.filter_by(follower_id=user_id).count()
+        followers = UserFollow.query.filter_by(followed_id=user_id).count()
+        members = User.query.filter(User.is_active == True, User.id != user_id).count()
+        return {'success': True, 'overview': {
+            'connections': connections, 'invitations_received': received, 'invitations_sent': sent,
+            'following': following, 'followers': followers, 'members_total': members}}
+    except Exception as e:
+        logger.error(f"❌ Erreur get_network_overview: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def _list_invitations(user_id: int, direction: str, limit: int, page: int) -> Dict[str, Any]:
+    limit = max(1, min(50, limit))
+    page = max(1, page)
+    if direction == 'received':
+        base = UserConnection.query.filter(
+            UserConnection.connected_user_id == user_id, UserConnection.status == 'pending')
+    else:
+        base = UserConnection.query.filter(
+            UserConnection.user_id == user_id, UserConnection.status == 'pending')
+    total = base.count()
+    rows = base.order_by(UserConnection.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    other_ids = [(r.user_id if direction == 'received' else r.connected_user_id) for r in rows]
+    users = {u.id: u for u in User.query.filter(User.id.in_(other_ids)).all()} if other_ids else {}
+    profiles = {p.user_id: p for p in UserProfile.query.filter(UserProfile.user_id.in_(other_ids)).all()} if other_ids else {}
+    followers = _followers_map(other_ids)
+    items = []
+    for row, other_id in zip(rows, other_ids):
+        u = users.get(other_id)
+        if not u:
+            continue
+        card = _member_card(u, profiles.get(other_id), followers.get(other_id, 0))
+        card['connection_id'] = row.id
+        card['sent_at'] = row.created_at.isoformat() if row.created_at else None
+        items.append(card)
+    return {'success': True, 'invitations': items,
+            'pagination': {'current_page': page, 'per_page': limit, 'total': total,
+                           'has_next': page * limit < total}}
+
+
+def get_received_invitations(user_id: int, limit: int = 20, page: int = 1) -> Dict[str, Any]:
+    """Invitations reçues (en attente) : ce que l'on peut accepter ou ignorer."""
+    try:
+        return _list_invitations(user_id, 'received', limit, page)
+    except Exception as e:
+        logger.error(f"❌ Erreur get_received_invitations: {e}")
+        return {'success': False, 'error': str(e), 'invitations': []}
+
+
+def get_sent_invitations(user_id: int, limit: int = 20, page: int = 1) -> Dict[str, Any]:
+    """Invitations envoyées (en attente) : ce que l'on peut retirer."""
+    try:
+        return _list_invitations(user_id, 'sent', limit, page)
+    except Exception as e:
+        logger.error(f"❌ Erreur get_sent_invitations: {e}")
+        return {'success': False, 'error': str(e), 'invitations': []}
+
+
+def withdraw_connection_request(user_id: int, connection_id: int) -> Dict[str, Any]:
+    """Retire une invitation que l'on a envoyée (encore en attente)."""
+    try:
+        connection = UserConnection.query.get(connection_id)
+        if not connection or connection.user_id != user_id:
+            return {'success': False, 'error': 'Connection request not found'}
+        if connection.status != 'pending':
+            return {'success': False, 'error': f'Request already {connection.status}'}
+        db.session.delete(connection)
+        db.session.commit()
+        return {'success': True}
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur withdraw_connection_request: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def get_network_people(user_id: int, query: str = '', filter_by: str = 'all',
+                       limit: int = 20, page: int = 1) -> Dict[str, Any]:
+    """
+    TOUS les membres de Mindus Forge (sauf soi-même), avec la relation de chacun avec l'utilisateur.
+
+    filter_by : all (tous) | discover (pas encore en relation) | connected (mes relations)
+                | sent (invitations envoyées en attente) | following (profils que je suis)
+    Les profils volontairement privés (is_public = False) et les comptes inactifs/restreints sont exclus.
+    """
+    try:
+        limit = max(1, min(50, limit))
+        page = max(1, page)
+
+        rows = _my_connection_rows(user_id)
+        connected_ids = [i for i, r in rows.items() if r.status == 'accepted']
+        pending_ids = [i for i, r in rows.items() if r.status == 'pending']
+        sent_ids = [i for i, r in rows.items() if r.status == 'pending' and r.user_id == user_id]
+
+        q_obj = db.session.query(User, UserProfile) \
+            .outerjoin(UserProfile, UserProfile.user_id == User.id) \
+            .filter(User.is_active == True, User.id != user_id) \
+            .filter(or_(User.is_restricted.is_(None), User.is_restricted == False)) \
+            .filter(or_(UserProfile.id.is_(None), UserProfile.is_public.isnot(False)))
+
+        if filter_by == 'connected':
+            q_obj = q_obj.filter(User.id.in_(connected_ids or [-1]))
+        elif filter_by == 'sent':
+            q_obj = q_obj.filter(User.id.in_(sent_ids or [-1]))
+        elif filter_by == 'following':
+            from models import UserFollow
+            followed_ids = [r[0] for r in db.session.query(UserFollow.followed_id).filter(
+                UserFollow.follower_id == user_id).all()]
+            q_obj = q_obj.filter(User.id.in_(followed_ids or [-1]))
+        elif filter_by == 'discover':
+            taken = connected_ids + pending_ids
+            if taken:
+                q_obj = q_obj.filter(~User.id.in_(taken))
+
+        text = (query or '').strip()[:80]
+        if text:
+            # '!' sert de caractère d'échappement pour que % et _ saisis soient cherchés tels quels
+            like = '%' + text.replace('!', '!!').replace('%', '!%').replace('_', '!_') + '%'
+            q_obj = q_obj.filter(or_(
+                User.name.ilike(like, escape='!'), User.username.ilike(like, escape='!'),
+                User.company.ilike(like, escape='!'), User.location.ilike(like, escape='!'),
+                User.bio.ilike(like, escape='!'), UserProfile.headline.ilike(like, escape='!')))
+
+        total = q_obj.count()
+        pairs = q_obj.order_by(
+            desc(func.coalesce(UserProfile.connections_count, 0)),
+            desc(func.coalesce(User.last_login, User.created_at)), desc(User.id)
+        ).offset((page - 1) * limit).limit(limit).all()
+
+        ids = [u.id for u, _ in pairs]
+        followers = _followers_map(ids)
+        from models import UserFollow
+        following = set(r[0] for r in db.session.query(UserFollow.followed_id).filter(
+            UserFollow.follower_id == user_id, UserFollow.followed_id.in_(ids)).all()) if ids else set()
+
+        people = []
+        for u, profile in pairs:
+            card = _member_card(u, profile, followers.get(u.id, 0))
+            card.update(_relation_of(user_id, u.id, rows))
+            card['is_following'] = u.id in following
+            people.append(card)
+
+        total_pages = (total + limit - 1) // limit if total > 0 else 1
+        return {'success': True, 'people': people,
+                'pagination': {'current_page': page, 'per_page': limit, 'total': total,
+                               'total_pages': total_pages, 'has_next': page < total_pages}}
+    except Exception as e:
+        logger.error(f"❌ Erreur get_network_people: {e}")
+        return {'success': False, 'error': str(e), 'people': []}
