@@ -1006,6 +1006,13 @@ def register_blueprints():
         force_log(f"⚠️ Erreur blueprint Profile: {e}")
 
     try:
+        from dashboard_routes import dashboard_api_bp
+        app.register_blueprint(dashboard_api_bp)
+        force_log("📊 Blueprint Dashboard enregistré (préfixe /api/dashboard)")
+    except Exception as e:
+        force_log(f"⚠️ Erreur blueprint Dashboard: {e}")
+
+    try:
         from jobs_routes import jobs_bp
         app.register_blueprint(jobs_bp)
         force_log("=" * 40)
