@@ -56,26 +56,14 @@
         .sp [hidden], .sp-backdrop[hidden] { display: none !important; }
         .sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-        /* ---- Barre de recherche (collée en haut) ---- */
-        .sp-top { position: sticky; top: 0; z-index: 20; background: var(--bg-dark); padding: 12px 16px; }
-        @media (min-width: 768px) { .sp-top { padding: 20px 20px 12px; } }
-        .sp-form { display: flex; align-items: center; gap: 10px; }
         .sp-back { width: 40px; height: 40px; border: 0; padding: 0; background: transparent; color: var(--text-primary); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
         .sp-back:hover { background: var(--sp-soft); }
         .sp-back svg { width: 24px; height: 24px; }
-        .sp-field { position: relative; flex: 1; min-width: 0; }
-        .sp-field > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--text-secondary); pointer-events: none; }
-        .sp-field input { width: 100%; height: 48px; padding: 0 46px 0 44px; border-radius: 999px; border: 1.5px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); font-size: 1.0625rem; outline: none; -webkit-appearance: none; appearance: none; }
-        .sp-field input::-webkit-search-cancel-button { display: none; }
-        .sp-field input:focus, .sp-top.open .sp-field input { border-color: var(--text-primary); }
-        .sp-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; }
-        .sp-clear:hover { background: var(--sp-soft); }
-        .sp-clear svg { width: 22px; height: 22px; }
 
         /* ---- Suggestions de saisie (comme la capture LinkedIn) ---- */
-        .sp-suggest { position: absolute; left: 0; right: 0; top: 100%; background: var(--bg-card); border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); max-height: calc(100dvh - 140px); min-height: calc(100dvh - 190px); overflow-y: auto; box-shadow: 0 18px 30px -12px rgba(0, 0, 0, .5); overscroll-behavior: contain; }
+        .sp-suggest { position: fixed; left: 0; right: 0; top: 60px; bottom: 0; z-index: 30; background: var(--bg-card); border-top: 1px solid var(--border-color); overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
         @media (min-width: 768px) {
-            .sp-suggest { left: 20px; right: 20px; min-height: 0; max-height: 70vh; border: 1px solid var(--border-color); border-radius: 10px; margin-top: -4px; }
+            .sp-suggest { bottom: auto; max-height: 70vh; padding-bottom: 0; border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 18px 30px -12px rgba(0, 0, 0, .5); }
         }
         .sp-sg-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 4px; font-size: .8125rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
         .sp-sg-head button { border: 0; background: transparent; color: var(--text-secondary); font-size: .8125rem; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 4px 0; }
@@ -193,30 +181,13 @@
 
 {% set shell_title = _("Search Profiles") %}
 {% set shell_active = 'network' %}
+{% set mf_search_query = query|default('') %}
 {% include '_mf_shell_top.html' %}
 
 <div class="sp" id="sp">
 
-    <!-- ===== Barre de recherche + suggestions ===== -->
-    <div class="sp-top" id="spTop">
-        <form class="sp-form" id="spForm" role="search" autocomplete="off">
-            <button type="button" class="sp-back" id="spBack" hidden aria-label="{{ _('Back') }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-            </button>
-            <div class="sp-field">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-                <label class="sp-sr" for="spInput">{{ _("Search members") }}</label>
-                <input type="search" id="spInput" name="q" value="{{ query|default('') }}" maxlength="80"
-                       placeholder="{{ _('Search by name, job, company, skill or place') }}"
-                       role="combobox" aria-expanded="false" aria-controls="spSuggest" aria-autocomplete="list"
-                       enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false">
-                <button type="button" class="sp-clear" id="spClear" hidden aria-label="{{ _('Clear') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>
-                </button>
-            </div>
-        </form>
-        <div class="sp-suggest" id="spSuggest" role="listbox" aria-label="{{ _('Suggestions') }}" hidden></div>
-    </div>
+    <!-- Le champ de recherche est dans la barre horizontale commune (#mf-hsearch-input) -->
+    <div class="sp-suggest" id="spSuggest" role="listbox" aria-label="{{ _('Suggestions') }}" hidden></div>
 
     <!-- ===== Filtres rapides ===== -->
     <div class="sp-tools" id="spTools">
@@ -374,7 +345,17 @@
     }
 
     /* ---------- Suggestions de saisie ---------- */
-    var input = $('spInput'), panel = $('spSuggest'), top = $('spTop');
+    var input = $('mf-hsearch-input'), panel = $('spSuggest'), field = $('mf-hsearch-form'), header = $('mf-header');
+    function syncClear() { if (window.mfHeaderSearchSync) window.mfHeaderSearchSync(); }
+    function placePanel() {
+        var hb = header ? header.getBoundingClientRect().bottom : 60;
+        if (window.innerWidth >= 768 && field) {
+            var r = field.getBoundingClientRect();
+            panel.style.left = r.left + 'px'; panel.style.right = 'auto'; panel.style.width = r.width + 'px'; panel.style.top = (r.bottom + 4) + 'px';
+        } else {
+            panel.style.left = '0'; panel.style.right = '0'; panel.style.width = ''; panel.style.top = hb + 'px';
+        }
+    }
 
     function typedSplit(text, q) {
         var t = String(text), ql = q.toLowerCase();
@@ -427,22 +408,20 @@
     }
     function openSuggest() {
         if (!SG.open) {
-            SG.open = true; panel.hidden = false; top.classList.add('open');
-            $('spBack').hidden = false; input.setAttribute('aria-expanded', 'true');
+            SG.open = true; placePanel(); panel.hidden = false; input.setAttribute('aria-expanded', 'true');
         }
         updateSuggest();
     }
     function closeSuggest() {
         if (!SG.open) return;
-        SG.open = false; panel.hidden = true; top.classList.remove('open');
-        $('spBack').hidden = true; input.setAttribute('aria-expanded', 'false');
+        SG.open = false; panel.hidden = true; input.setAttribute('aria-expanded', 'false');
         input.removeAttribute('aria-activedescendant');
         clearTimeout(SG.timer); if (SG.ctrl) SG.ctrl.abort();
     }
     var trendingCache = null;
     function updateSuggest() {
         var q = input.value.trim();
-        $('spClear').hidden = !input.value;
+        syncClear();
         clearTimeout(SG.timer);
         renderSuggest(q, q ? null : trendingCache);   // affichage immédiat (récentes), les suggestions arrivent ensuite
         SG.timer = setTimeout(function () {
@@ -621,9 +600,7 @@
         else if (e.key === 'Escape') { closeSuggest(); input.blur(); }
         else if (e.key === 'Enter' && SG.open && SG.active >= 0) { e.preventDefault(); chooseItem(SG.active); }
     });
-    $('spForm').addEventListener('submit', function (e) { e.preventDefault(); submitSearch(); });
-    $('spBack').addEventListener('click', function () { closeSuggest(); input.blur(); input.value = S.q; $('spClear').hidden = !input.value; });
-    $('spClear').addEventListener('click', function () { input.value = ''; input.focus(); openSuggest(); });
+    field.addEventListener('submit', function (e) { e.preventDefault(); submitSearch(); });
     panel.addEventListener('mousedown', function (e) { e.preventDefault(); });   // garde le focus du champ
     panel.addEventListener('click', function (e) {
         if (e.target.closest('[data-clear-recent]')) { setRecent([]); updateSuggest(); return; }
@@ -631,7 +608,7 @@
         if (fill) { var it = SG.items[Number(fill.getAttribute('data-fill'))]; if (it) { input.value = it.text; input.focus(); updateSuggest(); } return; }
         var row = e.target.closest('.sp-sg'); if (row) chooseItem(Number(row.getAttribute('data-i')));
     });
-    document.addEventListener('click', function (e) { if (SG.open && !top.contains(e.target)) closeSuggest(); });
+    document.addEventListener('click', function (e) { if (SG.open && !field.contains(e.target) && !panel.contains(e.target)) closeSuggest(); });
 
     $('spTools').addEventListener('click', function (e) {
         var rel = e.target.closest('[data-relation]');
@@ -669,16 +646,17 @@
         var name = btn.getAttribute('data-act');
         if (name === 'retry') { loadResults(1); return; }
         if (name === 'clear-all') {
-            S.q = S.location = S.company = S.skill = ''; S.relation = 'all'; S.open = S.online = false; input.value = ''; $('spClear').hidden = true;
+            S.q = S.location = S.company = S.skill = ''; S.relation = 'all'; S.open = S.online = false; input.value = ''; syncClear();
             runSearch(true); return;
         }
     });
-    window.addEventListener('popstate', function () { readUrl(); renderActive(); loadResults(1); $('spClear').hidden = !input.value; });
+    window.addEventListener('resize', function () { if (SG.open) placePanel(); });
+    window.addEventListener('popstate', function () { readUrl(); renderActive(); loadResults(1); syncClear(); });
 
     /* ---------- Initialisation ---------- */
     readUrl();
     if (!S.q && input.value.trim()) S.q = input.value.trim().slice(0, 80);   // ?q= transmis par le serveur
-    $('spClear').hidden = !input.value;
+    syncClear();
     renderActive();
     loadResults(1);
 })();

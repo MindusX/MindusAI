@@ -381,48 +381,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
     </script>
     {% endif %}
 
-    <!-- TOP NAVBAR : menu + logo | champ de recherche (style LinkedIn) | messages + notifications -->
-    <style id="mf-header-search-css">
-        .mf-hsearch { position: relative; flex: 1 1 auto; min-width: 0; max-width: 560px; margin: 0 8px; }
-        .mf-hsearch svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-secondary); pointer-events: none; }
-        .mf-hsearch input { width: 100%; height: 40px; padding: 0 14px 0 40px; border-radius: 999px; border: 1.5px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); font-size: .9375rem; font-family: inherit; outline: none; -webkit-appearance: none; appearance: none; }
-        .mf-hsearch input::placeholder { color: var(--text-secondary); }
-        .mf-hsearch input::-webkit-search-cancel-button { display: none; }
-        .mf-hsearch input:focus { border-color: var(--text-primary); }
-        .mf-hsearch-spacer { flex: 1 1 auto; }
-    </style>
-    <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
-        <div class="flex items-center px-3 md:px-6 py-2.5">
-            <div class="flex items-center gap-1 flex-none">
-                <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}" aria-label="{{ _('Toggle sidebar') }}">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
-                </button>
-                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto">
-            </div>
-
-            {% if request.path.rstrip('/') != '/search_profile' %}
-            <form class="mf-hsearch" action="/search_profile" method="get" role="search" autocomplete="off">
-                <i data-lucide="search"></i>
-                <label class="sr-only" for="mf-hsearch-input">{{ _('Search') }}</label>
-                <input type="search" id="mf-hsearch-input" name="q" maxlength="80" placeholder="{{ _('Search') }}" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false">
-            </form>
-            {% else %}
-            <div class="mf-hsearch-spacer"></div>
-            {% endif %}
-
-            <div class="flex items-center space-x-1 flex-none">
-                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
-                    <i data-lucide="message-circle" class="w-5 h-5"></i>
-                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
-                </a>
-
-                <button id="notification-bell" class="notif-bell-btn" data-notif-bell aria-label="{{ _('Notifications') }}">
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    <span id="notification-count" class="notification-badge hidden">0</span>
-                </button>
-            </div>
-        </div>
-    </header>
+    {% include '_mf_header_bar.html' %}
 
     <!-- NOTIFICATIONS PANEL -->
     <div id="notifications-container"></div>

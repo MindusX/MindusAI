@@ -931,41 +931,7 @@ html[data-theme="light"] .text-yellow-300 { color: #a16207 !important; }
     <!-- ============================================================
          TOP NAVBAR — IDENTIQUE AU DASHBOARD
     ============================================================ -->
-    <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
-        <div class="flex items-center justify-between px-4 md:px-6 py-3">
-            <div class="flex items-center gap-2">
-                <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
-                </button>
-                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
-            </div>
-
-            <div class="flex items-center space-x-2">
-                <div class="credits-nav-item" id="credits-nav-trigger">
-                    <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
-                    <div class="hidden sm:block">
-                        <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-                        <span class="credits-nav-label"> {{ _("credits") }}</span>
-                    </div>
-                    <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
-                </div>
-
-                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="{{ _('Search projects') }}">
-                    <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
-                </button>
-
-                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
-                    <i data-lucide="message-circle" class="w-5 h-5"></i>
-                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
-                </a>
-
-                <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    <span id="notification-count" class="notification-badge hidden">0</span>
-                </button>
-            </div>
-        </div>
-    </header>
+{% include '_mf_header_bar.html' %}
 
     <!-- NOTIFICATIONS PANEL -->
     <div id="notifications-container"></div>

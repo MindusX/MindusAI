@@ -1,0 +1,75 @@
+{#- ============================================================
+   BARRE HORIZONTALE COMMUNE — MINDUS FORGE (style LinkedIn)
+   menu + logo | champ de recherche | messages + notifications
+
+   Fichier UNIQUE inclus par toutes les pages :
+       {% include '_mf_header_bar.html' %}
+   Pour changer la barre du haut de tout le site, modifier seulement ce fichier.
+   Le champ envoie vers /search_profile?q=… ; sur la page de recherche de profils,
+   c'est ce même champ (#mf-hsearch-input) qui pilote la recherche et les suggestions.
+   ============================================================ -#}
+<style id="mf-header-search-css">
+    .mf-hsearch { position: relative; flex: 1 1 auto; min-width: 0; max-width: 560px; margin: 0 8px; }
+    .mf-hsearch > svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-secondary, #888); pointer-events: none; }
+    .mf-hsearch input { width: 100%; height: 40px; padding: 0 40px 0 40px; border-radius: 999px; border: 1.5px solid var(--border-color, rgba(255,255,255,.12)); background: var(--bg-card, #111); color: var(--text-primary, #ededed); font-size: .9375rem; font-family: inherit; outline: none; -webkit-appearance: none; appearance: none; }
+    .mf-hsearch input::placeholder { color: var(--text-secondary, #888); }
+    .mf-hsearch input::-webkit-search-cancel-button { display: none; }
+    .mf-hsearch input:focus { border-color: var(--text-primary, #ededed); }
+    .mf-hsearch-clear { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: var(--text-primary, #ededed); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .mf-hsearch-clear[hidden] { display: none; }
+    .mf-hsearch-clear:hover { background: rgba(127,127,127,.18); }
+    .mf-hsearch-clear svg { width: 18px; height: 18px; }
+    .mf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+<header id="mf-header" class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
+    <div class="flex items-center px-3 md:px-6 py-2.5">
+        <div class="flex items-center gap-1 flex-none">
+            <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}" aria-label="{{ _('Toggle sidebar') }}">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto">
+        </div>
+
+        <form class="mf-hsearch" id="mf-hsearch-form" action="/search_profile" method="get" role="search" autocomplete="off">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <label class="mf-sr" for="mf-hsearch-input">{{ _('Search') }}</label>
+            <input type="search" id="mf-hsearch-input" name="q" value="{{ mf_search_query|default('') }}" maxlength="80" placeholder="{{ _('Search') }}"
+                   role="combobox" aria-expanded="false" aria-controls="spSuggest" aria-autocomplete="list"
+                   enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false">
+            <button type="button" class="mf-hsearch-clear" id="mf-hsearch-clear" hidden aria-label="{{ _('Clear') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+            </button>
+        </form>
+
+        <div class="flex items-center space-x-1 flex-none">
+            <a href="/messages" class="messages-btn" id="messages-nav-btn" title="{{ _('Messages') }}">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                <span id="nav-msg-badge" class="message-badge hidden">0</span>
+            </a>
+
+            <button id="notification-bell" class="notif-bell-btn" data-notif-bell aria-label="{{ _('Notifications') }}">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span id="notification-count" class="notification-badge hidden">0</span>
+            </button>
+        </div>
+
+        <!-- Éléments crédits conservés (invisibles) pour que les scripts existants des pages continuent de fonctionner -->
+        <div id="credits-nav-trigger" hidden style="display:none" aria-hidden="true">
+            <span id="nav-credits-amount">--</span><span id="nav-vip-indicator" style="display:none"></span>
+        </div>
+    </div>
+</header>
+<script>
+(function () {
+    var input = document.getElementById('mf-hsearch-input'), clear = document.getElementById('mf-hsearch-clear');
+    if (!input || !clear) return;
+    function sync() { clear.hidden = !input.value; }
+    window.mfHeaderSearchSync = sync;
+    input.addEventListener('input', sync);
+    clear.addEventListener('click', function () {
+        input.value = ''; sync(); input.focus();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    sync();
+})();
+</script>
