@@ -5,7 +5,7 @@
    Utilisation (dans <body class="h-dvh flex overflow-hidden">) :
 
        {% set shell_title  = _("API Keys") %}      titre affiché en haut de la barre latérale
-       {% set shell_active = 'api-keys' %}         lien actif : api-keys | documentation | token-guide
+       {% set shell_active = 'api-keys' %}         lien actif : api-keys | documentation | token-guide | network
                                                    | settings | generation-levels
        {% include '_mf_shell_top.html' %}
            … contenu de la page …
@@ -273,14 +273,14 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
+                <i data-lucide="chevron-down" class="hub-chevron {{ 'open' if shell_active|default('') == 'network' else '' }}"></i>
             </div>
-            <div class="hub-body">
+            <div class="hub-body {{ 'open' if shell_active|default('') == 'network' else '' }}">
                 <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
                 <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
                 <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
                 <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
-                <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> {{ _("My Network") }}</a>
+                <a href="/profile/connections" class="hub-link {{ 'active-link' if shell_active|default('') == 'network' else '' }}"><i data-lucide="users"></i> {{ _("My Network") }}</a>
             </div>
         </div>
 

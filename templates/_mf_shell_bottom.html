@@ -4,7 +4,7 @@
     <!-- BOTTOM NAV (mobile) -->
     <nav class="bottom-nav lg:hidden" id="bottomNav">
         <a href="/dashboard"><i data-lucide="home"></i><span>{{ _("Home") }}</span></a>
-        <a href="/search_profile"><i data-lucide="users"></i><span>{{ _("Network") }}</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+        <a href="/search_profile" class="{{ 'active' if shell_active|default('') == 'network' else '' }}"><i data-lucide="users"></i><span>{{ _("Network") }}</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
         <a href="/jobs"><i data-lucide="briefcase"></i><span>{{ _("Jobs") }}</span></a>
         <a href="/mindus_forge"><i data-lucide="plus"></i><span>{{ _("Plus") }}</span></a>
     </nav>
