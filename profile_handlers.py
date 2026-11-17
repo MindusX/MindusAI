@@ -1552,3 +1552,224 @@ def get_network_people(user_id: int, query: str = '', filter_by: str = 'all',
     except Exception as e:
         logger.error(f"❌ Erreur get_network_people: {e}")
         return {'success': False, 'error': str(e), 'people': []}
+
+
+# ============================================================
+# RECHERCHE DE PROFILS (style LinkedIn) : résultats + suggestions de saisie
+# ============================================================
+
+def _like_pattern(text: str) -> str:
+    """Motif LIKE « contient » ; '!' est le caractère d'échappement (voir escape='!')."""
+    return '%' + text.replace('!', '!!').replace('%', '!%').replace('_', '!_') + '%'
+
+
+def _prefix_pattern(text: str) -> str:
+    return text.replace('!', '!!').replace('%', '!%').replace('_', '!_') + '%'
+
+
+def _visible_members_query(user_id: int):
+    """Membres que l'on a le droit de voir : actifs, non restreints, profil non privé, hors soi-même."""
+    return db.session.query(User, UserProfile) \
+        .outerjoin(UserProfile, UserProfile.user_id == User.id) \
+        .filter(User.is_active == True, User.id != user_id) \
+        .filter(or_(User.is_restricted.is_(None), User.is_restricted == False)) \
+        .filter(or_(UserProfile.id.is_(None), UserProfile.is_public.isnot(False)))
+
+
+def _word_clause(word: str):
+    """Un mot doit se trouver dans le nom, l'identifiant, le titre, l'entreprise, le lieu, la bio ou une compétence."""
+    from sqlalchemy import select
+    like = _like_pattern(word)
+    skill_users = select(UserSkill.user_id).where(UserSkill.skill_name.ilike(like, escape='!'))
+    return or_(
+        User.name.ilike(like, escape='!'), User.username.ilike(like, escape='!'),
+        User.company.ilike(like, escape='!'), User.location.ilike(like, escape='!'),
+        User.bio.ilike(like, escape='!'), UserProfile.headline.ilike(like, escape='!'),
+        User.id.in_(skill_users))
+
+
+def _mutual_counts(ids: List[int], my_connected: set) -> Dict[int, int]:
+    """Nombre de relations en commun entre l'utilisateur et chaque membre de la page."""
+    if not ids or not my_connected:
+        return {}
+    ids_set, mine = set(ids), list(my_connected)
+    rows = UserConnection.query.filter(
+        UserConnection.status == 'accepted',
+        or_(and_(UserConnection.user_id.in_(ids), UserConnection.connected_user_id.in_(mine)),
+            and_(UserConnection.connected_user_id.in_(ids), UserConnection.user_id.in_(mine)))
+    ).all()
+    counts: Dict[int, int] = {}
+    for r in rows:
+        if r.user_id in ids_set and r.connected_user_id in my_connected:
+            counts[r.user_id] = counts.get(r.user_id, 0) + 1
+        if r.connected_user_id in ids_set and r.user_id in my_connected:
+            counts[r.connected_user_id] = counts.get(r.connected_user_id, 0) + 1
+    return counts
+
+
+def search_members(user_id: int, query: str = '', location: str = '', company: str = '', skill: str = '',
+                   relation: str = 'all', open_to_work: bool = False, online_only: bool = False,
+                   sort: str = 'relevant', limit: int = 15, page: int = 1) -> Dict[str, Any]:
+    """
+    Recherche de membres style LinkedIn.
+
+    query    : plusieurs mots possibles, TOUS doivent correspondre (nom, titre, entreprise, lieu, bio, compétence)
+    location / company / skill : filtres texte (contient)
+    relation : all | connected (mes relations) | not_connected (pas encore en relation)
+    sort     : relevant | connections | active | newest
+    Sans aucun critère : parcourt tous les membres visibles (les plus connectés d'abord).
+    """
+    try:
+        limit = max(1, min(30, limit))
+        page = max(1, page)
+        rows = _my_connection_rows(user_id)
+        connected_ids = {i for i, r in rows.items() if r.status == 'accepted'}
+
+        q_obj = _visible_members_query(user_id)
+
+        words = [w for w in (query or '').strip()[:80].split() if w][:5]
+        for w in words:
+            q_obj = q_obj.filter(_word_clause(w))
+
+        location = (location or '').strip()[:80]
+        company = (company or '').strip()[:80]
+        skill = (skill or '').strip()[:60]
+        if location:
+            q_obj = q_obj.filter(User.location.ilike(_like_pattern(location), escape='!'))
+        if company:
+            q_obj = q_obj.filter(User.company.ilike(_like_pattern(company), escape='!'))
+        if skill:
+            from sqlalchemy import select
+            q_obj = q_obj.filter(User.id.in_(
+                select(UserSkill.user_id).where(UserSkill.skill_name.ilike(_like_pattern(skill), escape='!'))))
+        if relation == 'connected':
+            q_obj = q_obj.filter(User.id.in_(list(connected_ids) or [-1]))
+        elif relation == 'not_connected' and connected_ids:
+            q_obj = q_obj.filter(~User.id.in_(list(connected_ids)))
+        if open_to_work:
+            q_obj = q_obj.filter(UserProfile.open_to_work.is_(True))
+        if online_only:
+            q_obj = q_obj.filter(User.last_login > (datetime.utcnow() - timedelta(minutes=5)))
+
+        activity = func.coalesce(User.last_login, User.created_at)
+        popularity = func.coalesce(UserProfile.connections_count, 0)
+        if sort == 'connections':
+            order = [desc(popularity), desc(activity), desc(User.id)]
+        elif sort == 'active':
+            order = [desc(activity), desc(User.id)]
+        elif sort == 'newest':
+            order = [desc(User.created_at), desc(User.id)]
+        else:
+            from sqlalchemy import case
+            if words:
+                first = words[0]
+                score = case(
+                    (User.name.ilike(_prefix_pattern(first), escape='!'), 40),
+                    (User.name.ilike(_like_pattern(first), escape='!'), 30),
+                    (UserProfile.headline.ilike(_like_pattern(first), escape='!'), 20),
+                    (User.company.ilike(_like_pattern(first), escape='!'), 15),
+                    else_=0)
+                order = [desc(score), desc(popularity), desc(activity), desc(User.id)]
+            else:
+                order = [desc(popularity), desc(activity), desc(User.id)]
+
+        total = q_obj.count()
+        pairs = q_obj.order_by(*order).offset((page - 1) * limit).limit(limit).all()
+
+        ids = [u.id for u, _ in pairs]
+        followers = _followers_map(ids)
+        from models import UserFollow
+        following = set(r[0] for r in db.session.query(UserFollow.followed_id).filter(
+            UserFollow.follower_id == user_id, UserFollow.followed_id.in_(ids)).all()) if ids else set()
+        mutual = _mutual_counts(ids, connected_ids)
+        skills_by_user: Dict[int, List[str]] = {}
+        if ids:
+            for sk in UserSkill.query.filter(UserSkill.user_id.in_(ids)).order_by(UserSkill.id).all():
+                bucket = skills_by_user.setdefault(sk.user_id, [])
+                if len(bucket) < 4:
+                    bucket.append(sk.skill_name)
+
+        results = []
+        for u, profile in pairs:
+            card = _member_card(u, profile, followers.get(u.id, 0))
+            card.update(_relation_of(user_id, u.id, rows))
+            card['is_following'] = u.id in following
+            card['mutual_connections'] = mutual.get(u.id, 0)
+            card['skills'] = skills_by_user.get(u.id, [])
+            card['open_to_work'] = bool(profile.open_to_work) if profile is not None else False
+            card['hiring'] = bool(profile.hiring) if profile is not None else False
+            results.append(card)
+
+        total_pages = (total + limit - 1) // limit if total > 0 else 1
+        return {'success': True, 'results': results,
+                'pagination': {'current_page': page, 'per_page': limit, 'total': total,
+                               'total_pages': total_pages, 'has_next': page < total_pages}}
+    except Exception as e:
+        logger.error(f"❌ Erreur search_members: {e}")
+        return {'success': False, 'error': str(e), 'results': []}
+
+
+def get_search_suggestions(user_id: int, query: str = '') -> Dict[str, Any]:
+    """
+    Suggestions de saisie : expressions (compétences, entreprises, lieux) + membres correspondants.
+    Sans texte : les recherches tendance (compétences les plus répandues).
+    """
+    try:
+        text = (query or '').strip()[:80]
+        queries: List[Dict[str, str]] = []
+        seen = set()
+
+        def add(value, kind):
+            value = (value or '').strip()
+            if value and value.lower() not in seen and len(queries) < 6:
+                seen.add(value.lower())
+                queries.append({'text': value, 'kind': kind})
+
+        skill_count = func.count(UserSkill.id).label('n')
+        user_count = func.count(User.id).label('n')
+
+        if not text:
+            rows = db.session.query(UserSkill.skill_name, skill_count) \
+                .group_by(UserSkill.skill_name).order_by(desc(skill_count)).limit(6).all()
+            for name, _n in rows:
+                add(name, 'skill')
+            return {'success': True, 'queries': queries, 'people': []}
+
+        prefix, contains = _prefix_pattern(text), _like_pattern(text)
+        for pattern in (prefix, contains):
+            rows = db.session.query(UserSkill.skill_name, skill_count) \
+                .filter(UserSkill.skill_name.ilike(pattern, escape='!')) \
+                .group_by(UserSkill.skill_name).order_by(desc(skill_count)).limit(4).all()
+            for name, _n in rows:
+                add(name, 'skill')
+            rows = db.session.query(User.company, user_count) \
+                .filter(User.is_active == True, User.company.isnot(None), User.company != '',
+                        User.company.ilike(pattern, escape='!')) \
+                .group_by(User.company).order_by(desc(user_count)).limit(3).all()
+            for name, _n in rows:
+                add(name, 'company')
+            rows = db.session.query(User.location, user_count) \
+                .filter(User.is_active == True, User.location.isnot(None), User.location != '',
+                        User.location.ilike(pattern, escape='!')) \
+                .group_by(User.location).order_by(desc(user_count)).limit(2).all()
+            for name, _n in rows:
+                add(name, 'location')
+
+        from sqlalchemy import case
+        words = [w for w in text.split() if w][:5]
+        pq = _visible_members_query(user_id)
+        for w in words:
+            pq = pq.filter(_word_clause(w))
+        rank = case((User.name.ilike(prefix, escape='!'), 2),
+                    (User.name.ilike(contains, escape='!'), 1), else_=0)
+        pairs = pq.order_by(desc(rank), desc(func.coalesce(UserProfile.connections_count, 0)), desc(User.id)).limit(4).all()
+        rows_rel = _my_connection_rows(user_id) if pairs else {}
+        people = []
+        for u, profile in pairs:
+            card = _member_card(u, profile, 0)
+            card.update(_relation_of(user_id, u.id, rows_rel))
+            people.append({k: card[k] for k in ('id', 'name', 'headline', 'company', 'location', 'avatar_url', 'relation')})
+        return {'success': True, 'queries': queries, 'people': people}
+    except Exception as e:
+        logger.error(f"❌ Erreur get_search_suggestions: {e}")
+        return {'success': False, 'error': str(e), 'queries': [], 'people': []}

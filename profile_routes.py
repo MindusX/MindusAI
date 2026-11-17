@@ -46,7 +46,9 @@ from profile_handlers import (
     get_received_invitations,
     get_sent_invitations,
     withdraw_connection_request,
-    get_network_people
+    get_network_people,
+    search_members,
+    get_search_suggestions
 )
 from models import db, User, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection
 
@@ -879,6 +881,45 @@ def api_sent_invitations():
 @login_required
 def api_withdraw_invitation(connection_id):
     return _network_json(withdraw_connection_request(session.get('user_id'), connection_id), 404)
+
+
+# ============================================================
+# RECHERCHE DE PROFILS (style LinkedIn)
+#   GET /api/profile/search/people   q, location, company, skill, relation, open_to_work, online, sort, page, limit
+#   GET /api/profile/search/suggest  q   (suggestions de saisie ; sans q : recherches tendance)
+# (l'ancienne route GET /api/profile/search reste disponible)
+# ============================================================
+
+@profile_bp.route('/search/people', methods=['GET'])
+@login_required
+def api_search_people():
+    relation = request.args.get('relation', 'all')
+    if relation not in ('all', 'connected', 'not_connected'):
+        relation = 'all'
+    sort = request.args.get('sort', 'relevant')
+    if sort not in ('relevant', 'connections', 'active', 'newest'):
+        sort = 'relevant'
+    truthy = ('1', 'true', 'yes', 'on')
+    result = search_members(
+        session.get('user_id'),
+        query=request.args.get('q', ''),
+        location=request.args.get('location', ''),
+        company=request.args.get('company', ''),
+        skill=request.args.get('skill', ''),
+        relation=relation,
+        open_to_work=request.args.get('open_to_work', '').lower() in truthy,
+        online_only=request.args.get('online', '').lower() in truthy,
+        sort=sort,
+        limit=request.args.get('limit', 15, type=int),
+        page=request.args.get('page', 1, type=int))
+    return jsonify(result), (200 if result.get('success') else 500)
+
+
+@profile_bp.route('/search/suggest', methods=['GET'])
+@login_required
+def api_search_suggest():
+    result = get_search_suggestions(session.get('user_id'), request.args.get('q', ''))
+    return jsonify(result), (200 if result.get('success') else 500)
 
 
 # ============================================================
