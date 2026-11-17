@@ -906,42 +906,8 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
 ============================================================ -->
 <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-    <header class="flex-none bg-[#111111]/70 backdrop-blur-md border-b border-white/5 z-20">
-        <div class="flex items-center justify-between px-4 md:px-6 py-3">
-            <div class="flex items-center gap-2">
-                <button onclick="toggleSidebar()" class="p-2 hover:bg-[#161616]/5 rounded text-gray-200 transition-all">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
-                </button>
-                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto ml-1">
-            </div>
+    {% include '_mf_header_bar.html' %}
 
-            <div class="flex items-center space-x-2">
-                <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(255, 255, 255, 0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;margin-right:0.5rem;">
-                    <i data-lucide="coins" class="w-4 h-4 text-white"></i>
-                    <div class="hidden sm:block">
-                        <span class="credits-nav-amount" id="nav-credits-amount" style="font-weight:700;font-size:0.9rem;color:#ededed;">--</span>
-                        <span class="credits-nav-label" style="font-size:0.7rem;color:#a1a1a1;"> {{ _("credits") }}</span>
-                    </div>
-                    <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
-                </div>
-
-
-                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-[#161616] rounded-full transition-colors">
-                    <i data-lucide="search" class="w-5 h-5 text-gray-200"></i>
-                </button>
-
-                <a href="/messages" class="messages-btn">
-                    <i data-lucide="message-circle" class="w-5 h-5"></i>
-                    <span id="nav-msg-badge" class="notification-badge hidden">0</span>
-                </a>
-
-                <button id="notif-bell-btn" class="notif-bell-btn">
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    <span id="notification-count" class="notification-badge hidden">0</span>
-                </button>
-            </div>
-        </div>
-    </header>
 
     <div id="credit-popup" class="credit-popup">
         <div class="credit-popup-header">
@@ -1950,7 +1916,7 @@ document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) =>
     openCreditPopup();
 });
 
-document.getElementById('notif-bell-btn')?.addEventListener('click', (e) => {
+document.getElementById('notification-bell')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (notifPanelOpen) closeNotifPanel();
     else openNotifPanel();

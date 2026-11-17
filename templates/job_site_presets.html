@@ -815,19 +815,15 @@ html[data-theme="light"] .text-white\/80 { color: rgba(15,32,22,0.8) !important;
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
         <!-- HEADER -->
-        <header class="flex-none bg-[#111111]/70 backdrop-blur-md border-b border-white/5 z-20">
-            <div class="flex items-center justify-between px-4 md:px-6 py-3">
-                <div class="flex items-center gap-2">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-[#161616]/5 rounded text-gray-200 transition-all">
-                        <i data-lucide="menu" class="w-5 h-5"></i>
-                    </button>
-                    <a href="/my-jobs" class="p-2 hover:bg-[#161616]/5 rounded text-gray-200 transition-all" title="{{ _('Back to my jobs') }}">
-                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
-                    </a>
-                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="{{ _('Logo') }}" class="h-7 w-auto ml-1">
-                </div>
-            </div>
-        </header>
+        {% include '_mf_header_bar.html' %}
+
+        <div class="flex items-center justify-between px-4 md:px-6 py-2 border-b border-white/5">
+            <a href="/my-jobs" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-all" title="{{ _('Back to my jobs') }}">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i><span>{{ _('Back to my jobs') }}</span>
+            </a>
+            
+        </div>
+
 
         <!-- SCROLLABLE CONTENT -->
         <div class="flex-1 overflow-y-auto custom-scrollbar">
