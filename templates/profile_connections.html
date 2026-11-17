@@ -33,18 +33,17 @@
            Les couleurs viennent des variables du thème : sombre / clair automatiques.
         ============================================================ */
         .nw {
-            --nw-accent: #2979FF;
-            --nw-accent-soft: rgba(41, 121, 255, .14);
-            --nw-tint: rgba(41, 121, 255, .13);
+            /* Boutons Mindus Forge : blanc sur fond sombre, noir sur fond clair (comme le reste du site) */
+            --nw-accent: var(--text-primary);
+            --nw-on-accent: var(--bg-dark);
+            --nw-accent-soft: rgba(127, 127, 127, .16);
+            --nw-tint: rgba(127, 127, 127, .10);
             --nw-skel: rgba(255, 255, 255, .06);
             --nw-ok: #34d399;
             --nw-away: #fbbf24;
             --nw-bad: #f87171;
         }
         html[data-theme="light"] .nw {
-            --nw-accent: #0a66c2;
-            --nw-accent-soft: rgba(10, 102, 194, .1);
-            --nw-tint: rgba(10, 102, 194, .09);
             --nw-skel: rgba(15, 32, 22, .06);
             --nw-ok: #047857;
             --nw-away: #b45309;
@@ -79,16 +78,16 @@
         @media (min-width: 768px) { .nw-slot { width: 56px; height: 56px; } }
 
         /* ---- Boutons ---- */
-        .nw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: 999px; font-size: .9375rem; font-weight: 600; line-height: 1; white-space: nowrap; border: 1px solid transparent; background: transparent; color: var(--text-primary); transition: background .15s, border-color .15s, opacity .15s; }
+        .nw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: 4px; font-size: .9375rem; font-weight: 600; line-height: 1; white-space: nowrap; border: 1px solid transparent; background: transparent; color: var(--text-primary); transition: background .15s, border-color .15s, opacity .15s; }
         .nw-btn svg { width: 18px; height: 18px; }
         .nw-btn[disabled] { opacity: .55; cursor: default; }
-        .nw-btn.primary { background: var(--nw-accent); color: #fff; }
+        .nw-btn.primary { background: var(--nw-accent); color: var(--nw-on-accent); }
         .nw-btn.primary:hover:not([disabled]) { opacity: .9; }
         .nw-btn.outline { border-color: var(--nw-accent); color: var(--nw-accent); }
         .nw-btn.outline:hover:not([disabled]) { background: var(--nw-accent-soft); }
         .nw-btn.neutral { border-color: var(--border-color); color: var(--text-secondary); }
         .nw-btn.neutral:hover:not([disabled]) { background: rgba(127, 127, 127, .14); color: var(--text-primary); }
-        .nw-btn.big { width: 100%; min-height: 52px; font-size: 1.0625rem; border-radius: 999px; }
+        .nw-btn.big { width: 100%; min-height: 52px; font-size: 1.0625rem; border-radius: 4px; }
         @media (min-width: 768px) { .nw-btn.big { width: auto; padding: 0 28px; } }
         .nw-btn.icon-only { padding: 0; width: 36px; }
 
@@ -108,10 +107,10 @@
         .nw-round { width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1.5px solid var(--text-secondary); color: var(--text-secondary); padding: 0; transition: background .15s; }
         .nw-round svg { width: 20px; height: 20px; }
         .nw-round:hover:not([disabled]) { background: rgba(127, 127, 127, .18); }
-        .nw-round.ok { border-color: var(--nw-accent); color: var(--nw-accent); }
-        .nw-round.ok:hover:not([disabled]) { background: var(--nw-accent-soft); }
+        .nw-round.ok { background: var(--nw-accent); border-color: var(--nw-accent); color: var(--nw-on-accent); }
+        .nw-round.ok:hover:not([disabled]) { opacity: .88; }
         .nw-round[disabled] { opacity: .5; cursor: default; }
-        .nw-see-all { display: block; width: 100%; padding: 14px 16px 2px; border: 0; background: transparent; color: var(--nw-accent); font-weight: 600; font-size: .9375rem; text-align: left; }
+        .nw-see-all { display: block; width: 100%; padding: 14px 16px 2px; border: 0; background: transparent; color: var(--text-primary); font-weight: 600; font-size: .9375rem; text-align: left; }
         @media (min-width: 768px) { .nw-see-all { padding-left: 24px; } }
 
         /* ---- Présentation du réseau ---- */
@@ -120,7 +119,7 @@
         .nw-stat { border: 0; background: transparent; padding: 0; text-align: left; color: inherit; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
         .nw-stat b { display: block; font-size: 2.25rem; font-weight: 400; line-height: 1.1; }
         .nw-stat span { display: block; margin-top: 6px; font-size: 1rem; line-height: 1.3; }
-        .nw-stat:hover span { color: var(--nw-accent); }
+        .nw-stat:hover span { text-decoration: underline; }
 
         /* ---- Membres : recherche, filtres, cartes ---- */
         .nw-people-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
@@ -128,13 +127,13 @@
         .nw-search { position: relative; margin: 16px 0 12px; }
         .nw-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-secondary); pointer-events: none; }
         .nw-search input { width: 100%; height: 44px; padding: 0 16px 0 42px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-input, transparent); color: var(--text-primary); font: inherit; font-size: 1rem; outline: none; }
-        .nw-search input:focus { border-color: var(--nw-accent); }
+        .nw-search input:focus { border-color: var(--text-primary); }
         .nw-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 0 -16px 14px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
         .nw-chips::-webkit-scrollbar { display: none; }
         @media (min-width: 768px) { .nw-chips { margin: 0 0 14px; padding: 0 0 6px; } }
-        .nw-chip { flex: none; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: .875rem; font-weight: 600; }
+        .nw-chip { flex: none; min-height: 34px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: .875rem; font-weight: 600; }
         .nw-chip:hover { background: rgba(127, 127, 127, .14); }
-        .nw-chip[aria-pressed="true"] { background: var(--nw-accent); border-color: var(--nw-accent); color: #fff; }
+        .nw-chip[aria-pressed="true"] { background: var(--nw-accent); border-color: var(--nw-accent); color: var(--nw-on-accent); }
 
         .nw-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
         @media (min-width: 640px) { .nw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -155,7 +154,7 @@
         .nw-presence.away { background: var(--nw-away); }
         .nw-card-follow { padding-bottom: 6px; }
         .nw-card .nw-name { display: block; margin-top: 10px; font-size: 1.125rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-        .nw-card .nw-name:hover { color: var(--nw-accent); text-decoration: underline; }
+        .nw-card .nw-name:hover { text-decoration: underline; }
         .nw-headline { margin: 4px 0 0; font-size: .9375rem; line-height: 1.4; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
         .nw-inv-txt .nw-headline { -webkit-line-clamp: 3; }
         .nw-meta { margin: 6px 0 0; font-size: .8125rem; color: var(--text-secondary); }
@@ -163,7 +162,7 @@
         .nw-card-actions .nw-btn.grow { flex: 1 1 120px; }
         .nw-state { display: inline-flex; align-items: center; gap: 6px; font-size: .875rem; font-weight: 600; color: var(--text-secondary); }
         .nw-state svg { width: 16px; height: 16px; }
-        .nw-link { border: 0; background: transparent; padding: 6px 4px; color: var(--nw-accent); font-size: .875rem; font-weight: 600; }
+        .nw-link { border: 0; background: transparent; padding: 6px 4px; color: var(--text-primary); font-size: .875rem; font-weight: 600; }
         .nw-link:hover { text-decoration: underline; }
 
         /* ---- États : chargement, vide, erreur ---- */
