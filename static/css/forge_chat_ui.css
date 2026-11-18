@@ -385,3 +385,29 @@ html.dark .sb-link a:hover, html.dark .sb-repo a:hover, html.dark .ag-step-detai
 }
 .msg-menu-item:hover, .msg-menu-item:focus-visible { background: var(--bg-hover); }
 .msg-menu-item svg { flex: none; color: var(--text-muted); }
+
+/* ---------- 3 ter. BOUTONS PLUGINS + ARCHIVE ZIP (chat) ---------- */
+.pl-box { margin: 10px 0 12px; max-width: 560px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-card); }
+.pl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.pl-lead { font-size: 13.5px; line-height: 1.45; color: var(--text-secondary); }
+.pl-close { flex: none; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.pl-close:hover, .pl-close:focus-visible { background: var(--bg-hover); color: var(--text-primary); }
+.pl-row { display: flex; flex-direction: column; gap: 8px; }
+.pl-btn { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 12px; text-decoration: none; color: var(--text-primary); background: transparent; transition: background .15s, border-color .15s, transform .15s; }
+.pl-btn:hover, .pl-btn:focus-visible { background: var(--bg-hover); border-color: var(--text-muted); transform: translateY(-1px); }
+.pl-ico { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+.pl-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pl-txt b { font-size: 14px; font-weight: 600; }
+.pl-txt small { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-btn svg { flex: none; color: var(--text-muted); }
+
+.zp-card { display: flex; align-items: center; gap: 12px; margin: 10px 0 12px; max-width: 560px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-card); }
+.zp-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #34c759; background: color-mix(in srgb, #34c759 14%, transparent); border: 1px solid color-mix(in srgb, #34c759 35%, transparent); }
+.zp-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.zp-meta b { font-size: 14.5px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zp-meta small { font-size: 12.5px; color: var(--text-muted); }
+.zp-meta small.zp-err { color: #ff6b6b; }
+.zp-btn { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-radius: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--text-primary); color: var(--bg-page); transition: opacity .15s; }
+.zp-btn:hover { opacity: .88; }
+.zp-btn:disabled { opacity: .6; cursor: progress; }
+@media (max-width: 480px) { .zp-card { flex-wrap: wrap; } .zp-btn { width: 100%; justify-content: center; } }
