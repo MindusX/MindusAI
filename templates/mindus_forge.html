@@ -1030,7 +1030,7 @@
             .level-learn-more { margin: 0.25rem 1rem 0.5rem; font-size: 0.7rem; }
         }
     </style>
-    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.1.0">
+    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.2.0">
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
     <!-- Connexion internet coupée : affichée ici, la reprise est automatique au retour du réseau -->
@@ -1888,6 +1888,45 @@
                                     <div class="relative markdown-content" :class="{'message-collapsed': message.needsExpansion && !message.expanded}"
                                          x-html="renderAssistant(message)" @click="onMarkdownClick($event, index)"></div>
 
+                                    <!-- Boutons « Installer le plugin » : l'IA les fait apparaître quand elle n'a pas accès à un service -->
+                                    <template x-if="!message.isStreaming && pluginsFor(message).length">
+                                        <div class="pl-box" role="group" :aria-label="i18n.pluginLead">
+                                            <div class="pl-head">
+                                                <span class="pl-lead" x-text="i18n.pluginLead"></span>
+                                                <button type="button" class="pl-close" @click="message.pluginsDismissed = true" :title="i18n.pluginDismiss" :aria-label="i18n.pluginDismiss">&times;</button>
+                                            </div>
+                                            <div class="pl-row">
+                                                <template x-for="p in pluginsFor(message)" :key="p.slug || 'all'">
+                                                    <a class="pl-btn" :href="connectHref(p)">
+                                                        <span class="pl-ico" :style="{ background: p.icon_bg || '#111113', color: p.icon_fg || '#fff' }" x-text="(p.name || 'P').charAt(0).toUpperCase()"></span>
+                                                        <span class="pl-txt">
+                                                            <b x-text="p.slug ? (i18n.pluginInstall + ' ' + p.name) : i18n.pluginOpen"></b>
+                                                            <small x-show="p.description" x-text="p.description"></small>
+                                                        </span>
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                                                    </a>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- Archive ZIP créée par l'IA -->
+                                    <template x-for="d in (message.downloads || [])" :key="d.url">
+                                        <div class="zp-card">
+                                            <span class="zp-ico" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+                                            </span>
+                                            <span class="zp-meta">
+                                                <b x-text="d.name"></b>
+                                                <small x-text="d._error || ((d.count || 0) + ' ' + i18n.zipFiles + ' · ' + (d.size_label || ''))" :class="{'zp-err': d._error}"></small>
+                                            </span>
+                                            <button type="button" class="zp-btn" :disabled="d._busy" @click="downloadZip(d)">
+                                                <span class="fc-spinner" x-show="d._busy"></span>
+                                                <span x-text="i18n.zipDownload"></span>
+                                            </button>
+                                        </div>
+                                    </template>
+
                                     <!-- Actions sous la réponse : copier, et (si la réponse a été arrêtée) continuer / modifier -->
                                     <div class="msg-actions" x-show="!message.isStreaming && message.content" x-cloak>
                                         <button type="button" class="msg-act-btn" :class="{'is-ok': message.copied}" x-show="hasPartial(message)" @click="copyAssistant(index)" :title="i18n.copy" :aria-label="i18n.copy">
@@ -2331,6 +2370,14 @@
                     siteHostFailedSub: {{ _("Your code is safe in your Git repository. You can try again.")|tojson }},
                     siteHostError: {{ _("Hosting could not start. Try again.")|tojson }},
                     siteConnect: {{ _("Connect")|tojson }},
+                    pluginLead: {{ _("To do this I need access to a service. Install the plugin if you want:")|tojson }},
+                    pluginInstall: {{ _("Install")|tojson }},
+                    pluginOpen: {{ _("Open Plugins")|tojson }},
+                    pluginDismiss: {{ _("Dismiss")|tojson }},
+                    zipDownload: {{ _("Download")|tojson }},
+                    zipFiles: {{ _("files")|tojson }},
+                    zipExpired: {{ _("This archive has expired. Ask the AI to create it again.")|tojson }},
+                    zipError: {{ _("Download failed. Try again.")|tojson }},
                     siteHostLogin: {{ _("Your session has expired. Reload the page and sign in again.")|tojson }},
                     siteEditing: {{ _("Updating your site")|tojson }},
                     siteEditingSub: {{ _("The AI applies your changes, tests them, then replaces the live version.")|tojson }},
@@ -2365,6 +2412,7 @@
                 currentConversationId: null, chatManagementPosition: { x: 0, y: 0 },
                 profileMenuOpen: false, activeChatMenu: null, chatMenu: { open: false, id: null, title: '', top: 0, left: 0 },
                 userConversations: [], loadingConversations: false,
+                connectedSlugs: [], _connAt: 0,
                 showToast: false, toastMessage: '',
                 isSavingLevel: false,
 
@@ -2997,9 +3045,13 @@
                                         thinkingLive: false,
                                         thinkingSeconds: meta ? meta.thinking_seconds : null,
                                         steps: meta ? (meta.steps || []) : [],
-                                        site: meta ? (meta.site || null) : null
+                                        site: meta ? (meta.site || null) : null,
+                                        plugins: meta ? (meta.plugins || []) : [],
+                                        downloads: meta ? (meta.downloads || []) : [],
+                                        pluginsDismissed: false
                                     };
                                 });
+                                if (this.messages.some(x => x.plugins && x.plugins.length)) this.ensureConnected();
                                 this.$nextTick(() => this.resumeSiteCards());
                                 if (this.messages.length > 0) {
                                     const known = (this.userConversations || []).find(c => c.id === conversationId);
@@ -3162,7 +3214,8 @@
 
                     const aiIdx = this.messages.push({
                         type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true, status: 'streaming',
-                        thinking: '', thinkingOpen: true, thinkingLive: false, thinkingSeconds: null, steps: [], files: [], site: null
+                        thinking: '', thinkingOpen: true, thinkingLive: false, thinkingSeconds: null, steps: [], files: [], site: null,
+                        plugins: [], downloads: [], pluginsDismissed: false
                     }) - 1;
                     this.scrollToNewMessage();
 
@@ -3236,7 +3289,7 @@
                                 }
                                 if (siteRunning) { this.netState = 'ok'; break; }   // la carte du site est suivie côté serveur
                                 this.netState = 'resuming';
-                                if (mc) { mc.content = ''; mc.steps = []; mc.thinking = ''; mc.thinkingLive = false; mc.status = 'streaming'; mc.site = null; }
+                                if (mc) { mc.content = ''; mc.steps = []; mc.thinking = ''; mc.thinkingLive = false; mc.status = 'streaming'; mc.site = null; mc.plugins = []; mc.downloads = []; mc.pluginsDismissed = false; }
                             }
                         }
                         this.netState = 'ok';
@@ -3325,6 +3378,15 @@
                         }
                         case 'site':
                             if (ev.site) { m.site = this.keepPreview(m.site, ev.site); this.scrollToNewMessage(); this.$nextTick(() => this.autoOpenPreviews()); }
+                            break;
+                        case 'plugins':    // l'IA n'a pas accès à un service : boutons « Installer le plugin »
+                            m.plugins = Array.isArray(ev.plugins) ? ev.plugins : [];
+                            m.pluginsDismissed = false;
+                            this.ensureConnected();
+                            this.scrollToNewMessage();
+                            break;
+                        case 'download':   // archive ZIP créée par l'IA
+                            if (ev.file) { m.downloads = (m.downloads || []).concat([ev.file]); this.scrollToNewMessage(); }
                             break;
                         case 'title':      // nom donné par l'IA à la nouvelle discussion
                             if (ev.title && ev.conversation_id) this.applyConversationTitle(ev.conversation_id, ev.title);
@@ -3564,6 +3626,40 @@
                         s._pvOpen = true;
                         this.startPreview(m, false);
                     });
+                },
+                // Plugins déjà connectés : le bouton « Installer » disparaît (relu au plus une fois par minute)
+                async ensureConnected(force) {
+                    if (!force && Date.now() - (this._connAt || 0) < 60000) return;
+                    this._connAt = Date.now();
+                    try {
+                        const r = await fetch('/api/plugins/connected', { credentials: 'same-origin' });
+                        if (!r.ok) return;
+                        const d = await r.json();
+                        const list = (d && (d.data && d.data.connected || d.connected)) || [];
+                        this.connectedSlugs = list.map(c => c && c.plugin_slug).filter(Boolean);
+                    } catch (e) { /* on garde le bouton : mieux vaut un bouton de trop que pas de bouton */ }
+                },
+                pluginsFor(message) {
+                    if (!message || message.pluginsDismissed || !Array.isArray(message.plugins)) return [];
+                    const have = this.connectedSlugs || [];
+                    return message.plugins.filter(p => p && (!p.slug || !have.includes(p.slug)));
+                },
+                // Téléchargement d'une archive ZIP : si le lien a expiré (24 h), on l'affiche au lieu d'ouvrir une page d'erreur
+                async downloadZip(d) {
+                    if (!d || d._busy) return;
+                    d._busy = true; d._error = '';
+                    try {
+                        const r = await fetch(d.url, { credentials: 'same-origin' });
+                        if (!r.ok) { d._error = r.status === 410 ? this.i18n.zipExpired : this.i18n.zipError; return; }
+                        const blob = await r.blob();
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url; a.download = d.name || 'archive.zip';
+                        document.body.appendChild(a); a.click(); a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 4000);
+                    } catch (e) {
+                        d._error = this.i18n.zipError;
+                    } finally { d._busy = false; }
                 },
                 connectHref(p) {
                     const next = encodeURIComponent(location.pathname + location.search);
