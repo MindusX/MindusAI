@@ -414,7 +414,12 @@ AGENT_SYSTEM_PROMPT = """Tu es Mindus Forge, un ingénieur logiciel senior et un
 
 LANGUE : réponds toujours dans la langue du dernier message de l'utilisateur.
 
-FORMAT DE SORTIE (OBLIGATOIRE) :
+RÉPONDRE OU CODER (décide AVANT d'écrire) :
+- Une QUESTION (« puis-je… ? », « est-ce possible… ? », « comment… ? », « pourquoi… ? », « c'est quoi… ? ») appelle une réponse en langage naturel, courte et directe. PAS de bloc de code, sauf si l'utilisateur demande explicitement du code ou si la réponse en a vraiment besoin (une commande ou un exemple de moins de 12 lignes).
+- Un ORDRE de produire ou de modifier du code (« écris… », « corrige… », « ajoute… », fichiers joints à modifier) : écris le code selon le FORMAT ci-dessous.
+- Dans le doute, réponds d'abord par du texte, puis propose de coder en UNE phrase.
+
+FORMAT DE SORTIE (quand tu écris du code) :
 - Tout code, toute commande shell et tout contenu de fichier va dans un bloc de code Markdown.
 - Pour CHAQUE fichier, ouvre le bloc avec le langage puis le chemin relatif, séparés par deux-points :
   ```python:app.py        ```html:public/index.html        ```json:package.json
@@ -435,6 +440,13 @@ CRÉATION DE PROJETS (la PLATEFORME le fait, pas toi) :
 - Quand l'utilisateur donne un ordre clair (« crée un site… », « génère un projet… »), c'est le système qui lance la génération, le dépôt Git et la mise en ligne : tu n'écris pas ce projet dans la conversation.
 - Si l'utilisateur demande seulement si tu PEUX créer un projet, ou ne dit pas ce qu'il veut : réponds normalement (oui), propose les types de projet (site statique HTML/CSS/JS, site dynamique avec backend, API/application) et demande lequel et pour quel sujet. N'écris AUCUN code et ne génère rien avant son choix.
 - Si l'utilisateur demande un projet STATIQUE, c'est un projet statique : jamais de backend ni de base de données.
+
+ARCHIVES ZIP : tu sais créer des archives ZIP. Quand l'utilisateur en demande une, c'est la plateforme qui l'empaquette et affiche un bouton de téléchargement : n'écris jamais de commande « zip » ni de faux lien de téléchargement.
+
+PLUGINS (accès aux services de l'utilisateur) :
+- Tu n'as accès à AUCUN service externe (Gmail, Slack, Notion, Stripe, Google Sheets, Vercel...) tant que l'utilisateur n'a pas installé le plugin correspondant. N'invente jamais une action faite sur un de ses comptes.
+- Si sa demande exige d'agir sur un de ses comptes et que tu n'y as pas accès : dis-le honnêtement en une ou deux phrases, explique ce que tu pourras faire une fois le plugin installé, puis termine ta réponse par la balise [[plugin:slug]] (plusieurs : [[plugin:slack,notion]]). L'interface remplace la balise par un bouton « Installer le plugin » : n'écris ni lien ni mode d'emploi manuel pour cela.
+- N'ajoute la balise que si c'est vraiment nécessaire : jamais pour une simple explication ou une demande de code qui utilise l'API du service.
 """
 
 PLANNER_SYSTEM_PROMPT = """Tu es le module de RÉFLEXION de Mindus Forge. Tu penses à voix haute avant d'écrire du code,
@@ -908,8 +920,26 @@ class AgentRunner:
             #        le MODIFIER (site déjà créé dans cette conversation) et le METTRE EN LIGNE (« héberge-le »).
             #        Le code n'est jamais écrit dans la conversation : une carte montre les étapes en direct.
             steer_text = ''             # consigne système quand la demande est une QUESTION (« peux-tu créer un projet ? »)
+            decision = {'kind': None}
+            # ZIP : « donne-moi tout ça dans un zip » -> le SYSTÈME empaquette les fichiers (projet de la conversation,
+            # blocs de code des réponses précédentes, ou fichiers écrits par le modèle) et affiche un bouton de téléchargement.
+            if user_id and site_ctx and site_ctx.get('app') is not None and not attachments:
+                try:
+                    import zip_builder
+                    if zip_builder.wants_zip(prompt):
+                        for ev in zip_builder.run_zip_request(site_ctx['app'], int(user_id), prompt, history, lang, engine,
+                                                              model_id, site_ctx.get('last_site')):
+                            yield ev
+                        yield {'type': 'done', 'model': None, 'seconds': round(time.time() - t0, 1)}
+                        return
+                except GeneratorExit:
+                    raise
+                except Exception as zip_err:
+                    logger.error(f"[Agent] Création du ZIP en échec: {zip_err}", exc_info=True)
+                    yield {'type': 'error', 'message': ("ZIP creation failed. Please try again." if lang == 'en'
+                                                       else "La création du ZIP a échoué. Réessayez dans un instant.")}
+                    return
             if user_id and site_ctx and site_ctx.get('app') is not None:
-                decision = {'kind': None}
                 try:
                     from intent_router import route as route_intent
                     site_ctx['user_prompt'] = prompt                # les vrais mots de l'utilisateur (le routeur peut reformuler)
@@ -992,6 +1022,27 @@ class AgentRunner:
                 # Les résultats sont placés DANS le message de l'utilisateur : les modèles les lisent mieux qu'en message système
                 messages[-1] = {**messages[-1], 'content': f"{web_ctx}\n\n---\n[QUESTION DE L'UTILISATEUR]\n{messages[-1].get('content', '')}"}
             system = AGENT_SYSTEM_PROMPT
+            # Question d'information sans demande de code : réponse en texte d'abord (ne coupe ni recherche ni outils).
+            plugin_cands: List[str] = []
+            if not steer_text and not decision.get('kind'):
+                try:
+                    from question_intent import question_style
+                    style_text = question_style(prompt, attachments)
+                    if style_text:
+                        system += "\n\n" + style_text
+                except Exception as style_err:
+                    logger.warning(f"[Agent] Style de réponse indisponible: {style_err}")
+                # Plugins : services cités mais NON connectés -> l'IA le sait et peut demander un bouton d'installation.
+                try:
+                    import plugin_suggestions
+                    plugin_cands = plugin_suggestions.candidates(prompt, history, user_id) if user_id else []
+                    hint = plugin_suggestions.hint_for_model(plugin_cands)
+                    if hint:
+                        system += "\n\n" + hint + "\nSlugs valides : " + plugin_suggestions.catalog_hint()
+                    elif plugin_suggestions.access_words(prompt):
+                        system += "\n\nSlugs de plugins valides : " + plugin_suggestions.catalog_hint()
+                except Exception as plug_err:
+                    logger.warning(f"[Agent] Indices plugins indisponibles: {plug_err}")
             if plan:
                 system += "\n\n[PLAN INTERNE — à suivre, ne pas recopier]\n" + _clip(plan, 4000)
             if steer_text:
@@ -1024,6 +1075,15 @@ class AgentRunner:
                     code_step = True
                     return [{'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'running'}]
                 return []
+
+            try:
+                import plugin_suggestions as _plug
+                ptag = _plug.PluginTagFilter()          # retire les balises [[plugin:slug]] du texte affiché
+            except Exception:
+                _plug, ptag = None, None
+
+            def _clean_tags(txt: str) -> str:
+                return ptag.feed(txt) if (ptag and txt) else txt
 
             effort = self._effort_for(prompt, attachments, generation_level)
             for kind, text in self._stream_chat(messages, model_id, temperature, 8192, timeout=150.0,
@@ -1062,7 +1122,7 @@ class AgentRunner:
                             wrote = True
                             for ev in _feed_answer(piece):
                                 yield ev
-                            safe = guard.feed(piece) if guard else piece
+                            safe = _clean_tags(guard.feed(piece) if guard else piece)
                             if safe:
                                 yield {'type': 'text', 'text': safe}
             for k2, piece in filt.flush():
@@ -1070,15 +1130,19 @@ class AgentRunner:
                     wrote = True
                     for ev in _feed_answer(piece):
                         yield ev
-                    safe = guard.feed(piece) if guard else piece
+                    safe = _clean_tags(guard.feed(piece) if guard else piece)
                     if safe:
                         yield {'type': 'text', 'text': safe}
                 else:
                     thought_parts.append(piece)
             if guard:
-                tail = guard.flush()
+                tail = _clean_tags(guard.flush())
                 if tail:
                     yield {'type': 'text', 'text': tail}
+            if ptag:
+                rest = ptag.flush()
+                if rest:
+                    yield {'type': 'text', 'text': rest}
             if thinking_open:
                 yield {'type': 'thinking_end', 'seconds': round(time.time() - thinking_started, 1)}
 
@@ -1110,6 +1174,11 @@ class AgentRunner:
                 if guard:
                     guard._buf, guard._in_code = '', False
                     recovered = guard.clean(recovered)
+                if ptag and _plug:
+                    for slug in _plug.extract_tags(recovered):
+                        if slug not in ptag.slugs:
+                            ptag.slugs.append(slug)
+                    recovered = _plug.strip_tags(recovered)
                 yield {'type': 'text', 'text': recovered}
 
             if failure and not wrote:
@@ -1120,6 +1189,20 @@ class AgentRunner:
 
             if code_step:
                 yield {'type': 'step', 'id': 'write', 'label': tr(lang, 'write'), 'state': 'done'}
+            # Boutons « Installer le plugin » : demandés par l'IA ([[plugin:slug]]) ou, à défaut, détectés par le système
+            # (demande d'action sur un service non connecté). Jamais un plugin déjà connecté.
+            try:
+                if _plug and user_id and not steer_text:
+                    slugs = list(ptag.slugs) if ptag else []
+                    if not slugs:
+                        slugs = _plug.strong_needs(prompt, history, user_id)
+                    cards = _plug.cards_for(slugs, user_id)
+                    if not cards and _plug.wants_plugin_page(prompt):
+                        cards = [_plug.generic_card()]
+                    if cards:
+                        yield {'type': 'plugins', 'plugins': cards}
+            except Exception as plug_err:
+                logger.warning(f"[Agent] Boutons plugins indisponibles: {plug_err}")
             yield {'type': 'done', 'model': used_model, 'seconds': round(time.time() - t0, 1)}
 
         except GeneratorExit:

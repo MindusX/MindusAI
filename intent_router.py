@@ -393,6 +393,17 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
         logger.info(f"[Intent] {cap['reason']} : conversation normale (aucune création lancée)")
         return cap
 
+    # 0 quater) « puis-je me coder une application ? » / « est-il possible de… » : une QUESTION, pas un ordre.
+    #           L'IA répond en texte (oui + comment ça marche), n'écrit aucun code et ne génère rien.
+    try:
+        from question_intent import possibility_question
+        poss = possibility_question(prompt, history, last_site, attachments)
+        if poss:
+            logger.info("[Intent] question de possibilité : réponse en texte, aucun code ni génération")
+            return poss
+    except Exception as e:
+        logger.warning(f"[Intent] détection des questions de possibilité en échec: {e}")
+
     def _repo_decision():
         """« mets à jour le dépôt X » : le SYSTÈME lance la mise à jour (ou demande confirmation). None si ce n'est pas une telle demande."""
         if not user_id or attachments:

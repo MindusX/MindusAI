@@ -21,7 +21,7 @@ import threading
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
-from flask import Blueprint, Response, current_app, jsonify, request, session, stream_with_context
+from flask import Blueprint, Response, current_app, jsonify, request, send_file, session, stream_with_context
 
 from agent_engine import (
     AgentRunner,
@@ -200,6 +200,8 @@ def _agent_worker(
     site_ctx: Optional[Dict[str, Any]] = None,
 ) -> None:
     site_state: Optional[Dict[str, Any]] = None
+    plugin_cards: List[Dict[str, Any]] = []        # boutons « Installer le plugin » affichés sous la réponse
+    downloads: List[Dict[str, Any]] = []           # archives ZIP créées par l'IA (carte de téléchargement)
     thinking_parts: List[str] = []
     thinking_seconds: Optional[float] = None
     steps: Dict[str, Dict[str, Any]] = {}
@@ -233,6 +235,11 @@ def _agent_worker(
                     }
                 elif kind == 'site':
                     site_state = ev.get('site') or site_state
+                elif kind == 'plugins':
+                    plugin_cards = [p for p in (ev.get('plugins') or []) if isinstance(p, dict)][:4]
+                elif kind == 'download':
+                    if isinstance(ev.get('file'), dict):
+                        downloads.append(ev['file'])
                 elif kind == 'text':
                     text_parts.append(ev.get('text', ''))
                 elif kind == 'error':
@@ -254,7 +261,7 @@ def _agent_worker(
             if full_text.strip() and not failed:
                 meta: List[Dict[str, Any]] = []
                 thinking_text = ''.join(thinking_parts).strip()
-                if thinking_text or steps or site_state:
+                if thinking_text or steps or site_state or plugin_cards or downloads:
                     entry = {
                         'kind': 'meta',
                         'thinking': thinking_text[:8000],
@@ -264,6 +271,10 @@ def _agent_worker(
                     }
                     if site_state:
                         entry['site'] = site_state          # carte « création de site » (reprise après rechargement)
+                    if plugin_cards:
+                        entry['plugins'] = plugin_cards     # boutons plugins (restaurés au rechargement)
+                    if downloads:
+                        entry['downloads'] = [dict(d, files=(d.get('files') or [])[:60]) for d in downloads][:3]
                     meta.append(entry)
                 try:
                     save_chat_message(app, str(user_id), conversation_id, 'assistant', full_text,
@@ -405,6 +416,25 @@ def agent_stream():
     except Exception as e:
         logger.error(f"Error in agent_stream: {e}", exc_info=True)
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@agent_chat_bp.route('/api/chat/zip/<token>', methods=['GET'])
+@login_required
+def download_chat_zip(token):
+    """Télécharge une archive ZIP créée par l'IA dans le chat (uniquement par son propriétaire, valable 24 h)."""
+    try:
+        import zip_builder
+        found = zip_builder.locate(int(session.get('user_id') or 0), token)
+        if not found:
+            return jsonify({'success': False, 'error': 'expired',
+                            'message': 'This archive has expired or does not exist. Ask the AI to create it again.'}), 410
+        path, name = found
+        resp = send_file(path, mimetype='application/zip', as_attachment=True, download_name=name)
+        resp.headers['Cache-Control'] = 'private, no-store'
+        return resp
+    except Exception as e:
+        logger.error(f"download_chat_zip: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': 'Download failed'}), 500
 
 
 @agent_chat_bp.route('/api/chat/site-job/<int:task_id>', methods=['GET'])
