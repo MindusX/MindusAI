@@ -1453,6 +1453,83 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
     .mf-theme-fab { transition: none; }
     html.mf-theme-anim, html.mf-theme-anim *, html.mf-theme-anim *::before, html.mf-theme-anim *::after { transition: none !important; }
   }
+
+  /* ============================================================
+     INDEX — STYLE « DASHBOARD » : surfaces à plat, filets fins, lignes d'outils
+     (utilise les variables de thème existantes → fonctionne en clair et en sombre)
+  ============================================================ */
+  .ix-label { font-family: 'Roboto Mono', monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+  .ix-number { font-size: clamp(2rem, 4vw, 2.5rem); font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--text-primary); }
+  .ix-value { font-size: 1.375rem; font-weight: 600; line-height: 1.2; color: var(--text-primary); }
+  .ix-sub { font-size: .8125rem; color: var(--text-secondary); line-height: 1.45; }
+
+  .ix-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--mf-line); border-bottom: 1px solid var(--mf-line); }
+  .ix-metric { display: flex; flex-direction: column; gap: 8px; padding: 22px 18px; min-width: 0; }
+  .ix-metric:nth-child(even) { border-left: 1px solid var(--mf-line); }
+  .ix-metric:nth-child(n+3) { border-top: 1px solid var(--mf-line); }
+  @media (min-width: 900px) {
+    .ix-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ix-metric { padding: 28px 24px; }
+    .ix-metric:first-child { padding-left: 0; }
+    .ix-metric:nth-child(n+2) { border-left: 1px solid var(--mf-line); }
+    .ix-metric:nth-child(n+3) { border-top: 0; }
+  }
+
+  /* Workflow : étapes + panneau d'exécution */
+  .ix-flow { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: start; max-width: 1040px; margin: 0 auto; }
+  @media (min-width: 900px) { .ix-flow { grid-template-columns: 1.05fr 1fr; gap: 48px; } .ix-run { position: sticky; top: 110px; } }
+  .ix-steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--mf-line); }
+  .ix-step { display: flex; width: 100%; gap: 16px; align-items: flex-start; text-align: left; padding: 18px 6px; background: transparent; border: 0; border-bottom: 1px solid var(--mf-line); color: inherit; cursor: pointer; font: inherit; transition: background .2s; }
+  .ix-step:hover { background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+  .ix-step:focus-visible { outline: 2px solid var(--mf-mint); outline-offset: -2px; }
+  .ix-idx { flex-shrink: 0; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--mf-line-strong); border-radius: 8px; font-family: 'Roboto Mono', monospace; font-size: 12px; color: var(--text-secondary); transition: all .25s; }
+  .ix-step.is-active .ix-idx { background: var(--text-primary); color: var(--mf-ink); border-color: var(--text-primary); }
+  .ix-step-body { flex: 1; min-width: 0; }
+  .ix-step-body h3 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 4px; color: var(--text-primary) !important; }
+  .ix-step-body p { margin: 0; font-size: .875rem; line-height: 1.55; color: var(--text-secondary) !important; }
+  .ix-tag { flex-shrink: 0; align-self: center; font-family: 'Roboto Mono', monospace; font-size: 10px; letter-spacing: .04em; padding: 3px 9px; border: 1px solid var(--mf-line); border-radius: 999px; color: var(--text-muted); transition: all .25s; }
+  .ix-step.is-active .ix-tag { color: var(--text-primary); border-color: var(--mf-line-strong); }
+  .ix-step:not(.is-active) .ix-step-body p { opacity: .75; }
+
+  .ix-run { border: 1px solid var(--mf-line); border-radius: 10px; background: var(--mf-surface); overflow: hidden; }
+  .ix-run-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--mf-line); }
+  .ix-run-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--mf-line-strong); display: inline-block; }
+  .ix-run-bar span { margin-left: 6px; font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--text-muted); }
+  .ix-run-body { position: relative; min-height: 168px; padding: 18px 16px; font-family: 'Roboto Mono', monospace; font-size: 12.5px; line-height: 1.9; }
+  .ix-pane { display: none; }
+  .ix-pane.is-active { display: block; animation: ixIn .35s ease both; }
+  .ix-pane div { color: var(--text-secondary); }
+  .ix-pane div b { color: var(--mf-mint); font-weight: 400; margin-right: 10px; }
+  .ix-pane div.ok { color: var(--text-primary); }
+  @keyframes ixIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .ix-run-foot { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--mf-line); }
+  .ix-progress { flex: 1; height: 4px; border-radius: 999px; background: var(--mf-line); overflow: hidden; }
+  .ix-progress i { display: block; height: 100%; width: 25%; background: var(--mf-mint); border-radius: inherit; transition: width .5s ease; }
+  .ix-count { font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--text-muted); }
+  .ix-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 40px; }
+
+  /* Outils : lignes avec lien + texte */
+  .ix-cols { display: grid; grid-template-columns: 1fr; gap: 0 48px; max-width: 1040px; margin: 0 auto; }
+  @media (min-width: 900px) { .ix-cols { grid-template-columns: 1fr 1fr; } }
+  .ix-col h3 { font-size: 1rem; font-weight: 600; margin: 0 0 4px; color: var(--text-primary) !important; }
+  .ix-col > p { margin: 0 0 14px; font-size: .875rem; color: var(--text-secondary) !important; }
+  .ix-list { border-top: 1px solid var(--mf-line); }
+  .ix-row { display: flex; align-items: center; gap: 14px; padding: 15px 6px; border-bottom: 1px solid var(--mf-line); text-decoration: none; color: inherit; transition: background .2s; }
+  .ix-row:hover { background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+  .ix-ico { width: 38px; height: 38px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--mf-line-strong); border-radius: 8px; color: var(--text-primary); }
+  .ix-ico svg { width: 18px; height: 18px; }
+  .ix-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ix-row-text strong { font-size: .9375rem; font-weight: 600; color: var(--text-primary); }
+  .ix-row-text small { font-size: .8125rem; line-height: 1.5; color: var(--text-secondary); }
+  .ix-arrow { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-muted); transition: transform .2s, color .2s; }
+  .ix-row:hover .ix-arrow { color: var(--text-primary); transform: translateX(3px); }
+  .ix-note { display: flex; gap: 12px; max-width: 1040px; margin: 32px auto 0; padding: 16px 18px; border: 1px solid var(--mf-line); border-radius: 8px; font-size: .875rem; line-height: 1.6; color: var(--text-secondary); }
+  .ix-note svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; color: var(--text-primary); }
+  .ix-note p { margin: 0; }
+  .ix-note strong { color: var(--text-primary); }
+  .ix-note a { color: var(--accent-blue); text-decoration: none; font-weight: 500; }
+  .ix-note a:hover { text-decoration: underline; }
+  @media (prefers-reduced-motion: reduce) { .ix-pane.is-active { animation: none; } .ix-progress i { transition: none; } }
 </style>
 </head>
 <body class="antialiased min-h-screen w-full">
@@ -1483,7 +1560,7 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
         </h1>
         
         <p class="text-lg md:text-xl text-gray-400 mt-6 leading-relaxed max-w-2xl">
-          {{ _("Mindus Forge is the first autonomous and resilient code generation platform. Analyze existing repositories, generate complete projects, and never lose a line, even offline.") }}
+          {{ _("Mindus Forge is a resilient code generation platform. Analyze repositories, generate full projects, and never lose a line, even offline.") }}
         </p>
         
         <div class="flex flex-row flex-wrap gap-4 mt-10">
@@ -1539,6 +1616,35 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
       </div>
     </div>
   </section>
+
+  <!-- ============================================================
+       BANDEAU CHIFFRES CLÉS (style dashboard)
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 reveal" aria-label="{{ _('Key facts') }}">
+    <div class="ix-strip">
+      <div class="ix-metric">
+        <span class="ix-label">{{ _("Workflow") }}</span>
+        <span class="ix-number">4</span>
+        <span class="ix-sub">{{ _("steps from idea to push") }}</span>
+      </div>
+      <div class="ix-metric">
+        <span class="ix-label">{{ _("Deployment") }}</span>
+        <span class="ix-number">8</span>
+        <span class="ix-sub">{{ _("hosting platforms") }}</span>
+      </div>
+      <div class="ix-metric">
+        <span class="ix-label">{{ _("Resilience") }}</span>
+        <span class="ix-value">{{ _("Works offline") }}</span>
+        <span class="ix-sub">{{ _("Your files stay safe locally") }}</span>
+      </div>
+      <div class="ix-metric">
+        <span class="ix-label">{{ _("Create") }}</span>
+        <span class="ix-value">{{ _("Chat or page") }}</span>
+        <span class="ix-sub">{{ _("Publish from either one") }}</span>
+      </div>
+    </div>
+  </section>
+
 
   <!-- ============================================================
        🆕 SHOWCASE 1 - SEE FORGE IN ACTION (AI code generation)
@@ -1750,87 +1856,6 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
     </div>
   </section>
 
-  <!-- ============================================================
-       SECTION CLAIRE 1 - DESIGNED FOR EXPERTS
-  ============================================================ -->
-  <section class="section-light py-20 md:py-28 reveal">
-    <div class="max-w-7xl mx-auto px-4 md:px-6">
-      <div class="section-header">
-        <div class="section-badge">
-          <i data-lucide="cpu"></i>
-          <span>{{ _("SYSTEM_ARCHITECTURE") }}</span>
-        </div>
-        <h2 class="section-heading">{{ _("Designed for") }} <br>{{ _("Experts") }}</h2>
-        <p class="section-description">{{ _("Enterprise-grade architecture built for performance and reliability") }}</p>
-      </div>
-
-      <div class="bento-grid">
-        <div class="bento-item bento-large">
-          <div class="bento-icon">
-            <i data-lucide="brain" class="w-6 h-6"></i>
-          </div>
-          <h3>{{ _("Contextual Intelligence") }}</h3>
-          <p>{{ _("Mindus Forge analyzes your entire file structure for 100% consistent suggestions and deep code understanding. Every generated line respects your architecture, your naming conventions, and your project's DNA.") }}</p>
-          <div class="mt-6 pt-4 border-t border-black/5 flex items-center gap-3">
-            <span class="text-xs px-2.5 py-1 bg-black text-white rounded-full font-mono">v2.0</span>
-            <span class="text-xs text-gray-500">{{ _("Real-time analysis") }}</span>
-          </div>
-        </div>
-
-        <div class="bento-item bento-tall">
-          <div class="bento-icon">
-            <i data-lucide="globe" class="w-6 h-6"></i>
-          </div>
-          <h3>{{ _("99.9% Uptime") }}</h3>
-          <p>{{ _("Globally distributed cloud infrastructure ensuring maximum availability for your critical tasks.") }}</p>
-          <div class="mt-auto pt-6">
-            <div class="flex items-center gap-2 text-xs text-gray-700">
-              <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-              <span class="font-mono">{{ _("All systems operational") }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="bento-item bento-1-3">
-          <div class="bento-icon">
-            <i data-lucide="zap" class="w-5 h-5"></i>
-          </div>
-          <h3>{{ _("Edge Latency") }}</h3>
-          <p>{{ _("AI response in under 200ms with our optimized edge network.") }}</p>
-        </div>
-
-        <div class="bento-item bento-1-3">
-          <div class="bento-icon">
-            <i data-lucide="trending-up" class="w-5 h-5"></i>
-          </div>
-          <h3>{{ _("Ready to scale") }}</h3>
-          <p>{{ _("Enterprise solutions with dedicated infrastructure and priority support.") }}</p>
-        </div>
-
-        <div class="bento-item bento-wide" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;">
-          <div style="flex: 1; min-width: 240px;">
-            <h3 style="margin-bottom: 6px;">{{ _("Trusted by developers worldwide") }}</h3>
-            <p>{{ _("Join thousands of engineers shipping production code faster.") }}</p>
-          </div>
-          <div class="flex gap-6 flex-wrap">
-            <div class="text-center">
-              <div class="text-2xl font-bold text-black stat-number">10k+</div>
-              <div class="text-xs text-gray-500 mt-1">{{ _("Developers") }}</div>
-            </div>
-            <div class="text-center">
-              <div class="text-2xl font-bold text-black stat-number">500k+</div>
-              <div class="text-xs text-gray-500 mt-1">{{ _("Projects") }}</div>
-            </div>
-            <div class="text-center">
-              <div class="text-2xl font-bold text-black stat-number">99.9%</div>
-              <div class="text-xs text-gray-500 mt-1">{{ _("Uptime") }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- TERMINAL -->
   <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 reveal">
     <div class="terminal-box">
@@ -1851,60 +1876,93 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
   </section>
 
   <!-- ============================================================
-       SECTION CLAIRE 2 - HOW IT WORKS
+       DE L'IDÉE AU PUSH — étapes interactives + panneau d'exécution
   ============================================================ -->
-  <section id="how_it_works" class="section-light py-20 md:py-28 reveal">
-    <div class="max-w-7xl mx-auto px-4 md:px-6">
-      <div class="section-header">
-        <div class="section-badge">
-          <i data-lucide="workflow"></i>
-          <span>{{ _("INTELLIGENT_WORKFLOW") }}</span>
-        </div>
-        <h2 class="section-heading">{{ _("From") }} <span class="text-gradient-modern">{{ _("Idea") }}</span> {{ _("to Push") }}</h2>
-        <p class="section-description">{{ _("A frictionless workflow, just 4 steps") }}</p>
+  <section id="how_it_works" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="workflow"></i>
+        <span>{{ _("INTELLIGENT_WORKFLOW") }}</span>
       </div>
-      
-      <div class="max-w-4xl mx-auto space-y-4">
-        <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
-          <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
-            <i data-lucide="lightbulb" class="w-7 h-7 text-white"></i>
+      <h2 class="section-heading">{{ _("From") }} <span class="text-gradient-modern">{{ _("Idea") }}</span> {{ _("to Push") }}</h2>
+      <p class="section-description">{{ _("A frictionless workflow, just 4 steps") }}</p>
+    </div>
+
+    <div class="ix-flow" id="ixFlow">
+      <ol class="ix-steps">
+        <li>
+          <button type="button" class="ix-step is-active" data-step="0" aria-pressed="true">
+            <span class="ix-idx">01</span>
+            <span class="ix-step-body">
+              <h3>{{ _("You have an idea") }}</h3>
+              <p>{{ _("A feature, a fix, a new module. Express it in natural language.") }}</p>
+            </span>
+            <span class="ix-tag">{{ _("Chat or page") }}</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="ix-step" data-step="1" aria-pressed="false">
+            <span class="ix-idx">02</span>
+            <span class="ix-step-body">
+              <h3>{{ _("Forge analyzes your repository") }}</h3>
+              <p>{{ _("Complete reading of existing code, context understanding, architecture detection.") }}</p>
+            </span>
+            <span class="ix-tag">{{ _("Read-only") }}</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="ix-step" data-step="2" aria-pressed="false">
+            <span class="ix-idx">03</span>
+            <span class="ix-step-body">
+              <h3>{{ _("Generation in subfolder") }}</h3>
+              <p>{{ _("Creation of ./forge/[feature]/ with production-ready code, tests, and documentation.") }}</p>
+            </span>
+            <span class="ix-tag">./forge/</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="ix-step" data-step="3" aria-pressed="false">
+            <span class="ix-idx">04</span>
+            <span class="ix-step-body">
+              <h3>{{ _("Review and push") }}</h3>
+              <p>{{ _("Quick review, automatic commit, optional pull request. Continuous integration ready.") }}</p>
+            </span>
+            <span class="ix-tag">Git</span>
+          </button>
+        </li>
+      </ol>
+
+      <div class="ix-run" aria-live="polite">
+        <div class="ix-run-bar"><i></i><i></i><i></i><span>forge run</span></div>
+        <div class="ix-run-body">
+          <div class="ix-pane is-active" data-pane="0">
+            <div class="ok"><b>$</b>forge ask "add login with email"</div>
+            <div><b>⟫</b>{{ _("Request understood") }}</div>
           </div>
-          <div>
-            <h3 class="text-xl font-bold mb-2">{{ _("You have an idea") }}</h3>
-            <p>{{ _("A feature, a fix, a new module. Express it in natural language.") }}</p>
+          <div class="ix-pane" data-pane="1">
+            <div><b>⟫</b>{{ _("Context analysis...") }}</div>
+            <div><b>⟫</b>{{ _("Repository detected · Architecture: microservices") }}</div>
+            <div class="ok"><b>✓</b>{{ _("No file modified") }}</div>
+          </div>
+          <div class="ix-pane" data-pane="2">
+            <div><b>⟫</b>{{ _("Generation in ./forge/auth-module/") }}</div>
+            <div class="ok"><b>✓</b>{{ _("Code, tests and docs written") }}</div>
+          </div>
+          <div class="ix-pane" data-pane="3">
+            <div class="ok"><b>✓</b>{{ _("Review ready") }}</div>
+            <div><b>⚡</b>{{ _("Ready for Git sync") }}</div>
           </div>
         </div>
-        
-        <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
-          <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
-            <i data-lucide="search" class="w-7 h-7 text-white"></i>
-          </div>
-          <div>
-            <h3 class="text-xl font-bold mb-2">{{ _("Forge analyzes your repository") }}</h3>
-            <p>{{ _("Complete reading of existing code, context understanding, architecture detection.") }}</p>
-          </div>
-        </div>
-        
-        <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
-          <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
-            <i data-lucide="folder-git" class="w-7 h-7 text-white"></i>
-          </div>
-          <div>
-            <h3 class="text-xl font-bold mb-2">{{ _("Generation in subfolder") }}</h3>
-            <p>{{ _("Creation of ./forge/[feature]/ with production-ready code, tests, and documentation.") }}</p>
-          </div>
-        </div>
-        
-        <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
-          <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
-            <i data-lucide="git-pull-request" class="w-7 h-7 text-white"></i>
-          </div>
-          <div>
-            <h3 class="text-xl font-bold mb-2">{{ _("Review and push") }}</h3>
-            <p>{{ _("Quick review, automatic commit, optional pull request. Continuous integration ready.") }}</p>
-          </div>
+        <div class="ix-run-foot">
+          <div class="ix-progress"><i id="ixProgress"></i></div>
+          <span class="ix-count" id="ixCount">1 / 4</span>
         </div>
       </div>
+    </div>
+
+    <div class="ix-actions">
+      <a href="/connect" class="btn-primary px-6 py-3 rounded-xl text-base inline-flex items-center">{{ _("Start for free") }}<i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i></a>
+      <a href="/explore" class="btn-outline px-6 py-3 rounded-xl text-base inline-flex items-center">{{ _("Explore Hub") }}</a>
     </div>
   </section>
 
@@ -1961,50 +2019,74 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
   </section>
 
   <!-- ============================================================
-       SECTION SOMBRE - 4 PILLARS
+       OUTILS — liens + texte (remplace « Les 4 piliers »)
   ============================================================ -->
   <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
     <div class="section-header">
       <div class="section-badge">
-        <i data-lucide="crown"></i>
-        <span>{{ _("UNIQUE_ARCHITECTURE") }}</span>
+        <i data-lucide="layout-grid"></i>
+        <span>{{ _("TOOLS") }}</span>
       </div>
-      <h2 class="section-heading">{{ _("The") }} <span class="text-gray-400">{{ _("4 Pillars") }}</span> {{ _("of Forge") }}</h2>
-      <p class="section-description">{{ _("An architecture built for autonomy and resilience") }}</p>
+      <h2 class="section-heading">{{ _("All your tools,") }} <span class="text-gray-400">{{ _("one place") }}</span></h2>
+      <p class="section-description">{{ _("Build, publish, recruit and get hired.") }}</p>
     </div>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <div class="pillar-card">
-        <div class="pillar-icon">
-          <i data-lucide="bot" class="w-7 h-7"></i>
+
+    <div class="ix-cols">
+      <div class="ix-col">
+        <h3>{{ _("Build and publish") }}</h3>
+        <p>{{ _("Turn an idea into a live website or app.") }}</p>
+        <div class="ix-list">
+          <a class="ix-row" href="/mindus_forge">
+            <span class="ix-ico"><i data-lucide="hammer"></i></span>
+            <span class="ix-row-text"><strong>{{ _("Generate a project or app with Mindus Forge") }}</strong><small>{{ _("Describe it, the AI writes the code and can publish it.") }}</small></span>
+            <i class="ix-arrow" data-lucide="arrow-right"></i>
+          </a>
+          <a class="ix-row" href="/deploy-website">
+            <span class="ix-ico"><i data-lucide="rocket"></i></span>
+            <span class="ix-row-text"><strong>{{ _("Publish a website from the dedicated page") }}</strong><small>{{ _("Name it, set options, follow the deployment.") }}</small></span>
+            <i class="ix-arrow" data-lucide="arrow-right"></i>
+          </a>
+          <a class="ix-row" href="/all_project">
+            <span class="ix-ico"><i data-lucide="folder-kanban"></i></span>
+            <span class="ix-row-text"><strong>{{ _("My projects and sites") }}</strong><small>{{ _("Open, edit, redeploy or delete what you created.") }}</small></span>
+            <i class="ix-arrow" data-lucide="arrow-right"></i>
+          </a>
         </div>
-        <h3 class="text-xl font-bold mb-3">{{ _("Autonomous Agent") }}</h3>
-        <p class="leading-relaxed">{{ _("Generates, tests, and fixes without human supervision. Complete architecture and unit tests included.") }}</p>
       </div>
-      
-      <div class="pillar-card">
-        <div class="pillar-icon">
-          <i data-lucide="sparkles" class="w-7 h-7"></i>
+
+      <div class="ix-col">
+        <h3>{{ _("Hire and get hired") }}</h3>
+        <p>{{ _("Recruit faster, or find your next opportunity.") }}</p>
+        <div class="ix-list">
+          <a class="ix-row" href="/my-jobs">
+            <span class="ix-ico"><i data-lucide="file-search"></i></span>
+            <span class="ix-row-text"><strong>{{ _("Analyze CVs") }}</strong><small>{{ _("The AI scores each CV against your job.") }}</small></span>
+            <i class="ix-arrow" data-lucide="arrow-right"></i>
+          </a>
+          <a class="ix-row" href="/my-jobs">
+            <span class="ix-ico"><i data-lucide="layout-template"></i></span>
+            <span class="ix-row-text"><strong>{{ _("Create a mini-site for your job offer") }}</strong><small>{{ _("A dedicated page for your offer, ready to share.") }}</small></span>
+            <i class="ix-arrow" data-lucide="arrow-right"></i>
+          </a>
+          <a class="ix-row" href="/jobs">
+            <span class="ix-ico"><i data-lucide="briefcase"></i></span>
+            <span class="ix-row-text"><strong>{{ _("Find professional jobs") }}</strong><small>{{ _("Browse offers and apply in a few clicks.") }}</small></span>
+            <i class="ix-arrow" data-lucide="arrow-right"></i>
+          </a>
+          <a class="ix-row" href="/explore">
+            <span class="ix-ico"><i data-lucide="compass"></i></span>
+            <span class="ix-row-text"><strong>{{ _("Explore Hub") }}</strong><small>{{ _("Discover projects shared by the community.") }}</small></span>
+            <i class="ix-arrow" data-lucide="arrow-right"></i>
+          </a>
         </div>
-        <h3 class="text-xl font-bold mb-3">{{ _("Prompt Enhancer") }}</h3>
-        <p class="leading-relaxed">{{ _("Amplifies your requests with contextual AI. Turn vague ideas into precise technical specs.") }}</p>
       </div>
-      
-      <div class="pillar-card">
-        <div class="pillar-icon">
-          <i data-lucide="git-branch" class="w-7 h-7"></i>
-        </div>
-        <h3 class="text-xl font-bold mb-3">{{ _("Git Sync") }}</h3>
-        <p class="leading-relaxed">{{ _("Automatic push to existing or new repositories. Dedicated branch creation and automated PRs.") }}</p>
-      </div>
-      
-      <div class="pillar-card">
-        <div class="pillar-icon">
-          <i data-lucide="refresh-cw" class="w-7 h-7"></i>
-        </div>
-        <h3 class="text-xl font-bold mb-3">{{ _("Resume Button") }}</h3>
-        <p class="leading-relaxed">{{ _("Pick up exactly where you left off. Complete history and restore points.") }}</p>
-      </div>
+    </div>
+
+    <div class="ix-note">
+      <i data-lucide="info"></i>
+      <p><strong>{{ _("Two ways to put a project online") }}</strong><br>
+        {{ _("In the chat, or from the dedicated page. Same result: a live link.") }}
+        <a href="/mindus_forge">{{ _("Open the chat") }}</a> · <a href="/deploy-website">{{ _("Open the deployment page") }}</a></p>
     </div>
   </section>
 
@@ -2231,10 +2313,54 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
 
 <script>
 // ============================================================
+// DE L'IDÉE AU PUSH — étapes interactives (défilement auto, pause au survol)
+// ============================================================
+(function() {
+  const root = document.getElementById('ixFlow');
+  if (!root) return;
+  const steps = Array.from(root.querySelectorAll('.ix-step'));
+  const panes = Array.from(root.querySelectorAll('.ix-pane'));
+  const bar = document.getElementById('ixProgress');
+  const count = document.getElementById('ixCount');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let current = 0, timer = null, visible = false;
+
+  function show(i) {
+    current = (i + steps.length) % steps.length;
+    steps.forEach(function(s, k) {
+      const on = k === current;
+      s.classList.toggle('is-active', on);
+      s.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    panes.forEach(function(p, k) { p.classList.toggle('is-active', k === current); });
+    if (bar) bar.style.width = ((current + 1) / steps.length * 100) + '%';
+    if (count) count.textContent = (current + 1) + ' / ' + steps.length;
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  function start() { if (reduce || timer || !visible) return; timer = setInterval(function() { show(current + 1); }, 3200); }
+
+  steps.forEach(function(s, k) {
+    s.addEventListener('click', function() { show(k); stop(); });
+  });
+  root.addEventListener('mouseenter', stop);
+  root.addEventListener('mouseleave', start);
+  root.addEventListener('focusin', stop);
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function(entries) {
+      visible = entries[0].isIntersecting;
+      visible ? start() : stop();
+    }, { threshold: 0.35 }).observe(root);
+  } else { visible = true; start(); }
+})();
+</script>
+
+<script>
+// ============================================================
 // TYPING ANIMATION FOR HERO TITLE
 // ============================================================
 (function() {
-  const words = ['limitless', 'autonomous', 'resilient', 'infinite', 'unstoppable'];
+  const words = ['limitless', 'fast', 'resilient', 'smart', 'infinite', 'live'];
   const typedEl = document.getElementById('typed-word');
   if (!typedEl) return;
   
