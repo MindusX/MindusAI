@@ -514,6 +514,50 @@ html[data-theme="light"] .text-emerald-400 { color: #047857 !important; }
 html[data-theme="light"] .text-gray-300 { color: #324238 !important; }
 html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
 html[data-theme="light"] .text-white { color: #0f1a14 !important; }
+
+  /* ============================================================
+     STYLE PLAT — IDENTIQUE AU DASHBOARD
+     Cartes : fond #111, bordure 1px, rayon 4px, ombre légère. Pas de verre dépoli, pas de dégradé de texte,
+     pas d'animation de fond. Survol : même effet que .dashboard-card.
+  ============================================================ */
+  :root { --border-hover: rgba(255, 255, 255, 0.18); --mf-surface-raised: #101512; --mf-line-strong: rgba(202, 222, 211, 0.28); --mf-mint: #a9cbb9; --mf-radius: 3px; --text-muted: #666666; }
+  #branchCanvas { display: none !important; }
+  body { background: var(--bg-dark); font-family: 'Inter', sans-serif; }
+  h1, h2, h3, h4, .font-poppins { font-family: 'Inter', sans-serif !important; }
+  .text-gradient-modern { background: none !important; -webkit-background-clip: initial !important; background-clip: initial !important; -webkit-text-fill-color: currentColor !important; color: #ffffff !important; }
+
+  .auth-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .btn-oauth {
+    background: var(--bg-card);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s ease;
+  }
+  .btn-oauth:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+  }
+  .btn-oauth.btn-indpns { background: var(--bg-card); border-color: var(--border-color); }
+  .btn-oauth.btn-indpns:hover { background: var(--bg-card-hover); border-color: var(--border-hover); box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5); }
+  .btn-primary { border-radius: 4px; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); transition: all 0.2s; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+  .btn-outline { border-radius: 4px; }
+  .mega-menu, #mobile-menu { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--mf-surface-raised) !important; border: 1px solid var(--mf-line-strong) !important; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important; }
+  .error-message { border-radius: 4px; }
+  /* pastilles d'icône et blocs : carré à 4 px comme les cartes du dashboard */
+  .rounded-lg, .rounded-xl, .rounded-2xl { border-radius: 4px !important; }
+  html[data-theme="light"] .auth-card { box-shadow: 0 1px 3px rgba(15, 32, 22, 0.12); }
+  html[data-theme="light"] .btn-oauth { box-shadow: 0 1px 3px rgba(15, 32, 22, 0.12); }
 </style>
 <link rel="stylesheet" href="/static/css/public-theme.css?v=1">
 </head>
@@ -580,8 +624,8 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
               <i data-lucide="users" class="w-4 h-4 text-white"></i>
             </div>
             <div>
-              <h3 class="font-semibold text-white mb-1">{{ _("Join 10,000+ developers") }}</h3>
-              <p class="text-sm text-gray-400">{{ _("Ship code 10x faster with the community that's redefining how software gets built.") }}</p>
+              <h3 class="font-semibold text-white mb-1">{{ _("Built to ship") }}</h3>
+              <p class="text-sm text-gray-400">{{ _("From a prompt to a tested site, deployed on your own accounts.") }}</p>
             </div>
           </div>
           
@@ -591,26 +635,11 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
             </div>
             <div>
               <h3 class="font-semibold text-white mb-1">{{ _("Free credits on signup") }}</h3>
-              <p class="text-sm text-gray-400">{{ _("Get 10 free credits instantly. No credit card required. Cancel anytime.") }}</p>
+              <p class="text-sm text-gray-400">{{ _("Get 12 free credits instantly. No credit card required.") }}</p>
             </div>
           </div>
         </div>
 
-        <!-- Mini stats -->
-        <div class="flex flex-wrap gap-6 pt-6 border-t border-white/10">
-          <div>
-            <div class="text-2xl font-bold text-white stat-number">10k+</div>
-            <div class="text-xs text-gray-500 mt-1">{{ _("Developers") }}</div>
-          </div>
-          <div>
-            <div class="text-2xl font-bold text-white stat-number">500k+</div>
-            <div class="text-xs text-gray-500 mt-1">{{ _("Projects forged") }}</div>
-          </div>
-          <div>
-            <div class="text-2xl font-bold text-white stat-number">99.9%</div>
-            <div class="text-xs text-gray-500 mt-1">{{ _("Uptime") }}</div>
-          </div>
-        </div>
       </div>
 
       <!-- COLONNE DROITE : Card d'authentification -->

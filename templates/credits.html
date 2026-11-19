@@ -1322,7 +1322,7 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                         <span class="quota-current" id="forgeQuotaUsed">0</span>
                         <span class="quota-separator">/</span>
                         <span class="quota-total" id="forgeQuotaTotal">0</span>
-                        <span class="quota-unit">{{ _("generations this month") }}</span>
+                        <span class="quota-unit">{{ _("credits available") }}</span>
                     </div>
 
                     <div class="quota-progress-wrapper">
@@ -1345,9 +1345,9 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                             <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400"></i>
                         </div>
                         <div class="banner-content">
-                            <div class="banner-title" id="forgeQuotaWarningTitle">{{ _("Running low on generations") }}</div>
+                            <div class="banner-title" id="forgeQuotaWarningTitle">{{ _("Running low on credits") }}</div>
                             <div class="banner-text" id="forgeQuotaWarningText">
-                                {{ _("You have 2 generations left this month. Consider upgrading or buying a pack.") }}
+                                {{ _("You are running low on credits. Consider upgrading or buying a pack.") }}
                             </div>
                         </div>
                     </div>
@@ -1404,36 +1404,36 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
 // PLAN CONFIGURATION
 // ============================================================
 const PLAN_DISPLAY = {
-    'free_tier': { name: 'Free', credits: 1, features: ['1 generation (one-time)', 'Basic Git Sync', 'Community support'] },
-    'solo_web': { name: 'Indie', credits: 10, features: ['10 generations/month', 'Basic Git Sync', 'Community support', '1 active repository', '7-day history'] },
-    'pro_web': { name: 'Startup', credits: 50, features: ['50 generations/month', 'Gemini Prompt Enhancer', 'Advanced Git Sync', 'Priority support', '5 active repositories', '30-day history', 'Usage metrics'] },
-    'api_dev': { name: 'Scale', credits: 100, features: ['100 generations/month', 'Unlimited repositories', 'Advanced resilience', 'Dedicated API', 'SSO', '90-day history', 'Custom code analysis'] },
-    'api_scale': { name: 'Enterprise', credits: 500, features: ['500 generations/month', 'Unlimited repositories', '99.9% SLA', '24/7 dedicated support', 'SSO', 'On-premise possible'] },
-    'vip_solo': { name: 'VIP Solo', credits: 500, features: ['500 Forge credits/month', 'Unlimited chat', 'Priority support', '10 active repositories', 'Advanced AI models'] },
-    'vip_pro': { name: 'VIP Pro', credits: 2000, features: ['2000 Forge credits/month', 'Unlimited chat', '24/7 priority support', 'Unlimited repositories', 'Advanced AI + Custom models', 'Team collaboration'] },
-    'vip_enterprise': { name: 'VIP Enterprise', credits: 10000, features: ['10000 Forge credits/month', 'Unlimited chat', 'Dedicated support', 'Unlimited repositories', 'Custom AI training', 'SSO & SAML', 'SLA guarantee'] }
+    'free_tier': { name: 'Free', credits: 12, features: ['12 free credits (one-time)', 'Works on every tool', 'Basic Git Sync', 'Community support'] },
+    'solo_web': { name: 'Indie', credits: 200, features: ['200 credits/month', 'Works on every tool', 'Basic Git Sync', 'Community support', '1 active repository', '7-day history'] },
+    'pro_web': { name: 'Startup', credits: 700, features: ['700 credits/month', 'Works on every tool', 'Gemini Prompt Enhancer', 'Advanced Git Sync', 'Priority support', '5 active repositories', '30-day history', 'Usage metrics'] },
+    'api_dev': { name: 'Scale', credits: 1900, features: ['1,900 credits/month', 'Works on every tool', 'Unlimited repositories', 'Advanced resilience', 'Dedicated API', 'SSO', '90-day history', 'Custom code analysis'] },
+    'api_scale': { name: 'Enterprise', credits: 4800, features: ['4,800 credits/month', 'Unlimited repositories', '24/7 dedicated support', 'SSO', 'On-premise possible'] },
+    'vip_solo': { name: 'VIP Solo', credits: 200, features: ['200 credits (one-time gift)', 'Works on every tool', 'Priority support', 'No watermark'] },
+    'vip_pro': { name: 'VIP Pro', credits: 700, features: ['700 credits (one-time gift)', 'Works on every tool', 'Priority support', 'Premium templates', 'No watermark'] },
+    'vip_enterprise': { name: 'VIP Enterprise', credits: 1900, features: ['1,900 credits (one-time gift)', 'Works on every tool', 'Dedicated support', 'Premium templates', 'Custom domain'] }
 };
 
 const PLAN_CREDITS = {
-    'free_tier': 1,
-    'solo_web': 10,
-    'pro_web': 50,
-    'api_dev': 100,
-    'api_scale': 500,
-    'vip_solo': 500,
-    'vip_pro': 2000,
-    'vip_enterprise': 10000
+    'free_tier': 12,
+    'solo_web': 200,
+    'pro_web': 700,
+    'api_dev': 1900,
+    'api_scale': 4800,
+    'vip_solo': 200,
+    'vip_pro': 700,
+    'vip_enterprise': 1900
 };
 
 const PLAN_FORGE_MONTHLY_QUOTA = {
-    'free_tier': 1,
-    'solo_web': 100,
-    'pro_web': 500,
-    'api_dev': 2000,
-    'api_scale': 10000,
-    'vip_solo': 500,
-    'vip_pro': 2000,
-    'vip_enterprise': 10000
+    'free_tier': 12,
+    'solo_web': 200,
+    'pro_web': 700,
+    'api_dev': 1900,
+    'api_scale': 4800,
+    'vip_solo': 200,
+    'vip_pro': 700,
+    'vip_enterprise': 1900
 };
 
 let currentPlanType = 'free_tier';
@@ -1643,16 +1643,16 @@ function renderForgeQuota(data) {
     if (remaining === 0) {
         warning.style.display = 'flex';
         warning.classList.add('danger');
-        warningTitle.textContent = 'No generations remaining';
-        warningText.textContent = 'You have used all your monthly generations. Upgrade your plan or buy a pack to continue.';
+        warningTitle.textContent = 'No credits remaining';
+        warningText.textContent = 'You have used all your credits. Upgrade your plan or buy a pack to continue.';
     } else if (remaining <= 2) {
         warning.style.display = 'flex';
-        warningTitle.textContent = `Only ${remaining} generation${remaining > 1 ? 's' : ''} left`;
-        warningText.textContent = 'You are running low on generations this month. Consider upgrading or buying a pack.';
+        warningTitle.textContent = `Only ${remaining} credit${remaining > 1 ? 's' : ''} left`;
+        warningText.textContent = 'You are running low on credits. Consider upgrading or buying a pack.';
     } else if (percent >= 70) {
         warning.style.display = 'flex';
-        warningTitle.textContent = 'Running low on generations';
-        warningText.textContent = `You have used ${percent}% of your monthly quota. ${remaining} generations remaining.`;
+        warningTitle.textContent = 'Running low on credits';
+        warningText.textContent = `You have used ${percent}% of your credits. ${remaining} remaining.`;
     } else {
         warning.style.display = 'none';
     }

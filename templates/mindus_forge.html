@@ -3279,6 +3279,8 @@
                                 if (!response.ok || !ctype.includes('ndjson')) {
                                     let detail = '';
                                     try { if (ctype.includes('json')) { const b = await response.json(); detail = b.error || ''; } } catch (e) {}
+                                    // Messages clairs du serveur (limite atteinte, fichier illisible) : affichés tels quels, sans « HTTP 4xx »
+                                    if (!response.ok && detail && (response.status === 400 || response.status === 429)) throw new Error(detail);
                                     if (!response.ok) throw new Error(`HTTP ${response.status}${detail ? ' - ' + detail : ''}`);
                                     throw new Error('Unexpected response (session expired?). Please reload the page.');
                                 }
