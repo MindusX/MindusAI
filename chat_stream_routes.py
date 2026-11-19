@@ -15,6 +15,7 @@ Persistance :
 """
 
 import json
+import ai_cost
 import logging
 import queue
 import threading
@@ -32,6 +33,7 @@ from agent_engine import (
     attachments_to_context,
     detect_lang,
     ingest_many,
+    has_readable_content,
     tr,
 )
 from handlers import (
@@ -185,6 +187,7 @@ def _drop_unanswered_tail(app, user_id: int, conversation_id: str, prompt: str) 
 # ============================================================
 # TÂCHE D'ARRIÈRE-PLAN : exécute l'agent, pousse les événements, enregistre le résultat
 # ============================================================
+@ai_cost.tracked('chat', user_param='user_id', ref_param='conversation_id')
 def _agent_worker(
     app,
     out_queue: "queue.Queue",
@@ -294,6 +297,13 @@ def _agent_worker(
                     schedule_title_if_unnamed(app, user_id, conversation_id, full_text)
                 except Exception as title_err:
                     logger.warning(f"[AgentWorker] nommage de la discussion impossible: {title_err}")
+            try:    # un message qui a coûté de l'IA payante est débité en crédits (règle des 4×) ; modèle gratuit = 0
+                import ai_cost as _ac, credits_wallet as _cw
+                _n = _ac.credits_for_cost(_ac.job_cost_eur())
+                if _n > 0 and not failed:
+                    _cw.spend_credits(user_id, _n, 'chat', ref=conversation_id, allow_partial=True)
+            except Exception as _bill_err:
+                logger.debug(f"[AgentWorker] débit du chat ignoré: {_bill_err}")
             out_queue.put(_SENTINEL)
 
 
@@ -318,7 +328,19 @@ def _start_job(payload: Dict[str, Any]) -> Tuple[Optional["queue.Queue"], Option
     if not prompt and not attachments:
         return None, None, (jsonify({'success': False, 'error': 'Empty message'}), 400), ''
     if not prompt:
+        # Fichiers SANS texte : on ne lance l'IA (et on ne débite rien) que s'il y a quelque chose à lire.
+        if not has_readable_content(attachments):
+            return None, None, (jsonify({'success': False, 'error': tr(lang, 'nothing_readable'),
+                                         'code': 'nothing_readable'}), 400), ''
         prompt = tr(lang, 'default_prompt')
+
+    try:    # plafonds : dépense IA, messages par jour, modèle payant sans crédit
+        import credits_wallet
+        _ok, _why = credits_wallet.chat_guard(int(user_id), payload.get('model_id'))
+        if not _ok:
+            return None, None, (jsonify({'success': False, 'error': _why, 'code': 'limit_reached'}), 429), ''
+    except Exception as _guard_err:
+        logger.debug(f"chat_guard indisponible: {_guard_err}")
 
     level = get_effective_generation_level(user_id, payload['level'])
     model_prompt = f"{payload['context']}\n\nUser question: {prompt}" if payload['context'] else prompt

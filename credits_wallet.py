@@ -299,3 +299,55 @@ def quota_view(user_id: int, action: str) -> Dict[str, Any]:
     return {'monthly': remaining, 'used': 0, 'bonus': 0, 'remaining': remaining, 'is_unlimited': False,
             'reset_at': None, 'lifetime': 0, 'bypass_active': False,
             'balance_credits': bal, 'cost_per_action': cost}
+
+
+# ============================================================
+# CHAT : garde-fous (le chat est « inclus », mais pas illimité ni gratuit pour les modèles payants)
+# ============================================================
+CHAT_DAILY_LIMIT_FREE = max(1, _env_int('CHAT_DAILY_LIMIT_FREE', 40))     # messages / jour, compte gratuit
+CHAT_DAILY_LIMIT_PAID = max(1, _env_int('CHAT_DAILY_LIMIT_PAID', 400))    # messages / jour, compte payant
+
+
+def chat_guard(user_id: int, model_id: Optional[str] = None) -> Tuple[bool, str]:
+    """
+    Vérifie qu'un message de chat peut partir. Règles :
+      1. plafonds de dépense IA (global / utilisateur) ;
+      2. nombre de messages par jour (40 gratuit, 400 payant) ;
+      3. un modèle PAYANT demande au moins 1 crédit (les modèles gratuits restent utilisables sans crédit).
+    Ne bloque jamais le Super Admin. Une erreur technique ne bloque personne.
+    Après la réponse, le coût IA mesuré est débité en crédits (voir chat_stream_routes._agent_worker).
+    """
+    try:
+        if _skip(user_id, 'forge_generate'):
+            return True, ''
+        import ai_cost
+        ok, msg = ai_cost.check_budget(user_id)
+        if not ok:
+            return False, msg
+
+        sub = _get_subscription(user_id)
+        is_paid = bool(sub and sub.plan_type and sub.plan_type != 'free_tier')
+        limit = CHAT_DAILY_LIMIT_PAID if is_paid else CHAT_DAILY_LIMIT_FREE
+        try:
+            from models import ChatMessage
+            midnight = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+            sent = ChatMessage.query.filter(ChatMessage.user_id == user_id, ChatMessage.role == 'user',
+                                            ChatMessage.timestamp >= midnight).count()
+            if sent >= limit:
+                return False, (f"Daily chat limit reached ({limit} messages). It resets tomorrow"
+                               + ("." if is_paid else ", or upgrade your plan for a higher limit."))
+        except Exception as e:
+            logger.debug(f"chat_guard: compteur de messages indisponible: {e}")
+
+        if model_id:
+            try:
+                import model_catalog
+                m = model_catalog.get_model_by_id(model_id)
+                if m and not m.get('is_free') and int(sub.forge_credits or 0) < 1:
+                    return False, ("This premium model needs credits. Pick a free model or add credits.")
+            except Exception:
+                pass
+        return True, ''
+    except Exception as e:
+        logger.debug(f"chat_guard ignoré: {e}")
+        return True, ''

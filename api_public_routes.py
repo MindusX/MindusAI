@@ -610,14 +610,12 @@ def credits():
             plan_type = sub.plan_type or 'free_tier'
             plan_status = sub.plan_status or 'active'
             is_vip = plan_type.startswith('vip_') if plan_type else False
-            try:
-                ai_site_remaining = sub.get_ai_site_remaining()
+            try:    # portefeuille unique : actions encore payables avec le solde
+                import credits_wallet
+                ai_site_remaining = int(forge_credits) // credits_wallet.action_cost('ai_site')
+                cv_analysis_remaining = int(forge_credits) // credits_wallet.action_cost('cv_analysis')
             except Exception:
-                ai_site_remaining = 0
-            try:
-                cv_analysis_remaining = sub.get_cv_analysis_remaining()
-            except Exception:
-                cv_analysis_remaining = 0
+                ai_site_remaining = cv_analysis_remaining = 0
     except Exception as e:
         logger.warning(f"[API_V1_CREDITS] Impossible de charger subscription: {e}")
 

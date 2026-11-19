@@ -238,6 +238,9 @@ def ingest_upload(filename: str, raw: bytes) -> Dict[str, Any]:
         return info
 
     text = ''
+    if size == 0:
+        info.update(kind='binary', note="Fichier vide.")
+        return info
     if ext in IMAGE_EXT:
         info.update(kind='image', language='image',
                     note="Image jointe : le contenu visuel n'est pas lu par le modèle texte.")
@@ -262,6 +265,11 @@ def ingest_upload(filename: str, raw: bytes) -> Dict[str, Any]:
             info['truncated'] = True
         info['content'] = text
     return info
+
+
+def has_readable_content(attachments: List[Dict[str, Any]]) -> bool:
+    """Vrai si au moins une pièce jointe contient du texte que le modèle peut lire (hors images, binaires, fichiers vides)."""
+    return any((a.get('content') or '').strip() for a in (attachments or []))
 
 
 def ingest_many(files: Iterable[Tuple[str, bytes]]) -> List[Dict[str, Any]]:
@@ -302,8 +310,10 @@ def attachments_to_context(attachments: List[Dict[str, Any]], budget: int = MAX_
             parts.append(f"{fence}{lang}\n{snippet}\n{fence}")
             if len(snippet) < len(content):
                 parts.append("(contenu tronqué pour respecter la limite de contexte)")
-        elif att.get('note'):
-            parts.append(f"({att['note']})")
+        elif att.get('note') or att.get('kind') in ('image', 'binary'):
+            parts.append(f"({att.get('note') or 'Contenu non lisible.'} "
+                         "IMPORTANT : tu NE vois PAS ce fichier. Ne le décris pas et n'invente rien sur son contenu ; "
+                         "dis simplement à l'utilisateur que tu n'as pas pu le lire.)")
     return '\n\n'.join(parts)
 
 
@@ -360,6 +370,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'tools_generic': "Exécution de l'outil {name}",
         'tools_think': "Analyse de la demande",
         'default_prompt': "Analyse les fichiers joints et explique-moi ce qu'ils contiennent.",
+        'nothing_readable': "Je n'ai pas pu lire le contenu de ce fichier (image, fichier vide, binaire ou PDF scanné). Ajoute une courte consigne dans le message, ou envoie un fichier texte, code, PDF, DOCX ou ZIP.",
         'lang_name': "français",
     },
     'en': {
@@ -378,6 +389,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'tools_generic': "Running tool {name}",
         'tools_think': "Analyzing the request",
         'default_prompt': "Analyze the attached files and explain what they contain.",
+        'nothing_readable': "I couldn't read the content of this file (image, empty file, binary or scanned PDF). Add a short instruction to your message, or send a text, code, PDF, DOCX or ZIP file.",
         'lang_name': "English",
     },
     'es': {
@@ -396,6 +408,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'tools_generic': "Ejecutando la herramienta {name}",
         'tools_think': "Analizando la solicitud",
         'default_prompt': "Analiza los archivos adjuntos y explícame qué contienen.",
+        'nothing_readable': "No pude leer el contenido de este archivo (imagen, archivo vacío, binario o PDF escaneado). Añade una breve instrucción al mensaje, o envía un archivo de texto, código, PDF, DOCX o ZIP.",
         'lang_name': "español",
     },
 }

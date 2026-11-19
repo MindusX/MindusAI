@@ -14,7 +14,12 @@
 | 2 | UN seul portefeuille de crédits pour toute la plateforme, avec journal (`credit_ledger`) | `credits_wallet.py`, `payments_handlers.py`, `forge_credits.py`, `repo_editor.py`, `site_editor.py`, `job_handlers.py` |
 | 3 | Nouveaux prix, packs universels, plus d'« illimité », VIP et licences = cadeau fini de crédits | `credits_wallet.py`, `vip_routes.py`, `templates/pricing.html` |
 | 3 | Règle des 4× codée : crédits facturés ≥ 4 × coût IA mesuré (au prix plancher du crédit) | `ai_cost.py`, `forge_credits.py` |
-| — | Tests de logique (20) | `tests/test_wallet_logic.py` |
+| 2 | Chat : 40 messages/jour (gratuit) ou 400 (payant) ; modèle payant = 1 crédit minimum ; coût IA réel débité en crédits après chaque réponse (modèle gratuit = 0) | `credits_wallet.py` (`chat_guard`), `chat_stream_routes.py` |
+| 3 | Pages alignées sur les nouveaux prix : plus de « 500 crédits/mois », d'« illimité » ni de « 10 000+ développeurs » | `templates/credits.html`, `templates/vip.html`, `templates/pricing.html`, `templates/conect.html` |
+| — | Page de connexion en style plat identique au dashboard (carte `#111`, bordure 1 px, rayon 4 px, pas de verre dépoli ni de dégradé de texte ni d'animation de fond) ; fausses statistiques retirées | `templates/conect.html` |
+| — | `/api/v1/credits` lit le portefeuille unique | `api_public_routes.py` |
+| — | Envoi de fichiers à l'IA avec ou sans texte : fichiers lisibles sans texte → l'IA les analyse ; rien de lisible (image seule, fichier vide, binaire, PDF scanné) → message clair, aucun appel IA, aucun crédit débité ; l'IA reçoit la consigne de ne jamais inventer le contenu d'un fichier illisible | `agent_engine.py`, `chat_stream_routes.py`, `templates/mindus_forge.html` |
+| — | Tests de logique (33) | `tests/test_wallet_logic.py` |
 
 ## 2. Prix de départ (à recalibrer avec le rapport de coût réel)
 
@@ -37,6 +42,9 @@
 | `AI_TARGET_MARGIN_MULT` | 4 | multiple du coût que chaque crédit doit rapporter |
 | `AI_CREDIT_FLOOR_PRICE_EUR` | 0.10 | prix du crédit le moins cher vendu |
 | `AI_PRICE_TABLE_JSON` | voir `ai_cost.py` | corrige les tarifs des modèles sans toucher au code |
+| `CHAT_DAILY_LIMIT_FREE` / `CHAT_DAILY_LIMIT_PAID` | 40 / 400 | messages de chat par jour |
+| `FORGE_MAX_CREDITS_PER_JOB` | 100 | plafond de crédits débités pour un seul travail |
+| `VIP_MONTHS_OF_CREDITS` / `LICENSE_MONTHS_OF_CREDITS` | 1 / 6 | taille du cadeau VIP / licence, en mois de plan |
 
 ## 4. Ordre de mise en ligne
 
@@ -49,18 +57,27 @@
 
 ## 5. Ce que je n'ai PAS pu vérifier (soyons clairs)
 
-- Aucun test contre PostgreSQL ni Stripe : l'environnement n'avait ni SQLAlchemy ni réseau. Les 20 tests utilisent une fausse base en mémoire et couvrent la logique (doublons, plafonds, solde jamais négatif, règle des 4×, cohérence des prix). Étape 4 ci-dessus obligatoire.
+- Aucun test contre PostgreSQL ni Stripe : l'environnement n'avait ni SQLAlchemy ni réseau. Les 33 tests utilisent une fausse base en mémoire et couvrent la logique (doublons, plafonds, solde jamais négatif, règle des 4×, cohérence des prix). Étape 4 ci-dessus obligatoire.
 - Les tarifs des modèles dans `ai_cost.py` sont des ESTIMATIONS de prix publics. Compare-les avec tes factures réelles.
 - Les tokens sont estimés (caractères ÷ 3,5) car le code ne lit pas la réponse « usage » des fournisseurs en streaming. Précision correcte pour un ordre de grandeur, pas pour la comptabilité.
 
-## 6. Failles connues restantes (non traitées ici)
+## 6. Points restants avant et après le lancement
 
-- **Le chat « gratuit » coûte de l'argent sans débiter de crédits** (l'IA répond, personne ne paie). Le coût est compté dans le plafond global mais pas attribué à un utilisateur. À traiter en priorité si tu gardes un chat illimité.
-- **L'API publique** (`api_public_routes.py`) n'utilise pas le portefeuille. À brancher sur `credits_wallet.spend_credits` avant de la vendre.
-- **Analyse CV** : coût facturé au tarif minimum (1 crédit) car elle tourne en threads parallèles.
-- **Score IA des CV** : à faire valider juridiquement (AI Act, RGPD art. 22) avant de le mettre en avant.
+**À vérifier avant de communiquer publiquement**
+- **Prix Stripe ≠ prix affiché.** Ta capture de paiement montre 5 498,32 DOP à 68,7375 DOP/EUR, soit environ 80 €, alors que la page affiche 79 €. Ouvre le Dashboard Stripe, compare chaque prix (Indie, Startup, Scale) avec la page, et corrige l'un des deux. Un client qui paie un prix différent de celui affiché te cause un litige.
+- **Passage en mode live** : clés `sk_live`/`pk_live`, nouveau webhook live avec son propre secret, et les 3 prix créés en mode live. Les ids de prix du mode test ne marchent pas en live.
+- **Promesses de disponibilité** : `pricing.html` promet « 99,9 % SLA » (Scale) et « 99,5 % » (plans payants). Tu ne peux pas le garantir seul sur Render. Remplace par « best effort » tant que tu n'as pas de supervision et un contrat d'infrastructure adapté.
+- **Mentions légales, CGV, politique de confidentialité, droit de rétractation** (vente à des consommateurs européens) : à faire valider avant de vendre en Europe.
+
+**Risques connus, non traités par ce lot**
+- **Score IA des CV** : classé « haut risque » par l'AI Act européen ; RGPD art. 22. Ne le mets pas en avant avant validation juridique.
+- **Analyse CV** : facturée au tarif minimum (1 crédit) car elle tourne en threads parallèles. À surveiller dans le rapport de coût.
+- **Les images ne sont pas vues par l'IA.** Le chat envoie du texte seulement : une capture d'écran jointe est reçue mais son contenu visuel n'est pas lu (l'IA le dit au lieu d'inventer). Lire les images demande d'envoyer l'image aux modèles compatibles (gpt-4o, Gemini, Claude) et de tester chaque fournisseur : à faire en connaissance de cause, pas à l'aveugle.
 - `settings_routes.py` est tronqué dans ton zip (ligne 279) : fichier non importé, donc sans effet, mais à réparer ou supprimer.
 - Pas d'e-mail vérifié : l'anti-abus du gratuit repose sur la connexion OAuth (GitHub, etc.) et les plafonds de dépense.
+- `contact.html` affiche un « 99.9% » : à retirer ou à justifier.
+
+**Corrigés dans ce lot** : chat sans limite ni facturation ; fausses statistiques sur la page de connexion ; anciens chiffres sur `credits.html` et `vip.html`. (L'API publique ne contient aucun endpoint qui lance de l'IA : il n'y avait rien à facturer, seul `/credits` a été corrigé.)
 
 ## 7. Phases 4 et 5 — ce qui ne se code pas
 
