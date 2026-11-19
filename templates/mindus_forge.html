@@ -1030,7 +1030,7 @@
             .level-learn-more { margin: 0.25rem 1rem 0.5rem; font-size: 0.7rem; }
         }
     </style>
-    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.2.0">
+    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.3.0">
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
     <!-- Connexion internet coupée : affichée ici, la reprise est automatique au retour du réseau -->
@@ -1888,6 +1888,20 @@
                                     <div class="relative markdown-content" :class="{'message-collapsed': message.needsExpansion && !message.expanded}"
                                          x-html="renderAssistant(message)" @click="onMarkdownClick($event, index)"></div>
 
+                                    <!-- Carte de confirmation : rien n'est créé ni publié tant que l'utilisateur n'a pas cliqué -->
+                                    <template x-if="!message.isStreaming && message.confirm && !message.confirm.done">
+                                        <div class="cf-card" role="group">
+                                            <div class="cf-meta">
+                                                <b x-text="confirmTitle(message.confirm)"></b>
+                                                <small x-show="message.confirm.request" x-text="message.confirm.request"></small>
+                                            </div>
+                                            <div class="cf-actions">
+                                                <button type="button" class="zp-btn" :disabled="isStreaming" @click="confirmAction(message)" x-text="message.confirm.action === 'host' ? i18n.confirmYesHost : i18n.confirmYes"></button>
+                                                <button type="button" class="cf-no" @click="message.confirm.done = true" x-text="i18n.confirmNo"></button>
+                                            </div>
+                                        </div>
+                                    </template>
+
                                     <!-- Boutons « Installer le plugin » : l'IA les fait apparaître quand elle n'a pas accès à un service -->
                                     <template x-if="!message.isStreaming && pluginsFor(message).length">
                                         <div class="pl-box" role="group" :aria-label="i18n.pluginLead">
@@ -2370,6 +2384,12 @@
                     siteHostFailedSub: {{ _("Your code is safe in your Git repository. You can try again.")|tojson }},
                     siteHostError: {{ _("Hosting could not start. Try again.")|tojson }},
                     siteConnect: {{ _("Connect")|tojson }},
+                    confirmSite: {{ _("Create this website?")|tojson }},
+                    confirmApp: {{ _("Create this project (an application with its own code and server)?")|tojson }},
+                    confirmHost: {{ _("Put this site online?")|tojson }},
+                    confirmYes: {{ _("Yes, create it")|tojson }},
+                    confirmYesHost: {{ _("Yes, put it online")|tojson }},
+                    confirmNo: {{ _("No, just talk")|tojson }},
                     pluginLead: {{ _("To do this I need access to a service. Install the plugin if you want:")|tojson }},
                     pluginInstall: {{ _("Install")|tojson }},
                     pluginOpen: {{ _("Open Plugins")|tojson }},
@@ -2412,7 +2432,7 @@
                 currentConversationId: null, chatManagementPosition: { x: 0, y: 0 },
                 profileMenuOpen: false, activeChatMenu: null, chatMenu: { open: false, id: null, title: '', top: 0, left: 0 },
                 userConversations: [], loadingConversations: false,
-                connectedSlugs: [], _connAt: 0,
+                connectedSlugs: [], _connAt: 0, _pendingConfirmed: null,
                 showToast: false, toastMessage: '',
                 isSavingLevel: false,
 
@@ -3195,6 +3215,8 @@
                     }
 
                     const filesToSend = [...this.importedFiles];
+                    const confirmed = this._pendingConfirmed || null;      // accord donné par le bouton de la carte (sinon rien)
+                    this._pendingConfirmed = null;
                     const isNewChat = this.newChatMode || !this.currentConversationId;
                     if (isNewChat) {
                         this.currentConversationId = this.generateUUID();
@@ -3215,7 +3237,7 @@
                     const aiIdx = this.messages.push({
                         type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true, status: 'streaming',
                         thinking: '', thinkingOpen: true, thinkingLive: false, thinkingSeconds: null, steps: [], files: [], site: null,
-                        plugins: [], downloads: [], pluginsDismissed: false
+                        plugins: [], downloads: [], pluginsDismissed: false, confirm: null
                     }) - 1;
                     this.scrollToNewMessage();
 
@@ -3232,6 +3254,7 @@
                                 fd.append('conversation_id', conversationId);
                                 fd.append('generation_level', this.generationLevel);
                                 fd.append('model_id', this.selectedModelId);
+                                if (confirmed) fd.append('confirmed', JSON.stringify(confirmed));
                                 if (resume) fd.append('resume', '1');
                                 for (const f of filesToSend) { if (f.file) fd.append('files', f.file, f.name); }
                                 return { method: 'POST', body: fd, signal: this.abortController.signal };
@@ -3240,7 +3263,8 @@
                                 method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: this.abortController.signal,
                                 body: JSON.stringify({
                                     prompt: message, context: context, conversation_id: conversationId,
-                                    generation_level: this.generationLevel, model_id: this.selectedModelId, resume: !!resume
+                                    generation_level: this.generationLevel, model_id: this.selectedModelId, resume: !!resume,
+                                    confirmed: confirmed
                                 })
                             };
                         };
@@ -3289,7 +3313,7 @@
                                 }
                                 if (siteRunning) { this.netState = 'ok'; break; }   // la carte du site est suivie côté serveur
                                 this.netState = 'resuming';
-                                if (mc) { mc.content = ''; mc.steps = []; mc.thinking = ''; mc.thinkingLive = false; mc.status = 'streaming'; mc.site = null; mc.plugins = []; mc.downloads = []; mc.pluginsDismissed = false; }
+                                if (mc) { mc.content = ''; mc.steps = []; mc.thinking = ''; mc.thinkingLive = false; mc.status = 'streaming'; mc.site = null; mc.plugins = []; mc.downloads = []; mc.pluginsDismissed = false; mc.confirm = null; }
                             }
                         }
                         this.netState = 'ok';
@@ -3378,6 +3402,11 @@
                         }
                         case 'site':
                             if (ev.site) { m.site = this.keepPreview(m.site, ev.site); this.scrollToNewMessage(); this.$nextTick(() => this.autoOpenPreviews()); }
+                            break;
+                        case 'confirm':    // l'IA a compris une demande de création / mise en ligne : on attend un clic avant d'agir
+                            m.confirm = { action: ev.action, static: !!ev.static, host: !!ev.host, provider: ev.provider || null,
+                                          project_type: ev.project_type || '', request: ev.request || '', locked: !!ev.locked, done: false };
+                            this.scrollToNewMessage();
                             break;
                         case 'plugins':    // l'IA n'a pas accès à un service : boutons « Installer le plugin »
                             m.plugins = Array.isArray(ev.plugins) ? ev.plugins : [];
@@ -3626,6 +3655,20 @@
                         s._pvOpen = true;
                         this.startPreview(m, false);
                     });
+                },
+                confirmTitle(c) {
+                    if (!c) return '';
+                    if (c.action === 'host') return this.i18n.confirmHost;
+                    return c.project_type === 'app' ? this.i18n.confirmApp : this.i18n.confirmSite;
+                },
+                // « Oui, créer » : renvoie un message court avec l'accord explicite (le serveur lance alors l'action)
+                confirmAction(message) {
+                    const c = message && message.confirm;
+                    if (!c || c.done || this.isStreaming) return;
+                    c.done = true;
+                    this._pendingConfirmed = { action: c.action, static: c.static, host: c.host, provider: c.provider, request: c.request, locked: c.locked };
+                    this.chatInputValueModel = c.action === 'host' ? this.i18n.confirmYesHost : this.i18n.confirmYes;
+                    this.sendMessage();
                 },
                 // Plugins déjà connectés : le bouton « Installer » disparaît (relu au plus une fois par minute)
                 async ensureConnected(force) {
