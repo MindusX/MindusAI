@@ -1622,12 +1622,14 @@ def run_project_request(app, user_id: int, prompt: str, history: List[Dict[str, 
             # (on lit les VRAIS mots de l'utilisateur, pas la reformulation de l'IA qui peut oublier « statique »)
             _users = [(h.get('content') or '') for h in (history or []) if h.get('role') == 'user'][-4:]
             _current = (site_ctx.get('user_prompt') or prompt or '')
-            _choice = rp.static_choice(_users + [_current])
+            locked = bool(decision.get('mode_locked'))         # type (site statique / application) décidé par l'IA : on ne le recalcule pas
+            _choice = None if locked else rp.static_choice(_users + [_current])
             if decision.get('static') and decision.get('static_explicit'):
                 _choice = True
-            if _choice is True and not rp.explicit_static(prompt):
+            if _choice is True and not rp.explicit_static(prompt) and 'STATIQUE' not in prompt:
                 prompt = (prompt.rstrip() + " (Site STATIQUE : HTML, CSS et JavaScript uniquement, sans backend.)")[:4000]
-            plan = rp.plan_request(prompt, connected=rp.connected_slugs(user_id, extra), lang=lang)
+            plan = rp.plan_request(prompt, connected=rp.connected_slugs(user_id, extra), lang=lang,
+                                   force_mode=(('static' if static else 'project') if locked else None))
             if plan['mode'] in ('static', 'project'):
                 static = plan['mode'] == 'static'
                 brief, passes = plan.get('brief') or '', plan.get('passes')

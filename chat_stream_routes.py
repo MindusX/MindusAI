@@ -84,6 +84,8 @@ def _parse_request() -> Dict[str, Any]:
         'uploads': uploads,
         # Renvoi automatique après une coupure de connexion : le message est déjà enregistré, on ne le duplique pas.
         'resume': str(data.get('resume') or '').strip().lower() in ('1', 'true', 'yes'),
+        # Bouton « Oui, créer » de la carte de confirmation : accord explicite de l'utilisateur (validé côté serveur par intent_router)
+        'confirmed': data.get('confirmed') or None,
     }
 
 
@@ -346,6 +348,7 @@ def _start_job(payload: Dict[str, Any]) -> Tuple[Optional["queue.Queue"], Option
         'origin': request.host_url.rstrip('/'),
         'cancel': cancel,
         'last_site': last_site,                 # dernier site / projet de cette conversation (modifier, héberger)
+        'confirmed': payload.get('confirmed'),  # accord explicite donné par le bouton de la carte (sinon None)
     }
     # Nouvelle discussion : l'IA lui donne un vrai nom PENDANT qu'elle répond (annoncé au navigateur par un
     # événement « title »). Un message trop vague (« bonjour ») est nommé après la réponse (voir _agent_worker).

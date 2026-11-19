@@ -345,6 +345,7 @@ def detect_lang(text: str, fallback: str = 'fr') -> str:
 
 L10N: Dict[str, Dict[str, str]] = {
     'fr': {
+        'confirm_default': "Je peux le faire. Voulez-vous que je le lance maintenant ?",
         'files': "Analyse des fichiers joints",
         'files_detail': "{n} fichier(s) · {lines} lignes",
         'think': "Réflexion",
@@ -362,6 +363,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'lang_name': "français",
     },
     'en': {
+        'confirm_default': "I can do that. Do you want me to start now?",
         'files': "Analyzing attached files",
         'files_detail': "{n} file(s) · {lines} lines",
         'think': "Thinking",
@@ -379,6 +381,7 @@ L10N: Dict[str, Dict[str, str]] = {
         'lang_name': "English",
     },
     'es': {
+        'confirm_default': "Puedo hacerlo. ¿Quieres que lo inicie ahora?",
         'files': "Analizando los archivos adjuntos",
         'files_detail': "{n} archivo(s) · {lines} líneas",
         'think': "Razonamiento",
@@ -921,33 +924,44 @@ class AgentRunner:
             #        Le code n'est jamais écrit dans la conversation : une carte montre les étapes en direct.
             steer_text = ''             # consigne système quand la demande est une QUESTION (« peux-tu créer un projet ? »)
             decision = {'kind': None}
-            # ZIP : « donne-moi tout ça dans un zip » -> le SYSTÈME empaquette les fichiers (projet de la conversation,
-            # blocs de code des réponses précédentes, ou fichiers écrits par le modèle) et affiche un bouton de téléchargement.
-            if user_id and site_ctx and site_ctx.get('app') is not None and not attachments:
-                try:
-                    import zip_builder
-                    if zip_builder.wants_zip(prompt):
-                        for ev in zip_builder.run_zip_request(site_ctx['app'], int(user_id), prompt, history, lang, engine,
-                                                              model_id, site_ctx.get('last_site')):
-                            yield ev
-                        yield {'type': 'done', 'model': None, 'seconds': round(time.time() - t0, 1)}
-                        return
-                except GeneratorExit:
-                    raise
-                except Exception as zip_err:
-                    logger.error(f"[Agent] Création du ZIP en échec: {zip_err}", exc_info=True)
-                    yield {'type': 'error', 'message': ("ZIP creation failed. Please try again." if lang == 'en'
-                                                       else "La création du ZIP a échoué. Réessayez dans un instant.")}
-                    return
+            # DÉCISION : le MODÈLE comprend le message (toute langue), le SYSTÈME confirme avant toute action lourde.
+            #   chat -> l'IA répond ; zip -> archive ; create / host -> carte « Créer ? » (sauf accord explicite) ; edit -> mise à jour.
             if user_id and site_ctx and site_ctx.get('app') is not None:
                 try:
-                    from intent_router import route as route_intent
+                    from intent_router import decide
                     site_ctx['user_prompt'] = prompt                # les vrais mots de l'utilisateur (le routeur peut reformuler)
-                    decision = route_intent(prompt, attachments, history, site_ctx.get('last_site'), user_id=user_id)
+                    decision = decide(prompt, attachments, history, site_ctx.get('last_site'), user_id=user_id,
+                                      confirmed=site_ctx.get('confirmed'))
                 except Exception as site_err:
                     logger.error(f"[Agent] Détection d'une demande de projet impossible: {site_err}")
                 steer_text = decision.get('steer') or ''
-                if decision.get('kind'):
+                kind = decision.get('kind')
+                if kind == 'zip':
+                    try:
+                        import zip_builder
+                        for ev in zip_builder.run_zip_request(site_ctx['app'], int(user_id), decision.get('prompt') or prompt, history,
+                                                              lang, engine, model_id, site_ctx.get('last_site')):
+                            yield ev
+                        yield {'type': 'done', 'model': None, 'seconds': round(time.time() - t0, 1)}
+                        return
+                    except GeneratorExit:
+                        raise
+                    except Exception as zip_err:
+                        logger.error(f"[Agent] Création du ZIP en échec: {zip_err}", exc_info=True)
+                        yield {'type': 'error', 'message': ("ZIP creation failed. Please try again." if lang == 'en'
+                                                           else "La création du ZIP a échoué. Réessayez dans un instant.")}
+                        return
+                if kind == 'confirm_action':
+                    # Rien n'est lancé : une phrase (dans la langue de l'utilisateur) + une carte avec deux boutons.
+                    text = (decision.get('text') or '').strip() or tr(lang, 'confirm_default')
+                    yield {'type': 'text', 'text': text}
+                    yield {'type': 'confirm', 'action': decision.get('action'), 'static': bool(decision.get('static')),
+                           'host': bool(decision.get('host')), 'provider': decision.get('provider'),
+                           'project_type': decision.get('project_type') or ('website' if decision.get('static') else 'app'),
+                           'request': decision.get('request') or '', 'locked': bool(decision.get('locked'))}
+                    yield {'type': 'done', 'model': None, 'seconds': round(time.time() - t0, 1)}
+                    return
+                if kind:
                     from chat_site_builder import run_project_request
                     for ev in run_project_request(site_ctx['app'], int(user_id), decision.get('prompt') or prompt, history, lang, generation_level,
                                                   model_id, site_ctx, decision, cancel=site_ctx.get('cancel')):
@@ -1022,20 +1036,21 @@ class AgentRunner:
                 # Les résultats sont placés DANS le message de l'utilisateur : les modèles les lisent mieux qu'en message système
                 messages[-1] = {**messages[-1], 'content': f"{web_ctx}\n\n---\n[QUESTION DE L'UTILISATEUR]\n{messages[-1].get('content', '')}"}
             system = AGENT_SYSTEM_PROMPT
-            # Question d'information sans demande de code : réponse en texte d'abord (ne coupe ni recherche ni outils).
+            # Style de réponse décidé par l'IA : une question appelle une réponse en texte (ne coupe ni recherche web ni outils).
             plugin_cands: List[str] = []
             if not steer_text and not decision.get('kind'):
                 try:
-                    from question_intent import question_style
-                    style_text = question_style(prompt, attachments)
-                    if style_text:
-                        system += "\n\n" + style_text
+                    from question_intent import QUESTION_STYLE
+                    if decision.get('style') == 'talk':
+                        system += "\n\n" + QUESTION_STYLE
                 except Exception as style_err:
                     logger.warning(f"[Agent] Style de réponse indisponible: {style_err}")
-                # Plugins : services cités mais NON connectés -> l'IA le sait et peut demander un bouton d'installation.
+                # Plugins : services NON connectés que l'IA a jugés utiles -> elle le sait et fait apparaître le bouton d'installation.
                 try:
                     import plugin_suggestions
-                    plugin_cands = plugin_suggestions.candidates(prompt, history, user_id) if user_id else []
+                    plugin_cands = [p for p in (decision.get('plugins') or []) if plugin_suggestions.valid_slug(p)]
+                    if not plugin_cands and decision.get('reason') != 'llm_chat':
+                        plugin_cands = plugin_suggestions.candidates(prompt, history, user_id) if user_id else []   # repli sans classifieur
                     hint = plugin_suggestions.hint_for_model(plugin_cands)
                     if hint:
                         system += "\n\n" + hint + "\nSlugs valides : " + plugin_suggestions.catalog_hint()
@@ -1195,10 +1210,8 @@ class AgentRunner:
                 if _plug and user_id and not steer_text:
                     slugs = list(ptag.slugs) if ptag else []
                     if not slugs:
-                        slugs = _plug.strong_needs(prompt, history, user_id)
+                        slugs = list(plugin_cands)             # l'IA (classifieur) a jugé que ces plugins sont nécessaires
                     cards = _plug.cards_for(slugs, user_id)
-                    if not cards and _plug.wants_plugin_page(prompt):
-                        cards = [_plug.generic_card()]
                     if cards:
                         yield {'type': 'plugins', 'plugins': cards}
             except Exception as plug_err:

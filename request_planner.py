@@ -183,6 +183,22 @@ _COSMETIC = re.compile(
     r"background|marge|margin|espacement|spacing|ic[ôo]ne|icon|taille|size|traduis\w*|translate)\b")
 
 
+# Langage, framework ou type de programme qui n'est PAS un site web statique : « un projet Python », « une API Flask »,
+# « un bot Discord », « un outil en ligne de commande »... -> projet complet (dynamique), jamais un site HTML/CSS/JS.
+# (« java » ne doit pas attraper « javascript » ; « go » seul est trop ambigu : on exige « golang » ou « projet go ».)
+_NON_WEB_PROJECT = re.compile(
+    r"(?i)(\bpython\d?\b|\bpy\b|\bjava\b(?!\s*script)|\bkotlin\b|\bgolang\b|\bgo\s+(?:project|app|projet|application|programme|program)\b|"
+    r"\brust\b|\bc\+\+|\bc#|\.net\b|\bruby\b|\bswift\b|\bphp\b|\bdjango\b|\bflask\b|\bfastapi\b|\bexpress\b|\blaravel\b|"
+    r"\bspring\b|\brails\b|\bnode(?:\.?js)?\b|\bdocker(?:file)?\b|\bbash\b|\bshell\s+script\b|\bcli\b|\bligne\s+de\s+commande\b|"
+    r"\bcommand[-\s]line\b|\bscript\b|\bbot\b|\bapi\b|\bdaemon\b|\bmicro-?services?\b|\bapplication\s+(?:de\s+)?bureau\b|\bdesktop\s+app\w*)")
+
+
+def wants_non_web_project(prompt: str) -> bool:
+    """True si la demande vise un projet dans un langage/programme serveur ou en ligne de commande (pas un site statique)."""
+    text = _NEG_TECH.sub(' ', prompt or '') if '_NEG_TECH' in globals() else (prompt or '')
+    return bool(_NON_WEB_PROJECT.search(text)) and not wants_static(prompt)
+
+
 def wants_static(prompt: str) -> bool:
     """True SEULEMENT si l'utilisateur demande explicitement un site statique (HTML/CSS/JS, sans backend)."""
     text = prompt or ''
@@ -277,7 +293,8 @@ def _lang(lang: str) -> str:
     return lang if lang in ('fr', 'en', 'es') else 'en'
 
 
-def plan_request(prompt: str, connected: Optional[Iterable[str]] = None, lang: str = 'fr') -> Dict[str, Any]:
+def plan_request(prompt: str, connected: Optional[Iterable[str]] = None, lang: str = 'fr',
+                 force_mode: Optional[str] = None) -> Dict[str, Any]:
     """
     Retourne :
       {'mode': 'chat' | 'static' | 'project',
@@ -297,9 +314,12 @@ def plan_request(prompt: str, connected: Optional[Iterable[str]] = None, lang: s
     # EXPLICITEMENT (backend, Flask, base de données, serveur...). Comptes, tableau de bord, paiement, quiz... sont
     # simulés côté navigateur dans un site statique.
     no_backend = re.search(r"(?i)\b(sans|without|sin|no|pas\s+de)\s+(?:de\s+)?(?:back-?end|serveur|server|base\s+de\s+donn[ée]es|database)", prompt or '')
-    explicit_backend = (bool(_STRONG_BACKEND.search(prompt or '')) or bool(set(needs) & {'backend', 'database'})) \
+    explicit_backend = (bool(_STRONG_BACKEND.search(prompt or '')) or bool(set(needs) & {'backend', 'database'})
+                        or wants_non_web_project(prompt)) \
         and not no_backend and not wants_static(prompt)
     mode = 'project' if explicit_backend else 'static'
+    if force_mode in ('static', 'project'):       # décidé par l'IA (comprise dans la langue de l'utilisateur) : les mots-clés ne le changent plus
+        mode = force_mode
     if mode == 'static':
         needs = []
     default_dynamic = False

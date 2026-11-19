@@ -41,14 +41,15 @@ _ZIP_WORD = re.compile(r"(?i)(\.zip\b|\bzip(?:p[ée]?|per|s)?\b|\btar\.gz\b|\bt[
 # « archive » / « compresser » seuls sont ambigus (une archive de vin...) : il faut un verbe de demande
 _WEAK_ZIP_WORD = re.compile(r"(?i)\b(archive|archiv\w*|compress\w*)\b")
 _REQUEST_VERB = re.compile(
-    r"(?i)\b(donne\w*|envoie\w*|fais|fabrique\w*|pr[ée]pare\w*|g[ée]n[èe]re\w*|cr[ée]e\w*|mets?|je\s+veux|j['’]aimerais|peux|peut|pouvez|"
+    r"(?i)\b(donne\w*|envoie\w*|fais|fabrique\w*|pr[ée]pare\w*|g[ée]n[èeé]r\w*|cr[ée]\w*|mets?|je\s+veux|j['’]aimerais|peux|peut|pouvez|"
     r"give|send|make|create|generate|i\s+(?:want|need)|package|bundle|t[ée]l[ée]charge\w*|download|put|pack)\b")
 _HOW_TO = re.compile(
     r"(?i)^\s*(?:comment|pourquoi|c['’]est quoi|qu['’]est[- ]ce|quelle?s?|quels?|explique\w*|how (?:do|can|to|does)|why|what(?:'s| is| are)|which|explain|c[óo]mo)\b")
+# Question TECHNIQUE sur les archives (décompresser, lire un zip, protéger par mot de passe...) : pas une demande d'archive
 _CODE_TOPIC = re.compile(
-    r"(?i)\b(python|javascript|node|bash|shell|java|php|c#|powershell|commande|command|script|biblioth[èe]que|library|module|"
-    r"zipfile|unzip|d[ée]compress\w*|extract\w*|extraire|ouvrir|open|lire|read|mot\s+de\s+passe|password)\b")
-_NEW_CONTENT = re.compile(r"(?i)\b(cr[ée]e\w*|g[ée]n[èe]re\w*|fais|fabrique\w*|[ée]cris|create|generate|make|write|build|haz|crea|genera)\b")
+    r"(?i)\b(zipfile|unzip|d[ée]compress\w*|decompress\w*|extract\w*|extraire|ouvrir|lire|read|mot\s+de\s+passe|password|"
+    r"biblioth[èe]que|library|module|commande|command)\b")
+_NEW_CONTENT = re.compile(r"(?i)\b(cr[ée]\w*|g[ée]n[èeé]r\w*|fais|fabrique\w*|[ée]cris|create|generate|make|write|build|haz|crea|genera)\b")
 
 _FNAME_RX = re.compile(r"(?i)(?:appel\w*|nomm\w*|name[sd]?|called|nombre)\s+[«\"'`]?([A-Za-z0-9][A-Za-z0-9._ -]{1,40}?)[»\"'`]?(?:\s*\.zip)?(?=[\s.,;!?]|$)")
 
@@ -66,9 +67,7 @@ def wants_zip(prompt: str) -> bool:
         return False
     if _HOW_TO.search(text) and not re.search(r"(?i)\b(tu|vous|you)\b", text):
         return False
-    if _CODE_TOPIC.search(text) and not re.search(
-            r"(?i)\b(donne\w*|envoie\w*|fais|fabrique\w*|pr[ée]pare\w*|g[ée]n[èe]re\w*|cr[ée]e\w*|mets?|give|send|make|create|generate|"
-            r"package|bundle|t[ée]l[ée]charge\w*|download)\b", text):
+    if _CODE_TOPIC.search(text) and not _REQUEST_VERB.search(text):
         return False
     return True
 
@@ -205,9 +204,9 @@ def _name_from_prompt(prompt: str) -> str:
 _GEN_SYSTEM = (
     "Tu produis les fichiers d'une archive ZIP demandée par l'utilisateur. Réponds UNIQUEMENT avec des blocs de code, un bloc "
     "par fichier, ouverts ainsi : ```langage:chemin/relatif.ext (exemples : ```html:index.html  ```python:app.py  ```json:package.json). "
-    "Chaque fichier est COMPLET (jamais « ... » ni « le reste inchangé »). Aucun texte hors des blocs. Maximum 25 fichiers. "
+    "Chaque fichier est COMPLET (jamais « ... » ni « le reste inchangé »). Aucun texte hors des blocs. "
     "N'inclus aucun secret réel (clés, mots de passe) : utilise des valeurs d'exemple dans un fichier .env.example. "
-    "Ajoute un README.md court qui explique comment lancer le projet. Écris dans la langue de l'utilisateur pour les commentaires et le README."
+    "Le projet doit être PRÊT À L'EMPLOI : point d'entrée clair, fichier de dépendances (requirements.txt, package.json...) si nécessaire, et un README.md court qui explique comment l'installer et le lancer. Maximum 15 fichiers, chacun concis. Écris dans la langue de l'utilisateur pour les commentaires et le README."
 )
 
 

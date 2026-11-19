@@ -374,7 +374,11 @@ _STOP = re.compile(r"(?i)^\W*(stop|stoppe\w*|arr[eê]te\w*|annule\w*|cancel|abor
 
 
 def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[str, str]]],
-          last_site: Optional[Dict[str, Any]], user_id: Optional[int] = None) -> Dict[str, Any]:
+          last_site: Optional[Dict[str, Any]], user_id: Optional[int] = None,
+          structural_only: bool = False, allow_llm: bool = True) -> Optional[Dict[str, Any]]:
+    """Routeur À RÈGLES (ancienne méthode). Depuis decide(), il ne sert plus que :
+       - structural_only=True : arrêt (« stop ») et dépôt Git NOMMÉ dans le message (adresse, owner/nom) -> sinon None ;
+       - sinon (repli) : quand le classifieur IA est indisponible, avec allow_llm=False."""
     history = history or []
     from chat_site_builder import classify_request
 
@@ -387,22 +391,22 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
         except Exception as e:
             logger.warning(f"[Intent] arrêt: vérification impossible: {e}")
 
-    # 0 ter) « est-ce que tu peux créer un projet ? » / « crée un projet » sans sujet : l'IA répond et propose, rien ne démarre
-    cap = capability_question(prompt, history, last_site, attachments)
-    if cap:
-        logger.info(f"[Intent] {cap['reason']} : conversation normale (aucune création lancée)")
-        return cap
+    if not structural_only:
+        # 0 ter) « est-ce que tu peux créer un projet ? » / « crée un projet » sans sujet : l'IA répond et propose, rien ne démarre
+        cap = capability_question(prompt, history, last_site, attachments)
+        if cap:
+            logger.info(f"[Intent] {cap['reason']} : conversation normale (aucune création lancée)")
+            return cap
 
-    # 0 quater) « puis-je me coder une application ? » / « est-il possible de… » : une QUESTION, pas un ordre.
-    #           L'IA répond en texte (oui + comment ça marche), n'écrit aucun code et ne génère rien.
-    try:
-        from question_intent import possibility_question
-        poss = possibility_question(prompt, history, last_site, attachments)
-        if poss:
-            logger.info("[Intent] question de possibilité : réponse en texte, aucun code ni génération")
-            return poss
-    except Exception as e:
-        logger.warning(f"[Intent] détection des questions de possibilité en échec: {e}")
+        # 0 quater) « puis-je me coder une application ? » / « est-il possible de… » : une QUESTION, pas un ordre.
+        try:
+            from question_intent import possibility_question
+            poss = possibility_question(prompt, history, last_site, attachments)
+            if poss:
+                logger.info("[Intent] question de possibilité : réponse en texte, aucun code ni génération")
+                return poss
+        except Exception as e:
+            logger.warning(f"[Intent] détection des questions de possibilité en échec: {e}")
 
     def _repo_decision():
         """« mets à jour le dépôt X » : le SYSTÈME lance la mise à jour (ou demande confirmation). None si ce n'est pas une telle demande."""
@@ -435,6 +439,9 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
             if dec:
                 return dec
 
+    if structural_only:
+        return None
+
     # 1) règles strictes
     decision = classify_request(prompt, attachments, history, last_site)
     if decision.get('kind'):
@@ -464,7 +471,7 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
         logger.warning(f"[Intent] règles contextuelles en échec: {e}")
 
     # 3) classifieur IA (ambigu, autre langue, faute de frappe...)
-    if not attachments and _worth_asking(prompt, history):
+    if allow_llm and not attachments and _worth_asking(prompt, history):
         data = llm_classify(prompt, history, last_site)
         if data:
             out = _from_llm(data, prompt, history, last_site)
@@ -472,3 +479,140 @@ def route(prompt: str, attachments: Optional[list], history: Optional[List[Dict[
                 logger.info(f"[Intent] classifieur IA: {data.get('intent')} (hébergement={data.get('host')})")
                 return out
     return decision
+
+
+# ======================================================================
+# decide() — POINT D'ENTRÉE : le modèle comprend, le système confirme avant d'agir
+# ======================================================================
+def _action_decision(action: str, static: bool, host: bool, provider: Optional[str], request: str,
+                     prompt: str, last_site: Optional[Dict[str, Any]], reason: str, locked: bool = True) -> Optional[Dict[str, Any]]:
+    """Décision EXÉCUTABLE (création ou mise en ligne), après accord de l'utilisateur."""
+    if action == 'host':
+        return {'kind': 'host', 'static': True, 'reason': reason} if last_site else None
+    if action == 'create':
+        base = request or prompt
+        return {'kind': 'create', 'static': static, 'static_explicit': static and locked, 'mode_locked': locked, 'reason': reason,
+                'prompt': _compose_prompt(base, '', host and static, provider, static=static)}
+    return None
+
+
+def _sanitize_confirmed(raw: Any) -> Optional[Dict[str, Any]]:
+    """Valide la charge « confirmed » envoyée par le bouton de la carte (jamais fiable telle quelle)."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            return None
+    if not isinstance(raw, dict):
+        return None
+    action = str(raw.get('action') or '').strip().lower()
+    if action not in ('create', 'host'):
+        return None
+    provider = str(raw.get('provider') or '').strip().lower()
+    return {'action': action, 'static': bool(raw.get('static')), 'host': bool(raw.get('host')),
+            'provider': provider if provider in ('render', 'vercel', 'netlify', 'cloudflare') else None,
+            'request': re.sub(r'\s+', ' ', str(raw.get('request') or '')).strip()[:3500],
+            'locked': bool(raw.get('locked'))}
+
+
+def decide(prompt: str, attachments: Optional[list], history: Optional[List[Dict[str, str]]],
+           last_site: Optional[Dict[str, Any]], user_id: Optional[int] = None,
+           confirmed: Any = None) -> Dict[str, Any]:
+    """
+    Que doit faire le système ? Retourne une décision :
+      {'kind': None, 'style': 'talk'|'code', 'plugins': [...]}      -> l'IA répond (aucune action)
+      {'kind': 'confirm_action', 'action': 'create'|'host', ...}    -> carte « Créer ? » (aucune action tant qu'on n'a pas cliqué)
+      {'kind': 'create'|'host'|'edit'|'zip', ...}                   -> action (accord explicite, ou action sans risque)
+      + les décisions structurelles de route() (arrêt, dépôt nommé).
+    Règle d'or : au moindre doute -> {'kind': None} (l'IA répond, rien n'est lancé).
+    """
+    history = history or []
+
+    # 0) bouton de la carte cliqué : l'accord est explicite
+    ok = _sanitize_confirmed(confirmed)
+    if ok:
+        dec = _action_decision(ok['action'], ok['static'], ok['host'], ok['provider'], ok['request'], prompt, last_site, 'confirmed',
+                               locked=ok['locked'])
+        if dec:
+            logger.info(f"[Intent] confirmé par bouton : {ok['action']}")
+            return dec
+
+    # 1) décisions STRUCTURELLES (sans langue ni mot-clé) : arrêt d'une mise à jour, dépôt Git nommé
+    try:
+        structural = route(prompt, attachments, history, last_site, user_id=user_id, structural_only=True)
+    except Exception as e:
+        logger.warning(f"[Intent] règles structurelles en échec: {e}")
+        structural = None
+    if structural and structural.get('kind'):
+        return structural
+
+    # 2) COMPRENDRE : le modèle lit le message (toute langue)
+    sem = None
+    try:
+        import intent_llm
+        if intent_llm.worth_classifying(prompt, attachments):
+            data = intent_llm.classify(prompt, history, last_site, user_id)
+            sem = data
+    except Exception as e:
+        logger.warning(f"[Intent] classifieur sémantique en échec: {e}")
+
+    if sem is None:
+        # 3) REPLI (modèle indisponible / pas de texte à classer) : anciennes règles, SANS les actions lourdes automatiques :
+        #    une création ou une mise en ligne passe quand même par la carte de confirmation.
+        try:
+            legacy = route(prompt, attachments, history, last_site, user_id=user_id, allow_llm=False) or {'kind': None}
+        except Exception as e:
+            logger.warning(f"[Intent] repli en échec: {e}")
+            legacy = {'kind': None}
+        if not legacy.get('kind'):
+            try:
+                import zip_builder
+                if not attachments and zip_builder.wants_zip(prompt):
+                    return {'kind': 'zip', 'static': True, 'reason': 'fallback_zip', 'prompt': prompt}
+            except Exception:
+                pass
+        return _gate(legacy, prompt, last_site, from_legacy=True)
+
+    intent = sem['intent']
+    logger.info(f"[Intent] compris par l'IA : {intent} (type={sem['project_type'] or '-'}, accepté={sem['accepted']}, plugins={sem['plugins']})")
+
+    # dépôt Git nommé dans le message : jamais d'action implicite sur « le dernier site de la conversation »
+    if intent in ('create', 'edit', 'host') and user_id and not attachments:
+        try:
+            import repo_assistant
+            explicit = repo_assistant.explicit_repo_in_message(int(user_id), prompt)
+        except Exception:
+            explicit = None
+        if explicit:
+            return {'kind': 'edit_repo_confirm', 'static': False,
+                    'repo': {'full': explicit.get('full_name') or explicit.get('name'), 'platform': (explicit.get('platform') or 'github').lower(),
+                             'url': explicit.get('url')},
+                    'prompt': (prompt or '')[:400], 'reason': 'explicit_repo_guard'}
+
+    if intent == 'zip':                    # sans risque : un fichier temporaire, aucun dépôt, aucune mise en ligne
+        return {'kind': 'zip', 'static': True, 'reason': 'llm', 'prompt': sem['request'] or prompt}
+    if intent == 'edit':
+        return {'kind': 'edit', 'static': False, 'reason': 'llm', 'prompt': sem['request'] or None}
+    if intent in ('create', 'host'):
+        static = sem['project_type'] != 'app'
+        if sem['accepted']:                # l'utilisateur vient d'accepter la proposition de l'assistant
+            dec = _action_decision(intent, static, sem['host'], sem['provider'], sem['request'], prompt, last_site, 'llm_accepted')
+            if dec:
+                return dec
+        return {'kind': 'confirm_action', 'static': static, 'action': intent, 'host': sem['host'], 'provider': sem['provider'],
+                'project_type': 'app' if not static else 'website', 'request': sem['request'] or (prompt or '')[:600],
+                'text': sem['confirm_text'], 'reason': 'llm_confirm', 'locked': True}
+    return {'kind': None, 'static': True, 'reason': 'llm_chat', 'style': sem['style'], 'plugins': sem['plugins']}
+
+
+def _gate(decision: Dict[str, Any], prompt: str, last_site: Optional[Dict[str, Any]], from_legacy: bool = False) -> Dict[str, Any]:
+    """Filet de sécurité : une décision de création / hébergement issue des règles passe par la carte de confirmation."""
+    if not decision or decision.get('kind') not in ('create', 'host'):
+        return decision or {'kind': None}
+    if decision.get('reason') in ('confirm', 'confirmed', 'llm_accepted') or decision.get('confirmed'):
+        return decision
+    kind = decision['kind']
+    static = bool(decision.get('static', True))
+    return {'kind': 'confirm_action', 'static': static, 'action': kind, 'host': kind == 'host', 'provider': None,
+            'project_type': 'website' if static else 'app', 'request': (decision.get('prompt') or prompt or '')[:600],
+            'text': '', 'reason': 'legacy_confirm', 'locked': False}
