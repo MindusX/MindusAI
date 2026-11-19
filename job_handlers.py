@@ -26,6 +26,7 @@ PHASE 5 : CV UPLOAD & ANALYSIS (upload fichiers candidature, extraction texte CV
 """
 
 import logging
+import ai_cost
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Any, Tuple
 from sqlalchemy import or_, and_, func, desc, asc
@@ -1768,6 +1769,7 @@ def get_full_job_data(job_id: int, current_user_id: Optional[int] = None) -> Dic
 # ============================================================
 
 
+@ai_cost.tracked('ai_site')
 def generate_ai_site(
     job_id: int,
     user_id: int,
@@ -2197,6 +2199,7 @@ def generate_ai_site_streaming(
         return {'success': False, 'error': str(e)}
 
 
+@ai_cost.tracked('ai_site')
 def _generate_ai_site_worker(
     app,
     template_id: int,
@@ -3399,6 +3402,7 @@ def upload_application_files(
         return {'success': False, 'error': str(e)}
 
 
+@ai_cost.tracked('cv_analysis')
 def analyze_cv_with_ai(
     application_id: int,
     user_id: int,

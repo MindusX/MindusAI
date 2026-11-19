@@ -489,6 +489,20 @@ class _StreamingDelimiterParser:
 # CHAT ENGINE
 # ============================================================
 
+def _track_ai_cost(model_id, payload, text, data=None):
+    """Suivi du coût IA (ai_cost) d'un appel du chat. Ne lève jamais d'exception."""
+    try:
+        import ai_cost
+        import model_catalog
+        m = model_catalog.get_model_by_id(model_id) or {}
+        chars = sum(len(str(x.get('content') or '')) for x in ((payload or {}).get('messages') or []) if isinstance(x, dict))
+        usage = data.get('usage') if isinstance(data, dict) else None
+        ai_cost.record_call(m.get('provider'), m.get('provider_model') or (payload or {}).get('model'),
+                            chars, text or '', usage=usage)
+    except Exception:
+        pass
+
+
 class ChatEngine:
     """
     Moteur de chat multi-provider avec fallback automatique.
@@ -786,6 +800,7 @@ class ChatEngine:
                             content = msg.get('content', '')
 
                             if content:
+                                _track_ai_cost(candidate_id, req['payload'], content, data)
                                 logger.info(f"[Fallback] ✅ Succès avec {candidate_id}")
                                 return content
                             else:
@@ -1142,6 +1157,7 @@ class ChatEngine:
                     if response.status_code == 200:
                         response_data = response.json()
                         used_model_id = candidate_id
+                        _track_ai_cost(candidate_id, req['payload'], json.dumps(response_data.get('choices') or [])[:20000], response_data)
                         logger.info(f"[Tools] Réponse OK de {candidate_id}")
                         break
 

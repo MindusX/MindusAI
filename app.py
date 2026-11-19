@@ -67,11 +67,35 @@ force_log("=" * 80)
 
 app = Flask(__name__)
 
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-key-change-in-production')
+# SECRET_KEY : signe les cookies de session. Une valeur par défaut connue de tous permettrait de FORGER une session
+# (par exemple celle d'un administrateur). Sans variable d'environnement, on dérive donc une clé STABLE et privée
+# à partir de DATABASE_URL (identique pour les 2 workers et après chaque redémarrage). À remplacer par une vraie
+# SECRET_KEY (ex. `python -c "import secrets; print(secrets.token_hex(32))"`) dans les variables Render.
+import hashlib as _hashlib
+import secrets as _secrets
+_secret_key = os.environ.get('SECRET_KEY', '').strip()
+if not _secret_key or _secret_key == 'dev-key-change-in-production':
+    _db_url = os.environ.get('DATABASE_URL', '')
+    if _db_url:
+        _secret_key = _hashlib.sha256(('mindus-session-key|' + _db_url).encode()).hexdigest()
+    else:
+        _secret_key = _secrets.token_hex(32)
+    print("🚨 SECRET_KEY non définie : clé dérivée utilisée. Définis SECRET_KEY dans les variables d'environnement.", flush=True)
+app.config['SECRET_KEY'] = _secret_key
 app.config['SESSION_COOKIE_SECURE'] = True
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = 3600 * 24 * 7
+
+
+@app.teardown_request
+def _reset_ai_cost_context(_exc=None):
+    try:
+        import ai_cost
+        ai_cost.reset()
+    except Exception:
+        pass
+
 
 # ============================================================
 # CONFIGURATION SSO (écoute sur le domaine .indpns.com si disponible)
@@ -158,7 +182,7 @@ app.config['VIP_ACCESS_CODE'] = os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-20
 # ============================================================
 app.config['ADMIN_ACCESS_CODE'] = os.environ.get('ADMIN_ACCESS_CODE')
 if app.config['ADMIN_ACCESS_CODE']:
-    masked_code = app.config['ADMIN_ACCESS_CODE'][:8] + "..." if len(app.config['ADMIN_ACCESS_CODE']) > 8 else "***"
+    masked_code = "défini (%d caractères)" % len(app.config['ADMIN_ACCESS_CODE'])
     force_log(f"🔐 Admin Access Code configuré: {masked_code}")
 else:
     force_log("⚠️ ADMIN_ACCESS_CODE non configuré - L'accès admin sera désactivé")
@@ -169,7 +193,7 @@ else:
 # ============================================================
 app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY')
 if app.config['JWT_SECRET_KEY']:
-    masked_key = app.config['JWT_SECRET_KEY'][:8] + "..." if len(app.config['JWT_SECRET_KEY']) > 8 else "***"
+    masked_key = "défini (%d caractères)" % len(app.config['JWT_SECRET_KEY'])
     force_log(f"🔐 JWT_SECRET_KEY configurée: {masked_key}")
     force_log("   ✅ SSO écosystème Indpns ACTIVÉ")
 else:
@@ -269,13 +293,13 @@ app.config['ANTHROPIC_API_KEY'] = os.environ.get('ANTHROPIC_API_KEY')
 app.config['DEEPSEEK_DIRECT_API_KEY'] = os.environ.get('DEEPSEEK_DIRECT_API_KEY')
 
 if app.config['OPENAI_API_KEY']:
-    masked = app.config['OPENAI_API_KEY'][:8] + "..." if len(app.config['OPENAI_API_KEY']) > 8 else "***"
+    masked = "défini (%d caractères)" % len(app.config['OPENAI_API_KEY'])
     force_log(f"🤖 OPENAI_API_KEY configurée: {masked}")
 else:
     force_log("ℹ️ OPENAI_API_KEY non configurée")
 
 if app.config['ANTHROPIC_API_KEY']:
-    masked = app.config['ANTHROPIC_API_KEY'][:8] + "..." if len(app.config['ANTHROPIC_API_KEY']) > 8 else "***"
+    masked = "défini (%d caractères)" % len(app.config['ANTHROPIC_API_KEY'])
     force_log(f"🤖 ANTHROPIC_API_KEY configurée: {masked}")
 else:
     force_log("ℹ️ ANTHROPIC_API_KEY non configurée")
@@ -313,7 +337,7 @@ if missing_vars:
 if not app.config.get('GITHUB_PAT_TOKEN'):
     force_log("ℹ️ GITHUB_PAT_TOKEN non configuré - Les utilisateurs utiliseront leur propre token OAuth")
 else:
-    masked_token = app.config['GITHUB_PAT_TOKEN'][:10] + "..." if len(app.config['GITHUB_PAT_TOKEN']) > 10 else "***"
+    masked_token = "défini (%d caractères)" % len(app.config['GITHUB_PAT_TOKEN'])
     force_log(f"📦 Token GitHub PAT trouvé: {masked_token} (utilisé pour Explore Hub et admin)")
 
 if not app.config['SQLALCHEMY_DATABASE_URI']:
@@ -321,13 +345,13 @@ if not app.config['SQLALCHEMY_DATABASE_URI']:
 
 vip_code = app.config.get('VIP_ACCESS_CODE')
 if vip_code:
-    force_log(f"👑 Code VIP configuré: {vip_code[:10]}...")
+    force_log(f"👑 Code VIP configuré: défini")
 else:
     force_log("⚠️ VIP_ACCESS_CODE non configuré - La page VIP sera désactivée")
 
 admin_code = app.config.get('ADMIN_ACCESS_CODE')
 if admin_code:
-    masked = admin_code[:6] + "..." if len(admin_code) > 6 else "***"
+    masked = "défini (%d caractères)" % len(admin_code)
     force_log(f"🔐 Admin Access Code: {masked} (configuré)")
 else:
     force_log("⚠️ ADMIN_ACCESS_CODE non configuré - Interface admin inaccessible")

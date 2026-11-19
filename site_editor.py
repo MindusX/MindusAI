@@ -305,7 +305,7 @@ def _publish_and_finish(app, rep, job_id, site_id, version_number, base_version,
         if credits_used is None:                      # débité UNE seule fois, même après une reprise
             try:
                 from forge_credits import charge_credits
-                credits_used = charge_credits(user_id, info.get('cost', 1)).get('charged', 0)
+                credits_used = charge_credits(user_id, info.get('cost', 1), action='site_edit').get('charged', 0)
             except Exception as e:
                 logger.warning(f'site_editor: crédits non débités: {e}')
                 credits_used = 0
@@ -348,6 +348,11 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
             job = SiteEditJob.query.get(job_id)
             site = HostedSite.query.get(job.site_id)
             user_id, instructions = job.user_id, job.instructions
+            try:
+                import ai_cost
+                ai_cost.begin(user_id, 'site_edit', ref=job_id)
+            except Exception:
+                pass
             site_id, base_version = site.id, (job.base_version or site.current_version)
             model_id = model_id or job.model_id
             github_token = github_token or resolve_github_token(user_id)     # reprise : pas de session
@@ -550,6 +555,11 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
                 pass
             rep.finish('failed', error=f"Erreur inattendue : {e}")
         finally:
+            try:
+                import ai_cost
+                ai_cost.end()
+            except Exception:
+                pass
             heartbeat.set()
 
 

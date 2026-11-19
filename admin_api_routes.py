@@ -717,3 +717,62 @@ def api_bulk_delete_licenses():
     except Exception as e:
         logger.error(f"❌ Erreur api_bulk_delete_licenses: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 💳 PORTEFEUILLE DE CRÉDITS + COÛT IA RÉEL (admin)
+# ============================================================
+
+@admin_api_bp.route('/ai-cost-report', methods=['GET'])
+@admin_required
+def ai_cost_report_route():
+    """
+    Coût IA réel par action, nombre de travaux, crédits facturés et MARGE réelle (multiple du coût).
+    `margin_multiple` doit rester ≥ AI_TARGET_MARGIN_MULT (4 par défaut) ; sinon augmente ACTION_MIN_CREDITS
+    ou baisse le coût (modèle moins cher, moins de boucles de réparation). ?days=30
+    """
+    try:
+        import ai_cost
+        days = request.args.get('days', 30, type=int)
+        return jsonify({'success': True, 'report': ai_cost.cost_report(days)}), 200
+    except Exception as e:
+        logger.error(f"Erreur ai-cost-report: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/wallet/<int:user_id>', methods=['GET'])
+@admin_required
+def wallet_ledger_route(user_id):
+    """Solde et 100 derniers mouvements de crédits d'un utilisateur (support, litiges)."""
+    try:
+        import credits_wallet
+        from models_wallet import CreditLedger
+        rows = (CreditLedger.query.filter_by(user_id=user_id)
+                .order_by(CreditLedger.created_at.desc()).limit(100).all())
+        return jsonify({
+            'success': True, 'user_id': user_id, 'balance': credits_wallet.get_balance(user_id),
+            'ledger': [{'delta': r.delta, 'balance_after': r.balance_after, 'kind': r.kind, 'reason': r.reason,
+                        'ref': r.ref, 'at': r.created_at.isoformat() if r.created_at else None} for r in rows],
+        }), 200
+    except Exception as e:
+        logger.error(f"Erreur wallet ledger: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/wallet/grant', methods=['POST'])
+@admin_required
+def wallet_grant_route():
+    """Offre des crédits à un utilisateur (essai pour un prospect, geste commercial). Journalisé."""
+    try:
+        import credits_wallet
+        data = request.get_json(silent=True) or {}
+        user_id = int(data.get('user_id') or 0)
+        amount = int(data.get('amount') or 0)
+        if user_id <= 0 or not (0 < amount <= 5000):
+            return jsonify({'success': False, 'error': 'user_id requis et amount entre 1 et 5000'}), 400
+        res = credits_wallet.grant_credits(user_id, amount, 'admin_grant',
+                                           ref=str(session.get('user_id')), meta={'note': str(data.get('note', ''))[:200]})
+        return jsonify({'success': bool(res.get('ok')), 'balance': res.get('balance'), 'granted': res.get('granted')}), 200
+    except Exception as e:
+        logger.error(f"Erreur wallet grant: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500

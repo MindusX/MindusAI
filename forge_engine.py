@@ -336,6 +336,16 @@ class ForgeEngine:
             return t.count('<<<FILE:') == t.count('<<<END FILE>>>') and t.count('<<<END FILE>>>') > 0
         return cls._json_complete(t)
 
+    @staticmethod
+    def _track_cost(cfg: dict, payload: dict, text: str) -> None:
+        """Enregistre le coût estimé de CET appel IA (ai_cost). Ne lève jamais d'exception."""
+        try:
+            import ai_cost
+            chars = sum(len(str(m.get('content') or '')) for m in (payload.get('messages') or []) if isinstance(m, dict))
+            ai_cost.record_call(cfg.get('name'), cfg.get('provider_model'), chars, text or '')
+        except Exception:
+            pass
+
     def _stream_completion(self, cfg: dict, headers: dict, payload: dict, deadline: float,
                            first_token_s: int, stall_s: int, call_timeout: int, on_text=None):
         """
@@ -360,12 +370,15 @@ class ForgeEngine:
             record_requests_response(cfg.get('name'), cfg.get('provider_model'), resp)
         except Exception:
             pass
+        answered = False        # vrai dès que le fournisseur a répondu 200 : les tokens générés sont facturés par lui
         try:
             if resp.status_code != 200:
                 raise _HttpError(resp.status_code, resp.text[:300])
+            answered = True
             ctype = (resp.headers.get('Content-Type') or '').lower()
             if 'text/event-stream' not in ctype:           # le fournisseur répond sans streaming
                 text, truncated = self._extract_text(resp.json())
+                parts.append(text or '')            # pour le suivi du coût
                 if on_text and text:
                     on_text(text)
                 return text, ('length' if truncated else 'stop')
@@ -415,6 +428,8 @@ class ForgeEngine:
         except requests.exceptions.RequestException as e:
             raise _StreamError(f'connexion interrompue ({type(e).__name__})', ''.join(parts))
         finally:
+            if answered:
+                self._track_cost(cfg, payload, ''.join(parts))
             try:
                 resp.close()
             except Exception:
@@ -1687,11 +1702,23 @@ class ForgeEngine:
                 
                 logger.info(f"Execution asynchrone {task_id} ({platform}/{repo_name})")
                 
+                if user_id:
+                    try:    # plafonds de dépense IA (par utilisateur et global) + suivi du coût de cette tâche
+                        import ai_cost
+                        _budget_ok, _budget_msg = ai_cost.check_budget(user_id)
+                        if not _budget_ok:
+                            self._fail_task(task_id, user_id, repo_name, _budget_msg)
+                            return
+                        ai_cost.begin(user_id, 'forge_generate', ref=task_id)
+                    except Exception as _cost_err:
+                        logger.debug(f"suivi du coût indisponible: {_cost_err}")
+
                 user_pat_token = None
                 
                 if user_id:
                     credits_before = get_user_credits(user_id)
-                    if credits_before <= 0:
+                    import credits_wallet as _cw
+                    if credits_before < _cw.action_cost('forge_generate') and not _cw._skip(user_id, 'forge_generate'):
                         logger.warning(f"⚠️ Pas de credits user {user_id}")
                         self._fail_task(task_id, user_id, repo_name, 'No forge credits remaining')
                         return
@@ -1777,7 +1804,7 @@ class ForgeEngine:
                         # Crédits selon la complexité : nombre de fichiers et volume de code généré.
                         from forge_credits import estimate_credits_for_files, charge_credits
                         cost = estimate_credits_for_files(files)
-                        charge = charge_credits(user_id, cost)
+                        charge = charge_credits(user_id, cost, action='forge_generate')
                         forge_jobs.mark_charged(task_id)          # jamais débité deux fois, même après une reprise
                         credits_remaining = get_user_credits(user_id)
                         logger.info(f"💰 {charge['charged']}/{cost} crédit(s) déduit(s) "
@@ -1890,5 +1917,10 @@ class ForgeEngine:
                 except Exception as dbe:
                     logger.error(f"Erreur mise a jour PostgreSQL: {dbe}")
             finally:
+                try:
+                    import ai_cost
+                    ai_cost.end()                    # ferme le suivi du coût de cette tâche
+                except Exception:
+                    pass
                 heartbeat.set()                      # arrête le battement de cœur
                 forge_jobs.finish(task_id)           # terminée (réussie ou échouée) : ne sera jamais reprise

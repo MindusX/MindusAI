@@ -44,6 +44,9 @@ from models_core import (
     GenerationTask,
 )
 
+# 1bis. Portefeuille de crédits + coût IA (dépendent de User)
+from models_wallet import CreditLedger, AiCostLog
+
 # 2. Modèles API (dépendent de User)
 from models_api import (
     ApiProvider,

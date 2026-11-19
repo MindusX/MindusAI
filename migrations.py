@@ -958,6 +958,58 @@ def run_migrations(db):
             logger.info("✅ Table 'credit_packs' déjà présente")
         
         # ============================================================
+        # 💳 MIGRATION: portefeuille unique (credit_ledger) + coût IA (ai_cost_log)
+        # ============================================================
+        if 'credit_ledger' not in tables:
+            logger.info("🔄 Migration: Création de la table 'credit_ledger'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS credit_ledger (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    delta INTEGER NOT NULL,
+                    balance_after INTEGER NOT NULL DEFAULT 0,
+                    kind VARCHAR(20) NOT NULL,
+                    reason VARCHAR(60) NOT NULL,
+                    ref VARCHAR(120),
+                    idem_key VARCHAR(160) UNIQUE,
+                    meta TEXT,
+                    created_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_credit_ledger_user ON credit_ledger(user_id);
+                CREATE INDEX IF NOT EXISTS idx_credit_ledger_created ON credit_ledger(created_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'credit_ledger' créée")
+        else:
+            logger.info("✅ Table 'credit_ledger' déjà présente")
+
+        if 'ai_cost_log' not in tables:
+            logger.info("🔄 Migration: Création de la table 'ai_cost_log'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS ai_cost_log (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER,
+                    action VARCHAR(40) NOT NULL DEFAULT 'unknown',
+                    ref VARCHAR(120),
+                    provider VARCHAR(40),
+                    model VARCHAR(120),
+                    prompt_tokens INTEGER NOT NULL DEFAULT 0,
+                    completion_tokens INTEGER NOT NULL DEFAULT 0,
+                    cost_eur DOUBLE PRECISION NOT NULL DEFAULT 0,
+                    is_free_model BOOLEAN NOT NULL DEFAULT FALSE,
+                    estimated BOOLEAN NOT NULL DEFAULT TRUE,
+                    created_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_ai_cost_user_created ON ai_cost_log(user_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_ai_cost_action ON ai_cost_log(action);
+                CREATE INDEX IF NOT EXISTS idx_ai_cost_created ON ai_cost_log(created_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'ai_cost_log' créée")
+        else:
+            logger.info("✅ Table 'ai_cost_log' déjà présente")
+
+        # ============================================================
         # 🆕🆕🆕🆕🆕 MIGRATION: Table plugin_catalog (PLUGINS)
         # ============================================================
         # Catalogue des plateformes externes (Vercel, Render, GitHub, etc.)

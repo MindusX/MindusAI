@@ -719,7 +719,7 @@ def get_packs():
         "success": true,
         "packs": [
             {
-                "pack_type": "ai_site_5",
+                "pack_type": "credits_40",
                 "name": "Pack Découverte",
                 "description": "5 générations AI Site",
                 "category": "ai_site",
@@ -759,7 +759,7 @@ def buy_pack():
     
     Body :
     {
-        "pack_type": "ai_site_5"
+        "pack_type": "credits_40"
     }
     
     Réponse :
@@ -767,7 +767,7 @@ def buy_pack():
         "success": true,
         "session_id": "cs_xxx",
         "url": "https://checkout.stripe.com/...",
-        "pack_type": "ai_site_5"
+        "pack_type": "credits_40"
     }
     """
     try:

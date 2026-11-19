@@ -19,6 +19,8 @@ import os
 from datetime import datetime, timedelta
 import secrets
 import string
+import hmac
+import credits_wallet
 
 from models import db, Subscription, VipCode, User
 from handlers import login_required
@@ -53,18 +55,22 @@ def get_vip_access_code() -> str:
     Récupère le code VIP depuis les variables d'environnement.
     Configurez VIP_ACCESS_CODE dans Render (Environment Variables)
     """
-    return os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-2026-SECRET')
+    # Aucune valeur par défaut : sans variable d'environnement, ce code d'accès est DÉSACTIVÉ.
+    return os.environ.get('VIP_ACCESS_CODE', '').strip()
+
+
+def _env_code_matches(code: str) -> bool:
+    env_code = get_vip_access_code()
+    return bool(env_code) and hmac.compare_digest((code or '').encode(), env_code.encode())
 
 
 # ============================================================
 # CRÉDITS PAR PLAN VIP
 # ============================================================
 
-VIP_CREDITS_MAP = {
-    'vip_solo': 500,
-    'vip_pro': 2000,
-    'vip_enterprise': 10000
-}
+# Cadeau UNIQUE de crédits (plus de « crédits par mois » ni d'illimité) : N mois du plan correspondant.
+VIP_CREDITS_MAP = {p: credits_wallet.plan_credits(p) * credits_wallet.VIP_MONTHS_OF_CREDITS
+                   for p in ('vip_solo', 'vip_pro', 'vip_enterprise')}
 
 VALID_PLANS = ['vip_solo', 'vip_pro', 'vip_enterprise']
 
@@ -240,7 +246,7 @@ def verify_vip_code_complete(code: str, user_email: str = None) -> dict:
     # 2. Fallback: vérifier dans la variable d'environnement
     env_code = get_vip_access_code()
     
-    if code == env_code:
+    if _env_code_matches(code):
         return {
             'valid': True,
             'plan_type': None,
@@ -284,47 +290,44 @@ def mark_vip_code_as_used(code: str, user_id: int) -> bool:
         return False
 
 
-def activate_subscription(user_id: int, plan_type: str, credits: int):
+def activate_subscription(user_id: int, plan_type: str, credits: int, source: str = 'vip_code',
+                          period_key: str = 'once'):
     """
-    Active un abonnement VIP pour un utilisateur.
-    
-    PHASE 3 : Applique aussi les quotas AI Site + CV Analysis + Features
-    en utilisant _apply_plan_quotas() de payments_handlers pour garantir
-    la cohérence avec les abonnements Stripe.
+    Active un plan VIP / licence : options du plan + cadeau FINI de crédits ajouté au portefeuille.
+
+    Idempotent : la clé (source, utilisateur, plan, period_key) empêche de redemander le même cadeau en boucle
+    (avant, le solde était simplement remplacé ; maintenant on ajoute, donc il faut ce garde-fou).
+    Pour une licence : source='license' et period_key=<code de licence>.
     """
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
-        
+
         if subscription:
             old_plan = subscription.plan_type
             subscription.plan_type = plan_type
             subscription.plan_status = 'active'
-            subscription.forge_credits = credits
             subscription.vip_activated_at = datetime.utcnow()
             subscription.updated_at = datetime.utcnow()
-            logger.info(f"VIP upgrade: user {user_id} from {old_plan} to {plan_type} (+{credits} credits)")
+            logger.info(f"VIP upgrade: user {user_id} from {old_plan} to {plan_type}")
         else:
             subscription = Subscription(
                 user_id=user_id,
                 plan_type=plan_type,
                 plan_status='active',
-                forge_credits=credits,
+                forge_credits=0,
                 vip_activated_at=datetime.utcnow(),
                 created_at=datetime.utcnow(),
                 updated_at=datetime.utcnow()
             )
             db.session.add(subscription)
-            logger.info(f"VIP subscription created for user {user_id}: {plan_type} (+{credits} credits)")
-        
-        # ============================================================
-        # PHASE 3 : APPLIQUER TOUS LES QUOTAS DU PLAN VIP
-        # (AI Site + CV Analysis + Features)
-        # ============================================================
-        _apply_plan_quotas(subscription, plan_type)
-        
+            logger.info(f"VIP subscription created for user {user_id}: {plan_type}")
+
+        _apply_plan_quotas(subscription, plan_type, period_key=str(period_key), reason=source,
+                           credits_override=int(credits or 0))
+
         db.session.commit()
         return subscription
-        
+
     except Exception as e:
         db.session.rollback()
         logger.error(f"Erreur activate_subscription: {e}")
@@ -386,9 +389,9 @@ def verify_vip_code():
                     'source': 'env',
                     'plan_types': VALID_PLANS,
                     'plans': {
-                        'vip_solo': {'name': 'VIP Solo', 'credits': 500, 'api_calls': 50},
-                        'vip_pro': {'name': 'VIP Pro', 'credits': 2000, 'api_calls': 200},
-                        'vip_enterprise': {'name': 'VIP Enterprise', 'credits': 10000, 'api_calls': 1000}
+                        'vip_solo': {'name': 'VIP Solo', 'credits': VIP_CREDITS_MAP['vip_solo'], 'api_calls': 50},
+                        'vip_pro': {'name': 'VIP Pro', 'credits': VIP_CREDITS_MAP['vip_pro'], 'api_calls': 200},
+                        'vip_enterprise': {'name': 'VIP Enterprise', 'credits': VIP_CREDITS_MAP['vip_enterprise'], 'api_calls': 1000}
                     }
                 })
         else:
@@ -453,8 +456,8 @@ def activate_vip_plan():
             
             mark_vip_code_as_used(code, user_id)
             
-            credits = VIP_CREDITS_MAP.get(selected_plan, 500)
-            subscription = activate_subscription(user_id, selected_plan, credits)
+            credits = VIP_CREDITS_MAP.get(selected_plan, 0)
+            subscription = activate_subscription(user_id, selected_plan, credits, source='vip_code', period_key=code)
             
             if subscription:
                 assigned_info = f" (assigné à {db_result['vip_code_record'].assigned_email})" if db_result['vip_code_record'].assigned_email else ""
@@ -465,8 +468,7 @@ def activate_vip_plan():
                     'plan_type': selected_plan,
                     'plan_name': selected_plan.replace('vip_', '').upper(),
                     'credits': credits,
-                    'ai_site_quota': subscription.ai_site_generations_monthly,
-                    'cv_analysis_quota': subscription.cv_analysis_monthly,
+                    'credits_balance': subscription.forge_credits,
                     'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None,
                     'source': 'db'
                 })
@@ -478,9 +480,9 @@ def activate_vip_plan():
         # ============================================================
         env_code = get_vip_access_code()
         
-        if code == env_code:
-            credits = VIP_CREDITS_MAP.get(selected_plan, 500)
-            subscription = activate_subscription(user_id, selected_plan, credits)
+        if _env_code_matches(code):
+            credits = VIP_CREDITS_MAP.get(selected_plan, 0)
+            subscription = activate_subscription(user_id, selected_plan, credits, source='vip_env', period_key='once')
             
             if subscription:
                 logger.info(f"VIP activé pour user {user_id} avec code ENV")
@@ -490,8 +492,7 @@ def activate_vip_plan():
                     'plan_type': selected_plan,
                     'plan_name': selected_plan.replace('vip_', '').upper(),
                     'credits': credits,
-                    'ai_site_quota': subscription.ai_site_generations_monthly,
-                    'cv_analysis_quota': subscription.cv_analysis_monthly,
+                    'credits_balance': subscription.forge_credits,
                     'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None,
                     'source': 'env'
                 })
@@ -530,7 +531,7 @@ def get_vip_status():
                 'success': True,
                 'is_vip': False,
                 'plan_type': 'free_tier',
-                'forge_credits': 10,
+                'forge_credits': credits_wallet.PLAN_CREDITS['free_tier'],
                 'vip_activated_at': None
             })
         
@@ -543,7 +544,7 @@ def get_vip_status():
             'plan_name': subscription.plan_type.replace('vip_', '').upper() if is_vip else 'Free',
             'forge_credits': subscription.forge_credits,
             'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None,
-            'credits_per_month': VIP_CREDITS_MAP.get(subscription.plan_type, 0) if is_vip else 1
+            'credits_gift': VIP_CREDITS_MAP.get(subscription.plan_type, 0) if is_vip else 0
         })
         
     except Exception as e:
@@ -559,54 +560,20 @@ def get_vip_info():
     return jsonify({
         'success': True,
         'plans': {
-            'vip_solo': {
-                'name': 'VIP Solo',
-                'credits_per_month': 500,
-                'ai_site_generations': 10,
-                'cv_analysis': 10,
-                'api_calls_per_month': 50,
+            plan: {
+                'name': plan.replace('_', ' ').upper(),
+                'credits_one_time_gift': VIP_CREDITS_MAP[plan],
+                'api_calls_per_month': calls,
                 'features': [
-                    '500 Forge credits / month',
-                    '10 AI Site generations / month',
-                    '10 CV analyses / month',
-                    '50 API calls / month',
-                    'Priority support',
-                    'No watermark'
-                ]
-            },
-            'vip_pro': {
-                'name': 'VIP Pro',
-                'credits_per_month': 2000,
-                'ai_site_generations': 50,
-                'cv_analysis': 'Unlimited',
-                'api_calls_per_month': 200,
-                'features': [
-                    '2000 Forge credits / month',
-                    '50 AI Site generations / month',
-                    'Unlimited CV analyses',
-                    '200 API calls / month',
-                    'Premium templates',
-                    '24/7 priority support',
-                    'No watermark'
-                ]
-            },
-            'vip_enterprise': {
-                'name': 'VIP Enterprise',
-                'credits_per_month': 10000,
-                'ai_site_generations': 'Unlimited',
-                'cv_analysis': 'Unlimited',
-                'api_calls_per_month': 1000,
-                'features': [
-                    '10000 Forge credits / month',
-                    'Unlimited AI Site generations',
-                    'Unlimited CV analyses',
-                    '1000 API calls / month',
-                    'Premium templates',
-                    'Custom domain',
-                    'Dedicated support',
-                    'SSO & SAML'
-                ]
+                    f"{VIP_CREDITS_MAP[plan]} credits (one-time gift, usable on every tool)",
+                    'No watermark',
+                ] + extra,
             }
+            for plan, calls, extra in (
+                ('vip_solo', 50, []),
+                ('vip_pro', 200, ['Premium templates']),
+                ('vip_enterprise', 1000, ['Premium templates', 'Custom domain']),
+            )
         },
         'how_to_get_code': 'Contact support@mindusforge.com to get your VIP access code'
     })
@@ -669,13 +636,12 @@ def validate_license():
             # _apply_plan_quotas())
             # ============================================================
             if plan:
-                credits = VIP_CREDITS_MAP.get(plan, 500)
-                subscription = activate_subscription(user_id, plan, credits)
+                credits = credits_wallet.plan_credits(plan) * credits_wallet.LICENSE_MONTHS_OF_CREDITS
+                subscription = activate_subscription(user_id, plan, credits, source='license', period_key=code)
                 
                 if subscription:
                     logger.info(f"Abonnement {plan} activé pour user {user_id} via licence {code}")
-                    logger.info(f"   AI Site quota: {subscription.ai_site_generations_monthly}")
-                    logger.info(f"   CV Analysis quota: {subscription.cv_analysis_monthly}")
+                    logger.info(f"   Solde de crédits: {subscription.forge_credits}")
             
             return jsonify({
                 'success': True,
@@ -683,8 +649,8 @@ def validate_license():
                 'license': result.get('license'),
                 'is_super_admin': result.get('is_super_admin', False),
                 'plan_activated': plan if plan else None,
-                'ai_site_quota': subscription.ai_site_generations_monthly if plan and subscription else None,
-                'cv_analysis_quota': subscription.cv_analysis_monthly if plan and subscription else None
+                'credits_granted': credits if plan and subscription else None,
+                'credits_balance': subscription.forge_credits if plan and subscription else None
             }), 200
         else:
             return jsonify({

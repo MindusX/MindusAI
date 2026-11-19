@@ -444,6 +444,11 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
             if not state:
                 return
             p, user_id = state['params'], state['user_id']
+            try:
+                import ai_cost
+                ai_cost.begin(user_id, 'repo_edit', ref=task_id)
+            except Exception:
+                pass
             platform = (p.get('platform') or 'github').lower()
             label = git_providers.PLATFORM_LABELS.get(platform, platform)
             full = p.get('repository') or ''
@@ -669,6 +674,11 @@ def run_repo_edit(app, task_id: int, access_token: str = None, resume: bool = Fa
                 pass
             _fail(task_id, f'Unexpected error: {e}', user_id, repo_name)
         finally:
+            try:
+                import ai_cost
+                ai_cost.end()
+            except Exception:
+                pass
             heartbeat.set()
             forge_jobs.finish(task_id)
 
@@ -681,7 +691,7 @@ def _finish_success(app, task_id, user_id, repo_name, result, charged=False, no_
         try:
             from forge_credits import estimate_credits, charge_credits
             cost = estimate_credits(len(result.get('changed', [])) + len(result.get('created', [])), result.get('chars', 0))
-            charge_credits(user_id, cost)
+            charge_credits(user_id, cost, action='repo_edit')
             forge_jobs.mark_charged(task_id)
         except Exception as e:
             logger.warning(f'repo_editor: crédits non débités: {e}')

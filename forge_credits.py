@@ -45,42 +45,41 @@ def estimate_credits_for_files(files: list) -> int:
     return estimate_credits(len(files))
 
 
-def charge_credits(user_id: int, amount: int) -> dict:
+def charge_credits(user_id: int, amount: int, action: str = None) -> dict:
     """
-    Débite `amount` crédits (au maximum le solde disponible).
-    Retourne {'requested', 'charged', 'remaining', 'skipped'}.
-    N'échoue jamais : en cas d'erreur, rien n'est débité.
+    Débite les crédits d'un travail TERMINÉ, depuis le portefeuille unique.
+    Montant final = le plus élevé entre :
+      - `amount` (barème au nombre de fichiers),
+      - le tarif minimum de l'action (credits_wallet.ACTION_MIN_CREDITS),
+      - les crédits qui couvrent AI_TARGET_MARGIN_MULT × le coût IA réel mesuré pendant ce travail (ai_cost).
+    Plafonné à FORGE_MAX_CREDITS_PER_JOB et au solde (jamais de solde négatif, jamais si le travail a échoué).
+    Retourne {'requested', 'charged', 'remaining', 'skipped'} ; n'échoue jamais.
     """
-    result = {'requested': int(amount), 'charged': 0, 'remaining': None, 'skipped': False}
-    if not user_id or amount <= 0:
+    result = {'requested': int(amount or 0), 'charged': 0, 'remaining': None, 'skipped': False}
+    if not user_id or int(amount or 0) <= 0:
         return result
     try:
-        from datetime import datetime
-        from models import db, Subscription
-        from payments_handlers import should_skip_quota_consumption
-
-        if should_skip_quota_consumption(user_id, 'forge'):
-            result['skipped'] = True
-            return result
-
-        subscription = Subscription.query.filter_by(user_id=user_id).first()
-        if not subscription:
-            return result
-
-        balance = int(subscription.forge_credits or 0)
-        to_charge = max(0, min(int(amount), balance))
-        if to_charge:
-            subscription.forge_credits = balance - to_charge
-            subscription.updated_at = datetime.utcnow()
-            db.session.commit()
-        result['charged'] = to_charge
-        result['remaining'] = balance - to_charge
-        logger.info(f"💳 {to_charge}/{amount} crédit(s) débité(s) pour user {user_id}, restant: {result['remaining']}")
-    except Exception as e:
+        import credits_wallet
+        job = None
         try:
-            from models import db
-            db.session.rollback()
+            import ai_cost
+            job = ai_cost.current()
         except Exception:
-            pass
+            ai_cost = None
+        action = action or (job or {}).get('action') or 'forge_generate'
+
+        final = max(int(amount), credits_wallet.action_cost(action))
+        cost_eur = 0.0
+        if job and ai_cost:
+            cost_eur = float(job.get('cost_eur') or 0.0)
+            final = max(final, ai_cost.credits_for_cost(cost_eur))
+        final = min(final, _env_int('FORGE_MAX_CREDITS_PER_JOB', 100))
+
+        res = credits_wallet.spend_credits(user_id, final, action, ref=(job or {}).get('ref'), allow_partial=True)
+        result.update(requested=final, charged=res.get('charged', 0), remaining=res.get('balance'),
+                      skipped=bool(res.get('skipped')))
+        logger.info(f"💳 {result['charged']}/{final} crédit(s) débité(s) [{action}] user {user_id} "
+                    f"(coût IA mesuré {cost_eur:.4f} €), restant: {result['remaining']}")
+    except Exception as e:
         logger.error(f"forge_credits: débit impossible pour user {user_id}: {e}")
     return result
