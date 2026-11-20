@@ -247,5 +247,91 @@ class PricingInvariants(unittest.TestCase):
             self.assertGreaterEqual(c, 0)   # plus aucun « -1 = illimité »
 
 
+
+class ChatGuardTests(unittest.TestCase):
+    def _models(self):
+        import model_catalog
+        free = next(m for m in model_catalog.MODEL_CATALOG if m.get('is_free'))
+        paid = next(m for m in model_catalog.MODEL_CATALOG if not m.get('is_free'))
+        return free, paid
+
+    def test_free_model_chat_needs_no_credit(self):
+        _fresh(1, 0)
+        free, _ = self._models()
+        ok, _msg = cw.chat_guard(1, free['id'])
+        self.assertTrue(ok)
+
+    def test_paid_model_without_credit_is_refused(self):
+        _fresh(1, 0)
+        _, paid = self._models()
+        ok, msg = cw.chat_guard(1, paid['id'])
+        self.assertFalse(ok); self.assertIn('credit', msg.lower())
+
+    def test_paid_model_with_credit_is_allowed(self):
+        _fresh(1, 5)
+        _, paid = self._models()
+        self.assertTrue(cw.chat_guard(1, paid['id'])[0])
+
+    def test_chat_cost_is_billed_by_real_cost(self):
+        """Un message qui a coûté 0,10 € d'IA payante doit être facturé 4 crédits (0,10 × 4 / 0,10)."""
+        _fresh(1, 50)
+        ai_cost.begin(1, 'chat', ref='conv1')
+        try:
+            ai_cost.current()['cost_eur'] = 0.10
+            n = ai_cost.credits_for_cost(ai_cost.job_cost_eur())
+        finally:
+            ai_cost.end()
+        self.assertEqual(n, 4)
+        cw.spend_credits(1, n, 'chat', allow_partial=True)
+        self.assertEqual(cw.get_balance(1), 46)
+
+
+class AttachmentTests(unittest.TestCase):
+    """Envoi de fichiers à l'IA, avec ou sans texte."""
+    @classmethod
+    def setUpClass(cls):
+        import agent_engine
+        cls.ae = agent_engine
+
+    def _ing(self, **files):
+        return self.ae.ingest_many(list(files.items()))
+
+    def test_text_file_is_readable(self):
+        self.assertTrue(self.ae.has_readable_content(self._ing(**{'note.txt': b'hello'})))
+
+    def test_code_file_is_readable(self):
+        self.assertTrue(self.ae.has_readable_content(self._ing(**{'app.py': b'print(1)\n'})))
+
+    def test_image_only_is_not_readable(self):
+        atts = self._ing(**{'photo.png': b'\x89PNG\r\n\x1a\n' + b'\x00' * 40})
+        self.assertFalse(self.ae.has_readable_content(atts))
+
+    def test_empty_and_whitespace_files_are_not_readable(self):
+        self.assertFalse(self.ae.has_readable_content(self._ing(**{'a.txt': b''})))
+        self.assertFalse(self.ae.has_readable_content(self._ing(**{'b.txt': b'  \n \n'})))
+
+    def test_binary_is_not_readable(self):
+        self.assertFalse(self.ae.has_readable_content(self._ing(**{'x.bin': b'\x00\x01\xff' * 50})))
+
+    def test_mixed_files_are_readable_if_one_is_readable(self):
+        atts = self._ing(**{'photo.png': b'\x89PNG\r\n\x1a\n' + b'\x00' * 40, 'readme.txt': b'texte'})
+        self.assertTrue(self.ae.has_readable_content(atts))
+
+    def test_zip_with_text_files_is_readable(self):
+        import io, zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as z:
+            z.writestr('index.html', '<h1>x</h1>')
+        self.assertTrue(self.ae.has_readable_content(self._ing(**{'site.zip': buf.getvalue()})))
+
+    def test_unreadable_file_tells_model_not_to_invent(self):
+        ctx = self.ae.attachments_to_context(self._ing(**{'photo.png': b'\x89PNG\r\n\x1a\n' + b'\x00' * 40}))
+        self.assertIn('NE vois PAS', ctx)
+
+    def test_messages_exist_in_every_language(self):
+        for lang in ('fr', 'en', 'es'):
+            self.assertNotEqual(self.ae.tr(lang, 'nothing_readable'), 'nothing_readable')
+            self.assertNotEqual(self.ae.tr(lang, 'default_prompt'), 'default_prompt')
+
 if __name__ == '__main__':
     unittest.main()
