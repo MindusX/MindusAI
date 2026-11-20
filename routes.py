@@ -2034,13 +2034,18 @@ def init_routes(app):
     @app.route('/api/user/delete-account', methods=['POST'])
     @login_required
     def delete_account():
-        confirmation = request.get_json().get('confirmation', '')
-        
-        if confirmation != 'DELETE':
-            return jsonify({'success': False, 'error': 'Invalid confirmation'}), 400
-        
+        """Supprime DÉFINITIVEMENT le compte et toutes ses données de la base (voir account_deletion.py)."""
+        data = request.get_json(silent=True) or {}
+        if data.get('confirmation', '') != 'DELETE':
+            return jsonify({'success': False, 'error': 'invalid_confirmation'}), 400
+
+        import account_deletion
+        result = account_deletion.delete_account(session.get('user_id'))
+        if not result.get('success'):
+            return jsonify({'success': False, 'error': result.get('error', 'deletion_failed')}), result.get('status', 500)
+
         session.clear()
-        return jsonify({'success': True, 'redirect': '/auth/logout'})
+        return jsonify({'success': True, 'redirect': '/'})
     
     # ==================== ROUTES NOTIFICATIONS ====================
     

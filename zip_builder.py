@@ -271,7 +271,7 @@ def build_archive(user_id: int, files: Dict[str, str], name: str) -> Dict[str, A
 
     os.makedirs(ZIP_DIR, exist_ok=True)
     _cleanup()
-    token = secrets.token_urlsafe(16)
+    token = secrets.token_hex(16)          # 32 caractères [0-9a-f] : jamais de « _ » ni « - » qui casseraient le nom de fichier
     filename = f"u{int(user_id)}_{token}__{folder}.zip"
     path_on_disk = os.path.join(ZIP_DIR, filename)
 

@@ -19,7 +19,9 @@
 | — | Page de connexion en style plat identique au dashboard (carte `#111`, bordure 1 px, rayon 4 px, pas de verre dépoli ni de dégradé de texte ni d'animation de fond) ; fausses statistiques retirées | `templates/conect.html` |
 | — | `/api/v1/credits` lit le portefeuille unique | `api_public_routes.py` |
 | — | Envoi de fichiers à l'IA avec ou sans texte : fichiers lisibles sans texte → l'IA les analyse ; rien de lisible (image seule, fichier vide, binaire, PDF scanné) → message clair, aucun appel IA, aucun crédit débité ; l'IA reçoit la consigne de ne jamais inventer le contenu d'un fichier illisible | `agent_engine.py`, `chat_stream_routes.py`, `templates/mindus_forge.html` |
-| — | Tests de logique (33) | `tests/test_wallet_logic.py` |
+| — | **Suppression de compte réelle** : avant, la route vidait seulement la session et le compte restait dans la base. Maintenant : annulation de l'abonnement Stripe, puis suppression de toutes les données dans une transaction (rollback si erreur) ; `credit_ledger` et `ai_cost_log` conservés anonymisés ; le Super Admin ne peut pas se supprimer | `account_deletion.py`, `routes.py`, `templates/parametre.html` |
+| — | **Téléchargement du ZIP créé par l'IA** : téléchargement natif du navigateur (fonctionne aussi sur mobile et dans l'application installée), vérification du lien avant le clic, messages d'erreur clairs, lien de secours visible ; jeton d'archive corrigé (2 % des archives étaient introuvables) ; la route répond 401 JSON au lieu de rediriger vers la page de connexion | `templates/mindus_forge.html`, `static/css/forge_chat_ui.css`, `zip_builder.py`, `chat_stream_routes.py` |
+| — | Tests de logique (47) | `tests/test_wallet_logic.py`, `tests/test_account_deletion.py`, `tests/test_zip_builder.py` |
 
 ## 2. Prix de départ (à recalibrer avec le rapport de coût réel)
 
@@ -57,7 +59,7 @@
 
 ## 5. Ce que je n'ai PAS pu vérifier (soyons clairs)
 
-- Aucun test contre PostgreSQL ni Stripe : l'environnement n'avait ni SQLAlchemy ni réseau. Les 33 tests utilisent une fausse base en mémoire et couvrent la logique (doublons, plafonds, solde jamais négatif, règle des 4×, cohérence des prix). Étape 4 ci-dessus obligatoire.
+- Aucun test contre PostgreSQL ni Stripe : l'environnement n'avait ni SQLAlchemy ni réseau. Les tests utilisent une fausse base en mémoire et couvrent la logique (doublons, plafonds, solde jamais négatif, règle des 4×, cohérence des prix). Étape 4 ci-dessus obligatoire.
 - Les tarifs des modèles dans `ai_cost.py` sont des ESTIMATIONS de prix publics. Compare-les avec tes factures réelles.
 - Les tokens sont estimés (caractères ÷ 3,5) car le code ne lit pas la réponse « usage » des fournisseurs en streaming. Précision correcte pour un ordre de grandeur, pas pour la comptabilité.
 
@@ -78,6 +80,16 @@
 - `contact.html` affiche un « 99.9% » : à retirer ou à justifier.
 
 **Corrigés dans ce lot** : chat sans limite ni facturation ; fausses statistiques sur la page de connexion ; anciens chiffres sur `credits.html` et `vip.html`. (L'API publique ne contient aucun endpoint qui lance de l'IA : il n'y avait rien à facturer, seul `/credits` a été corrigé.)
+
+## 6bis. À tester sur une COPIE de ta base avant de lancer
+
+**Suppression de compte** (non testée contre PostgreSQL : SQLAlchemy et la base n'étaient pas disponibles ici ; seul le plan de suppression est testé) :
+1. Crée un compte de test, avec un projet, un message, un abonnement Stripe de test.
+2. Page paramètres → « Delete my account » → tape DELETE.
+3. Vérifie dans la base : `SELECT * FROM users WHERE id = <id>` ne renvoie rien ; aucune autre table ne contient encore `user_id = <id>` ; l'abonnement est annulé dans le Dashboard Stripe.
+4. Si la suppression échoue, rien n'est effacé et l'erreur exacte est dans les logs (`Suppression du compte ... annulée`). Envoie-la-moi.
+
+**Téléchargement ZIP** : demande à l'IA « donne-moi tout ça dans un zip », clique sur le bouton. Si rien ne se télécharge, ouvre la console du navigateur (onglet Network, ligne `/api/chat/zip/...`) et envoie-moi le code de statut.
 
 ## 7. Phases 4 et 5 — ce qui ne se code pas
 

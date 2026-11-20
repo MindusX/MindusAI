@@ -443,8 +443,20 @@ def agent_stream():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+def _api_login_required(fn):
+    """Comme login_required, mais répond 401 en JSON (une redirection HTML ferait « télécharger » la page de connexion)."""
+    from functools import wraps
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get('user_id'):
+            return jsonify({'success': False, 'error': 'unauthorized'}), 401
+        return fn(*args, **kwargs)
+    return wrapper
+
+
 @agent_chat_bp.route('/api/chat/zip/<token>', methods=['GET'])
-@login_required
+@_api_login_required
 def download_chat_zip(token):
     """Télécharge une archive ZIP créée par l'IA dans le chat (uniquement par son propriétaire, valable 24 h)."""
     try:
@@ -456,6 +468,7 @@ def download_chat_zip(token):
         path, name = found
         resp = send_file(path, mimetype='application/zip', as_attachment=True, download_name=name)
         resp.headers['Cache-Control'] = 'private, no-store'
+        resp.headers['X-Content-Type-Options'] = 'nosniff'
         return resp
     except Exception as e:
         logger.error(f"download_chat_zip: {e}", exc_info=True)
