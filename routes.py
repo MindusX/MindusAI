@@ -4463,7 +4463,7 @@ def init_routes(app):
             default_data = {
                 'title': f'Auto Job {datetime.utcnow().strftime("%Y-%m-%d %H:%M")}',
                 'company_name': 'Mindus Forge Auto',
-                'company_logo_url': 'https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png',
+                'company_logo_url': '/static/img/mindus-logo.png',
                 'location': 'Remote - Auto Generated',
                 'work_model': 'Remote',
                 'job_type': 'Full-time',

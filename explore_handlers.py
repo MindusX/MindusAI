@@ -314,7 +314,7 @@ def get_public_hub_repositories(
             else:
                 repo_dict['user_name'] = 'Explore Hub'
                 repo_dict['user_username'] = 'explore'
-                repo_dict['user_avatar'] = 'https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png'
+                repo_dict['user_avatar'] = '/static/img/mindus-logo.png'
             
             results.append(repo_dict)
         
@@ -408,7 +408,7 @@ def get_repository_by_id(repo_id: int) -> Optional[Dict[str, Any]]:
         else:
             result['user_name'] = 'Explore Hub'
             result['user_username'] = 'explore'
-            result['user_avatar'] = 'https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png'
+            result['user_avatar'] = '/static/img/mindus-logo.png'
         
         return result
         
