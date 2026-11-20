@@ -1933,6 +1933,7 @@
                                             <span class="zp-meta">
                                                 <b x-text="d.name"></b>
                                                 <small x-text="d._error || ((d.count || 0) + ' ' + i18n.zipFiles + ' · ' + (d.size_label || ''))" :class="{'zp-err': d._error}"></small>
+                                                <a class="zp-fallback" x-show="d._fallback && !d._error" x-cloak :href="d.url" :download="d.name || 'archive.zip'" x-text="i18n.zipFallback"></a>
                                             </span>
                                             <button type="button" class="zp-btn" :disabled="d._busy" @click="downloadZip(d)">
                                                 <span class="fc-spinner" x-show="d._busy"></span>
@@ -2398,6 +2399,8 @@
                     zipFiles: {{ _("files")|tojson }},
                     zipExpired: {{ _("This archive has expired. Ask the AI to create it again.")|tojson }},
                     zipError: {{ _("Download failed. Try again.")|tojson }},
+                    zipSignIn: {{ _("Your session has expired. Sign in again, then try the download.")|tojson }},
+                    zipFallback: {{ _("Download did not start? Tap here.")|tojson }},
                     siteHostLogin: {{ _("Your session has expired. Reload the page and sign in again.")|tojson }},
                     siteEditing: {{ _("Updating your site")|tojson }},
                     siteEditingSub: {{ _("The AI applies your changes, tests them, then replaces the live version.")|tojson }},
@@ -3417,7 +3420,7 @@
                             this.scrollToNewMessage();
                             break;
                         case 'download':   // archive ZIP créée par l'IA
-                            if (ev.file) { m.downloads = (m.downloads || []).concat([ev.file]); this.scrollToNewMessage(); }
+                            if (ev.file) { m.downloads = (m.downloads || []).concat([Object.assign({ _busy: false, _error: '', _fallback: false }, ev.file)]); this.scrollToNewMessage(); }
                             break;
                         case 'title':      // nom donné par l'IA à la nouvelle discussion
                             if (ev.title && ev.conversation_id) this.applyConversationTitle(ev.conversation_id, ev.title);
@@ -3692,16 +3695,22 @@
                 // Téléchargement d'une archive ZIP : si le lien a expiré (24 h), on l'affiche au lieu d'ouvrir une page d'erreur
                 async downloadZip(d) {
                     if (!d || d._busy) return;
-                    d._busy = true; d._error = '';
+                    d._busy = true; d._error = ''; d._fallback = false;
                     try {
-                        const r = await fetch(d.url, { credentials: 'same-origin' });
-                        if (!r.ok) { d._error = r.status === 410 ? this.i18n.zipExpired : this.i18n.zipError; return; }
-                        const blob = await r.blob();
-                        const url = URL.createObjectURL(blob);
+                        // 1) Le lien est-il encore valable (24 h) et la session active ? On le vérifie SANS télécharger le fichier.
+                        let r = null;
+                        try { r = await fetch(d.url, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' }); } catch (e) { r = null; }
+                        if (r) {
+                            if (r.status === 410 || r.status === 404) { d._error = this.i18n.zipExpired; return; }
+                            if (r.status === 401 || r.redirected || /text\/html/i.test(r.headers.get('content-type') || '')) { d._error = this.i18n.zipSignIn; return; }
+                            if (!r.ok) { d._error = this.i18n.zipError; return; }
+                        }
+                        // 2) Téléchargement NATIF du navigateur (en-tête « attachment » du serveur) : fonctionne aussi sur mobile
+                        //    et dans l'application installée (PWA), là où un fichier reconstruit en mémoire (blob) échoue sans erreur.
                         const a = document.createElement('a');
-                        a.href = url; a.download = d.name || 'archive.zip';
+                        a.href = d.url; a.download = d.name || 'archive.zip'; a.rel = 'noopener'; a.style.display = 'none';
                         document.body.appendChild(a); a.click(); a.remove();
-                        setTimeout(() => URL.revokeObjectURL(url), 4000);
+                        d._fallback = true;     // lien de secours affiché sous le nom du fichier
                     } catch (e) {
                         d._error = this.i18n.zipError;
                     } finally { d._busy = false; }

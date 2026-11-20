@@ -2116,9 +2116,20 @@ async function deleteAccount() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ confirmation: 'DELETE' })
     });
-    const data = await response.json();
-    if (data.redirect) window.location.href = data.redirect;
-  } catch (error) { showToast(window._('Error deleting account'), 'error'); }
+    const data = await response.json().catch(() => ({}));
+    if (response.ok && data.success) {
+      showToast(window._('Your account has been permanently deleted.'), 'success');
+      setTimeout(() => { window.location.href = data.redirect || '/'; }, 1200);
+      return;
+    }
+    const messages = {
+      super_admin_protected: window._('The administrator account cannot be deleted from here.'),
+      stripe_cancel_failed: window._('We could not cancel your subscription, so your account was NOT deleted. Please contact support.'),
+      stripe_not_configured: window._('We could not cancel your subscription, so your account was NOT deleted. Please contact support.'),
+      invalid_confirmation: window._('Type "DELETE" to confirm')
+    };
+    showToast(messages[data.error] || window._('Error deleting account. Nothing was deleted, please try again.'), 'error');
+  } catch (error) { showToast(window._('Error deleting account. Nothing was deleted, please try again.'), 'error'); }
 }
 
 // ============================================================
