@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
   <title>{{ _("Mindus Forge · Sign In") }}</title>
-  <meta name="description" content="{{ _('Sign in to Mindus Forge with Indpns, GitHub, GitLab or Bitbucket and start forging your code.') }}">
+  <meta name="description" content="{{ _('Create an account or sign in to Mindus Forge with your email, Indpns, GitHub, GitLab or Bitbucket and start forging your code.') }}">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
@@ -558,6 +558,44 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
   .rounded-lg, .rounded-xl, .rounded-2xl { border-radius: 4px !important; }
   html[data-theme="light"] .auth-card { box-shadow: 0 1px 3px rgba(15, 32, 22, 0.12); }
   html[data-theme="light"] .btn-oauth { box-shadow: 0 1px 3px rgba(15, 32, 22, 0.12); }
+
+  /* ============================================================
+     FORMULAIRE E-MAIL + 4 BOUTONS LOGO — même style plat que le dashboard
+  ============================================================ */
+  .auth-field { margin-bottom: 14px; }
+  .auth-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+  .auth-input { width: 100%; height: 44px; padding: 0 12px; background: var(--bg-dark); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; font-size: 14.5px; outline: none; transition: border-color .2s, box-shadow .2s; }
+  .auth-input:focus { border-color: rgba(255, 255, 255, 0.35); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06); }
+  .auth-input[aria-invalid="true"] { border-color: rgba(239, 68, 68, 0.65); }
+  .auth-pw { position: relative; }
+  .auth-pw .auth-input { padding-right: 44px; }
+  .auth-eye { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; display: grid; place-items: center; background: transparent; border: 0; color: var(--text-secondary); cursor: pointer; border-radius: 4px; }
+  .auth-eye:hover { color: var(--text-primary); }
+  .auth-hint { font-size: 12px; color: var(--text-secondary); margin-top: 5px; }
+  .auth-hint.ok { color: #34c759; }
+  .field-error { font-size: 12px; color: #fca5a5; margin-top: 5px; }
+  .auth-submit { width: 100%; height: 46px; font-size: 14.5px; cursor: pointer; border-radius: 4px; }
+  .auth-submit[disabled] { opacity: .6; cursor: progress; transform: none; }
+  .auth-link { background: none; border: 0; padding: 0; color: var(--text-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: inherit; }
+  .auth-check { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 4px 0 16px; cursor: pointer; }
+  .auth-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: #ffffff; flex: none; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .success-message { background: rgba(52, 199, 89, 0.1); border: 1px solid rgba(52, 199, 89, 0.3); color: #86efac; padding: .75rem 1rem; border-radius: 4px; margin-bottom: 1rem; font-size: .875rem; }
+  .auth-sep { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; color: var(--text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+  .auth-sep::before, .auth-sep::after { content: ""; flex: 1; height: 1px; background: var(--border-color); }
+  .oauth-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .oauth-icon { display: flex; align-items: center; justify-content: center; height: 52px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: all .2s ease; text-decoration: none; }
+  .oauth-icon:hover { background: var(--bg-card-hover); border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5); }
+  .oauth-icon:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+  .oauth-icon img { width: 26px; height: 26px; object-fit: contain; }
+  .oauth-icon .icon-github { filter: invert(1); }
+  html[data-theme="light"] .oauth-icon .icon-github { filter: none; }
+  html[data-theme="light"] .auth-input:focus { border-color: rgba(15, 32, 22, 0.45); box-shadow: 0 0 0 3px rgba(15, 32, 22, 0.08); }
+  html[data-theme="light"] .oauth-icon { box-shadow: 0 1px 3px rgba(15, 32, 22, 0.12); }
+  html[data-theme="light"] .oauth-icon:hover { box-shadow: 0 8px 20px rgba(15, 32, 22, 0.2); }
+  html[data-theme="light"] .success-message { color: #15803d; }
+  html[data-theme="light"] .field-error { color: #b91c1c; }
+  html[data-theme="light"] .auth-check input { accent-color: #0f1a14; }
 </style>
 <link rel="stylesheet" href="/static/css/public-theme.css?v=1">
 </head>
@@ -605,7 +643,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
             </div>
             <div>
               <h3 class="font-semibold text-white mb-1">{{ _("Enterprise-grade security") }}</h3>
-              <p class="text-sm text-gray-400">{{ _("OAuth 2.0 authentication with encrypted token storage. We never see your password.") }}</p>
+              <p class="text-sm text-gray-400">{{ _("OAuth 2.0 sign-in with encrypted token storage. With an email account, your password is stored only as a salted hash and never in clear text.") }}</p>
             </div>
           </div>
           
@@ -644,20 +682,20 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
 
       <!-- COLONNE DROITE : Card d'authentification -->
       <div class="reveal" style="animation-delay: 0.15s">
-        <div class="auth-card max-w-md mx-auto lg:mx-0 w-full">
-          
-          <!-- Titre card -->
-          <div class="text-center mb-8">
-            <div class="inline-flex items-center justify-center w-14 h-14 bg-white/5 border border-white/10 rounded-2xl mb-4 mx-auto">
-              <span class="text-white font-bold text-xl">MF</span>
-            </div>
-            <h2 class="text-xl font-bold text-white mb-2">{{ _("Sign in to continue") }}</h2>
-            <p class="text-sm text-gray-400">{{ _("Use your Indpns account or Git provider") }}</p>
+        <div class="auth-card max-w-md mx-auto lg:mx-0 w-full" id="auth-card"
+             data-mode="{{ 'login' if (request.args.get('mode') == 'login' or request.args.get('reset') or request.args.get('verified')) else 'signup' }}"
+             data-mail="{{ '1' if email_mail_enabled else '0' }}">
+
+          <!-- En-tête -->
+          <div class="text-center mb-6">
+            <img src="/static/img/mindus-logo.png" alt="Mindus Forge" class="h-12 w-auto mx-auto mb-4">
+            <h2 id="auth-title" class="text-xl font-bold text-white mb-1">{{ _("Create your account") }}</h2>
+            <p id="auth-subtitle" class="text-sm text-gray-400">{{ _("Start building in a minute. No credit card required.") }}</p>
           </div>
 
-          <!-- Error message -->
+          <!-- Messages du serveur -->
           {% if request.args.get('error') %}
-          <div class="error-message" id="error-message">
+          <div class="error-message" id="error-message" role="alert">
             {% if request.args.get('error') == 'access_denied' %}
               {{ _("Access denied. Please try again.") }}
             {% elif request.args.get('error') == 'token_error' %}
@@ -672,66 +710,127 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
               {{ _("No authorization code received. Please try again.") }}
             {% elif request.args.get('error') == 'invalid_state' %}
               {{ _("Security validation failed. Please try again.") }}
+            {% elif request.args.get('error') == 'invalid_link' %}
+              {{ _("This link is invalid or has expired.") }}
             {% else %}
               {{ _("An error occurred. Please try again.") }}
             {% endif %}
           </div>
           {% endif %}
+          {% if request.args.get('verified') %}
+          <div class="success-message" role="status">{{ _("Your email address is confirmed. You can sign in.") }}</div>
+          {% endif %}
+          {% if request.args.get('reset') %}
+          <div class="success-message" role="status">{{ _("Your password has been changed. You can sign in.") }}</div>
+          {% endif %}
+          <div id="auth-alert" class="error-message" role="alert" hidden></div>
+          <div id="auth-notice" class="success-message" role="status" hidden></div>
 
           <!-- ============================================================ -->
-          <!-- OAuth Buttons                                                 -->
+          <!-- CRÉER UN COMPTE (en haut de la page)                          -->
           <!-- ============================================================ -->
-          <div class="space-y-3">
-
-            <!-- ⭐ BOUTON INDPNS (nouveau, en premier) -->
-            <a href="/auth/indpns" class="btn-oauth btn-indpns group no-underline">
-              <img src="https://i.postimg.cc/Dy6tfyjN/pns-by-mindus.png" alt="{{ _('Indpns logo') }}" class="w-7 h-7" style="object-fit: contain;">
-              <span class="indpns-label flex-1 text-left group-hover:text-white transition-colors">{{ _("Continue with Indpns") }}</span>
-              <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500 group-hover:text-white transition-colors"></i>
-            </a>
-
-            <!-- GitHub -->
-            <a href="/auth/github" class="btn-oauth group no-underline">
-              <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="{{ _('GitHub logo') }}" class="w-7 h-7" style="filter: invert(1);">
-              <span class="flex-1 text-left text-white group-hover:text-gray-300 transition-colors">{{ _("Continue with GitHub") }}</span>
-              <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500 group-hover:text-white transition-colors"></i>
-            </a>
-
-            <!-- GitLab -->
-            <a href="/auth/gitlab" class="btn-oauth group no-underline">
-              <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/gitlab/gitlab-original.svg" alt="{{ _('GitLab logo') }}" class="w-7 h-7">
-              <span class="flex-1 text-left text-white group-hover:text-gray-300 transition-colors">{{ _("Continue with GitLab") }}</span>
-              <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500 group-hover:text-white transition-colors"></i>
-            </a>
-
-            <!-- Bitbucket -->
-            <a href="/auth/bitbucket" class="btn-oauth group no-underline">
-              <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bitbucket/bitbucket-original.svg" alt="{{ _('Bitbucket logo') }}" class="w-7 h-7">
-              <span class="flex-1 text-left text-white group-hover:text-gray-300 transition-colors">{{ _("Continue with Bitbucket") }}</span>
-              <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500 group-hover:text-white transition-colors"></i>
-            </a>
-          </div>
-
-          <!-- Separator -->
-          <div class="flex items-center my-6">
-            <div class="flex-1 h-px bg-white/10"></div>
-            <span class="px-4 text-[10px] font-medium text-gray-500 uppercase tracking-widest">{{ _("Encrypted") }}</span>
-            <div class="flex-1 h-px bg-white/10"></div>
-          </div>
-
-          <!-- Security note -->
-          <div class="p-3 bg-white/5 border border-white/10 rounded-xl mb-4">
-            <div class="flex items-start gap-2">
-              <i data-lucide="lock" class="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5"></i>
-              <p class="text-xs text-gray-400 leading-relaxed">
-                {{ _("Your credentials are never stored on our servers. We use OAuth 2.0 — the industry standard for secure authorization.") }}
-              </p>
+          <form id="form-signup" novalidate autocomplete="on">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="auth-field">
+                <label class="auth-label" for="su-first">{{ _("First name") }}</label>
+                <input class="auth-input" id="su-first" name="first_name" type="text" autocomplete="given-name" maxlength="60" required>
+                <p class="field-error" data-for="first_name" hidden></p>
+              </div>
+              <div class="auth-field">
+                <label class="auth-label" for="su-last">{{ _("Last name") }}</label>
+                <input class="auth-input" id="su-last" name="last_name" type="text" autocomplete="family-name" maxlength="60" required>
+                <p class="field-error" data-for="last_name" hidden></p>
+              </div>
             </div>
-          </div>
+            <div class="auth-field">
+              <label class="auth-label" for="su-email">{{ _("Email") }}</label>
+              <input class="auth-input" id="su-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required>
+              <p class="field-error" data-for="email" hidden></p>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="su-pw">{{ _("Password") }}</label>
+              <div class="auth-pw">
+                <input class="auth-input" id="su-pw" name="password" type="password" autocomplete="new-password" maxlength="128" required>
+                <button type="button" class="auth-eye" data-toggle-pw="su-pw" aria-label="{{ _('Show or hide password') }}"><i data-lucide="eye" class="w-4 h-4"></i></button>
+              </div>
+              <p class="auth-hint" id="su-pw-hint">{{ _("At least 10 characters.") }}</p>
+              <p class="field-error" data-for="password" hidden></p>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="su-pw2">{{ _("Confirm password") }}</label>
+              <div class="auth-pw">
+                <input class="auth-input" id="su-pw2" name="confirm_password" type="password" autocomplete="new-password" maxlength="128" required>
+                <button type="button" class="auth-eye" data-toggle-pw="su-pw2" aria-label="{{ _('Show or hide password') }}"><i data-lucide="eye" class="w-4 h-4"></i></button>
+              </div>
+              <p class="field-error" data-for="confirm_password" hidden></p>
+            </div>
+            <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <label class="auth-check">
+              <input type="checkbox" name="accept_terms" id="su-terms">
+              <span>{{ _("I accept the") }} <a href="/terme" class="text-white hover:underline">{{ _("Terms") }}</a> {{ _("and the") }} <a href="/privacy" class="text-white hover:underline">{{ _("Privacy Policy") }}</a>.</span>
+            </label>
+            <p class="field-error" data-for="accept_terms" hidden style="margin-top:-10px;margin-bottom:12px"></p>
+            <button type="submit" class="btn-primary auth-submit">{{ _("Create account") }}</button>
+            <p class="text-center text-sm text-gray-400 mt-4">{{ _("Already have an account?") }} <button type="button" class="auth-link" data-switch="login">{{ _("Sign in") }}</button></p>
+          </form>
 
-          <!-- Terms -->
-          <p class="text-center text-xs text-gray-500 leading-relaxed">
-            {{ _("By continuing, you agree to our") }}
+          <!-- ============================================================ -->
+          <!-- SE CONNECTER                                                  -->
+          <!-- ============================================================ -->
+          <form id="form-login" novalidate autocomplete="on" hidden>
+            <div class="auth-field">
+              <label class="auth-label" for="li-email">{{ _("Email") }}</label>
+              <input class="auth-input" id="li-email" name="email" type="email" inputmode="email" autocomplete="username" maxlength="254" required>
+              <p class="field-error" data-for="email" hidden></p>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="li-pw">{{ _("Password") }}</label>
+              <div class="auth-pw">
+                <input class="auth-input" id="li-pw" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+                <button type="button" class="auth-eye" data-toggle-pw="li-pw" aria-label="{{ _('Show or hide password') }}"><i data-lucide="eye" class="w-4 h-4"></i></button>
+              </div>
+              <p class="field-error" data-for="password" hidden></p>
+            </div>
+            {% if email_mail_enabled %}
+            <p class="text-right text-sm mb-4"><button type="button" class="auth-link" data-switch="forgot">{{ _("Forgot password?") }}</button></p>
+            {% endif %}
+            <button type="submit" class="btn-primary auth-submit">{{ _("Sign in") }}</button>
+            <p class="text-center text-sm text-gray-400 mt-4">{{ _("New to Mindus Forge?") }} <button type="button" class="auth-link" data-switch="signup">{{ _("Create account") }}</button></p>
+          </form>
+
+          <!-- ============================================================ -->
+          <!-- MOT DE PASSE OUBLIÉ                                           -->
+          <!-- ============================================================ -->
+          <form id="form-forgot" novalidate hidden>
+            <div class="auth-field">
+              <label class="auth-label" for="fg-email">{{ _("Email") }}</label>
+              <input class="auth-input" id="fg-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required>
+              <p class="field-error" data-for="email" hidden></p>
+            </div>
+            <button type="submit" class="btn-primary auth-submit">{{ _("Send reset link") }}</button>
+            <p class="text-center text-sm text-gray-400 mt-4"><button type="button" class="auth-link" data-switch="login">{{ _("Back to sign in") }}</button></p>
+          </form>
+
+          <!-- ============================================================ -->
+          <!-- 4 BOUTONS DE CONNEXION : logo seul, alignés horizontalement   -->
+          <!-- ============================================================ -->
+          <div class="auth-sep"><span>{{ _("or") }}</span></div>
+          <div class="oauth-row" role="group" aria-label="{{ _('Continue with another account') }}">
+            <a href="/auth/indpns" class="oauth-icon" aria-label="Indpns" title="Indpns">
+              <img src="https://i.postimg.cc/Dy6tfyjN/pns-by-mindus.png" alt="">
+            </a>
+            <a href="/auth/github" class="oauth-icon" aria-label="GitHub" title="GitHub">
+              <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="" class="icon-github">
+            </a>
+            <a href="/auth/gitlab" class="oauth-icon" aria-label="GitLab" title="GitLab">
+              <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/gitlab/gitlab-original.svg" alt="">
+            </a>
+            <a href="/auth/bitbucket" class="oauth-icon" aria-label="Bitbucket" title="Bitbucket">
+              <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bitbucket/bitbucket-original.svg" alt="">
+            </a>
+          </div>
+          <p class="text-center text-xs text-gray-500 leading-relaxed mt-5">
+            {{ _("By continuing with one of these accounts, you agree to our") }}
             <a href="/terme" class="text-white hover:underline">{{ _("Terms") }}</a>
             {{ _("and") }}
             <a href="/privacy" class="text-white hover:underline">{{ _("Privacy Policy") }}</a>.
@@ -775,7 +874,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           </div>
           <h3 class="text-lg font-bold text-white mb-3">{{ _("OAuth 2.0 Standard") }}</h3>
           <p class="text-sm text-gray-400 leading-relaxed">
-            {{ _("We never see or store your passwords. Authentication happens directly on Indpns, GitHub, GitLab, or Bitbucket servers.") }}
+            {{ _("With Indpns, GitHub, GitLab or Bitbucket, we never see your password: authentication happens on their servers. With an email account, your password is stored only as a salted hash, never in clear text.") }}
           </p>
         </div>
 
@@ -1220,5 +1319,164 @@ setTimeout(initLucide, 300);
 })();
 </script>
 {% include '_public_theme_fab.html' %}
+
+<script>
+(function () {
+  var card = document.getElementById('auth-card');
+  if (!card) return;
+  var T = {
+    titleSignup: {{ _("Create your account")|tojson }}, subSignup: {{ _("Start building in a minute. No credit card required.")|tojson }},
+    titleLogin: {{ _("Welcome back")|tojson }}, subLogin: {{ _("Sign in with your email and password.")|tojson }},
+    titleForgot: {{ _("Reset your password")|tojson }}, subForgot: {{ _("We will email you a link to choose a new password.")|tojson }},
+    hintOk: {{ _("Looks good.")|tojson }}, hintDefault: {{ _("At least 10 characters.")|tojson }},
+    e: {
+      invalid_name: {{ _("Enter a valid name (letters only).")|tojson }},
+      invalid_email: {{ _("Enter a valid email address.")|tojson }},
+      too_short: {{ _("Your password must have at least 10 characters.")|tojson }},
+      too_long: {{ _("Your password is too long (128 characters maximum).")|tojson }},
+      too_common: {{ _("This password is too common. Choose a less predictable one.")|tojson }},
+      too_similar: {{ _("Your password must not contain your name or email.")|tojson }},
+      mismatch: {{ _("The two passwords do not match.")|tojson }},
+      required: {{ _("You must accept the terms to continue.")|tojson }},
+      email_taken: {{ _("An account already exists with this email. Sign in instead.")|tojson }},
+      password_required: {{ _("Enter your password.")|tojson }}
+    },
+    a: {
+      invalid_credentials: {{ _("Incorrect email or password.")|tojson }},
+      locked: {{ _("Too many attempts. Your account is locked for a few minutes. Try again later.")|tojson }},
+      rate_limited: {{ _("Too many attempts. Please wait a few minutes and try again.")|tojson }},
+      account_disabled: {{ _("This account has been disabled. Contact support.")|tojson }},
+      mail_not_configured: {{ _("Password reset by email is not available yet. Contact support.")|tojson }},
+      server_error: {{ _("Something went wrong on our side. Please try again.")|tojson }},
+      forbidden_origin: {{ _("Security validation failed. Reload the page and try again.")|tojson }},
+      network: {{ _("Network error. Check your connection and try again.")|tojson }}
+    },
+    forgotDone: {{ _("If an account exists for this email, a reset link has been sent.")|tojson }},
+    verifySent: {{ _("Account created. We sent a confirmation link to your email: confirm it to receive your free credits.")|tojson }}
+  };
+  var forms = { signup: document.getElementById('form-signup'), login: document.getElementById('form-login'), forgot: document.getElementById('form-forgot') };
+  var titles = { signup: [T.titleSignup, T.subSignup], login: [T.titleLogin, T.subLogin], forgot: [T.titleForgot, T.subForgot] };
+  var alertBox = document.getElementById('auth-alert');
+  var noticeBox = document.getElementById('auth-notice');
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  function clearErrors(form) {
+    alertBox.hidden = true; noticeBox.hidden = true;
+    (form ? form : document).querySelectorAll('.field-error').forEach(function (p) { p.hidden = true; p.textContent = ''; });
+    (form ? form : document).querySelectorAll('.auth-input').forEach(function (i) { i.removeAttribute('aria-invalid'); });
+  }
+  function fieldError(form, name, code) {
+    var p = form.querySelector('.field-error[data-for="' + name + '"]');
+    var input = form.querySelector('[name="' + name + '"]');
+    if (p) { p.textContent = T.e[code] || T.a.server_error; p.hidden = false; }
+    if (input && input.classList.contains('auth-input')) input.setAttribute('aria-invalid', 'true');
+  }
+  function showAlert(code, extra) {
+    alertBox.textContent = (T.a[code] || T.a.server_error); alertBox.hidden = false;
+  }
+  function setMode(mode, focus) {
+    if (!forms[mode]) mode = 'signup';
+    if (mode === 'forgot' && card.getAttribute('data-mail') !== '1') mode = 'login';
+    Object.keys(forms).forEach(function (k) { forms[k].hidden = (k !== mode); });
+    document.getElementById('auth-title').textContent = titles[mode][0];
+    document.getElementById('auth-subtitle').textContent = titles[mode][1];
+    clearErrors();
+    if (focus) { card.querySelectorAll('#error-message, .success-message:not(#auth-notice)').forEach(function (n) { n.hidden = true; }); }
+    card.setAttribute('data-mode', mode);
+    try { var u = new URL(window.location.href); u.searchParams.delete('error'); u.searchParams.delete('verified'); u.searchParams.delete('reset');
+          if (mode === 'login') u.searchParams.set('mode', 'login'); else u.searchParams.delete('mode');
+          window.history.replaceState(null, '', u.toString()); } catch (e) {}
+    if (focus) { var first = forms[mode].querySelector('input:not([type=checkbox]):not([tabindex="-1"])'); if (first) first.focus(); }
+  }
+  card.addEventListener('click', function (ev) {
+    var sw = ev.target.closest('[data-switch]');
+    if (sw) { ev.preventDefault(); setMode(sw.getAttribute('data-switch'), true); return; }
+    var eye = ev.target.closest('[data-toggle-pw]');
+    if (eye) {
+      var inp = document.getElementById(eye.getAttribute('data-toggle-pw'));
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      inp.focus();
+    }
+  });
+
+  var pw = document.getElementById('su-pw'), pw2 = document.getElementById('su-pw2'), hint = document.getElementById('su-pw-hint');
+  pw.addEventListener('input', function () {
+    var ok = pw.value.length >= 10;
+    hint.textContent = ok ? T.hintOk : T.hintDefault; hint.classList.toggle('ok', ok);
+  });
+  // Erreur « les mots de passe ne correspondent pas » : affichée PENDANT la saisie, jamais au changement de focus
+  // (sinon elle décale la page au moment où l'utilisateur touche la case suivante, et le premier appui est perdu).
+  function checkMatch() {
+    var f = forms.signup, p = f.querySelector('.field-error[data-for="confirm_password"]');
+    p.hidden = true; p.textContent = ''; pw2.removeAttribute('aria-invalid');
+    if (pw2.value && pw2.value.length >= pw.value.length && pw2.value !== pw.value) fieldError(f, 'confirm_password', 'mismatch');
+  }
+  pw2.addEventListener('input', checkMatch);
+  pw.addEventListener('input', function () { if (pw2.value) checkMatch(); });
+
+  function post(url, body) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; }); });
+  }
+  function busy(form, on) { var b = form.querySelector('button[type=submit]'); b.disabled = on; }
+  function handleFail(form, res) {
+    var d = res.data || {};
+    if (d.error === 'validation' && d.fields) { Object.keys(d.fields).forEach(function (k) { fieldError(form, k, d.fields[k]); }); return; }
+    if (d.error === 'email_taken') { fieldError(form, 'email', 'email_taken'); return; }
+    showAlert(d.error || 'server_error');
+  }
+  function values(form) { var o = {}; new FormData(form).forEach(function (v, k) { o[k] = v; }); return o; }
+
+  forms.signup.addEventListener('submit', function (ev) {
+    ev.preventDefault(); var f = forms.signup; clearErrors(f);
+    var v = values(f), bad = false;
+    if (!v.first_name || !v.first_name.trim()) { fieldError(f, 'first_name', 'invalid_name'); bad = true; }
+    if (!v.last_name || !v.last_name.trim()) { fieldError(f, 'last_name', 'invalid_name'); bad = true; }
+    if (!EMAIL_RE.test((v.email || '').trim())) { fieldError(f, 'email', 'invalid_email'); bad = true; }
+    if ((v.password || '').length < 10) { fieldError(f, 'password', 'too_short'); bad = true; }
+    else if (v.password !== v.confirm_password) { fieldError(f, 'confirm_password', 'mismatch'); bad = true; }
+    if (!f.querySelector('#su-terms').checked) { fieldError(f, 'accept_terms', 'required'); bad = true; }
+    if (bad) return;
+    v.accept_terms = true; busy(f, true);
+    post('/auth/email/register', v).then(function (res) {
+      if (res.data && res.data.success) {
+        var go = function () { window.location.href = res.data.redirect || '/dashboard'; };
+        if (res.data.verification_required) { noticeBox.textContent = T.verifySent; noticeBox.hidden = false; setTimeout(go, 3500); }
+        else go();
+        return;
+      }
+      busy(f, false); handleFail(f, res);
+    }).catch(function () { busy(f, false); showAlert('network'); });
+  });
+
+  forms.login.addEventListener('submit', function (ev) {
+    ev.preventDefault(); var f = forms.login; clearErrors(f);
+    var v = values(f), bad = false;
+    if (!EMAIL_RE.test((v.email || '').trim())) { fieldError(f, 'email', 'invalid_email'); bad = true; }
+    if (!v.password) { fieldError(f, 'password', 'password_required'); bad = true; }
+    if (bad) return;
+    busy(f, true);
+    post('/auth/email/login', v).then(function (res) {
+      if (res.data && res.data.success) { window.location.href = res.data.redirect || '/dashboard'; return; }
+      busy(f, false); handleFail(f, res);
+    }).catch(function () { busy(f, false); showAlert('network'); });
+  });
+
+  forms.forgot.addEventListener('submit', function (ev) {
+    ev.preventDefault(); var f = forms.forgot; clearErrors(f);
+    var v = values(f);
+    if (!EMAIL_RE.test((v.email || '').trim())) { fieldError(f, 'email', 'invalid_email'); return; }
+    busy(f, true);
+    post('/auth/email/forgot', v).then(function (res) {
+      busy(f, false);
+      if (res.data && res.data.success) { noticeBox.textContent = T.forgotDone; noticeBox.hidden = false; return; }
+      handleFail(f, res);
+    }).catch(function () { busy(f, false); showAlert('network'); });
+  });
+
+  setMode(card.getAttribute('data-mode') || 'signup', false);
+  if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+})();
+</script>
 </body>
 </html>
