@@ -21,7 +21,8 @@
 | — | Envoi de fichiers à l'IA avec ou sans texte : fichiers lisibles sans texte → l'IA les analyse ; rien de lisible (image seule, fichier vide, binaire, PDF scanné) → message clair, aucun appel IA, aucun crédit débité ; l'IA reçoit la consigne de ne jamais inventer le contenu d'un fichier illisible | `agent_engine.py`, `chat_stream_routes.py`, `templates/mindus_forge.html` |
 | — | **Suppression de compte réelle** : avant, la route vidait seulement la session et le compte restait dans la base. Maintenant : annulation de l'abonnement Stripe, puis suppression de toutes les données dans une transaction (rollback si erreur) ; `credit_ledger` et `ai_cost_log` conservés anonymisés ; le Super Admin ne peut pas se supprimer | `account_deletion.py`, `routes.py`, `templates/parametre.html` |
 | — | **Téléchargement du ZIP créé par l'IA** : téléchargement natif du navigateur (fonctionne aussi sur mobile et dans l'application installée), vérification du lien avant le clic, messages d'erreur clairs, lien de secours visible ; jeton d'archive corrigé (2 % des archives étaient introuvables) ; la route répond 401 JSON au lieu de rediriger vers la page de connexion | `templates/mindus_forge.html`, `static/css/forge_chat_ui.css`, `zip_builder.py`, `chat_stream_routes.py` |
-| — | Tests de logique (47) | `tests/test_wallet_logic.py`, `tests/test_account_deletion.py`, `tests/test_zip_builder.py` |
+| — | **Inscription et connexion par e-mail + mot de passe** (prénom, nom, e-mail, mot de passe, confirmation, acceptation des conditions) en plus des 4 fournisseurs ; page de connexion : formulaire en haut, 4 boutons logo seul alignés en bas ; mot de passe oublié ; vérification d'adresse | `email_auth.py`, `mailer.py`, `models_core.py`, `migrations.py`, `payments_handlers.py`, `routes.py`, `app.py`, `templates/conect.html`, `templates/reset_password.html` |
+| — | Tests (77) | `tests/test_wallet_logic.py`, `tests/test_account_deletion.py`, `tests/test_zip_builder.py`, `tests/test_email_auth.py` |
 
 ## 2. Prix de départ (à recalibrer avec le rapport de coût réel)
 
@@ -80,6 +81,37 @@
 - `contact.html` affiche un « 99.9% » : à retirer ou à justifier.
 
 **Corrigés dans ce lot** : chat sans limite ni facturation ; fausses statistiques sur la page de connexion ; anciens chiffres sur `credits.html` et `vip.html`. (L'API publique ne contient aucun endpoint qui lance de l'IA : il n'y avait rien à facturer, seul `/credits` a été corrigé.)
+
+## 6ter. Inscription par e-mail : configuration et limites
+
+**Variables d'environnement (toutes facultatives)**
+
+| Variable | Rôle |
+|---|---|
+| `RESEND_API_KEY` + `MAIL_FROM` | envoi des e-mails via Resend (domaine d'envoi à vérifier chez eux) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | alternative : n'importe quel SMTP (`SMTP_SECURITY=starttls` ou `ssl`) |
+| `EMAIL_SIGNUP_REQUIRE_VERIFICATION` | `0` pour ne pas exiger la vérification d'adresse même si les e-mails sont configurés |
+| `TRUSTED_PROXY_HOPS` | nombre de proxys devant ton application (1 sur Render ; 2 si tu ajoutes Cloudflare). Sert aux limites par IP |
+| `ALLOWED_ORIGINS` | autres noms de domaine autorisés à appeler l'inscription (séparés par des virgules) |
+
+**Comportement selon la configuration**
+- **E-mails configurés** : un lien de confirmation est envoyé ; les 12 crédits gratuits ne sont donnés qu'après le clic (sinon des comptes jetables les multiplieraient) ; « Forgot password? » apparaît.
+- **E-mails NON configurés** : l'inscription marche, les 12 crédits sont donnés tout de suite, mais il n'y a ni vérification ni réinitialisation de mot de passe. Un utilisateur qui oublie son mot de passe est bloqué : configure l'envoi d'e-mails avant de promouvoir cette inscription.
+
+**Sécurité en place** : mot de passe stocké sous forme d'empreinte salée (jamais en clair) ; verrouillage 15 min après 5 échecs ; limites par IP (4 inscriptions/h, 10/jour, 15 connexions/15 min) ; message d'erreur unique à la connexion ; liens de vérification (7 j) et de réinitialisation (1 h, usage unique) signés ; contrôle de l'en-tête Origin ; champ piège anti-robots ; pas de fusion avec un compte GitHub/GitLab/… de même adresse.
+
+**Limites connues**
+- Les limites par IP sont en mémoire, par processus (tu as plusieurs workers) : elles freinent, elles n'arrêtent pas une attaque déterminée. Le verrouillage par compte, lui, est en base et vaut pour tous les workers.
+- Pas encore d'écran « changer mon mot de passe » dans les paramètres, ni de bandeau « confirme ton e-mail » dans le dashboard.
+- Une session ouverte n'est pas coupée quand le mot de passe est changé (sessions par cookie).
+- Les 4 icônes de la page de connexion sont chargées depuis des CDN externes (jsdelivr, postimg). Si l'un tombe, la case reste vide. Héberge-les dans `static/img/` quand tu pourras.
+- Ta politique de confidentialité doit mentionner le traitement de l'e-mail et du mot de passe (empreinte) : à faire valider.
+
+**À tester sur une copie de ta base**
+1. Au démarrage, les 6 colonnes et l'index `uq_users_email_platform` doivent apparaître dans la table `users`.
+2. Inscris-toi avec une vraie adresse : le compte apparaît avec `platform = 'email'`, une empreinte dans `password_hash`, et (e-mails configurés) 0 crédit jusqu'au clic sur le lien.
+3. Reconnecte-toi, essaie un mauvais mot de passe 5 fois (verrouillage), puis « Forgot password? ».
+4. Supprime ce compte depuis la page paramètres.
 
 ## 6bis. À tester sur une COPIE de ta base avant de lancer
 

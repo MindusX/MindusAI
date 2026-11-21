@@ -379,10 +379,11 @@ def get_stripe_customer_id(user_id: int) -> Optional[str]:
 # 🆕🆕🆕 UTILITAIRES POUR LES QUOTAS AI SITE + CV ANALYSIS
 # ============================================================
 
-def _ensure_subscription_exists(user_id: int) -> Optional[Subscription]:
+def _ensure_subscription_exists(user_id: int, initial_credits: Optional[int] = None) -> Optional[Subscription]:
     """
     S'assure qu'un abonnement existe pour l'utilisateur.
-    Le crée avec les valeurs par défaut si absent.
+    Le crée avec les valeurs par défaut si absent. `initial_credits` remplace l'essai gratuit à la création
+    (0 = compte e-mail pas encore vérifié : les crédits sont donnés à la vérification).
     """
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
@@ -391,7 +392,7 @@ def _ensure_subscription_exists(user_id: int) -> Optional[Subscription]:
                 user_id=user_id,
                 plan_type='free_tier',
                 plan_status='active',
-                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 12),
+                forge_credits=(PLAN_FORGE_CREDITS.get('free_tier', 12) if initial_credits is None else int(initial_credits)),
                 # Quotas AI Site
                 ai_site_generations_monthly=PLAN_AI_GENERATIONS.get('free_tier', 0),
                 ai_site_generations_used=0,
@@ -412,7 +413,9 @@ def _ensure_subscription_exists(user_id: int) -> Optional[Subscription]:
             db.session.add(subscription)
             db.session.commit()
             logger.info(f"📋 Abonnement créé pour user {user_id} (plan free_tier)")
-            try:    # trace de l'essai gratuit dans le journal des crédits
+            try:    # trace de l'essai gratuit dans le journal des crédits (rien à tracer si le compte démarre à 0)
+                if int(subscription.forge_credits or 0) <= 0:
+                    return subscription
                 from models_wallet import CreditLedger
                 db.session.add(CreditLedger(user_id=user_id, delta=int(subscription.forge_credits or 0),
                                             balance_after=int(subscription.forge_credits or 0), kind='grant',

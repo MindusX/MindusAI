@@ -56,7 +56,15 @@ class User(db.Model):
     preferred_generation_level = db.Column(db.String(20), default='fast')
     avatar_data = db.Column(db.LargeBinary, nullable=True)
     avatar_mime_type = db.Column(db.String(50), nullable=True)
-    
+
+    # Inscription / connexion par e-mail + mot de passe (platform = 'email'). Jamais le mot de passe lui-même : seulement son empreinte.
+    password_hash = db.Column(db.String(255), nullable=True)
+    first_name = db.Column(db.String(100), nullable=True)
+    last_name = db.Column(db.String(100), nullable=True)
+    email_verified = db.Column(db.Boolean, nullable=False, default=True)   # comptes OAuth : sans objet ; comptes e-mail : False tant que le lien n'est pas cliqué
+    failed_login_count = db.Column(db.Integer, nullable=False, default=0)
+    locked_until = db.Column(db.DateTime, nullable=True)
+
     # Colonnes admin
     is_admin = db.Column(db.Boolean, default=False)
     admin_password_hash = db.Column(db.String(255), nullable=True)

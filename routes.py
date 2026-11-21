@@ -952,7 +952,12 @@ def init_routes(app):
     
     @app.route('/connect')
     def connect():
-        return render_template('conect.html')
+        try:
+            import mailer
+            mail_ok = mailer.is_configured()
+        except Exception:
+            mail_ok = False
+        return render_template('conect.html', email_mail_enabled=mail_ok)
 
     @app.route('/generation-levels')
     def generation_levels():

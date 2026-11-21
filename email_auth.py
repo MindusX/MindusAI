@@ -1,0 +1,513 @@
+"""
+email_auth.py
+=============
+Inscription et connexion par E-MAIL + MOT DE PASSE (en plus de GitHub, GitLab, Bitbucket et Indpns).
+
+Routes
+------
+  POST /auth/email/register   prénom, nom, e-mail, mot de passe, confirmation, acceptation des conditions
+  POST /auth/email/login      e-mail + mot de passe
+  GET  /auth/email/verify     lien reçu par e-mail (confirme l'adresse, donne les crédits d'essai)
+  POST /auth/email/resend     renvoie l'e-mail de vérification (utilisateur connecté)
+  POST /auth/email/forgot     envoie un lien de réinitialisation (réponse identique que le compte existe ou non)
+  GET/POST /auth/email/reset  choisir un nouveau mot de passe depuis le lien
+
+Sécurité
+--------
+  - Mot de passe stocké uniquement sous forme d'empreinte salée (werkzeug : pbkdf2-sha256). Jamais en clair, jamais journalisé.
+  - Verrouillage de 15 min après 5 échecs (en base : valable pour tous les workers) + limites par IP.
+  - Message d'erreur unique « e-mail ou mot de passe incorrect » ; temps de réponse égalisé si le compte n'existe pas.
+  - Liens de vérification (7 j) et de réinitialisation (1 h, usage unique : invalidé par le changement de mot de passe) signés.
+  - Contrôle de l'en-tête Origin + JSON obligatoire (protection contre les requêtes venues d'autres sites).
+  - Champ piège (honeypot) contre les robots ; 4 inscriptions/heure et 10/jour par IP.
+  - Pas de fusion automatique avec un compte GitHub/GitLab/... portant la même adresse (prise de contrôle impossible).
+
+Crédits d'essai : si l'envoi d'e-mails est configuré (voir mailer.py), les 12 crédits gratuits sont donnés APRÈS la vérification
+de l'adresse (sinon des comptes jetables pourraient les multiplier). Sans e-mails configurés, ils sont donnés à l'inscription.
+"""
+import hashlib
+import logging
+import os
+import re
+import secrets
+import threading
+import time
+from collections import defaultdict, deque
+from datetime import datetime, timedelta
+from typing import Dict, Optional, Tuple
+from urllib.parse import urlparse
+
+from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from werkzeug.security import check_password_hash, generate_password_hash
+
+import mailer
+
+logger = logging.getLogger(__name__)
+email_auth_bp = Blueprint('email_auth', __name__)
+
+PLATFORM = 'email'
+PASSWORD_MIN = 10
+PASSWORD_MAX = 128
+MAX_FAILED_LOGINS = 5
+LOCK_MINUTES = 15
+VERIFY_MAX_AGE = 7 * 24 * 3600
+RESET_MAX_AGE = 3600
+
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
+_NAME_RE = re.compile(r"^[^\W\d_](?:[^\W\d_]|[ .'’\-]){0,59}$", re.UNICODE)
+_COMMON_PASSWORDS = {
+    'password', 'password1', 'password123', '1234567890', '12345678910', 'qwertyuiop', 'azertyuiop', 'motdepasse',
+    'motdepasse1', 'iloveyou123', 'abcdefghij', 'azertyazerty', 'qwertyqwerty', '0123456789', '1q2w3e4r5t', 'letmein1234',
+    'welcome1234', 'administrator', 'changeme123', 'passw0rd123', '1111111111', '0000000000', 'mindusforge',
+}
+
+
+# ======================================================================
+# FONCTIONS PURES (testées sans base de données)
+# ======================================================================
+def normalize_email(raw: str) -> Optional[str]:
+    email = (raw or '').strip().lower()
+    if len(email) > 254 or '..' in email or not _EMAIL_RE.match(email):
+        return None
+    return email
+
+
+def clean_name(raw: str) -> Optional[str]:
+    name = ' '.join((raw or '').split())
+    return name if _NAME_RE.match(name) else None
+
+
+def check_password(password: str, email: str = '', first: str = '', last: str = '') -> Optional[str]:
+    """Retourne None si le mot de passe est accepté, sinon un code d'erreur."""
+    pw = password or ''
+    if len(pw) < PASSWORD_MIN:
+        return 'too_short'
+    if len(pw) > PASSWORD_MAX:
+        return 'too_long'
+    low = pw.lower()
+    if len(set(low)) <= 2 or low in _COMMON_PASSWORDS:
+        return 'too_common'
+    local = (email or '').split('@')[0].lower()
+    if (len(local) >= 4 and local in low) or low in {(first or '').lower(), (last or '').lower(), (email or '').lower()}:
+        return 'too_similar'
+    return None
+
+
+class RateLimiter:
+    """Fenêtre glissante en mémoire (par processus). Complète — sans le remplacer — le verrouillage en base."""
+
+    def __init__(self):
+        self._hits: Dict[str, deque] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def allow(self, key: str, limit: int, window_s: int) -> bool:
+        now = time.time()
+        with self._lock:
+            q = self._hits[key]
+            while q and now - q[0] > window_s:
+                q.popleft()
+            if len(q) >= limit:
+                return False
+            q.append(now)
+            if len(self._hits) > 20000:                  # garde-fou mémoire
+                for k in [k for k, v in self._hits.items() if not v][:5000]:
+                    self._hits.pop(k, None)
+            return True
+
+
+LIMITER = RateLimiter()
+
+
+def client_ip(headers=None, remote_addr: str = '', hops: Optional[int] = None) -> str:
+    """IP du client derrière le(s) proxy(s). TRUSTED_PROXY_HOPS = nombre de proxys de confiance (1 sur Render)."""
+    headers = headers if headers is not None else request.headers
+    remote_addr = remote_addr or (request.remote_addr or '')
+    if hops is None:
+        try:
+            hops = max(0, int(os.environ.get('TRUSTED_PROXY_HOPS', '1')))
+        except ValueError:
+            hops = 1
+    xff = [p.strip() for p in (headers.get('X-Forwarded-For', '') or '').split(',') if p.strip()]
+    if hops and len(xff) >= hops:
+        return xff[-hops]
+    return remote_addr or 'unknown'
+
+
+def make_token(secret: str, salt: str, payload: dict) -> str:
+    return URLSafeTimedSerializer(secret, salt=salt).dumps(payload)
+
+
+def read_token(secret: str, salt: str, token: str, max_age: int) -> Optional[dict]:
+    try:
+        data = URLSafeTimedSerializer(secret, salt=salt).loads(token or '', max_age=max_age)
+        return data if isinstance(data, dict) else None
+    except (BadSignature, SignatureExpired):
+        return None
+
+
+def password_fingerprint(password_hash: str) -> str:
+    """Change à chaque changement de mot de passe : un lien de réinitialisation ne sert donc qu'une fois."""
+    return hashlib.sha256((password_hash or '').encode()).hexdigest()[:16]
+
+
+def origin_allowed(origin: str, host: str, extra_allowed: str = '') -> bool:
+    if not origin:
+        return True                                      # pas de navigateur (ou navigation directe) : le cookie SameSite=Lax protège déjà
+    norm = lambda h: (h or '').lower().split(':')[0].removeprefix('www.')
+    o = norm(urlparse(origin).hostname or '')
+    allowed = {norm(host)} | {norm(x) for x in extra_allowed.split(',') if x.strip()}
+    return o in allowed
+
+
+def verification_required() -> bool:
+    """Vérification d'adresse exigée seulement si on PEUT envoyer des e-mails (sinon personne ne pourrait vérifier)."""
+    flag = os.environ.get('EMAIL_SIGNUP_REQUIRE_VERIFICATION', '').strip().lower()
+    if flag in ('0', 'false', 'no'):
+        return False
+    return mailer.is_configured()
+
+
+# ======================================================================
+# OUTILS DE ROUTES
+# ======================================================================
+def _secret() -> str:
+    return current_app.config['SECRET_KEY']
+
+
+def _guard() -> Optional[Tuple]:
+    if not origin_allowed(request.headers.get('Origin', ''), request.host, os.environ.get('ALLOWED_ORIGINS', '')):
+        return jsonify({'success': False, 'error': 'forbidden_origin'}), 403
+    if not request.is_json:
+        return jsonify({'success': False, 'error': 'json_required'}), 415
+    return None
+
+
+def _err(code: str, status: int = 400, **extra):
+    return jsonify({'success': False, 'error': code, **extra}), status
+
+
+def _base_url() -> str:
+    return (current_app.config.get('OAUTH_REDIRECT_BASE') or request.url_root).rstrip('/')
+
+
+def _dashboard() -> str:
+    return current_app.config.get('DASHBOARD_URL', '/dashboard')
+
+
+def _find_user(email: str):
+    from models import User
+    from sqlalchemy import func
+    return User.query.filter(func.lower(User.email) == email, User.platform == PLATFORM).first()
+
+
+_DUMMY_HASH = None
+
+
+def _burn_time(password: str) -> None:
+    """Même durée de calcul que pour un vrai compte : on ne révèle pas si l'adresse existe."""
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = generate_password_hash(secrets.token_hex(12))
+    check_password_hash(_DUMMY_HASH, password or '')
+
+
+def _unique_username(first: str, last: str, email: str) -> str:
+    from models import User
+    base = re.sub(r'[^a-z0-9]+', '', f"{first}{last}".lower()) or re.sub(r'[^a-z0-9]+', '', email.split('@')[0]) or 'user'
+    base = base[:24]
+    for _ in range(8):
+        cand = f"{base}{secrets.randbelow(9000) + 1000}"
+        if not User.query.filter_by(username=cand).first():
+            return cand
+    return f"{base}{secrets.token_hex(3)}"
+
+
+def _start_session(user) -> None:
+    """Même session que la connexion OAuth (le reste du site et le garde 2FA s'appuient dessus)."""
+    session.clear()
+    session['user_id'] = user.id
+    session['user_email'] = user.email
+    session['user_name'] = user.name or user.username
+    session['user_platform'] = PLATFORM
+    session['user_avatar'] = user.avatar_url or ''
+    session['access_token'] = ''
+    session['logged_in'] = True
+    session['has_custom_email'] = False
+    session.permanent = True
+    try:
+        from settings_handlers import get_default_settings
+        for key, value in get_default_settings().items():
+            session.setdefault(key, value)
+    except Exception:
+        pass
+    try:
+        from payments_handlers import reset_monthly_quotas
+        reset_monthly_quotas(user.id)
+    except Exception:
+        pass
+
+
+def _send_verification(user) -> bool:
+    if not mailer.is_configured():
+        return False
+    token = make_token(_secret(), 'email-verify', {'u': user.id, 'e': (user.email or '').lower()})
+    return mailer.send_verification_email(user.email, user.first_name or '', f"{_base_url()}/auth/email/verify?token={token}")
+
+
+def _grant_trial(user_id: int) -> None:
+    try:
+        import credits_wallet
+        credits_wallet.grant_credits(user_id, credits_wallet.plan_credits('free_tier'), 'signup_free',
+                                     idem_key=f"signup:{user_id}")
+    except Exception as e:
+        logger.error(f"essai gratuit non accordé (user {user_id}): {e}")
+
+
+# ======================================================================
+# INSCRIPTION
+# ======================================================================
+@email_auth_bp.route('/auth/email/register', methods=['POST'])
+def register():
+    blocked = _guard()
+    if blocked:
+        return blocked
+    data = request.get_json(silent=True) or {}
+    if data.get('website'):                              # champ piège rempli : robot
+        return jsonify({'success': True, 'redirect': '/'}), 200
+
+    ip = client_ip()
+    if not LIMITER.allow(f'reg-h:{ip}', 4, 3600) or not LIMITER.allow(f'reg-d:{ip}', 10, 86400):
+        return _err('rate_limited', 429)
+
+    first = clean_name(data.get('first_name'))
+    last = clean_name(data.get('last_name'))
+    email = normalize_email(data.get('email'))
+    password = data.get('password') or ''
+    confirm = data.get('confirm_password') or ''
+
+    fields = {}
+    if not first:
+        fields['first_name'] = 'invalid_name'
+    if not last:
+        fields['last_name'] = 'invalid_name'
+    if not email:
+        fields['email'] = 'invalid_email'
+    pw_err = check_password(password, email or '', first or '', last or '')
+    if pw_err:
+        fields['password'] = pw_err
+    elif password != confirm:
+        fields['confirm_password'] = 'mismatch'
+    if not data.get('accept_terms'):
+        fields['accept_terms'] = 'required'
+    if fields:
+        return _err('validation', 400, fields=fields)
+
+    from models import db, User
+    from sqlalchemy.exc import IntegrityError
+    try:
+        if _find_user(email):
+            return _err('email_taken', 409, fields={'email': 'email_taken'})
+
+        needs_verification = verification_required()
+        user = User(
+            email=email, name=f"{first} {last}", first_name=first, last_name=last,
+            username=_unique_username(first, last, email), platform=PLATFORM, platform_id=email,
+            password_hash=generate_password_hash(password), email_verified=not needs_verification,
+            is_active=True, created_at=datetime.utcnow(), last_login=datetime.utcnow(),
+        )
+        db.session.add(user)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return _err('email_taken', 409, fields={'email': 'email_taken'})
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"register: {type(e).__name__}: {e}")
+        return _err('server_error', 500)
+
+    try:
+        from payments_handlers import _ensure_subscription_exists
+        _ensure_subscription_exists(user.id, initial_credits=(0 if needs_verification else None))
+    except Exception as e:
+        logger.error(f"register: abonnement non créé pour user {user.id}: {e}")
+
+    mail_sent = _send_verification(user) if needs_verification else False
+    _start_session(user)
+    logger.info(f"✅ Compte e-mail créé : user_id={user.id} (vérification {'requise' if needs_verification else 'non requise'})")
+    return jsonify({'success': True, 'redirect': _dashboard(), 'verification_required': needs_verification,
+                    'verification_sent': mail_sent}), 200
+
+
+# ======================================================================
+# CONNEXION
+# ======================================================================
+@email_auth_bp.route('/auth/email/login', methods=['POST'])
+def login():
+    blocked = _guard()
+    if blocked:
+        return blocked
+    data = request.get_json(silent=True) or {}
+    email = normalize_email(data.get('email'))
+    password = data.get('password') or ''
+    ip = client_ip()
+
+    if not LIMITER.allow(f'login-ip:{ip}', 15, 900) or (email and not LIMITER.allow(f'login-em:{email}', 10, 900)):
+        return _err('rate_limited', 429)
+    if not email or not password or len(password) > PASSWORD_MAX:
+        _burn_time(password)
+        return _err('invalid_credentials', 401)
+
+    from models import db
+    try:
+        user = _find_user(email)
+        if not user or not user.password_hash:
+            _burn_time(password)
+            return _err('invalid_credentials', 401)
+
+        now = datetime.utcnow()
+        if user.locked_until and user.locked_until > now:
+            return _err('locked', 429, retry_after=int((user.locked_until - now).total_seconds()))
+
+        if not check_password_hash(user.password_hash, password):
+            user.failed_login_count = int(user.failed_login_count or 0) + 1
+            if user.failed_login_count >= MAX_FAILED_LOGINS:
+                user.locked_until = now + timedelta(minutes=LOCK_MINUTES)
+                user.failed_login_count = 0
+                logger.warning(f"🔒 Compte verrouillé {LOCK_MINUTES} min après {MAX_FAILED_LOGINS} échecs : user_id={user.id}")
+            db.session.commit()
+            return _err('invalid_credentials', 401)
+
+        if user.is_active is False:
+            return _err('account_disabled', 403)
+
+        user.failed_login_count = 0
+        user.locked_until = None
+        user.last_login = now
+        db.session.commit()
+        _start_session(user)
+        return jsonify({'success': True, 'redirect': _dashboard(),
+                        'verification_required': bool(user.email_verified is False and verification_required())}), 200
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"login: {type(e).__name__}: {e}")
+        return _err('server_error', 500)
+
+
+# ======================================================================
+# VÉRIFICATION D'ADRESSE
+# ======================================================================
+@email_auth_bp.route('/auth/email/verify', methods=['GET'])
+def verify():
+    data = read_token(_secret(), 'email-verify', request.args.get('token', ''), VERIFY_MAX_AGE)
+    if not data or not str(data.get('u', '')).isdigit():
+        return redirect(url_for('connect', error='invalid_link'))
+    from models import db, User
+    user = db.session.get(User, int(data['u']))
+    if not user or user.platform != PLATFORM or (user.email or '').lower() != data.get('e'):
+        return redirect(url_for('connect', error='invalid_link'))
+    if not user.email_verified:
+        user.email_verified = True
+        db.session.commit()
+        _grant_trial(user.id)
+        logger.info(f"✅ Adresse vérifiée : user_id={user.id}")
+    if session.get('user_id') == user.id:
+        return redirect(_dashboard())
+    return redirect(url_for('connect', verified='1'))
+
+
+@email_auth_bp.route('/auth/email/resend', methods=['POST'])
+def resend_verification():
+    blocked = _guard()
+    if blocked:
+        return blocked
+    uid = session.get('user_id')
+    if not uid:
+        return _err('unauthorized', 401)
+    if not mailer.is_configured():
+        return _err('mail_not_configured', 503)
+    if not LIMITER.allow(f'resend:{uid}', 3, 3600):
+        return _err('rate_limited', 429)
+    from models import db, User
+    user = db.session.get(User, uid)
+    if not user or user.platform != PLATFORM:
+        return _err('unauthorized', 401)
+    if user.email_verified:
+        return jsonify({'success': True, 'already_verified': True}), 200
+    return jsonify({'success': bool(_send_verification(user))}), 200
+
+
+# ======================================================================
+# MOT DE PASSE OUBLIÉ
+# ======================================================================
+@email_auth_bp.route('/auth/email/forgot', methods=['POST'])
+def forgot():
+    blocked = _guard()
+    if blocked:
+        return blocked
+    if not mailer.is_configured():
+        return _err('mail_not_configured', 503)
+    data = request.get_json(silent=True) or {}
+    email = normalize_email(data.get('email'))
+    ip = client_ip()
+    if not LIMITER.allow(f'forgot-ip:{ip}', 5, 3600) or (email and not LIMITER.allow(f'forgot-em:{email}', 3, 3600)):
+        return _err('rate_limited', 429)
+    if email:
+        try:
+            user = _find_user(email)
+            if user and user.password_hash and user.is_active is not False:
+                token = make_token(_secret(), 'pwd-reset', {'u': user.id, 'f': password_fingerprint(user.password_hash)})
+                mailer.send_reset_email(user.email, user.first_name or '', f"{_base_url()}/auth/email/reset?token={token}")
+        except Exception as e:
+            logger.error(f"forgot: {type(e).__name__}")
+    return jsonify({'success': True}), 200          # même réponse que le compte existe ou non
+
+
+def _reset_user(token: str):
+    data = read_token(_secret(), 'pwd-reset', token, RESET_MAX_AGE)
+    if not data or not str(data.get('u', '')).isdigit():
+        return None
+    from models import db, User
+    user = db.session.get(User, int(data['u']))
+    if not user or user.platform != PLATFORM or not user.password_hash:
+        return None
+    if password_fingerprint(user.password_hash) != data.get('f'):
+        return None                                  # mot de passe déjà changé : lien périmé
+    return user
+
+
+@email_auth_bp.route('/auth/email/reset', methods=['GET', 'POST'])
+def reset():
+    if request.method == 'GET':
+        token = request.args.get('token', '')
+        return render_template('reset_password.html', token=token, valid=bool(_reset_user(token))), 200
+
+    blocked = _guard()
+    if blocked:
+        return blocked
+    ip = client_ip()
+    if not LIMITER.allow(f'reset-ip:{ip}', 10, 3600):
+        return _err('rate_limited', 429)
+    data = request.get_json(silent=True) or {}
+    user = _reset_user(data.get('token', ''))
+    if not user:
+        return _err('invalid_link', 400)
+    password = data.get('password') or ''
+    pw_err = check_password(password, user.email or '', user.first_name or '', user.last_name or '')
+    if pw_err:
+        return _err('validation', 400, fields={'password': pw_err})
+    if password != (data.get('confirm_password') or ''):
+        return _err('validation', 400, fields={'confirm_password': 'mismatch'})
+
+    from models import db
+    try:
+        user.password_hash = generate_password_hash(password)
+        user.failed_login_count = 0
+        user.locked_until = None
+        db.session.commit()
+        logger.info(f"🔑 Mot de passe réinitialisé : user_id={user.id}")
+        return jsonify({'success': True, 'redirect': url_for('connect', reset='1')}), 200
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"reset: {type(e).__name__}")
+        return _err('server_error', 500)

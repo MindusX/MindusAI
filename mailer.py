@@ -1,0 +1,152 @@
+"""
+mailer.py
+=========
+Envoi d'e-mails transactionnels (vérification d'adresse, mot de passe oublié). Facultatif : sans configuration,
+`is_configured()` est faux et le site fonctionne sans e-mails (l'inscription marche, mais ni vérification ni
+réinitialisation du mot de passe par e-mail).
+
+Deux fournisseurs possibles (variables d'environnement) :
+
+  1) API Resend (recommandé, un simple appel HTTPS) :
+       RESEND_API_KEY=re_xxx            MAIL_FROM="Mindus Forge <no-reply@ton-domaine.com>"
+     (le domaine d'envoi doit être vérifié chez Resend)
+
+  2) SMTP classique (Gmail, Brevo, Mailgun, OVH...) :
+       SMTP_HOST=smtp.exemple.com   SMTP_PORT=587   SMTP_USER=...   SMTP_PASSWORD=...
+       MAIL_FROM="Mindus Forge <no-reply@ton-domaine.com>"    SMTP_SECURITY=starttls|ssl (défaut starttls)
+
+`send_mail()` ne lève jamais d'exception : il retourne True/False.
+"""
+import html
+import json
+import logging
+import os
+import smtplib
+import ssl
+import urllib.request
+from email.message import EmailMessage
+from email.utils import parseaddr
+
+logger = logging.getLogger(__name__)
+
+
+def _from_addr() -> str:
+    return os.environ.get('MAIL_FROM', '').strip()
+
+
+def provider() -> str:
+    """'resend', 'smtp' ou '' (non configuré)."""
+    if not _from_addr():
+        return ''
+    if os.environ.get('RESEND_API_KEY', '').strip():
+        return 'resend'
+    if os.environ.get('SMTP_HOST', '').strip():
+        return 'smtp'
+    return ''
+
+
+def is_configured() -> bool:
+    return bool(provider())
+
+
+def _clean_header(value: str) -> str:
+    """Empêche l'injection d'en-têtes (retours à la ligne)."""
+    return ' '.join(str(value or '').replace('\r', ' ').replace('\n', ' ').split())
+
+
+def send_mail(to: str, subject: str, text_body: str, html_body: str = '') -> bool:
+    try:
+        to_addr = parseaddr(_clean_header(to))[1]
+        if not to_addr or '@' not in to_addr:
+            return False
+        subject = _clean_header(subject)[:200]
+        kind = provider()
+        if kind == 'resend':
+            return _send_resend(to_addr, subject, text_body, html_body)
+        if kind == 'smtp':
+            return _send_smtp(to_addr, subject, text_body, html_body)
+        logger.warning("mailer: aucun fournisseur d'e-mail configuré (RESEND_API_KEY ou SMTP_HOST + MAIL_FROM)")
+        return False
+    except Exception as e:
+        logger.error(f"mailer: envoi impossible: {type(e).__name__}")
+        return False
+
+
+def _send_resend(to_addr, subject, text_body, html_body) -> bool:
+    payload = {'from': _from_addr(), 'to': [to_addr], 'subject': subject, 'text': text_body}
+    if html_body:
+        payload['html'] = html_body
+    req = urllib.request.Request(
+        'https://api.resend.com/emails', data=json.dumps(payload).encode('utf-8'), method='POST',
+        headers={'Authorization': f"Bearer {os.environ['RESEND_API_KEY'].strip()}",
+                 'Content-Type': 'application/json', 'User-Agent': 'mindus-forge/1.0'})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        ok = 200 <= resp.status < 300
+    if not ok:
+        logger.error("mailer: Resend a refusé l'envoi")
+    return ok
+
+
+def _send_smtp(to_addr, subject, text_body, html_body) -> bool:
+    msg = EmailMessage()
+    msg['From'] = _from_addr()
+    msg['To'] = to_addr
+    msg['Subject'] = subject
+    msg.set_content(text_body)
+    if html_body:
+        msg.add_alternative(html_body, subtype='html')
+    host = os.environ['SMTP_HOST'].strip()
+    port = int(os.environ.get('SMTP_PORT', '587'))
+    user = os.environ.get('SMTP_USER', '').strip()
+    password = os.environ.get('SMTP_PASSWORD', '')
+    security = os.environ.get('SMTP_SECURITY', 'starttls').strip().lower()
+    ctx = ssl.create_default_context()
+    if security == 'ssl':
+        server = smtplib.SMTP_SSL(host, port, timeout=15, context=ctx)
+    else:
+        server = smtplib.SMTP(host, port, timeout=15)
+        if security == 'starttls':
+            server.starttls(context=ctx)
+    try:
+        if user:
+            server.login(user, password)
+        server.send_message(msg)
+    finally:
+        try:
+            server.quit()
+        except Exception:
+            pass
+    return True
+
+
+# ------------------------------------------------------------------
+# Modèles d'e-mails (texte + HTML sobre)
+# ------------------------------------------------------------------
+def _layout(title: str, intro: str, button_label: str, url: str, outro: str) -> str:
+    t, i, b, u, o = (html.escape(x) for x in (title, intro, button_label, url, outro))
+    return (f'<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">'
+            f'<h2 style="margin:0 0 12px;font-size:20px">{t}</h2>'
+            f'<p style="line-height:1.55;margin:0 0 20px">{i}</p>'
+            f'<p style="margin:0 0 20px"><a href="{u}" style="background:#111;color:#fff;text-decoration:none;'
+            f'padding:12px 20px;border-radius:4px;font-weight:700;display:inline-block">{b}</a></p>'
+            f'<p style="line-height:1.55;color:#555;font-size:13px;margin:0">{o}</p></div>')
+
+
+def send_verification_email(to: str, first_name: str, url: str) -> bool:
+    name = _clean_header(first_name) or 'there'
+    subject = 'Confirm your email address · Mindus Forge'
+    text = (f"Hi {name},\n\nConfirm your email address to activate your Mindus Forge account:\n{url}\n\n"
+            "This link is valid for 7 days. If you did not create an account, you can ignore this message.")
+    body = _layout('Confirm your email address', f'Hi {name}, confirm your email address to activate your account.',
+                   'Confirm my email', url, 'This link is valid for 7 days. If you did not create an account, ignore this message.')
+    return send_mail(to, subject, text, body)
+
+
+def send_reset_email(to: str, first_name: str, url: str) -> bool:
+    name = _clean_header(first_name) or 'there'
+    subject = 'Reset your password · Mindus Forge'
+    text = (f"Hi {name},\n\nUse this link to choose a new password:\n{url}\n\n"
+            "It is valid for 1 hour and works once. If you did not ask for this, ignore this message: your password has not changed.")
+    body = _layout('Reset your password', f'Hi {name}, use the button below to choose a new password.',
+                   'Choose a new password', url, 'Valid for 1 hour, works once. If you did not ask for this, ignore this message.')
+    return send_mail(to, subject, text, body)

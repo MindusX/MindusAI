@@ -792,6 +792,29 @@ def run_migrations(db):
                 db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_mime_type VARCHAR(50);"))
                 db.session.commit()
                 logger.info("✅ 'avatar_mime_type' ajoutée")
+
+            # --- Inscription par e-mail + mot de passe ---
+            for col, ddl in (
+                ('password_hash', "VARCHAR(255)"),
+                ('first_name', "VARCHAR(100)"),
+                ('last_name', "VARCHAR(100)"),
+                ('email_verified', "BOOLEAN NOT NULL DEFAULT TRUE"),
+                ('failed_login_count', "INTEGER NOT NULL DEFAULT 0"),
+                ('locked_until', "TIMESTAMP"),
+            ):
+                if col not in columns:
+                    logger.info(f"🔄 Ajout de '{col}' à users...")
+                    db.session.execute(text(f"ALTER TABLE users ADD COLUMN {col} {ddl};"))
+                    db.session.commit()
+                    logger.info(f"✅ '{col}' ajoutée")
+            # Une seule inscription par adresse e-mail (comptes e-mail uniquement ; les comptes OAuth ne sont pas concernés)
+            try:
+                db.session.execute(text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_platform ON users (lower(email)) WHERE platform = 'email';"))
+                db.session.commit()
+            except Exception as idx_err:
+                db.session.rollback()
+                logger.warning(f"⚠️ Index unique e-mail non créé : {idx_err}")
         
         # ============================================================
         # MIGRATIONS USER_PROFILES

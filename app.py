@@ -1063,6 +1063,16 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # ✉️ Inscription / connexion par e-mail + mot de passe
+    try:
+        from email_auth import email_auth_bp
+        app.register_blueprint(email_auth_bp)
+        force_log("✉️✅ Inscription par e-mail : blueprint ENREGISTRÉ")
+    except Exception as e:
+        force_log(f"❌ Erreur enregistrement inscription e-mail: {e}")
+        import traceback
+        traceback.print_exc()
+
     try:
         from api_public_routes import api_public_bp
         app.register_blueprint(api_public_bp)
