@@ -12,7 +12,7 @@ Ce module est autonome :
     (e-mail + code, lien de vérification, GitHub, GitLab, Bitbucket...) sans toucher
     à leur code, et laisse passer le site en cas d'erreur (jamais de blocage total) ;
   - la page enregistre les données avec les API de profil EXISTANTES
-    (/api/profile/me, /upload-avatar, /skills, /experiences, /educations) :
+    (/api/profile/me, /upload-avatar, /skills) :
     seules 3 routes nouvelles sont ajoutées ici.
 
 Routes :
@@ -31,7 +31,7 @@ from models import db, User, UserProfile, UserSkill, UserExperience, UserEducati
 
 logger = logging.getLogger(__name__)
 
-TOTAL_STEPS = 7
+TOTAL_STEPS = 3
 DASHBOARD_PATHS = ('/dashboard', '/dashboard/')
 
 onboarding_bp = Blueprint('onboarding', __name__)
