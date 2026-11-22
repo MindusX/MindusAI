@@ -1073,6 +1073,17 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # 🧭 Complétion du profil après l'inscription (page /onboarding, avant le dashboard)
+    try:
+        from onboarding import onboarding_bp, init_onboarding
+        app.register_blueprint(onboarding_bp)
+        init_onboarding(app)
+        force_log("🧭✅ Onboarding du profil : blueprint + garde du dashboard ENREGISTRÉS")
+    except Exception as e:
+        force_log(f"❌ Erreur enregistrement onboarding: {e}")
+        import traceback
+        traceback.print_exc()
+
     # 🔗 Connexion d'une plateforme Git (GitHub / GitLab / Bitbucket), une à la fois
     try:
         from git_integration_routes import git_integration_bp
