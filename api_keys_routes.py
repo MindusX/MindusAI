@@ -223,6 +223,35 @@ def init_api_keys_routes(app):
                 }), 400
             scopes = ','.join(x for x in VALID_SCOPES if x in requested)
 
+            # Confirmation par code e-mail (tous les comptes qui ont une adresse joignable) avant de créer la clé.
+            # Le code est lié au nom + permissions demandés : il ne peut servir qu'à cette clé.
+            try:
+                import action_codes
+                from models import User
+                acting_user = User.query.get(user_id)
+                if action_codes.required_for(acting_user):
+                    payload = {'name': name, 'scopes': scopes}
+                    code = str(data.get('code') or '').strip()
+                    if not code:
+                        status, wait = action_codes.issue(acting_user, 'apikey', payload,
+                                                          logo_url=f"{_public_base_url()}/static/img/mindus-logo.png")
+                        if status in ('sent', 'wait'):
+                            return jsonify({'success': False, 'code_required': True,
+                                            'email': action_codes.masked_target(acting_user),
+                                            'expires_in': action_codes.CODE_TTL, 'resend_in': wait}), 200
+                        if status == 'rate':
+                            return jsonify({'success': False, 'error': 'rate_limited'}), 429
+                        return jsonify({'success': False, 'error': 'code_send_failed'}), 503
+                    verdict = action_codes.check(acting_user, 'apikey', payload, code)
+                    if verdict != 'ok':
+                        errors = {'invalid': 'invalid_code', 'expired': 'code_expired', 'rate': 'rate_limited'}
+                        return jsonify({'success': False, 'error': errors.get(verdict, 'invalid_code')},
+                                       ), (429 if verdict == 'rate' else 400)
+            except Exception as ce:
+                # Échec technique du contrôle : on REFUSE la création (jamais de clé sans confirmation attendue)
+                logger.error(f"api-key confirmation: {type(ce).__name__}: {ce}")
+                return jsonify({'success': False, 'error': 'server_error'}), 500
+
             # (Ancienne vérification BASEROW_API_KEYS_TABLE_ID supprimée : les clés sont
             #  stockées dans PostgreSQL via SQLAlchemy, plus dans Baserow.)
 

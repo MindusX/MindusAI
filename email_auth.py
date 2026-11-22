@@ -25,6 +25,10 @@ Sécurité
   - Champ piège (honeypot) contre les robots ; 4 inscriptions/heure et 10/jour par IP.
   - Pas de fusion automatique avec un compte GitHub/GitLab/... portant la même adresse (prise de contrôle impossible).
 
+Appareil de confiance : après un code réussi (case cochée par défaut), un cookie signé HttpOnly « mf_td » (60 jours,
+  TRUSTED_DEVICE_DAYS) évite le code aux connexions suivantes sur CET appareil. Un autre appareil / navigateur / navigation privée /
+  cookies effacés => code demandé. Un changement de mot de passe invalide tous les appareils de confiance.
+
 Code de confirmation de connexion (comptes e-mail uniquement) :
   e-mail + mot de passe corrects -> AUCUNE session n'est ouverte ; un code à 6 chiffres est envoyé par e-mail, l'utilisateur le
   recopie sur la page, et seulement alors la session est créée. Les comptes GitHub/GitLab/Bitbucket/Indpns ne sont pas concernés.
@@ -68,6 +72,7 @@ RESET_MAX_AGE = 3600
 LOGIN_CODE_TTL = 600            # le code est valable 10 minutes
 LOGIN_CODE_RESEND_WAIT = 30     # secondes entre deux envois
 LOGIN_PENDING_KEY = 'email_login_pending'
+TRUSTED_COOKIE = 'mf_td'
 
 _EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
 _NAME_RE = re.compile(r"^[^\W\d_](?:[^\W\d_]|[ .'’\-]){0,59}$", re.UNICODE)
@@ -329,6 +334,29 @@ def _issue_login_code(user) -> bool:
     return True
 
 
+def _trusted_days() -> int:
+    try:
+        return max(1, min(365, int(os.environ.get('TRUSTED_DEVICE_DAYS', '60'))))
+    except ValueError:
+        return 60
+
+
+def _trusted_ok(user) -> bool:
+    """Cet appareil a déjà confirmé un code pour CE compte (et le mot de passe n'a pas changé depuis)."""
+    token = request.cookies.get(TRUSTED_COOKIE, '')
+    if not token:
+        return False
+    data = read_token(_secret(), 'trusted-device', token, _trusted_days() * 86400)
+    return bool(data and data.get('u') == user.id and data.get('f') == password_fingerprint(user.password_hash or ''))
+
+
+def _set_trusted(resp, user) -> None:
+    https = request.is_secure or request.headers.get('X-Forwarded-Proto', '').split(',')[0].strip() == 'https'
+    token = make_token(_secret(), 'trusted-device', {'u': user.id, 'f': password_fingerprint(user.password_hash or '')})
+    resp.set_cookie(TRUSTED_COOKIE, token, max_age=_trusted_days() * 86400, httponly=True, secure=https,
+                    samesite='Lax', path='/')
+
+
 # ======================================================================
 # INSCRIPTION
 # ======================================================================
@@ -456,7 +484,8 @@ def login():
         if user.is_active is False:
             return _err('account_disabled', 403)
 
-        if login_code_required():
+        trusted = bool(login_code_required() and user.email_verified and _trusted_ok(user))
+        if login_code_required() and not trusted:
             # Mot de passe correct, mais PAS de session tant que le code reçu par e-mail n'est pas saisi.
             # Le compteur d'échecs n'est pas remis à zéro ici : il compte aussi les mauvais codes.
             session.clear()
@@ -470,8 +499,11 @@ def login():
         user.last_login = now
         db.session.commit()
         _start_session(user)
-        return jsonify({'success': True, 'redirect': _dashboard(),
-                        'verification_required': bool(user.email_verified is False and verification_required())}), 200
+        resp = jsonify({'success': True, 'redirect': _dashboard(),
+                        'verification_required': bool(user.email_verified is False and verification_required())})
+        if trusted:
+            _set_trusted(resp, user)                     # appareil connu : pas de code, et on prolonge la confiance
+        return resp, 200
     except Exception as e:
         db.session.rollback()
         logger.error(f"login: {type(e).__name__}: {e}")
@@ -541,7 +573,10 @@ def login_verify():
             _grant_trial(user.id)
         _start_session(user)                             # efface aussi l'état « en attente »
         logger.info(f"✅ Connexion confirmée par code : user_id={user.id}")
-        return jsonify({'success': True, 'redirect': _dashboard(), 'verification_required': False}), 200
+        resp = jsonify({'success': True, 'redirect': _dashboard(), 'verification_required': False})
+        if (request.get_json(silent=True) or {}).get('trust', True):
+            _set_trusted(resp, user)                     # « ne plus demander sur cet appareil »
+        return resp, 200
     except Exception as e:
         db.session.rollback()
         logger.error(f"login_verify: {type(e).__name__}: {e}")

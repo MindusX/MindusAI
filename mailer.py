@@ -221,3 +221,25 @@ def send_login_code_email(to: str, first_name: str, code: str, minutes: int = 10
             f'<p style="line-height:1.55;color:#555;font-size:13px;margin:0">Valid for {int(minutes)} minutes, works once. '
             f'If you did not try to sign in, ignore this message and consider changing your password. Never share this code.</p></div>')
     return send_mail(to, subject, text, body)
+
+
+def send_action_code_email(to: str, first_name: str, code: str, action: str, minutes: int = 10, logo_url: str = '') -> bool:
+    """Code de confirmation pour une action sensible (ex. « create an API key »)."""
+    name = _clean_header(first_name) or 'there'
+    action = _clean_header(action)[:80] or 'confirm this action'
+    code = ''.join(ch for ch in str(code) if ch.isdigit())[:8]
+    subject = f'{code} is your confirmation code · Mindus Forge'
+    text = (f"Hi {name},\n\nYour Mindus Forge confirmation code to {action} is: {code}\n\n"
+            f"Enter it on the page where you started. It is valid for {minutes} minutes and works once.\n"
+            "If this was not you, ignore this message and change your password: someone may have access to your session. "
+            "Never share this code.")
+    n, c, a = html.escape(name), html.escape(code), html.escape(action)
+    body = (f'<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">'
+            f'{_logo_html(logo_url)}<h2 style="margin:0 0 12px;font-size:20px">Confirmation code</h2>'
+            f'<p style="line-height:1.55;margin:0 0 20px">Hi {n}, enter this code to {a}.</p>'
+            f'<p style="margin:0 0 20px;text-align:center"><span style="display:inline-block;background:#f3f4f6;border:1px solid #e5e7eb;'
+            f'border-radius:6px;padding:14px 22px;font-family:Consolas,Menlo,monospace;font-size:32px;font-weight:700;'
+            f'letter-spacing:8px;color:#111;user-select:all">{c}</span></p>'
+            f'<p style="line-height:1.55;color:#555;font-size:13px;margin:0">Valid for {int(minutes)} minutes, works once. '
+            f'If this was not you, ignore this message and change your password. Never share this code.</p></div>')
+    return send_mail(to, subject, text, body)
