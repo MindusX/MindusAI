@@ -102,8 +102,8 @@
 {% elif state == 'lifted' %}
     <div class="sp-badge ok">{{ _("Account reinstated") }}</div>
     <h1>{{ _("Your account has been reinstated") }}</h1>
-    <p class="sp-sub">{{ _("The suspension is over. You can sign in again.") }}</p>
-    <a class="sp-btn" href="/connect">{{ _("Sign in") }}</a>
+    <p class="sp-sub">{{ _("The suspension is over. You can use your account again.") }}</p>
+    <a class="sp-btn" href="/dashboard">{{ _("Go to my dashboard") }}</a>
 
 {% else %}
     <div class="sp-badge">{{ _("Account status") }}</div>
@@ -139,7 +139,7 @@
     fetch('/api/suspension/status', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (j && j.state === 'lifted') { window.location.reload(); return; }
+        if (j && j.state === 'lifted') { window.location.href = '/dashboard'; return; }
         if (j && j.state === 'suspended' && j.suspension) {   // l'admin a pu changer la date ou le motif
           var s = j.suspension; $('endsAt').setAttribute('data-iso', s.suspended_until || ''); setDate($('endsAt'), T.forever);
           end = s.suspended_until ? new Date(s.suspended_until).getTime() : null;
