@@ -1,0 +1,165 @@
+/* ============================================================
+   MINDUS FORGE — STYLE PRO (même langage visuel que API Keys et Crédits)
+   Chargé APRÈS mf-flat.css, et seulement sur <body class="mf-flat mf-pro ...">.
+     - .admin-pro : dashboard administrateur
+     - .vip-pro   : page VIP / Licence
+   Principes : sections à plat séparées par de fines lignes, aucun dégradé ni ombre,
+   rayon unique de 8 px, couleurs issues des variables du thème (sombre et clair).
+   ============================================================ */
+body.mf-pro {
+    --mf-radius: 8px;
+    --mf-line: rgba(255, 255, 255, .09);
+    --mf-soft: rgba(255, 255, 255, .04);
+    --border-color: rgba(255, 255, 255, .09);          /* répare la variable auto-référencée de la page */
+    --border-hover: rgba(255, 255, 255, .20);
+}
+html[data-theme="light"] body.mf-pro {
+    --mf-line: rgba(15, 32, 22, .14);
+    --mf-soft: rgba(15, 32, 22, .045);
+    --border-color: rgba(15, 32, 22, .14);
+    --border-hover: rgba(15, 32, 22, .26);
+}
+body.mf-pro::before { display: none !important; }          /* grain décoratif */
+body.mf-pro *:focus-visible { outline: 2px solid var(--text-primary, #ededed); outline-offset: 2px; }
+
+/* ---------- Titre de page ---------- */
+body.mf-pro .mf-page-head { padding: 4px 0 18px; }
+body.mf-pro .mf-page-desc { max-width: 640px; }
+
+/* ============================================================
+   ADMIN
+   ============================================================ */
+/* Barre latérale */
+body.admin-pro .admin-nav-item {
+    border-radius: var(--mf-radius); padding: .55rem .75rem; margin-bottom: 2px;
+    position: relative; font-weight: 500;
+}
+body.admin-pro .admin-nav-item:hover { background: var(--mf-soft); color: var(--text-primary); }
+body.admin-pro .admin-nav-item.active { background: var(--mf-soft); color: var(--text-primary); font-weight: 600; }
+body.admin-pro .admin-nav-item.active::before {
+    content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--text-primary);
+}
+body.admin-pro .admin-nav-item.active i { color: var(--text-primary); }
+body.admin-pro .hub-header, body.admin-pro .sidebar-footer .sidebar-link { border-radius: var(--mf-radius); }
+body.admin-pro .rounded-none { border-radius: var(--mf-radius); }
+
+/* Onglets : soulignement, plus de pavé blanc */
+body.admin-pro .nav-tabs-container { gap: 2px; padding-bottom: 0; margin-bottom: 22px; border-bottom: 1px solid var(--mf-line); overflow-x: auto; flex-wrap: nowrap; }
+body.admin-pro .tab-btn {
+    border-radius: 0; background: transparent !important; color: var(--text-secondary);
+    padding: .65rem .9rem; font-size: .8125rem; font-weight: 500; white-space: nowrap;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+body.admin-pro .tab-btn:hover { color: var(--text-primary); background: var(--mf-soft) !important; }
+body.admin-pro .tab-btn.active { color: var(--text-primary) !important; border-bottom-color: var(--text-primary); font-weight: 600; }
+
+/* Panneaux et indicateurs */
+body.admin-pro .stat-card[class*="p-6"], body.admin-pro .stat-card[class*="p-5"], body.admin-pro .stat-card.mb-4 {
+    padding: 6px 0 26px !important; border-left: 0 !important; border-bottom: 1px solid var(--mf-line) !important; margin-bottom: 24px;
+}
+body.admin-pro .stat-card[class*="p-4"][class*="flex"], body.admin-pro .stat-card.p-4.mb-4 {
+    padding: 12px 0 !important; border-left: 0 !important; border-bottom: 1px solid var(--mf-line) !important;
+}
+body.admin-pro .stat-card h3 { letter-spacing: -.01em; }
+body.admin-pro .stat-card p.text-xs { text-transform: none; letter-spacing: 0; color: var(--text-secondary); }
+body.admin-pro .grid > .stat-card[class*="p-3"], body.admin-pro .grid > .stat-card.p-4 { min-width: 0; }
+
+/* Tableaux : à plat, lignes fines, en-têtes discrets */
+body.admin-pro .admin-table { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+body.admin-pro .admin-table table { min-width: 720px; border-collapse: collapse; }
+body.admin-pro .admin-table th {
+    background: transparent; padding: .7rem .75rem; font-size: .6875rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted);
+    border-bottom: 1px solid var(--mf-line); white-space: nowrap;
+}
+body.admin-pro .admin-table td { padding: .7rem .75rem; font-size: .8125rem; border-bottom: 1px solid var(--mf-line); vertical-align: middle; }
+body.admin-pro .admin-table tbody tr:hover { background: var(--mf-soft); }
+body.admin-pro .admin-table tbody tr:last-child td { border-bottom: 0; }
+body.admin-pro .admin-table td.num, body.admin-pro .admin-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Badges : doux, arrondis */
+body.admin-pro :is(.status-badge, .message-status, .plan-badge, .admin-badge, .super-admin-badge, .profile-status, .provider-badge, .scope-badge) {
+    border-radius: 6px; font-weight: 600; letter-spacing: .01em;
+}
+
+/* Boutons */
+body.admin-pro .btn-outline, body.admin-pro .btn-danger, body.admin-pro .pagination-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 14px; font-size: .8125rem; font-weight: 500; border-radius: var(--mf-radius);
+    box-shadow: none; transform: none; text-transform: none; letter-spacing: 0;
+}
+body.admin-pro .btn-outline, body.admin-pro .pagination-btn { background: transparent; border: 1px solid var(--mf-line); color: var(--text-primary); }
+body.admin-pro .btn-outline:hover, body.admin-pro .pagination-btn:hover:not(:disabled) { background: var(--mf-soft); border-color: var(--border-hover); transform: none; }
+body.admin-pro .btn-danger { background: transparent; color: #f87171; border: 1px solid rgba(239, 68, 68, .35); }
+body.admin-pro .btn-danger:hover { background: rgba(239, 68, 68, .1); transform: none; }
+body.admin-pro .btn-primary { background: var(--text-primary); color: var(--bg-dark); }
+body.admin-pro .btn-primary:hover { background: var(--text-primary); opacity: .88; transform: none; box-shadow: none; }
+body.admin-pro .btn-icon { border-radius: var(--mf-radius); }
+body.admin-pro .btn-icon:hover { background: var(--mf-soft); }
+body.admin-pro button[class*="bg-white"][class*="text-black"], body.admin-pro button[class*="bg-blue-"], body.admin-pro button[class*="bg-green-"],
+body.admin-pro button[class*="bg-amber-"], body.admin-pro button[class*="bg-red-"], body.admin-pro button[class*="bg-purple-"], body.admin-pro button[class*="bg-emerald-"] {
+    border-radius: var(--mf-radius) !important; box-shadow: none !important; transform: none !important;
+    background: var(--text-primary) !important; color: var(--bg-dark) !important; font-weight: 600 !important;
+}
+
+/* Champs */
+body.admin-pro .form-input { background: transparent; }
+body.admin-pro .form-input:focus { border-color: var(--text-primary) !important; box-shadow: none !important; background: transparent; }
+body.admin-pro select.form-input option { background: var(--bg-card); color: var(--text-primary); }
+body.admin-pro .form-input::placeholder { color: var(--text-muted); }
+
+/* Fenêtres modales */
+body.admin-pro .modal-overlay { background: rgba(0, 0, 0, .55); backdrop-filter: blur(2px); }
+body.admin-pro .modal-container { background: var(--bg-card); border: 1px solid var(--mf-line); border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+
+/* Bloc « Crédits » (paramètres) et lignes clé / valeur */
+body.admin-pro .cfg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0; border-top: 1px solid var(--mf-line); }
+body.admin-pro .cfg-grid > div { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--mf-line); }
+body.admin-pro .cfg-label { font-size: .75rem; color: var(--text-secondary); margin-bottom: 4px; }
+body.admin-pro .cfg-value { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+body.admin-pro .cfg-note { font-size: .75rem; color: var(--text-muted); margin-top: 2px; }
+body.admin-pro .credit-hint { display: inline-block; font-size: .75rem; color: var(--text-secondary); margin-top: 6px; }
+
+/* ============================================================
+   VIP / LICENCE
+   ============================================================ */
+body.vip-pro .vip-head { padding: 4px 0 20px; text-align: left; }
+body.vip-pro .vip-head h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; margin: 0 0 8px; }
+body.vip-pro .vip-head p { font-size: .9375rem; color: var(--text-secondary); max-width: 560px; line-height: 1.55; margin: 0; }
+
+/* Bascule VIP / Licence : contrôle segmenté */
+body.vip-pro #access-selector { justify-content: flex-start; gap: 0; margin-bottom: 22px !important; border: 1px solid var(--mf-line); border-radius: var(--mf-radius); width: fit-content; overflow: hidden; }
+body.vip-pro .access-toggle-btn {
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important;
+    padding: 9px 18px !important; font-size: .8125rem !important; font-weight: 500 !important; background: transparent !important; color: var(--text-secondary) !important;
+}
+body.vip-pro .access-toggle-btn:hover { background: var(--mf-soft) !important; color: var(--text-primary) !important; }
+body.vip-pro .access-toggle-btn.active-vip, body.vip-pro .access-toggle-btn.active-license {
+    background: var(--text-primary) !important; color: var(--bg-dark) !important; font-weight: 600 !important;
+}
+
+/* Sections à plat */
+body.vip-pro .glass-card {
+    background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--mf-line) !important; border-radius: 0 !important;
+    box-shadow: none !important; backdrop-filter: none !important; padding: 20px 2px !important; margin-bottom: 8px !important;
+}
+body.vip-pro .glass-card.mf-note { border: 0 !important; border-left: 2px solid var(--text-primary) !important; padding: 4px 0 4px 14px !important; margin-bottom: 20px !important; }
+body.vip-pro #vip-input-section > div, body.vip-pro #license-input-section > div { align-items: flex-start; }
+body.vip-pro .code-input { background: transparent !important; border: 1px solid var(--mf-line) !important; border-radius: var(--mf-radius) !important; box-shadow: none !important; color: var(--text-primary); }
+body.vip-pro .code-input:focus { border-color: var(--text-primary) !important; outline: none; box-shadow: none !important; }
+body.vip-pro .plan-icon-circle { width: 40px; height: 40px; border-radius: var(--mf-radius) !important; background: var(--mf-soft) !important; color: var(--text-primary) !important; border: 1px solid var(--mf-line); }
+
+/* Cartes de plan */
+body.vip-pro .plan-card {
+    background: transparent !important; border: 1px solid var(--mf-line) !important; border-radius: 12px !important;
+    box-shadow: none !important; transform: none !important; padding: 22px !important; transition: border-color .15s, background .15s;
+}
+body.vip-pro .plan-card:hover { border-color: var(--border-hover) !important; background: var(--mf-soft) !important; }
+body.vip-pro .plan-card.selected { border-color: var(--text-primary) !important; box-shadow: inset 0 0 0 1px var(--text-primary) !important; background: var(--mf-soft) !important; }
+body.vip-pro .plan-card h3 { font-size: 1.0625rem; }
+body.vip-pro .plan-card .plan-credits { display: flex; align-items: baseline; gap: 8px; padding: 14px 0; margin: 4px 0 14px; border-top: 1px solid var(--mf-line); border-bottom: 1px solid var(--mf-line); }
+body.vip-pro .plan-card .plan-credits b { font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+body.vip-pro .plan-card .plan-credits span { font-size: .8125rem; color: var(--text-secondary); }
+body.vip-pro .plan-card ul li { color: var(--text-secondary); line-height: 1.45; }
+body.vip-pro .plan-card ul li i { color: var(--text-primary); }
+body.vip-pro .plan-card ul li strong { color: var(--text-primary); font-weight: 600; }
