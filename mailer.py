@@ -11,6 +11,9 @@ Deux fournisseurs possibles (variables d'environnement) :
        RESEND_API_KEY=re_xxx            MAIL_FROM="Mindus Forge <no-reply@ton-domaine.com>"
      (le domaine d'envoi doit être vérifié chez Resend)
 
+  1bis) API Brevo (gratuit, HTTPS, sans domaine : il suffit de valider UNE adresse expéditeur dans Brevo) :
+       BREVO_API_KEY=xkeysib-xxx        MAIL_FROM="Mindus Forge <adresse-validée@gmail.com>"
+
   2) SMTP classique (Gmail, Brevo, Mailgun, OVH...) :
        SMTP_HOST=smtp.exemple.com   SMTP_PORT=587   SMTP_USER=...   SMTP_PASSWORD=...
        MAIL_FROM="Mindus Forge <no-reply@ton-domaine.com>"    SMTP_SECURITY=starttls|ssl (défaut starttls)
@@ -46,6 +49,8 @@ def provider() -> str:
         return ''
     if os.environ.get('RESEND_API_KEY', '').strip():
         return 'resend'
+    if os.environ.get('BREVO_API_KEY', '').strip():
+        return 'brevo'
     if os.environ.get('SMTP_HOST', '').strip():
         return 'smtp'
     return ''
@@ -69,12 +74,21 @@ def send_mail(to: str, subject: str, text_body: str, html_body: str = '') -> boo
         kind = provider()
         if kind == 'resend':
             return _send_resend(to_addr, subject, text_body, html_body)
+        if kind == 'brevo':
+            return _send_brevo(to_addr, subject, text_body, html_body)
         if kind == 'smtp':
             return _send_smtp(to_addr, subject, text_body, html_body)
         logger.warning("mailer: aucun fournisseur d'e-mail configuré (RESEND_API_KEY ou SMTP_HOST + MAIL_FROM)")
         return False
     except Exception as e:
-        logger.error(f"mailer: envoi impossible: {type(e).__name__}")
+        # Le message d'erreur ne contient jamais le mot de passe / la clé : il sert à diagnostiquer (port bloqué, clé refusée...)
+        detail = str(e)[:300]
+        if hasattr(e, 'read'):
+            try:
+                detail += ' | ' + e.read().decode('utf-8', 'replace')[:300]
+            except Exception:
+                pass
+        logger.error(f"mailer: envoi impossible ({provider() or 'aucun'}): {type(e).__name__}: {detail}")
         return False
 
 
@@ -90,6 +104,26 @@ def _send_resend(to_addr, subject, text_body, html_body) -> bool:
         ok = 200 <= resp.status < 300
     if not ok:
         logger.error("mailer: Resend a refusé l'envoi")
+    return ok
+
+
+def _send_brevo(to_addr, subject, text_body, html_body) -> bool:
+    """API HTTPS de Brevo (port 443 : fonctionne sur Render gratuit). L'expéditeur MAIL_FROM doit être validé dans Brevo."""
+    name, addr = parseaddr(_from_addr())
+    sender = {'email': addr}
+    if name:
+        sender['name'] = name
+    payload = {'sender': sender, 'to': [{'email': to_addr}], 'subject': subject, 'textContent': text_body}
+    if html_body:
+        payload['htmlContent'] = html_body
+    req = urllib.request.Request(
+        'https://api.brevo.com/v3/smtp/email', data=json.dumps(payload).encode('utf-8'), method='POST',
+        headers={'api-key': os.environ['BREVO_API_KEY'].strip(), 'Content-Type': 'application/json',
+                 'Accept': 'application/json', 'User-Agent': 'mindus-forge/1.0'})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        ok = 200 <= resp.status < 300
+    if not ok:
+        logger.error("mailer: Brevo a refusé l'envoi")
     return ok
 
 

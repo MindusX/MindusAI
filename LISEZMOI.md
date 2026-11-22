@@ -23,3 +23,10 @@ Les services web gratuits Render bloquent les ports 25, 465 et 587 depuis le 26/
 Il faut une instance payante, sinon l'envoi échoue (connexion impossible avec un message d'erreur).
 Alternative gratuite : Resend (HTTPS, déjà géré par mailer.py) :
 RESEND_API_KEY=re_xxx et MAIL_FROM="Mindus Forge <no-reply@ton-domaine.com>" (domaine vérifié chez Resend).
+
+## Si le SMTP Gmail échoue sur Render gratuit : Brevo (HTTPS, gratuit)
+1. Compte sur brevo.com -> Senders -> ajouter indpnsai@gmail.com -> cliquer le lien de validation reçu.
+2. SMTP & API -> API Keys -> créer une clé (xkeysib-...).
+3. Render : BREVO_API_KEY=<la clé> et MAIL_FROM=Mindus Forge <indpnsai@gmail.com>
+   Supprimer (ou laisser, ignorées) SMTP_*. Ne pas définir RESEND_API_KEY.
+Les logs Render affichent maintenant la vraie cause : ligne « mailer: envoi impossible (...) ».
