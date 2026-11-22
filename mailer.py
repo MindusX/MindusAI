@@ -162,10 +162,20 @@ def _send_smtp(to_addr, subject, text_body, html_body) -> bool:
 # ------------------------------------------------------------------
 # Modèles d'e-mails (texte + HTML sobre)
 # ------------------------------------------------------------------
+def _logo_html(logo_url: str = '') -> str:
+    """Logo en tête d'e-mail. L'URL doit être publique et en https (les clients mail ne lisent pas les fichiers locaux).
+    Par défaut : MAIL_LOGO_URL ; sans URL, aucun logo."""
+    url = (logo_url or os.environ.get('MAIL_LOGO_URL', '')).strip()
+    if not url.lower().startswith('https://'):
+        return ''
+    return (f'<p style="margin:0 0 18px"><img src="{html.escape(url)}" alt="Mindus Forge" width="44" '
+            f'style="display:block;width:44px;height:auto;border:0"></p>')
+
+
 def _layout(title: str, intro: str, button_label: str, url: str, outro: str) -> str:
     t, i, b, u, o = (html.escape(x) for x in (title, intro, button_label, url, outro))
     return (f'<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">'
-            f'<h2 style="margin:0 0 12px;font-size:20px">{t}</h2>'
+            f'{_logo_html()}<h2 style="margin:0 0 12px;font-size:20px">{t}</h2>'
             f'<p style="line-height:1.55;margin:0 0 20px">{i}</p>'
             f'<p style="margin:0 0 20px"><a href="{u}" style="background:#111;color:#fff;text-decoration:none;'
             f'padding:12px 20px;border-radius:4px;font-weight:700;display:inline-block">{b}</a></p>'
@@ -192,7 +202,7 @@ def send_reset_email(to: str, first_name: str, url: str) -> bool:
     return send_mail(to, subject, text, body)
 
 
-def send_login_code_email(to: str, first_name: str, code: str, minutes: int = 10) -> bool:
+def send_login_code_email(to: str, first_name: str, code: str, minutes: int = 10, logo_url: str = '') -> bool:
     """Code de confirmation de connexion (à recopier sur la plateforme, pas de lien)."""
     name = _clean_header(first_name) or 'there'
     code = ''.join(ch for ch in str(code) if ch.isdigit())[:8]
@@ -203,7 +213,7 @@ def send_login_code_email(to: str, first_name: str, code: str, minutes: int = 10
             "Never share this code with anyone.")
     n, c = html.escape(name), html.escape(code)
     body = (f'<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">'
-            f'<h2 style="margin:0 0 12px;font-size:20px">Your sign-in code</h2>'
+            f'{_logo_html(logo_url)}<h2 style="margin:0 0 12px;font-size:20px">Your sign-in code</h2>'
             f'<p style="line-height:1.55;margin:0 0 20px">Hi {n}, copy this code and enter it on the Mindus Forge sign-in page.</p>'
             f'<p style="margin:0 0 20px;text-align:center"><span style="display:inline-block;background:#f3f4f6;border:1px solid #e5e7eb;'
             f'border-radius:6px;padding:14px 22px;font-family:Consolas,Menlo,monospace;font-size:32px;font-weight:700;'

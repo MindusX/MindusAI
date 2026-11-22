@@ -320,7 +320,8 @@ def _issue_login_code(user) -> bool:
     code = generate_login_code()
     expires = int(time.time()) + LOGIN_CODE_TTL
     digest = login_code_digest(_secret(), user.id, code, expires, login_fingerprint(user))
-    if not mailer.send_login_code_email(user.email, user.first_name or '', code, LOGIN_CODE_TTL // 60):
+    if not mailer.send_login_code_email(user.email, user.first_name or '', code, LOGIN_CODE_TTL // 60,
+                                    logo_url=f"{_base_url()}/static/img/mindus-logo.png"):
         return False
     session[LOGIN_PENDING_KEY] = {'u': user.id, 'h': digest, 'x': expires, 's': int(time.time())}
     session.permanent = False
