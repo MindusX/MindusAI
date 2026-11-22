@@ -1386,6 +1386,7 @@ setTimeout(initLucide, 300);
       invalid_code: {{ _("Incorrect code. Check the email and try again.")|tojson }},
       code_expired: {{ _("This code has expired. Sign in again to receive a new one.")|tojson }},
       code_send_failed: {{ _("We could not send the confirmation email. Please try again in a moment.")|tojson }},
+      signup_mail_failed: {{ _("Your account was created, but we could not send the confirmation email. Sign in to receive a new code.")|tojson }},
       resend_wait: {{ _("Please wait a few seconds before requesting a new code.")|tojson }}
     },
     forgotDone: {{ _("If an account exists for this email, a reset link has been sent.")|tojson }},
@@ -1476,6 +1477,10 @@ setTimeout(initLucide, 300);
     if (bad) return;
     v.accept_terms = true; busy(f, true);
     post('/auth/email/register', v).then(function (res) {
+      if (res.data && res.data.success && res.data.code_required) { busy(f, false); showCodeStep(res.data); return; }
+      if (res.data && res.data.error === 'code_send_failed' && res.data.account_created) {
+        busy(f, false); setMode('login', true); showAlert('signup_mail_failed'); return;
+      }
       if (res.data && res.data.success) {
         var go = function () { window.location.href = res.data.redirect || '/dashboard'; };
         if (res.data.verification_required) { noticeBox.textContent = T.verifySent; noticeBox.hidden = false; setTimeout(go, 3500); }
