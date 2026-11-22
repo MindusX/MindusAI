@@ -1,0 +1,488 @@
+{#- /onboarding : complétion du profil juste après l'inscription (style LinkedIn).
+    Données enregistrées avec les API de profil existantes (/api/profile/...). -#}
+{% set T = {
+  'saving': _('Saving…'), 'error': _('Something went wrong. Please try again.'),
+  'name_required': _('Please enter your name.'),
+  'exp_incomplete': _('Add the company, the job title and the start date, or clear the form.'),
+  'edu_incomplete': _('Add the school and the start year, or clear the form.'),
+  'skill_exists': _('You already added this skill.'),
+  'photo_type': _('Please choose an image file.'),
+  'photo_size': _('This image is too large (8 MB max).'),
+  'uploading': _('Uploading…'), 'change_photo': _('Change photo'), 'add_photo': _('Add a photo'),
+  'continue': _('Continue'), 'finish': _('Finish and go to my dashboard'),
+  'skip_confirm': _('Skip the rest of the setup? You can complete your profile anytime from your profile page.'),
+  'present': _('Present'), 'remove': _('Remove'), 'profile_strength': _('Profile strength')
+} %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    {% include '_mf_theme_boot.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+    <title>{{ _("Complete your profile · Mindus Forge") }}</title>
+    <style>
+    :root {
+        --ob-accent: #34d399; --ob-accent-text: #04130c; --ob-danger: #f87171;
+        --bg-dark: #0a0a0a; --bg-card: #111111; --bg-card-hover: #161616;
+        --text-primary: #ededed; --text-secondary: #888888; --text-muted: #666666;
+        --border-color: rgba(255,255,255,.08); --border-hover: rgba(255,255,255,.18);
+    }
+    html[data-theme="light"] { --ob-accent: #2b6a4c; --ob-accent-text: #ffffff; --ob-danger: #b42318; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg-dark);
+           color: var(--text-primary); min-height: 100dvh; -webkit-font-smoothing: antialiased; }
+    .ob-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px;
+              border-bottom: 1px solid var(--border-color); }
+    .ob-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .ob-brand img { width: 26px; height: 26px; }
+    .ob-link { background: none; border: 0; color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer;
+               text-decoration: underline; text-underline-offset: 3px; }
+    .ob-link:hover { color: var(--text-primary); }
+    .ob-wrap { max-width: 620px; margin: 0 auto; padding: 28px 18px 60px; }
+    .ob-progress { margin-bottom: 22px; }
+    .ob-progress-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+    .ob-bar { height: 4px; background: var(--border-color); }
+    .ob-bar > i { display: block; height: 100%; width: 0; background: var(--ob-accent); transition: width .3s ease; }
+    .ob-strength { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
+    .ob-strength .ob-bar { flex: 1; height: 3px; }
+    .ob-strength b { color: var(--text-primary); font-weight: 600; min-width: 34px; text-align: right; }
+    .ob-card { background: var(--bg-card); border: 1px solid var(--border-color); padding: 26px 22px; }
+    .ob-card h1 { font-size: 22px; font-weight: 700; line-height: 1.25; margin-bottom: 6px; }
+    .ob-sub { color: var(--text-secondary); font-size: 14px; line-height: 1.5; margin-bottom: 22px; }
+    .ob-step { display: none; } .ob-step.active { display: block; }
+    .ob-field { margin-bottom: 16px; }
+    .ob-field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .ob-field .hint { font-weight: 400; color: var(--text-muted); }
+    .ob-in, .ob-ta, .ob-sel { width: 100%; background: var(--bg-dark); color: var(--text-primary); border: 1px solid var(--border-color);
+        padding: 11px 12px; font: inherit; font-size: 14px; outline: none; border-radius: 0; }
+    html[data-theme="light"] .ob-in, html[data-theme="light"] .ob-ta, html[data-theme="light"] .ob-sel { background: #fff; }
+    .ob-in:focus, .ob-ta:focus, .ob-sel:focus { border-color: var(--ob-accent); }
+    .ob-ta { min-height: 110px; resize: vertical; line-height: 1.5; }
+    .ob-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 520px) { .ob-row { grid-template-columns: 1fr; } .ob-card { padding: 22px 16px; } }
+    .ob-check { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; margin-bottom: 14px; }
+    .ob-check input { width: 18px; height: 18px; accent-color: var(--ob-accent); flex: none; }
+    .ob-photo { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 10px 0 4px; }
+    .ob-photo img { width: 148px; height: 148px; object-fit: cover; border-radius: 50%; border: 1px solid var(--border-color); background: var(--bg-dark); }
+    .ob-added { list-style: none; margin-bottom: 16px; }
+    .ob-added li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 6px;
+                   border: 1px solid var(--border-color); font-size: 14px; }
+    .ob-added li small { display: block; color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+    .ob-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .ob-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 13px; border: 1px solid var(--border-color);
+               background: var(--bg-dark); color: var(--text-primary); border-radius: 999px; cursor: default; }
+    .ob-chip button { background: none; border: 0; color: var(--text-secondary); cursor: pointer; font-size: 15px; line-height: 1; }
+    .ob-chip.sug { cursor: pointer; color: var(--text-secondary); } .ob-chip.sug:hover { border-color: var(--ob-accent); color: var(--text-primary); }
+    .ob-choice { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+    .ob-choice label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--border-color); cursor: pointer; font-size: 14px; }
+    .ob-choice label:has(input:checked) { border-color: var(--ob-accent); }
+    .ob-choice input { accent-color: var(--ob-accent); margin-top: 3px; }
+    .ob-choice small { display: block; color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+    .ob-sep { border: 0; border-top: 1px solid var(--border-color); margin: 20px 0; }
+    .ob-toggle-box { padding: 14px; border: 1px solid var(--border-color); margin-bottom: 16px; }
+    .ob-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+    .ob-actions .right { display: flex; gap: 10px; align-items: center; margin-left: auto; }
+    .ob-btn { font: inherit; font-size: 14px; font-weight: 600; padding: 11px 20px; cursor: pointer; border: 1px solid var(--border-color);
+              background: transparent; color: var(--text-primary); border-radius: 0; }
+    .ob-btn:hover { border-color: var(--border-hover); }
+    .ob-btn.primary { background: var(--ob-accent); border-color: var(--ob-accent); color: var(--ob-accent-text); }
+    .ob-btn.primary:hover { filter: brightness(1.08); }
+    .ob-btn.ghost { border-color: transparent; color: var(--text-secondary); }
+    .ob-btn[disabled] { opacity: .55; cursor: wait; }
+    .ob-msg { min-height: 20px; margin-top: 14px; font-size: 13px; color: var(--ob-danger); }
+    .ob-loading { text-align: center; color: var(--text-secondary); padding: 60px 0; font-size: 14px; }
+    </style>
+</head>
+<body>
+<header class="ob-top">
+    <div class="ob-brand"><img src="/static/img/mindus-logo.png" alt=""><span>Mindus Forge</span></div>
+    <button type="button" class="ob-link" id="skipAll">{{ _("Skip setup for now") }}</button>
+</header>
+
+<main class="ob-wrap">
+    <div class="ob-progress" id="progress" hidden>
+        <div class="ob-progress-head"><span id="stepLabel"></span><span>{{ _("Takes about 2 minutes") }}</span></div>
+        <div class="ob-bar"><i id="stepBar"></i></div>
+        <div class="ob-strength">
+            <span>{{ _("Profile strength") }}</span>
+            <div class="ob-bar"><i id="strengthBar"></i></div>
+            <b id="strengthPct">0%</b>
+        </div>
+    </div>
+
+    <div class="ob-card">
+        <div class="ob-loading" id="loading">{{ _("Loading your profile…") }}</div>
+
+        <!-- ÉTAPE 1 : bases -->
+        <section class="ob-step" data-step="1">
+            <h1>{{ _("Welcome! Let's set up your profile") }}</h1>
+            <p class="ob-sub">{{ _("People are more likely to connect with you and offer you work when your profile is complete.") }}</p>
+            <div class="ob-field"><label for="f_name">{{ _("Full name") }}</label>
+                <input class="ob-in" id="f_name" maxlength="255" autocomplete="name"></div>
+            <div class="ob-field"><label for="f_location">{{ _("Where are you based?") }} <span class="hint">({{ _("city, country") }})</span></label>
+                <input class="ob-in" id="f_location" maxlength="255" autocomplete="address-level2" placeholder="{{ _('e.g. Paris, France') }}"></div>
+        </section>
+
+        <!-- ÉTAPE 2 : photo -->
+        <section class="ob-step" data-step="2">
+            <h1>{{ _("Add a profile photo") }}</h1>
+            <p class="ob-sub">{{ _("A clear photo of your face helps people recognise you. JPG, PNG or WebP, 8 MB max.") }}</p>
+            <div class="ob-photo">
+                <img id="avatarImg" src="/static/default-avatar.png" alt="">
+                <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                <button type="button" class="ob-btn" id="avatarBtn">{{ _("Add a photo") }}</button>
+            </div>
+        </section>
+
+        <!-- ÉTAPE 3 : titre, à propos, domaine -->
+        <section class="ob-step" data-step="3">
+            <h1>{{ _("What do you do?") }}</h1>
+            <p class="ob-sub">{{ _("Your headline appears under your name everywhere on the platform.") }}</p>
+            <div class="ob-field"><label for="f_headline">{{ _("Headline") }}</label>
+                <input class="ob-in" id="f_headline" maxlength="255" placeholder="{{ _('e.g. Full-stack developer · Python & React') }}"></div>
+            <div class="ob-row">
+                <div class="ob-field"><label for="f_category">{{ _("Profession") }}</label>
+                    <input class="ob-in" id="f_category" maxlength="120" placeholder="{{ _('e.g. Software engineer') }}"></div>
+                <div class="ob-field"><label for="f_industry">{{ _("Industry") }}</label>
+                    <input class="ob-in" id="f_industry" maxlength="120" placeholder="{{ _('e.g. Technology') }}"></div>
+            </div>
+            <div class="ob-field"><label for="f_bio">{{ _("About you") }} <span class="hint">({{ _("optional") }})</span></label>
+                <textarea class="ob-ta" id="f_bio" maxlength="2600" placeholder="{{ _('A few sentences about your background and what you are looking for.') }}"></textarea></div>
+        </section>
+
+        <!-- ÉTAPE 4 : expérience -->
+        <section class="ob-step" data-step="4">
+            <h1>{{ _("Your most recent experience") }}</h1>
+            <p class="ob-sub">{{ _("Add your current or latest job. You can add more later from your profile.") }}</p>
+            <ul class="ob-added" id="expList"></ul>
+            <div class="ob-row">
+                <div class="ob-field"><label for="x_title">{{ _("Job title") }}</label><input class="ob-in" id="x_title" maxlength="255"></div>
+                <div class="ob-field"><label for="x_company">{{ _("Company") }}</label><input class="ob-in" id="x_company" maxlength="255"></div>
+            </div>
+            <div class="ob-row">
+                <div class="ob-field"><label for="x_type">{{ _("Employment type") }}</label>
+                    <select class="ob-sel" id="x_type">
+                        <option value="">—</option>
+                        <option value="full_time">{{ _("Full-time") }}</option>
+                        <option value="part_time">{{ _("Part-time") }}</option>
+                        <option value="freelance">{{ _("Freelance") }}</option>
+                        <option value="internship">{{ _("Internship") }}</option>
+                        <option value="contract">{{ _("Contract") }}</option>
+                    </select></div>
+                <div class="ob-field"><label for="x_loc">{{ _("Location") }}</label><input class="ob-in" id="x_loc" maxlength="255"></div>
+            </div>
+            <label class="ob-check"><input type="checkbox" id="x_current"> {{ _("I currently work here") }}</label>
+            <div class="ob-row">
+                <div class="ob-field"><label for="x_start">{{ _("Start date") }}</label><input class="ob-in" type="month" id="x_start"></div>
+                <div class="ob-field" id="x_end_wrap"><label for="x_end">{{ _("End date") }}</label><input class="ob-in" type="month" id="x_end"></div>
+            </div>
+            <div class="ob-field"><label for="x_desc">{{ _("Description") }} <span class="hint">({{ _("optional") }})</span></label>
+                <textarea class="ob-ta" id="x_desc" style="min-height:80px" maxlength="2000"></textarea></div>
+            <button type="button" class="ob-btn" id="expAdd">{{ _("Save this experience") }}</button>
+        </section>
+
+        <!-- ÉTAPE 5 : formation -->
+        <section class="ob-step" data-step="5">
+            <h1>{{ _("Your education") }}</h1>
+            <p class="ob-sub">{{ _("Where did you study? Schools and diplomas help people trust your profile.") }}</p>
+            <ul class="ob-added" id="eduList"></ul>
+            <div class="ob-field"><label for="e_school">{{ _("School or university") }}</label><input class="ob-in" id="e_school" maxlength="255"></div>
+            <div class="ob-row">
+                <div class="ob-field"><label for="e_degree">{{ _("Degree") }}</label><input class="ob-in" id="e_degree" maxlength="255" placeholder="{{ _('e.g. Bachelor') }}"></div>
+                <div class="ob-field"><label for="e_field">{{ _("Field of study") }}</label><input class="ob-in" id="e_field" maxlength="255"></div>
+            </div>
+            <div class="ob-row">
+                <div class="ob-field"><label for="e_start">{{ _("Start year") }}</label><input class="ob-in" type="number" id="e_start" min="1950" max="2100" placeholder="2019"></div>
+                <div class="ob-field"><label for="e_end">{{ _("End year (or expected)") }}</label><input class="ob-in" type="number" id="e_end" min="1950" max="2100" placeholder="2023"></div>
+            </div>
+            <button type="button" class="ob-btn" id="eduAdd">{{ _("Save this education") }}</button>
+        </section>
+
+        <!-- ÉTAPE 6 : compétences -->
+        <section class="ob-step" data-step="6">
+            <h1>{{ _("What are your top skills?") }}</h1>
+            <p class="ob-sub">{{ _("Add at least 3 skills so people can find you. Press Enter after each one.") }}</p>
+            <div class="ob-field" style="display:flex;gap:8px">
+                <input class="ob-in" id="s_input" maxlength="100" placeholder="{{ _('e.g. Python') }}">
+                <button type="button" class="ob-btn" id="s_add">{{ _("Add") }}</button>
+            </div>
+            <div class="ob-chips" id="skillChips"></div>
+            <p class="ob-sub" style="margin:14px 0 0;font-size:12px">{{ _("Suggestions") }}</p>
+            <div class="ob-chips" id="skillSuggest"></div>
+        </section>
+
+        <!-- ÉTAPE 7 : travail & contact -->
+        <section class="ob-step" data-step="7">
+            <h1>{{ _("Work and contact preferences") }}</h1>
+            <p class="ob-sub">{{ _("Choose how other members can reach you. You can change this anytime in your profile settings.") }}</p>
+            <div class="ob-toggle-box">
+                <label class="ob-check" style="margin-bottom:0"><input type="checkbox" id="w_open"> <span><b>{{ _("Open to work") }}</b><br>
+                    <small style="color:var(--text-secondary)">{{ _("Let other members know you can be contacted about job opportunities.") }}</small></span></label>
+                <div id="w_open_fields" style="display:none;margin-top:14px">
+                    <div class="ob-field"><label for="w_titles">{{ _("Job titles you are looking for") }}</label>
+                        <input class="ob-in" id="w_titles" maxlength="255" placeholder="{{ _('e.g. Backend developer, DevOps engineer') }}"></div>
+                    <div class="ob-field" style="margin-bottom:0"><label for="w_details">{{ _("Details") }} <span class="hint">({{ _("location, remote, contract type…") }})</span></label>
+                        <input class="ob-in" id="w_details" maxlength="255"></div>
+                </div>
+            </div>
+            <div class="ob-toggle-box">
+                <label class="ob-check" style="margin-bottom:0"><input type="checkbox" id="w_hiring"> <span><b>{{ _("I am hiring") }}</b><br>
+                    <small style="color:var(--text-secondary)">{{ _("Show that you are looking for talent.") }}</small></span></label>
+            </div>
+            <div class="ob-field"><label>{{ _("Who can contact you and send you connection requests?") }}</label></div>
+            <div class="ob-choice" id="w_privacy">
+                <label><input type="radio" name="privacy" value="everyone"><span>{{ _("Everyone") }}<small>{{ _("Any member can reach out to you.") }}</small></span></label>
+                <label><input type="radio" name="privacy" value="connections"><span>{{ _("My connections only") }}<small>{{ _("Only people you are already connected with.") }}</small></span></label>
+                <label><input type="radio" name="privacy" value="nobody"><span>{{ _("Nobody") }}<small>{{ _("You will not receive new requests.") }}</small></span></label>
+            </div>
+        </section>
+
+        <div class="ob-msg" id="msg" role="alert"></div>
+
+        <div class="ob-actions" id="actions" hidden>
+            <button type="button" class="ob-btn ghost" id="btnBack">{{ _("Back") }}</button>
+            <div class="right">
+                <button type="button" class="ob-btn" id="btnSkip">{{ _("Skip this step") }}</button>
+                <button type="button" class="ob-btn primary" id="btnNext">{{ _("Continue") }}</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var T = {{ T|tojson }};
+  var TOTAL = {{ total_steps|int }};
+  var SUGGESTIONS = ['Python', 'JavaScript', 'React', 'SQL', 'Project Management', 'Communication', 'Data Analysis', 'UI/UX Design', 'Marketing', 'Teamwork'];
+  var state = { step: 1, skipped: [], skills: [], expList: [], eduList: [], d: {}, busy: false };
+
+  function $(id) { return document.getElementById(id); }
+  function msg(t) { $('msg').textContent = t || ''; }
+
+  // ---- réseau : toujours du JSON, session expirée => retour à la connexion ----
+  function api(method, url, body) {
+    var opts = { method: method, credentials: 'same-origin', headers: { 'Accept': 'application/json' } };
+    if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    return fetch(url, opts).then(function (r) {
+      var ct = r.headers.get('content-type') || '';
+      if (r.status === 401 || ct.indexOf('json') === -1) { window.location.href = '/connect'; throw new Error('auth'); }
+      return r.json().then(function (j) { j._status = r.status; return j; });
+    });
+  }
+  function fail(e, j) { if (e && e.message === 'auth') return; msg((j && j.error) || T.error); }
+
+  // ---- force du profil (indicatif) ----
+  function strength() {
+    var d = state.d, p = 0;
+    if (d.has_avatar) p += 20;
+    if ((d.headline || '').trim()) p += 15;
+    if ((d.location || '').trim()) p += 10;
+    if ((d.bio || '').trim()) p += 10;
+    if ((d.experiences_count || 0) + state.expList.length) p += 15;
+    if ((d.educations_count || 0) + state.eduList.length) p += 10;
+    if (state.skills.length >= 3) p += 10; else if (state.skills.length) p += 5;
+    if (d.open_to_work || d.hiring) p += 10;
+    return Math.min(p, 100);
+  }
+  function render() {
+    var steps = document.querySelectorAll('.ob-step');
+    steps.forEach(function (s) { s.classList.toggle('active', +s.getAttribute('data-step') === state.step); });
+    $('stepLabel').textContent = state.step + ' / ' + TOTAL;
+    $('stepBar').style.width = ((state.step - 1) / TOTAL * 100 + 100 / TOTAL * 0.6) + '%';
+    var s = strength(); $('strengthBar').style.width = s + '%'; $('strengthPct').textContent = s + '%';
+    $('btnBack').style.visibility = state.step === 1 ? 'hidden' : 'visible';
+    $('btnSkip').style.display = state.step === 1 ? 'none' : '';      // l'étape 1 (nom) n'est pas ignorable
+    $('btnNext').textContent = state.step === TOTAL ? T.finish : T['continue'];
+    msg('');
+    window.scrollTo(0, 0);
+  }
+
+  // ---- affichage des listes ----
+  function monthYear(iso) { if (!iso) return ''; var p = iso.split('-'); return p[0] + (p[1] ? '-' + p[1] : ''); }
+  function li(title, sub) {
+    var el = document.createElement('li'), d = document.createElement('div');
+    d.textContent = title; var sm = document.createElement('small'); sm.textContent = sub || ''; d.appendChild(sm);
+    el.appendChild(d); return el;
+  }
+  function renderLists() {
+    var e = $('expList'); e.innerHTML = '';
+    state.expList.forEach(function (x) { e.appendChild(li(x.title + ' · ' + x.company, monthYear(x.start_date) + ' – ' + (x.is_current ? T.present : monthYear(x.end_date)))); });
+    var u = $('eduList'); u.innerHTML = '';
+    state.eduList.forEach(function (x) { u.appendChild(li(x.school, [x.degree, x.field_of_study].filter(Boolean).join(' · ') + ' ' + (x.start_year || '') + (x.end_year ? ' – ' + x.end_year : ''))); });
+  }
+  function renderSkills() {
+    var c = $('skillChips'); c.innerHTML = '';
+    state.skills.forEach(function (s) {
+      var chip = document.createElement('span'); chip.className = 'ob-chip'; chip.textContent = s.name;
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', T.remove); b.textContent = '×';
+      b.onclick = function () {
+        api('DELETE', '/api/profile/skills/' + s.id).then(function (j) {
+          if (j.success) { state.skills = state.skills.filter(function (x) { return x.id !== s.id; }); renderSkills(); render(); }
+        }).catch(fail);
+      };
+      chip.appendChild(b); c.appendChild(chip);
+    });
+    var sg = $('skillSuggest'); sg.innerHTML = '';
+    var have = state.skills.map(function (s) { return s.name.toLowerCase(); });
+    SUGGESTIONS.filter(function (n) { return have.indexOf(n.toLowerCase()) === -1; }).forEach(function (n) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ob-chip sug'; b.textContent = '+ ' + n;
+      b.onclick = function () { addSkill(n); }; sg.appendChild(b);
+    });
+  }
+  function addSkill(name) {
+    name = (name || '').trim(); if (!name) return;
+    msg('');
+    api('POST', '/api/profile/skills', { skill_name: name }).then(function (j) {
+      if (j.success && j.skill) { state.skills.push({ id: j.skill.id, name: j.skill.skill_name }); $('s_input').value = ''; renderSkills(); render(); }
+      else msg(/exist/i.test(j.error || '') ? T.skill_exists : (j.error || T.error));
+    }).catch(fail);
+  }
+
+  // ---- enregistrement par étape (retourne une promesse : true = on peut avancer) ----
+  function putProfile(payload) {
+    return api('PUT', '/api/profile/me', payload).then(function (j) {
+      if (!j.success) { msg(j.error || T.error); return false; }
+      for (var k in payload) state.d[k] = payload[k];
+      return true;
+    });
+  }
+  function monthToDate(v) { return v ? v + '-01' : null; }
+
+  function saveExperience() {
+    var title = $('x_title').value.trim(), company = $('x_company').value.trim(), start = $('x_start').value;
+    var any = title || company || start || $('x_desc').value.trim() || $('x_loc').value.trim();
+    if (!any) return Promise.resolve(true);
+    if (!title || !company || !start) { msg(T.exp_incomplete); return Promise.resolve(false); }
+    var cur = $('x_current').checked, end = $('x_end').value;
+    var body = { title: title, company: company, start_date: monthToDate(start), is_current: cur,
+                 end_date: cur ? null : monthToDate(end), description: $('x_desc').value.trim(),
+                 location: $('x_loc').value.trim(), employment_type: $('x_type').value };
+    return api('POST', '/api/profile/experiences', body).then(function (j) {
+      if (!j.success) { msg(j.error || T.error); return false; }
+      state.expList.push(j.experience);
+      ['x_title', 'x_company', 'x_start', 'x_end', 'x_desc', 'x_loc', 'x_type'].forEach(function (i) { $(i).value = ''; });
+      $('x_current').checked = false; toggleEnd(); renderLists(); return true;
+    });
+  }
+  function saveEducation() {
+    var school = $('e_school').value.trim(), sy = $('e_start').value, ey = $('e_end').value;
+    var any = school || $('e_degree').value.trim() || $('e_field').value.trim() || sy || ey;
+    if (!any) return Promise.resolve(true);
+    if (!school || !sy) { msg(T.edu_incomplete); return Promise.resolve(false); }
+    var body = { school: school, degree: $('e_degree').value.trim(), field_of_study: $('e_field').value.trim(),
+                 start_date: sy + '-01-01', end_date: ey ? ey + '-12-31' : null, is_current: !ey };
+    return api('POST', '/api/profile/educations', body).then(function (j) {
+      if (!j.success) { msg(j.error || T.error); return false; }
+      var e = j.education || {}; e.start_year = sy; e.end_year = ey; state.eduList.push(e);
+      ['e_school', 'e_degree', 'e_field', 'e_start', 'e_end'].forEach(function (i) { $(i).value = ''; });
+      renderLists(); return true;
+    });
+  }
+
+  function saveStep(step) {
+    switch (step) {
+      case 1:
+        var name = $('f_name').value.trim();
+        if (!name) { msg(T.name_required); return Promise.resolve(false); }
+        return putProfile({ name: name, location: $('f_location').value.trim() });
+      case 3:
+        return putProfile({ headline: $('f_headline').value.trim(), category: $('f_category').value.trim(),
+                            industry: $('f_industry').value.trim(), bio: $('f_bio').value.trim() });
+      case 4: return saveExperience();
+      case 5: return saveEducation();
+      case 6:
+        if ($('s_input').value.trim()) addSkill($('s_input').value);
+        return Promise.resolve(true);
+      case 7:
+        var open = $('w_open').checked, priv = document.querySelector('input[name="privacy"]:checked');
+        return putProfile({ open_to_work: open, open_to_work_titles: open ? $('w_titles').value.trim() : '',
+                            open_to_work_details: open ? $('w_details').value.trim() : '', hiring: $('w_hiring').checked,
+                            connection_privacy: priv ? priv.value : 'everyone' });
+      default: return Promise.resolve(true);      // étape 2 : la photo est envoyée dès qu'elle est choisie
+    }
+  }
+
+  function remember() { api('POST', '/api/onboarding/progress', { step: state.step, skipped: state.skipped }).catch(function () {}); }
+  function go(step) { state.step = Math.max(1, Math.min(step, TOTAL)); render(); remember(); }
+  function finish(skipAll) {
+    return api('POST', '/api/onboarding/finish', { skip_all: !!skipAll }).then(function (j) {
+      if (j.success) window.location.href = j.redirect || '/dashboard'; else msg(j.error || T.error);
+    });
+  }
+  function busy(b) { state.busy = b; ['btnNext', 'btnSkip', 'btnBack'].forEach(function (i) { $(i).disabled = b; }); }
+
+  $('btnNext').onclick = function () {
+    if (state.busy) return; busy(true); msg('');
+    saveStep(state.step).then(function (ok) {
+      if (!ok) { busy(false); return; }
+      state.skipped = state.skipped.filter(function (x) { return x !== state.step; });
+      if (state.step === TOTAL) { return finish(false).then(function () { busy(false); }); }
+      busy(false); go(state.step + 1);
+    }).catch(function (e) { busy(false); fail(e); });
+  };
+  $('btnSkip').onclick = function () {
+    if (state.busy) return;
+    if (state.skipped.indexOf(state.step) === -1) state.skipped.push(state.step);
+    if (state.step === TOTAL) { busy(true); finish(false).then(function () { busy(false); }).catch(function (e) { busy(false); fail(e); }); return; }
+    go(state.step + 1);
+  };
+  $('btnBack').onclick = function () { if (!state.busy) go(state.step - 1); };
+  $('skipAll').onclick = function () {
+    if (window.confirm(T.skip_confirm)) finish(true).catch(fail);
+  };
+
+  // ---- photo ----
+  $('avatarBtn').onclick = function () { $('avatarFile').click(); };
+  $('avatarFile').onchange = function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return; msg('');
+    if (!/^image\//.test(f.type)) { msg(T.photo_type); return; }
+    if (f.size > 8 * 1024 * 1024) { msg(T.photo_size); return; }
+    var fd = new FormData(); fd.append('file', f);
+    $('avatarBtn').disabled = true; $('avatarBtn').textContent = T.uploading;
+    fetch('/api/profile/upload-avatar', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        if (r.status === 401) { window.location.href = '/connect'; throw new Error('auth'); }
+        return r.json();
+      }).then(function (j) {
+        if (j.success) { $('avatarImg').src = j.avatar_url; state.d.has_avatar = true; $('avatarBtn').textContent = T.change_photo; render(); }
+        else { msg(j.error || T.error); $('avatarBtn').textContent = state.d.has_avatar ? T.change_photo : T.add_photo; }
+      }).catch(function (e) { $('avatarBtn').textContent = state.d.has_avatar ? T.change_photo : T.add_photo; fail(e); })
+      .then(function () { $('avatarBtn').disabled = false; });
+  };
+
+  // ---- divers ----
+  function toggleEnd() { $('x_end_wrap').style.display = $('x_current').checked ? 'none' : ''; }
+  $('x_current').onchange = toggleEnd;
+  $('expAdd').onclick = function () { if (state.busy) return; busy(true); saveExperience().then(function () { busy(false); render(); }).catch(function (e) { busy(false); fail(e); }); };
+  $('eduAdd').onclick = function () { if (state.busy) return; busy(true); saveEducation().then(function () { busy(false); render(); }).catch(function (e) { busy(false); fail(e); }); };
+  $('s_add').onclick = function () { addSkill($('s_input').value); };
+  $('s_input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addSkill(this.value); } });
+  $('w_open').onchange = function () { $('w_open_fields').style.display = this.checked ? 'block' : 'none'; };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.tagName === 'INPUT' && e.target.type !== 'file' && e.target.id !== 's_input') {
+      e.preventDefault(); $('btnNext').click();
+    }
+  });
+
+  // ---- chargement initial ----
+  api('GET', '/api/onboarding/state').then(function (j) {
+    if (!j.success) { $('loading').textContent = j.error || T.error; return; }
+    if (j.status !== 'pending') { window.location.href = '/dashboard'; return; }
+    var d = j.data; state.d = d; state.skipped = j.skipped_steps || []; state.skills = d.skills || [];
+    $('f_name').value = d.name; $('f_location').value = d.location; $('f_headline').value = d.headline;
+    $('f_category').value = d.category; $('f_industry').value = d.industry; $('f_bio').value = d.bio;
+    $('w_open').checked = d.open_to_work; $('w_titles').value = d.open_to_work_titles; $('w_details').value = d.open_to_work_details;
+    $('w_open_fields').style.display = d.open_to_work ? 'block' : 'none'; $('w_hiring').checked = d.hiring;
+    var r = document.querySelector('input[name="privacy"][value="' + d.connection_privacy + '"]') || document.querySelector('input[name="privacy"][value="everyone"]');
+    r.checked = true;
+    $('avatarImg').src = d.avatar_url; $('avatarBtn').textContent = d.has_avatar ? T.change_photo : T.add_photo;
+    $('loading').style.display = 'none'; $('progress').hidden = false; $('actions').hidden = false;
+    renderSkills(); toggleEnd(); state.step = j.current_step || 1; render();
+  }).catch(function (e) { if (!e || e.message !== 'auth') $('loading').textContent = T.error; });
+})();
+</script>
+</body>
+</html>
