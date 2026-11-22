@@ -481,7 +481,15 @@ def login():
             db.session.commit()
             return _err('invalid_credentials', 401)
 
+        try:
+            from account_moderation import moderation_before_login, note_suspended_login
+            moderation_before_login(user)           # suspension arrivée à échéance : compte réactivé
+        except Exception:
+            note_suspended_login = None
         if user.is_active is False:
+            # Mot de passe correct mais compte suspendu : page /suspended (motif + contact) plutôt qu'un simple refus.
+            if note_suspended_login and note_suspended_login(user):
+                return _err('account_suspended', 403, redirect='/suspended')
             return _err('account_disabled', 403)
 
         trusted = bool(login_code_required() and user.email_verified and _trusted_ok(user))

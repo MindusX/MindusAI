@@ -1084,6 +1084,18 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # 🛡️ Suspension de comptes (motif + levée automatique) et e-mails envoyés par l'admin
+    try:
+        from account_moderation import moderation_public_bp, moderation_admin_bp, init_moderation
+        app.register_blueprint(moderation_public_bp)
+        app.register_blueprint(moderation_admin_bp)
+        init_moderation(app)
+        force_log("🛡️✅ Modération (suspensions + e-mails admin) : blueprints + garde ENREGISTRÉS")
+    except Exception as e:
+        force_log(f"❌ Erreur enregistrement modération: {e}")
+        import traceback
+        traceback.print_exc()
+
     # 🔗 Connexion d'une plateforme Git (GitHub / GitLab / Bitbucket), une à la fois
     try:
         from git_integration_routes import git_integration_bp

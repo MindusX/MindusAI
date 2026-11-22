@@ -1,19 +1,23 @@
-# Mise à jour : dashboard admin + page VIP/Licence
+# Suspension de comptes + e-mails admin
 
-Copier ces 4 fichiers dans le projet (même chemins) :
-- vip_routes.py                    (modifié : expose les quantités de crédits du backend aux templates)
-- templates/vip.html               (modifié)
-- templates/admin_dashboard.html   (modifié)
-- static/css/mf-pro.css            (nouveau : style plat commun, comme API Keys / Crédits)
+Copier ces 7 fichiers dans le projet (mêmes chemins). Aucune migration : les tables
+`user_suspensions` et `admin_broadcasts` se créent au démarrage.
 
-## Crédits : une seule source de vérité = credits_wallet.py
-- Code VIP    = crédits mensuels du plan x VIP_MONTHS_OF_CREDITS     (200 / 700 / 1 900 par défaut)
-- Licence     = crédits mensuels du plan x LICENSE_MONTHS_OF_CREDITS (1 200 / 4 200 / 11 400 par défaut)
-Avant : vip.html affichait 200/700/1 900 aussi pour les licences, et l'admin affichait 500/2000/10000 (faux).
-Si vous changez credits_wallet.py ou ces variables d'environnement, les pages suivent toutes seules.
+Nouveaux : account_moderation.py · templates/suspended.html
+Modifiés : app.py (enregistre le module ; contient aussi le bloc onboarding précédent, onboarding.py doit être présent)
+           email_auth.py (2 petits ajouts dans login) · templates/conect.html (redirige vers /suspended)
+           templates/admin_dashboard.html (cumule les changements précédents : crédits + style pro)
+           static/css/mf-pro.css
 
 ## Admin
-- Style plat (onglets soulignés, tableaux à lignes fines, badges doux, modales propres).
-- Colonne « Credits » dans les tableaux des codes VIP et des licences.
-- Génération de licences : vraie fenêtre (nombre + plan + crédits) à la place des prompt().
-- Paramètres : le faux champ « crédits par défaut » est remplacé par la configuration réelle en lecture seule.
+- Onglet « Send Email » : tous les utilisateurs ou une sélection (recherche), e-mail et/ou notification
+  dans la plateforme, {name} = prénom, test sur sa propre adresse, confirmation, progression, historique.
+  Nécessite un fournisseur d'e-mail (RESEND_API_KEY, BREVO_API_KEY ou SMTP_HOST + MAIL_FROM).
+- Bouton « suspendre » (liste des utilisateurs) : motif, durée (jusqu'à levée manuelle, 24 h, 3/7/30 jours
+  ou date et heure choisies), e-mail à l'utilisateur.
+- Onglet « Suspensions » : comptes suspendus, modifier le motif / la date de levée, réactiver, historique.
+
+## Utilisateur suspendu
+Après connexion (mot de passe correct, ou GitHub/GitLab) il arrive sur /suspended : motif, date de fin avec
+compte à rebours, formulaire pour contacter l'équipe (le message arrive dans « User Messages »).
+Levée automatique à l'heure choisie (vérifiée toutes les 60 s et à chaque connexion).
