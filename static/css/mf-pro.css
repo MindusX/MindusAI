@@ -163,3 +163,7 @@ body.vip-pro .plan-card .plan-credits span { font-size: .8125rem; color: var(--t
 body.vip-pro .plan-card ul li { color: var(--text-secondary); line-height: 1.45; }
 body.vip-pro .plan-card ul li i { color: var(--text-primary); }
 body.vip-pro .plan-card ul li strong { color: var(--text-primary); font-weight: 600; }
+
+/* ---------- Admin : sélecteur de destinataires et état actif des boutons ---------- */
+body.admin-pro .btn-outline.active { background: var(--text-primary); color: var(--bg-dark); border-color: var(--text-primary); }
+body.admin-pro #pickerResults label:hover { background: var(--mf-soft); }
