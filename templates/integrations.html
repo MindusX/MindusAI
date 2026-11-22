@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  {% include '_mf_theme_boot.html' %}
+  <script>document.documentElement.setAttribute('data-mf-own','1');</script>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+  {% include '_pwa_head.html' %}
+  <title>{{ _("Connect your Git platform · Mindus Forge") }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0a0a; --bg-card: #111111; --bg-card-hover: #161616;
+      --text-primary: #ededed; --text-secondary: #888888; --text-muted: #666666;
+      --border-color: rgba(255,255,255,0.12); --border-hover: rgba(255,255,255,0.2);
+    }
+    html[data-theme="light"] {
+      --bg-dark: #f4f7f3; --bg-card: #fefefd; --bg-card-hover: #eef3ee;
+      --text-primary: #0f1a14; --text-secondary: #5a6a60; --text-muted: #7a897f;
+      --border-color: rgba(15,32,22,0.14); --border-hover: rgba(15,32,22,0.28);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg-dark); color: var(--text-primary); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .top { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border-color); }
+    .top img { height: 32px; width: auto; }
+    .top .brand { font-weight: 700; font-size: 17px; white-space: nowrap; }
+    .top .back { margin-left: auto; font-size: 13.5px; color: var(--text-secondary); text-decoration: none; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 4px; white-space: nowrap; }
+    .top .back:hover { color: var(--text-primary); border-color: var(--border-hover); }
+    main { max-width: 680px; margin: 0 auto; padding: 36px 20px 80px; }
+    h1 { font-size: 26px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.01em; }
+    .lead { color: var(--text-secondary); font-size: 15px; line-height: 1.6; margin-bottom: 8px; }
+    .rule { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; margin: 14px 0 26px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 4px; }
+    .rule svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+    .msg { padding: 12px 14px; border-radius: 4px; font-size: 14px; margin-bottom: 18px; line-height: 1.5; }
+    .msg.ok { background: rgba(52,199,89,0.1); border: 1px solid rgba(52,199,89,0.3); color: #86efac; }
+    .msg.err { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+    html[data-theme="light"] .msg.ok { color: #15803d; } html[data-theme="light"] .msg.err { color: #b91c1c; }
+    .providers { display: flex; flex-direction: column; gap: 10px; list-style: none; }
+    .prov { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: border-color .2s, opacity .2s; }
+    html[data-theme="light"] .prov { box-shadow: 0 1px 3px rgba(15,32,22,0.12); }
+    .prov.active { border-color: rgba(52,199,89,0.45); }
+    .prov.dim { opacity: .5; }
+    .logo { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-dark); }
+    .logo img { width: 24px; height: 24px; object-fit: contain; }
+    html:not([data-theme="light"]) .logo img.invert { filter: invert(1); }
+    .logo span { font-weight: 700; font-size: 13px; letter-spacing: .02em; color: var(--text-secondary); }
+    .info { min-width: 0; flex: 1; }
+    .info .name { font-weight: 600; font-size: 15px; }
+    .info .state { font-size: 13px; color: var(--text-secondary); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .info .state.on { color: #34c759; }
+    .actions { display: flex; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 16px; border-radius: 4px; font-weight: 700; font-size: 13.5px; cursor: pointer; text-decoration: none; border: 1px solid transparent; font-family: inherit; transition: all .2s; white-space: nowrap; }
+    .btn.primary { background: #fff; color: #0a0a0a; }
+    .btn.primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+    html[data-theme="light"] .btn.primary { background: #0f1a14; color: #f4f7f3; }
+    .btn.ghost { background: transparent; color: var(--text-primary); border-color: var(--border-color); }
+    .btn.ghost:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+    .btn.danger { background: transparent; color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+    .btn.danger:hover { background: rgba(239,68,68,0.1); }
+    html[data-theme="light"] .btn.danger { color: #b91c1c; }
+    .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; pointer-events: none; }
+    .btn[disabled] { opacity: .6; cursor: progress; }
+    .confirm { display: none; margin-top: 12px; padding: 14px; border: 1px solid rgba(239,68,68,0.4); border-radius: 4px; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
+    .confirm.show { display: block; }
+    .confirm p { margin-bottom: 12px; color: var(--text-primary); }
+    .confirm .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .foot { margin-top: 28px; font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    @media (max-width: 560px) { .prov { flex-wrap: wrap; } .actions { width: 100%; justify-content: stretch; } .actions .btn { flex: 1; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <img src="/static/img/mindus-logo.png" alt="Mindus Forge">
+    <span class="brand">Mindus Forge</span>
+    <a class="back" href="/dashboard">← {{ _("Dashboard") }}</a>
+  </header>
+
+  <main>
+    <h1>{{ _("Connect your Git platform") }}</h1>
+    <p class="lead">{{ _("Mindus Forge loads, edits and deploys your repositories through your Git platform. Connect GitHub, GitLab or Bitbucket.") }}</p>
+    <div class="rule" role="note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span>{{ _("One platform at a time. To use another one, disconnect the current one first. This applies however you signed in to Mindus Forge.") }}</span>
+    </div>
+
+    <div id="msg" class="msg" hidden role="status"></div>
+
+    <ul class="providers" id="providers"></ul>
+
+    <div class="confirm" id="confirm" role="alertdialog" aria-live="assertive">
+      <p id="confirm-text"></p>
+      <div class="row">
+        <button type="button" class="btn danger" id="confirm-yes">{{ _("Yes, disconnect") }}</button>
+        <button type="button" class="btn ghost" id="confirm-no">{{ _("Cancel") }}</button>
+      </div>
+    </div>
+
+    <p class="foot">{{ _("We only use the access you grant to read and write the repositories you choose. You can disconnect at any time, and you can also revoke access from your Git platform settings.") }}</p>
+  </main>
+
+  <script>
+  (function () {
+    var PROVIDERS = [
+      { id: 'github',    name: 'GitHub',    short: 'GH', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg', invert: true },
+      { id: 'gitlab',    name: 'GitLab',    short: 'GL', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/gitlab/gitlab-original.svg' },
+      { id: 'bitbucket', name: 'Bitbucket', short: 'BB', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bitbucket/bitbucket-original.svg' }
+    ];
+    var T = {
+      connect: {{ _("Connect")|tojson }}, reconnect: {{ _("Reconnect")|tojson }}, disconnect: {{ _("Disconnect")|tojson }},
+      notConnected: {{ _("Not connected")|tojson }}, connectedAs: {{ _("Connected as")|tojson }}, connected: {{ _("Connected")|tojson }},
+      disconnectFirst: {{ _("Disconnect the current platform first")|tojson }},
+      confirm: {{ _("Disconnect this platform? Your repositories will stop loading until you connect a platform again.")|tojson }},
+      done: {{ _("Platform disconnected. You can now connect another one.")|tojson }},
+      ok: { connected: {{ _("Platform connected. Your repositories are now available.")|tojson }} },
+      err: {
+        disconnect_first: {{ _("Another platform is already connected. Disconnect it first, then connect the new one.")|tojson }},
+        identity_in_use: {{ _("This Git account is already linked to another Mindus Forge account.")|tojson }},
+        access_denied: {{ _("Authorization was cancelled. Nothing was connected.")|tojson }},
+        not_configured: {{ _("This platform is not available yet on this server.")|tojson }},
+        invalid_state: {{ _("Security validation failed. Please try again.")|tojson }},
+        generic: {{ _("We could not connect this platform. Please try again.")|tojson }},
+        network: {{ _("Network error. Check your connection and try again.")|tojson }}
+      }
+    };
+    var state = {{ git_conn|tojson }};
+    var list = document.getElementById('providers'), msg = document.getElementById('msg');
+    var confirmBox = document.getElementById('confirm');
+
+    function nameOf(id) { for (var i = 0; i < PROVIDERS.length; i++) if (PROVIDERS[i].id === id) return PROVIDERS[i].name; return id; }
+    function show(kind, text) { msg.className = 'msg ' + kind; msg.textContent = text; msg.hidden = false; }
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+    function render() {
+      list.textContent = '';
+      PROVIDERS.forEach(function (p) {
+        var isActive = state.connected && state.provider === p.id;
+        var isOther = state.connected && state.provider !== p.id;
+        var li = el('li', 'prov' + (isActive ? ' active' : '') + (isOther ? ' dim' : ''));
+
+        var logo = el('div', 'logo');
+        var img = document.createElement('img'); img.src = p.icon; img.alt = ''; if (p.invert) img.className = 'invert';
+        img.onerror = function () { logo.textContent = ''; logo.appendChild(el('span', '', p.short)); };
+        logo.appendChild(img);
+
+        var info = el('div', 'info');
+        info.appendChild(el('div', 'name', p.name));
+        info.appendChild(el('div', 'state' + (isActive ? ' on' : ''),
+          isActive ? (state.username ? T.connectedAs + ' @' + state.username : T.connected) : T.notConnected));
+
+        var actions = el('div', 'actions');
+        if (isActive) {
+          var re = el('a', 'btn ghost', T.reconnect); re.href = '/integrations/connect/' + p.id; actions.appendChild(re);
+          var dis = el('button', 'btn danger', T.disconnect); dis.type = 'button';
+          dis.addEventListener('click', function () { askDisconnect(p.id); });
+          actions.appendChild(dis);
+        } else if (isOther) {
+          var lock = el('span', 'btn ghost', T.disconnectFirst);
+          lock.setAttribute('aria-disabled', 'true'); actions.appendChild(lock);
+        } else {
+          var c = el('a', 'btn primary', T.connect); c.href = '/integrations/connect/' + p.id; actions.appendChild(c);
+        }
+        li.appendChild(logo); li.appendChild(info); li.appendChild(actions);
+        list.appendChild(li);
+      });
+    }
+
+    function askDisconnect(id) {
+      document.getElementById('confirm-text').textContent = nameOf(id) + ' — ' + T.confirm;
+      confirmBox.classList.add('show');
+      document.getElementById('confirm-no').focus();
+    }
+    document.getElementById('confirm-no').addEventListener('click', function () { confirmBox.classList.remove('show'); });
+    document.getElementById('confirm-yes').addEventListener('click', function () {
+      var btn = this; btn.disabled = true;
+      fetch('/api/git/disconnect', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (d) {
+          btn.disabled = false; confirmBox.classList.remove('show');
+          if (d.success) { state = { connected: false }; render(); show('ok', T.done); }
+          else show('err', T.err.generic);
+        }).catch(function () { btn.disabled = false; confirmBox.classList.remove('show'); show('err', T.err.network); });
+    });
+
+    // message de retour (?connected=github ou ?error=...)
+    var q = new URLSearchParams(window.location.search);
+    if (q.get('connected')) show('ok', nameOf(q.get('connected')) + ' — ' + T.ok.connected);
+    else if (q.get('error')) show('err', T.err[q.get('error')] || T.err.generic);
+    if (q.get('connected') || q.get('error')) { try { window.history.replaceState(null, '', '/integrations'); } catch (e) {} }
+
+    render();
+    // l'état affiché au chargement vient de la session ; on le confirme auprès du serveur
+    fetch('/api/git/status', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.success) { state = { connected: !!d.connected, provider: d.provider, username: d.username }; render(); }
+    }).catch(function () {});
+  })();
+  </script>
+</body>
+</html>

@@ -104,6 +104,36 @@
             position: relative;
         }
         .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+
+        /* Bouton « Install » : connecter GitHub, GitLab ou Bitbucket (une plateforme à la fois) */
+        .git-install {
+            display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 1rem;
+            background: #ffffff; color: #0a0a0a; border-radius: 4px; text-decoration: none;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: all .2s ease;
+        }
+        .git-install:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+        .git-install svg, .git-install i { width: 18px; height: 18px; flex: none; }
+        .git-install .gi-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+        .git-install .gi-title { font-weight: 700; font-size: 14px; }
+        .git-install .gi-sub { font-size: 11.5px; opacity: .65; white-space: normal; }
+        .git-chip {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 1rem;
+            background: transparent; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary);
+            text-decoration: none; font-size: 13px; transition: border-color .2s ease, background .2s ease;
+        }
+        .git-chip:hover { background: var(--bg-card-hover); border-color: var(--border-hover); }
+        .git-chip .gc-dot { width: 8px; height: 8px; border-radius: 50%; background: #34c759; flex: none; }
+        .git-chip .gc-name { font-weight: 600; }
+        .git-chip .gc-user { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .git-chip .gc-manage { margin-left: auto; color: var(--text-secondary); font-size: 12px; flex: none; }
+        html[data-theme="light"] .git-install { background: #0f1a14; color: #f4f7f3; box-shadow: 0 1px 3px rgba(15,32,22,.15); }
+        html[data-theme="light"] .git-chip { color: #0f1a14; }
+        .git-banner { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); font-size: 13.5px; color: var(--text-secondary); flex: none; }
+        .git-banner strong { color: var(--text-primary); font-weight: 600; }
+        .git-banner a { margin-left: auto; flex: none; background: #fff; color: #0a0a0a; padding: 7px 14px; border-radius: 4px; font-weight: 700; font-size: 13px; text-decoration: none; }
+        html[data-theme="light"] .git-banner a { background: #0f1a14; color: #f4f7f3; }
+        html[data-theme="light"] .git-banner strong { color: #0f1a14; }
+        @media (max-width: 640px) { .git-banner { flex-wrap: wrap; } .git-banner a { margin-left: 0; } }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
             background: #333; display: flex; align-items: center; justify-content: center;
@@ -752,6 +782,22 @@
                     <div class="lang-card-mini"></div>
                 </div>
             </div>
+            {% if git_conn and git_conn.connected %}
+            <a href="/integrations" class="git-chip" title="{{ _('Manage your Git platform') }}">
+                <span class="gc-dot"></span>
+                <span class="gc-name">{{ git_conn.provider_name }}</span>
+                {% if git_conn.username %}<span class="gc-user">@{{ git_conn.username }}</span>{% endif %}
+                <span class="gc-manage">{{ _("Manage") }}</span>
+            </a>
+            {% else %}
+            <a href="/integrations" class="git-install">
+                <i data-lucide="plug"></i>
+                <span class="gi-text">
+                    <span class="gi-title">{{ _("Install") }}</span>
+                    <span class="gi-sub">{{ _("Connect GitHub, GitLab or Bitbucket") }}</span>
+                </span>
+            </a>
+            {% endif %}
         </div>
 
         <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
@@ -877,6 +923,14 @@
                 try { sessionStorage.setItem('twofa_banner_dismissed', '1'); } catch (e) {}
             }
         </script>
+        {% endif %}
+
+        {% if session.get('user_id') and not (git_conn and git_conn.connected) %}
+        <div class="git-banner" role="note">
+            <i data-lucide="plug" class="w-4 h-4" style="flex:none"></i>
+            <span><strong>{{ _("No Git platform connected.") }}</strong> {{ _("Connect GitHub, GitLab or Bitbucket to load and deploy your repositories.") }}</span>
+            <a href="/integrations">{{ _("Install") }}</a>
+        </div>
         {% endif %}
 
         <!-- TOP NAVBAR -->

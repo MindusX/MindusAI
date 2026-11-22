@@ -596,6 +596,14 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
   html[data-theme="light"] .success-message { color: #15803d; }
   html[data-theme="light"] .field-error { color: #b91c1c; }
   html[data-theme="light"] .auth-check input { accent-color: #0f1a14; }
+
+  /* ============================================================
+     SANS CARTE : les champs et les boutons s'affichent directement sur la page
+  ============================================================ */
+  .auth-card { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+  .oauth-icon { background: transparent; box-shadow: none; }
+  .oauth-icon:hover { background: var(--bg-card-hover); box-shadow: none; transform: none; border-color: var(--border-hover); }
+  html[data-theme="light"] .oauth-icon, html[data-theme="light"] .oauth-icon:hover { box-shadow: none; }
 </style>
 <link rel="stylesheet" href="/static/css/public-theme.css?v=1">
 </head>
@@ -712,6 +720,8 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
               {{ _("Security validation failed. Please try again.") }}
             {% elif request.args.get('error') == 'invalid_link' %}
               {{ _("This link is invalid or has expired.") }}
+            {% elif request.args.get('error') == 'email_in_use' %}
+              {{ _("This email address is already used by another account. Sign in with the method you used to create it.") }}
             {% else %}
               {{ _("An error occurred. Please try again.") }}
             {% endif %}
