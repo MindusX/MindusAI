@@ -7,6 +7,9 @@ Routes
 ------
   POST /auth/email/register   prénom, nom, e-mail, mot de passe, confirmation, acceptation des conditions
   POST /auth/email/login      e-mail + mot de passe
+  POST /auth/email/login/verify   code à 6 chiffres reçu par e-mail (2e étape de la connexion)
+  POST /auth/email/login/resend   renvoie un nouveau code (30 s d'attente, 5/heure)
+  POST /auth/email/login/cancel   abandonne la connexion en attente
   GET  /auth/email/verify     lien reçu par e-mail (confirme l'adresse, donne les crédits d'essai)
   POST /auth/email/resend     renvoie l'e-mail de vérification (utilisateur connecté)
   POST /auth/email/forgot     envoie un lien de réinitialisation (réponse identique que le compte existe ou non)
@@ -22,10 +25,19 @@ Sécurité
   - Champ piège (honeypot) contre les robots ; 4 inscriptions/heure et 10/jour par IP.
   - Pas de fusion automatique avec un compte GitHub/GitLab/... portant la même adresse (prise de contrôle impossible).
 
+Code de confirmation de connexion (comptes e-mail uniquement) :
+  e-mail + mot de passe corrects -> AUCUNE session n'est ouverte ; un code à 6 chiffres est envoyé par e-mail, l'utilisateur le
+  recopie sur la page, et seulement alors la session est créée. Les comptes GitHub/GitLab/Bitbucket/Indpns ne sont pas concernés.
+  Le code n'est jamais stocké en clair : la session (cookie signé) ne contient qu'une empreinte HMAC liée au compte, à son
+  dernier login et à son mot de passe -> usage unique, invalidé par un changement de mot de passe. Les essais ratés sont comptés
+  en base (failed_login_count) : 5 erreurs = verrouillage 15 min. Désactivable : EMAIL_LOGIN_CODE=0. Sans e-mails configurés
+  (mailer.is_configured() faux), la connexion reste directe.
+
 Crédits d'essai : si l'envoi d'e-mails est configuré (voir mailer.py), les 12 crédits gratuits sont donnés APRÈS la vérification
 de l'adresse (sinon des comptes jetables pourraient les multiplier). Sans e-mails configurés, ils sont donnés à l'inscription.
 """
 import hashlib
+import hmac
 import logging
 import os
 import re
@@ -53,6 +65,9 @@ MAX_FAILED_LOGINS = 5
 LOCK_MINUTES = 15
 VERIFY_MAX_AGE = 7 * 24 * 3600
 RESET_MAX_AGE = 3600
+LOGIN_CODE_TTL = 600            # le code est valable 10 minutes
+LOGIN_CODE_RESEND_WAIT = 30     # secondes entre deux envois
+LOGIN_PENDING_KEY = 'email_login_pending'
 
 _EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
 _NAME_RE = re.compile(r"^[^\W\d_](?:[^\W\d_]|[ .'’\-]){0,59}$", re.UNICODE)
@@ -168,6 +183,36 @@ def verification_required() -> bool:
     return mailer.is_configured()
 
 
+def login_code_required() -> bool:
+    """Code de confirmation à chaque connexion e-mail, si on PEUT envoyer des e-mails. EMAIL_LOGIN_CODE=0 le désactive."""
+    flag = os.environ.get('EMAIL_LOGIN_CODE', '').strip().lower()
+    if flag in ('0', 'false', 'no', 'off'):
+        return False
+    return mailer.is_configured()
+
+
+def generate_login_code() -> str:
+    return f"{secrets.randbelow(10 ** 6):06d}"
+
+
+def login_fingerprint(user) -> str:
+    """Change dès que le compte se connecte ou change de mot de passe : un ancien code ne peut plus servir."""
+    last = user.last_login.isoformat() if getattr(user, 'last_login', None) else ''
+    return f"{last}|{password_fingerprint(user.password_hash or '')}"
+
+
+def login_code_digest(secret: str, user_id: int, code: str, expires: int, fingerprint: str) -> str:
+    msg = f"{user_id}:{code}:{expires}:{fingerprint}".encode('utf-8')
+    return hmac.new(secret.encode('utf-8'), msg, hashlib.sha256).hexdigest()
+
+
+def mask_email(email: str) -> str:
+    local, _, domain = (email or '').partition('@')
+    if not domain:
+        return ''
+    return f"{local[:1]}{'*' * max(2, min(len(local) - 1, 6))}@{domain}"
+
+
 # ======================================================================
 # OUTILS DE ROUTES
 # ======================================================================
@@ -268,6 +313,19 @@ def _grant_trial(user_id: int) -> None:
                                      idem_key=f"signup:{user_id}")
     except Exception as e:
         logger.error(f"essai gratuit non accordé (user {user_id}): {e}")
+
+
+def _issue_login_code(user) -> bool:
+    """Génère un code, l'envoie par e-mail et mémorise son empreinte (pas le code) dans la session. False si l'envoi échoue."""
+    code = generate_login_code()
+    expires = int(time.time()) + LOGIN_CODE_TTL
+    digest = login_code_digest(_secret(), user.id, code, expires, login_fingerprint(user))
+    if not mailer.send_login_code_email(user.email, user.first_name or '', code, LOGIN_CODE_TTL // 60):
+        return False
+    session[LOGIN_PENDING_KEY] = {'u': user.id, 'h': digest, 'x': expires, 's': int(time.time())}
+    session.permanent = False
+    session.modified = True
+    return True
 
 
 # ======================================================================
@@ -388,6 +446,15 @@ def login():
         if user.is_active is False:
             return _err('account_disabled', 403)
 
+        if login_code_required():
+            # Mot de passe correct, mais PAS de session tant que le code reçu par e-mail n'est pas saisi.
+            # Le compteur d'échecs n'est pas remis à zéro ici : il compte aussi les mauvais codes.
+            session.clear()
+            if not _issue_login_code(user):
+                return _err('code_send_failed', 503)
+            return jsonify({'success': True, 'code_required': True, 'email': mask_email(user.email),
+                            'expires_in': LOGIN_CODE_TTL, 'resend_in': LOGIN_CODE_RESEND_WAIT}), 200
+
         user.failed_login_count = 0
         user.locked_until = None
         user.last_login = now
@@ -399,6 +466,104 @@ def login():
         db.session.rollback()
         logger.error(f"login: {type(e).__name__}: {e}")
         return _err('server_error', 500)
+
+
+# ======================================================================
+# CODE DE CONFIRMATION DE CONNEXION (2e étape)
+# ======================================================================
+def _pending_user():
+    """(pending, user) de la connexion en attente, ou (None, None)."""
+    pending = session.get(LOGIN_PENDING_KEY)
+    if not isinstance(pending, dict) or not str(pending.get('u', '')).isdigit():
+        return None, None
+    from models import db, User
+    user = db.session.get(User, int(pending['u']))
+    if not user or user.platform != PLATFORM or not user.password_hash or user.is_active is False:
+        return None, None
+    return pending, user
+
+
+@email_auth_bp.route('/auth/email/login/verify', methods=['POST'])
+def login_verify():
+    blocked = _guard()
+    if blocked:
+        return blocked
+    if not LIMITER.allow(f'code-ip:{client_ip()}', 20, 900):
+        return _err('rate_limited', 429)
+    pending, user = _pending_user()
+    if not user:
+        session.pop(LOGIN_PENDING_KEY, None)
+        return _err('code_expired', 400)
+
+    now = datetime.utcnow()
+    if int(time.time()) > int(pending.get('x', 0)):
+        session.pop(LOGIN_PENDING_KEY, None)
+        return _err('code_expired', 400)
+    if user.locked_until and user.locked_until > now:
+        return _err('locked', 429, retry_after=int((user.locked_until - now).total_seconds()))
+
+    code = re.sub(r'\s+', '', str((request.get_json(silent=True) or {}).get('code', '')))
+    if not (code.isdigit() and len(code) == 6):
+        return _err('invalid_code', 400)
+
+    from models import db
+    expected = login_code_digest(_secret(), user.id, code, int(pending['x']), login_fingerprint(user))
+    try:
+        if not hmac.compare_digest(expected, str(pending.get('h', ''))):
+            user.failed_login_count = int(user.failed_login_count or 0) + 1
+            if user.failed_login_count >= MAX_FAILED_LOGINS:
+                user.locked_until = now + timedelta(minutes=LOCK_MINUTES)
+                user.failed_login_count = 0
+                session.pop(LOGIN_PENDING_KEY, None)
+                db.session.commit()
+                logger.warning(f"🔒 Compte verrouillé {LOCK_MINUTES} min (codes de connexion erronés) : user_id={user.id}")
+                return _err('locked', 429, retry_after=LOCK_MINUTES * 60)
+            db.session.commit()
+            return _err('invalid_code', 400)
+
+        was_verified = bool(user.email_verified)
+        user.email_verified = True                       # recevoir le code prouve que l'adresse est la sienne
+        user.failed_login_count = 0
+        user.locked_until = None
+        user.last_login = now                            # change l'empreinte : ce code ne peut plus resservir
+        db.session.commit()
+        if not was_verified:
+            _grant_trial(user.id)
+        _start_session(user)                             # efface aussi l'état « en attente »
+        logger.info(f"✅ Connexion confirmée par code : user_id={user.id}")
+        return jsonify({'success': True, 'redirect': _dashboard(), 'verification_required': False}), 200
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"login_verify: {type(e).__name__}: {e}")
+        return _err('server_error', 500)
+
+
+@email_auth_bp.route('/auth/email/login/resend', methods=['POST'])
+def login_resend():
+    blocked = _guard()
+    if blocked:
+        return blocked
+    pending, user = _pending_user()
+    if not user:
+        session.pop(LOGIN_PENDING_KEY, None)
+        return _err('code_expired', 400)
+    wait = LOGIN_CODE_RESEND_WAIT - (int(time.time()) - int(pending.get('s', 0)))
+    if wait > 0:
+        return _err('resend_wait', 429, retry_after=wait)
+    if not LIMITER.allow(f'code-resend:{user.id}', 5, 3600) or not LIMITER.allow(f'code-resend-ip:{client_ip()}', 10, 3600):
+        return _err('rate_limited', 429)
+    if not _issue_login_code(user):
+        return _err('code_send_failed', 503)
+    return jsonify({'success': True, 'expires_in': LOGIN_CODE_TTL, 'resend_in': LOGIN_CODE_RESEND_WAIT}), 200
+
+
+@email_auth_bp.route('/auth/email/login/cancel', methods=['POST'])
+def login_cancel():
+    blocked = _guard()
+    if blocked:
+        return blocked
+    session.pop(LOGIN_PENDING_KEY, None)
+    return jsonify({'success': True}), 200
 
 
 # ======================================================================

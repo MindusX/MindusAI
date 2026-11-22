@@ -15,6 +15,12 @@ Deux fournisseurs possibles (variables d'environnement) :
        SMTP_HOST=smtp.exemple.com   SMTP_PORT=587   SMTP_USER=...   SMTP_PASSWORD=...
        MAIL_FROM="Mindus Forge <no-reply@ton-domaine.com>"    SMTP_SECURITY=starttls|ssl (défaut starttls)
 
+  Exemple Gmail (mot de passe d'application) :
+       SMTP_HOST=smtp.gmail.com  SMTP_PORT=587  SMTP_SECURITY=starttls  SMTP_USER=adresse@gmail.com
+       SMTP_PASSWORD=<mot de passe d'application à 16 caractères>  MAIL_FROM="Mindus Forge <adresse@gmail.com>"
+  ⚠ Render bloque les ports SMTP (25/465/587) sur les services web GRATUITS : il faut une instance payante,
+    ou utiliser Resend (HTTPS, aucun port SMTP).
+
 `send_mail()` ne lève jamais d'exception : il retourne True/False.
 """
 import html
@@ -98,7 +104,7 @@ def _send_smtp(to_addr, subject, text_body, html_body) -> bool:
     host = os.environ['SMTP_HOST'].strip()
     port = int(os.environ.get('SMTP_PORT', '587'))
     user = os.environ.get('SMTP_USER', '').strip()
-    password = os.environ.get('SMTP_PASSWORD', '')
+    password = os.environ.get('SMTP_PASSWORD', '').replace(' ', '').strip()   # Gmail affiche le code par blocs de 4
     security = os.environ.get('SMTP_SECURITY', 'starttls').strip().lower()
     ctx = ssl.create_default_context()
     if security == 'ssl':
@@ -149,4 +155,25 @@ def send_reset_email(to: str, first_name: str, url: str) -> bool:
             "It is valid for 1 hour and works once. If you did not ask for this, ignore this message: your password has not changed.")
     body = _layout('Reset your password', f'Hi {name}, use the button below to choose a new password.',
                    'Choose a new password', url, 'Valid for 1 hour, works once. If you did not ask for this, ignore this message.')
+    return send_mail(to, subject, text, body)
+
+
+def send_login_code_email(to: str, first_name: str, code: str, minutes: int = 10) -> bool:
+    """Code de confirmation de connexion (à recopier sur la plateforme, pas de lien)."""
+    name = _clean_header(first_name) or 'there'
+    code = ''.join(ch for ch in str(code) if ch.isdigit())[:8]
+    subject = f'{code} is your sign-in code · Mindus Forge'
+    text = (f"Hi {name},\n\nYour Mindus Forge sign-in code is: {code}\n\n"
+            f"Copy it and enter it on the sign-in page. It is valid for {minutes} minutes and works once.\n"
+            "If you did not try to sign in, ignore this message and consider changing your password. "
+            "Never share this code with anyone.")
+    n, c = html.escape(name), html.escape(code)
+    body = (f'<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">'
+            f'<h2 style="margin:0 0 12px;font-size:20px">Your sign-in code</h2>'
+            f'<p style="line-height:1.55;margin:0 0 20px">Hi {n}, copy this code and enter it on the Mindus Forge sign-in page.</p>'
+            f'<p style="margin:0 0 20px;text-align:center"><span style="display:inline-block;background:#f3f4f6;border:1px solid #e5e7eb;'
+            f'border-radius:6px;padding:14px 22px;font-family:Consolas,Menlo,monospace;font-size:32px;font-weight:700;'
+            f'letter-spacing:8px;color:#111;user-select:all">{c}</span></p>'
+            f'<p style="line-height:1.55;color:#555;font-size:13px;margin:0">Valid for {int(minutes)} minutes, works once. '
+            f'If you did not try to sign in, ignore this message and consider changing your password. Never share this code.</p></div>')
     return send_mail(to, subject, text, body)
