@@ -1,0 +1,171 @@
+{#- /suspended : page vue par un utilisateur dont le compte est suspendu (motif, date de fin, contact). -#}
+{% set T = {
+  'forever': _('Until our team lifts the suspension'),
+  'left': _('Time left'), 'd': _('d'), 'h': _('h'), 'm': _('min'), 's': _('s'),
+  'sending': _('Sending…'), 'sent': _('Your message has been sent. We will reply by email.'),
+  'too_short': _('Please write at least 10 characters.'),
+  'rate_limited': _('You have sent several messages recently. Please wait before sending another one.'),
+  'error': _('Something went wrong. Please try again.'), 'send': _('Send message')
+} %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    {% include '_mf_theme_boot.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+    <title>{{ _("Account suspended · Mindus Forge") }}</title>
+    <style>
+    :root { --sp-accent: #f87171; --sp-ok: #34d399; --sp-btn-text: #0a0a0a;
+            --bg-dark: #0a0a0a; --bg-card: #111111; --text-primary: #ededed; --text-secondary: #9a9a9a; --text-muted: #666;
+            --border-color: rgba(255,255,255,.09); --sp-soft: rgba(255,255,255,.04); }
+    html[data-theme="light"] { --sp-accent: #b42318; --sp-ok: #2b6a4c; --sp-soft: rgba(15,32,22,.045); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg-dark); color: var(--text-primary);
+           min-height: 100dvh; -webkit-font-smoothing: antialiased; }
+    .sp-top { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+    .sp-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .sp-brand img { width: 26px; height: 26px; }
+    .sp-link { color: var(--text-secondary); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; font-family: inherit; }
+    .sp-link:hover { color: var(--text-primary); }
+    .sp-wrap { max-width: 620px; margin: 0 auto; padding: 36px 18px 70px; }
+    .sp-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--sp-accent);
+                border: 1px solid color-mix(in srgb, var(--sp-accent) 40%, transparent); border-radius: 6px; padding: 5px 10px; margin-bottom: 16px; }
+    .sp-badge.ok { color: var(--sp-ok); border-color: color-mix(in srgb, var(--sp-ok) 40%, transparent); }
+    h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; margin-bottom: 10px; }
+    .sp-sub { color: var(--text-secondary); font-size: .95rem; line-height: 1.6; margin-bottom: 26px; }
+    .sp-section { border-top: 1px solid var(--border-color); padding: 20px 0; }
+    .sp-label { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: 8px; }
+    .sp-reason { background: var(--sp-soft); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px 16px; font-size: .95rem; line-height: 1.6;
+                 white-space: pre-wrap; word-break: break-word; }
+    .sp-reason.empty { color: var(--text-muted); font-style: italic; }
+    .sp-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 520px) { .sp-meta { grid-template-columns: 1fr; } }
+    .sp-value { font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .sp-count { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .sp-field { margin-bottom: 14px; }
+    .sp-in, .sp-ta { width: 100%; background: transparent; color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 8px;
+                     padding: 11px 12px; font: inherit; font-size: .9rem; outline: none; }
+    .sp-in:focus, .sp-ta:focus { border-color: var(--text-primary); }
+    .sp-ta { min-height: 120px; resize: vertical; line-height: 1.5; }
+    .sp-btn { font: inherit; font-size: .875rem; font-weight: 600; padding: 10px 18px; border-radius: 8px; cursor: pointer; border: 1px solid var(--text-primary);
+              background: var(--text-primary); color: var(--bg-dark); text-decoration: none; display: inline-block; }
+    .sp-btn:disabled { opacity: .55; cursor: wait; }
+    .sp-msg { margin-top: 12px; font-size: .85rem; min-height: 20px; }
+    .sp-msg.err { color: var(--sp-accent); } .sp-msg.ok { color: var(--sp-ok); }
+    [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+<header class="sp-top">
+    <div class="sp-brand"><img src="/static/img/mindus-logo.png" alt=""><span>Mindus Forge</span></div>
+    <a class="sp-link" href="/logout">{{ _("Sign out") }}</a>
+</header>
+
+<main class="sp-wrap">
+{% if state == 'suspended' %}
+    <div class="sp-badge">{{ _("Account suspended") }}</div>
+    <h1>{{ _("Your account is suspended") }}{% if name %}, {{ name.split(' ')[0] }}{% endif %}</h1>
+    <p class="sp-sub">{{ _("You cannot use Mindus Forge while the suspension is active. The details are below. If you think this is a mistake, contact our team.") }}</p>
+
+    <section class="sp-section">
+        <div class="sp-label">{{ _("Reason given by the team") }}</div>
+        {% if suspension.reason %}
+        <div class="sp-reason" id="reason">{{ suspension.reason }}</div>
+        {% else %}
+        <div class="sp-reason empty" id="reason">{{ _("No reason was provided.") }}</div>
+        {% endif %}
+    </section>
+
+    <section class="sp-section">
+        <div class="sp-meta">
+            <div><div class="sp-label">{{ _("Suspended on") }}</div><div class="sp-value" id="startedAt" data-iso="{{ suspension.suspended_at }}">—</div></div>
+            <div><div class="sp-label">{{ _("Suspension ends") }}</div><div class="sp-value" id="endsAt" data-iso="{{ suspension.suspended_until or '' }}">—</div></div>
+        </div>
+        <div id="countdownBox" style="margin-top:18px" hidden>
+            <div class="sp-label">{{ _("Time left") }}</div>
+            <div class="sp-count" id="countdown">—</div>
+            <p class="sp-sub" style="margin:6px 0 0;font-size:.85rem">{{ _("Your account will be reactivated automatically at that time.") }}</p>
+        </div>
+    </section>
+
+    <section class="sp-section">
+        <div class="sp-label">{{ _("Contact the team") }}</div>
+        <p class="sp-sub" style="margin-bottom:16px;font-size:.9rem">{{ _("Explain your situation. We will reply to the email address of your account.") }}</p>
+        <div class="sp-field"><input class="sp-in" id="cSubject" maxlength="150" placeholder="{{ _('Subject (optional)') }}"></div>
+        <div class="sp-field"><textarea class="sp-ta" id="cMessage" maxlength="5000" placeholder="{{ _('Your message') }}"></textarea></div>
+        <button class="sp-btn" id="cSend" type="button">{{ _("Send message") }}</button>
+        <div class="sp-msg" id="cMsg" role="status"></div>
+    </section>
+
+{% elif state == 'lifted' %}
+    <div class="sp-badge ok">{{ _("Account reinstated") }}</div>
+    <h1>{{ _("Your account has been reinstated") }}</h1>
+    <p class="sp-sub">{{ _("The suspension is over. You can sign in again.") }}</p>
+    <a class="sp-btn" href="/connect">{{ _("Sign in") }}</a>
+
+{% else %}
+    <div class="sp-badge">{{ _("Account status") }}</div>
+    <h1>{{ _("Sign in to see your account status") }}</h1>
+    <p class="sp-sub">{{ _("If your account is suspended, sign in with your email and password to see the reason and contact our team.") }}</p>
+    <a class="sp-btn" href="/connect">{{ _("Sign in") }}</a>
+{% endif %}
+</main>
+
+{% if state == 'suspended' %}
+<script>
+(function () {
+  'use strict';
+  var T = {{ T|tojson }};
+  function $(id) { return document.getElementById(id); }
+  var fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' });
+  function setDate(el, empty) { var iso = el.getAttribute('data-iso'); el.textContent = iso ? fmt.format(new Date(iso)) : empty; }
+  setDate($('startedAt'), '—'); setDate($('endsAt'), T.forever);
+
+  var endIso = $('endsAt').getAttribute('data-iso'), end = endIso ? new Date(endIso).getTime() : null, timer = null;
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function tick() {
+    if (end === null) return;
+    var left = Math.max(0, Math.floor((end - Date.now()) / 1000));
+    var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
+    $('countdown').textContent = (d ? d + T.d + ' ' : '') + pad(h) + T.h + ' ' + pad(m) + T.m + ' ' + pad(s) + T.s;
+    if (left === 0) { clearInterval(timer); check(); }
+  }
+  if (end !== null) { $('countdownBox').hidden = false; tick(); timer = setInterval(tick, 1000); }
+
+  // La levée automatique est détectée côté serveur : on revérifie régulièrement.
+  function check() {
+    fetch('/api/suspension/status', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.state === 'lifted') { window.location.reload(); return; }
+        if (j && j.state === 'suspended' && j.suspension) {   // l'admin a pu changer la date ou le motif
+          var s = j.suspension; $('endsAt').setAttribute('data-iso', s.suspended_until || ''); setDate($('endsAt'), T.forever);
+          end = s.suspended_until ? new Date(s.suspended_until).getTime() : null;
+          if (end !== null) { $('countdownBox').hidden = false; clearInterval(timer); tick(); timer = setInterval(tick, 1000); } else { $('countdownBox').hidden = true; }
+          if (s.reason) { $('reason').textContent = s.reason; $('reason').classList.remove('empty'); }
+        }
+      }).catch(function () {});
+  }
+  setInterval(check, 30000);
+
+  // Contact
+  $('cSend').onclick = function () {
+    var msg = $('cMessage').value.trim(), box = $('cMsg'); box.className = 'sp-msg'; box.textContent = '';
+    if (msg.length < 10) { box.className = 'sp-msg err'; box.textContent = T.too_short; return; }
+    var btn = $('cSend'); btn.disabled = true; btn.textContent = T.sending;
+    fetch('/api/suspension/contact', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ subject: $('cSubject').value.trim(), message: msg }) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (res) {
+        if (res.j && res.j.success) { box.className = 'sp-msg ok'; box.textContent = T.sent; $('cMessage').value = ''; $('cSubject').value = ''; }
+        else { box.className = 'sp-msg err'; box.textContent = (res.j && res.j.error === 'rate_limited') ? T.rate_limited : (res.j && res.j.error === 'message_too_short' ? T.too_short : T.error); }
+      }).catch(function () { box.className = 'sp-msg err'; box.textContent = T.error; })
+      .then(function () { btn.disabled = false; btn.textContent = T.send; });
+  };
+})();
+</script>
+{% endif %}
+</body>
+</html>

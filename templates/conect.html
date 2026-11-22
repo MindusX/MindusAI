@@ -1383,6 +1383,7 @@ setTimeout(initLucide, 300);
       locked: {{ _("Too many attempts. Your account is locked for a few minutes. Try again later.")|tojson }},
       rate_limited: {{ _("Too many attempts. Please wait a few minutes and try again.")|tojson }},
       account_disabled: {{ _("This account has been disabled. Contact support.")|tojson }},
+      account_suspended: {{ _("This account is suspended.")|tojson }},
       mail_not_configured: {{ _("Password reset by email is not available yet. Contact support.")|tojson }},
       server_error: {{ _("Something went wrong on our side. Please try again.")|tojson }},
       forbidden_origin: {{ _("Security validation failed. Reload the page and try again.")|tojson }},
@@ -1465,6 +1466,7 @@ setTimeout(initLucide, 300);
     var d = res.data || {};
     if (d.error === 'validation' && d.fields) { Object.keys(d.fields).forEach(function (k) { fieldError(form, k, d.fields[k]); }); return; }
     if (d.error === 'email_taken') { fieldError(form, 'email', 'email_taken'); return; }
+    if (d.error === 'account_suspended') { window.location.href = d.redirect || '/suspended'; return; }
     showAlert(d.error || 'server_error');
   }
   function values(form) { var o = {}; new FormData(form).forEach(function (v, k) { o[k] = v; }); return o; }
