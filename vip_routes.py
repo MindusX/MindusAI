@@ -76,6 +76,53 @@ VALID_PLANS = ['vip_solo', 'vip_pro', 'vip_enterprise']
 
 
 # ============================================================
+# QUANTITÉS DE CRÉDITS EXPOSÉES AUX PAGES (une seule source de vérité : credits_wallet.py)
+# ============================================================
+
+def build_credit_cfg() -> dict:
+    """
+    Quantités de crédits réellement appliquées par le backend. Les pages /vip et /admin les lisent ici :
+    plus aucun chiffre écrit en dur dans les templates. Si credits_wallet.py (ou la variable d'environnement
+    VIP_MONTHS_OF_CREDITS / LICENSE_MONTHS_OF_CREDITS) change, les pages suivent sans autre modification.
+    """
+    vip_months = int(credits_wallet.VIP_MONTHS_OF_CREDITS)
+    lic_months = int(credits_wallet.LICENSE_MONTHS_OF_CREDITS)
+    plans = {}
+    for plan in VALID_PLANS:
+        monthly = int(credits_wallet.plan_credits(plan))
+        plans[plan] = {
+            'monthly': monthly,                      # crédits par mois du plan
+            'vip_gift': monthly * vip_months,        # donnés par un code VIP
+            'license_gift': monthly * lic_months,    # donnés par une licence
+        }
+    return {
+        'plans': plans,
+        'vip_months': vip_months,
+        'license_months': lic_months,
+        'free_tier': int(credits_wallet.PLAN_CREDITS.get('free_tier', 0)),
+        'paid_plans': {k: int(v) for k, v in credits_wallet.PLAN_CREDITS.items()
+                       if k not in VALID_PLANS and k != 'free_tier'},
+        'packs': {k: {'name': v.get('name'), 'credits': int(v.get('credits', 0)), 'price_cents': int(v.get('price_cents', 0))}
+                  for k, v in credits_wallet.PACKS.items()},
+        'actions': {k: int(v) for k, v in credits_wallet.ACTION_MIN_CREDITS.items()},
+        'rollover_cap_mult': int(credits_wallet.PLAN_ROLLOVER_CAP_MULT),
+    }
+
+
+@vip_bp.app_context_processor
+def _inject_credit_cfg():
+    """Rend `credit_cfg` et `credit_fmt` disponibles dans TOUS les templates (vip.html, admin_dashboard.html...)."""
+    try:
+        cfg = build_credit_cfg()
+    except Exception as e:      # ne jamais casser une page pour un affichage
+        logger.error(f"credit_cfg indisponible: {e}")
+        cfg = {'plans': {p: {'monthly': 0, 'vip_gift': 0, 'license_gift': 0} for p in VALID_PLANS},
+               'vip_months': 0, 'license_months': 0, 'free_tier': 0, 'paid_plans': {}, 'packs': {},
+               'actions': {}, 'rollover_cap_mult': 0}
+    return {'credit_cfg': cfg, 'credit_fmt': lambda n: f"{int(n or 0):,}"}
+
+
+# ============================================================
 # FONCTIONS UTILITAIRES
 # ============================================================
 

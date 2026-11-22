@@ -1,9 +1,19 @@
-# Mise à jour : onboarding en 3 étapes
+# Mise à jour : dashboard admin + page VIP/Licence
 
-Remplacer ces 2 fichiers dans le projet (app.py ne change pas par rapport à la version précédente) :
-- `onboarding.py`
-- `templates/onboarding.html`
+Copier ces 4 fichiers dans le projet (même chemins) :
+- vip_routes.py                    (modifié : expose les quantités de crédits du backend aux templates)
+- templates/vip.html               (modifié)
+- templates/admin_dashboard.html   (modifié)
+- static/css/mf-pro.css            (nouveau : style plat commun, comme API Keys / Crédits)
 
-Étapes : 1) photo + sous-titre (headline)  2) ouvert au travail, recrutement, qui peut contacter  3) compétences.
-Le nom et le lieu ne sont plus demandés. Toutes les étapes ont un bouton « Skip this step ».
-Les utilisateurs restés à une ancienne étape (4 à 7) reprennent automatiquement à l'étape 3.
+## Crédits : une seule source de vérité = credits_wallet.py
+- Code VIP    = crédits mensuels du plan x VIP_MONTHS_OF_CREDITS     (200 / 700 / 1 900 par défaut)
+- Licence     = crédits mensuels du plan x LICENSE_MONTHS_OF_CREDITS (1 200 / 4 200 / 11 400 par défaut)
+Avant : vip.html affichait 200/700/1 900 aussi pour les licences, et l'admin affichait 500/2000/10000 (faux).
+Si vous changez credits_wallet.py ou ces variables d'environnement, les pages suivent toutes seules.
+
+## Admin
+- Style plat (onglets soulignés, tableaux à lignes fines, badges doux, modales propres).
+- Colonne « Credits » dans les tableaux des codes VIP et des licences.
+- Génération de licences : vraie fenêtre (nombre + plan + crédits) à la place des prompt().
+- Paramètres : le faux champ « crédits par défaut » est remplacé par la configuration réelle en lecture seule.
