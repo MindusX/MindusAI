@@ -928,15 +928,6 @@
         <!-- TOP NAVBAR -->
 {% include '_mf_header_bar.html' %}
 
-        <!-- Bannière Git : sous la barre horizontale du haut -->
-        {% if session.get('user_id') and not (git_conn and git_conn.connected) %}
-        <div class="git-banner" role="note">
-            <i data-lucide="plug" class="w-4 h-4" style="flex:none"></i>
-            <span><strong>{{ _("No Git platform connected.") }}</strong> {{ _("Connect GitHub, GitLab or Bitbucket to load and deploy your repositories.") }}</span>
-            <a href="/integrations">{{ _("Install") }}</a>
-        </div>
-        {% endif %}
-
         <!-- ✅ AJOUT : NOTIFICATIONS PANEL -->
         <div id="notifications-container"></div>
         {% include 'notifications_panel.html' %}
@@ -992,6 +983,14 @@
 
         <!-- SCROLLABLE CONTENT -->
         <div class="flex-1 overflow-y-auto custom-scrollbar">
+            <!-- Bannière Git : sous la barre du haut, et elle défile avec la page -->
+            {% if session.get('user_id') and not (git_conn and git_conn.connected) %}
+            <div class="git-banner" role="note">
+                <i data-lucide="plug" class="w-4 h-4" style="flex:none"></i>
+                <span><strong>{{ _("No Git platform connected.") }}</strong> {{ _("Connect GitHub, GitLab or Bitbucket to load and deploy your repositories.") }}</span>
+                <a href="/integrations">{{ _("Install") }}</a>
+            </div>
+            {% endif %}
             <div class="db-page">
 
                 <!-- ===== En-tête ===== -->

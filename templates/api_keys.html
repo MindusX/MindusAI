@@ -347,6 +347,14 @@
                 <div><strong>{{ _("Admin") }}</strong><span>{{ _("Everything above, plus creating and deleting API keys. Use sparingly.") }}</span></div></label>
         </fieldset>
 
+        <div class="ak-field" id="cCodeBox" hidden style="margin-top:16px">
+            <label class="ak-label" for="cCode">{{ _("Confirmation code") }}</label>
+            <p class="ak-muted" id="cCodeSent" style="margin:0 0 8px"></p>
+            <input type="text" id="cCode" class="ak-input mono" inputmode="numeric" autocomplete="one-time-code" maxlength="12"
+                   placeholder="000000" style="text-align:center;letter-spacing:.3em;font-size:1.25rem">
+            <p style="margin:8px 0 0"><button type="button" class="ak-btn sm" id="cResend">{{ _("Resend the code") }}</button></p>
+        </div>
+
         <div class="ak-modal-foot">
             <button type="button" class="ak-btn" onclick="closeModal('mCreate')">{{ _("Cancel") }}</button>
             <button type="button" class="ak-btn primary" id="cSubmit" onclick="submitCreate()">{{ _("Create key") }}</button>
@@ -418,7 +426,14 @@
         sending: {{ _("Sending…")|tojson }}, send: {{ _("Send request")|tojson }}, waiting: {{ _("The response will appear here.")|tojson }},
         noScope: {{ _("No scope required")|tojson }}, scopeNeeded: {{ _("Scope required:")|tojson }},
         loadingKeyHint: {{ _("Paste the raw key you saved when you created it.")|tojson }},
-        networkError: {{ _("Network error. Check your connection.")|tojson }}
+        networkError: {{ _("Network error. Check your connection.")|tojson }},
+        codeSentTo: {{ _("We sent a confirmation code to")|tojson }}, confirmCreate: {{ _("Confirm and create key")|tojson }},
+        invalidCode: {{ _("Incorrect code. Check the email and try again.")|tojson }},
+        codeExpired: {{ _("This code has expired. Start again to receive a new one.")|tojson }},
+        codeSendFailed: {{ _("We could not send the confirmation email. Please try again in a moment.")|tojson }},
+        rateLimited: {{ _("Too many attempts. Please wait a few minutes and try again.")|tojson }},
+        resendCode: {{ _("Resend the code")|tojson }}, resendIn: {{ _("Resend in")|tojson }},
+        codeResent: {{ _("A new code has been sent.")|tojson }}, enterCode: {{ _("Enter the 6-digit code.")|tojson }}
     };
     var LANG = (document.documentElement.lang || 'en').toLowerCase();
 
@@ -550,26 +565,75 @@
         });
     }
 
-    /* ---------- Création ---------- */
+    /* ---------- Création (avec code de confirmation par e-mail) ---------- */
+    var codeStep = false, resendTimer = null;
+    function setCodeStep(on) {
+        codeStep = on; $('cCodeBox').hidden = !on;
+        $('cName').disabled = on;
+        document.querySelectorAll('input[name="scope"]').forEach(function (r) { r.disabled = on; });
+        $('cSubmit').textContent = on ? T.confirmCreate : T.create;
+        if (!on) { clearInterval(resendTimer); $('cCode').value = ''; }
+    }
+    function startResend(seconds) {
+        var b = $('cResend'), left = Math.max(0, parseInt(seconds, 10) || 0); clearInterval(resendTimer);
+        function tick() {
+            if (left > 0) { b.disabled = true; b.textContent = T.resendIn + ' ' + left + ' s'; left--; }
+            else { clearInterval(resendTimer); b.disabled = false; b.textContent = T.resendCode; }
+        }
+        tick(); if (left > 0) resendTimer = setInterval(tick, 1000);
+    }
+    function errText(code) {
+        return ({ invalid_code: T.invalidCode, code_expired: T.codeExpired, code_send_failed: T.codeSendFailed, rate_limited: T.rateLimited })[code] || code || T.genericError;
+    }
+    function postCreate(payload) {
+        return fetch('/api/user/api-keys', {
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(function (r) { return r.json(); });
+    }
     window.openCreate = function () {
+        setCodeStep(false);
         $('cName').value = ''; $('cName').classList.remove('invalid'); $('cErr').textContent = '';
         document.querySelector('input[name="scope"][value="read"]').checked = true;
         openModal('mCreate', 'cName');
     };
     $('cName').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); window.submitCreate(); } });
+    $('cCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); window.submitCreate(); } });
+    $('cCode').addEventListener('input', function () { this.value = this.value.replace(/[^0-9 ]/g, ''); });
     window.submitCreate = function () {
         var name = $('cName').value.trim(), scope = document.querySelector('input[name="scope"]:checked').value;
         if (!name) { $('cName').classList.add('invalid'); $('cErr').textContent = T.nameRequired; $('cName').focus(); return; }
+        var payload = { name: name, scopes: scope };
+        if (codeStep) {
+            var code = $('cCode').value.replace(/\s/g, '');
+            if (code.length !== 6) { $('cErr').textContent = T.enterCode; $('cCode').focus(); return; }
+            payload.code = code;
+        }
+        $('cErr').textContent = '';
         var btn = $('cSubmit'); btn.disabled = true; btn.textContent = T.creating;
-        fetch('/api/user/api-keys', {
-            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: name, scopes: scope })
-        }).then(function (r) { return r.json(); }).then(function (d) {
-            if (!d.success || !d.api_key) { $('cErr').textContent = d.error || T.genericError; return; }
-            newKey = d.api_key; window.closeModal('mCreate'); showCreated(); loadKeys();
+        postCreate(payload).then(function (d) {
+            if (d.code_required) {
+                setCodeStep(true); $('cCodeSent').textContent = T.codeSentTo + ' ' + (d.email || '');
+                startResend(d.resend_in || 30); setTimeout(function () { $('cCode').focus(); }, 50); return;
+            }
+            if (!d.success || !d.api_key) {
+                $('cErr').textContent = errText(d.error);
+                if (d.error === 'code_expired') setCodeStep(false);
+                else if (d.error === 'invalid_code') { $('cCode').value = ''; $('cCode').focus(); }
+                return;
+            }
+            newKey = d.api_key; setCodeStep(false); window.closeModal('mCreate'); showCreated(); loadKeys();
         }).catch(function () { $('cErr').textContent = T.networkError; })
-        .then(function () { btn.disabled = false; btn.textContent = T.create; });
+        .then(function () { btn.disabled = false; btn.textContent = codeStep ? T.confirmCreate : T.create; });
     };
+    $('cResend').addEventListener('click', function () {
+        var name = $('cName').value.trim(), scope = document.querySelector('input[name="scope"]:checked').value;
+        $('cErr').textContent = ''; $('cResend').disabled = true;
+        postCreate({ name: name, scopes: scope }).then(function (d) {
+            if (d.code_required) { startResend(d.resend_in || 30); toast(T.codeResent); return; }
+            $('cErr').textContent = errText(d.error); $('cResend').disabled = false;
+        }).catch(function () { $('cErr').textContent = T.networkError; $('cResend').disabled = false; });
+    });
 
     var keyHidden = false;
     function paintNewKey() {

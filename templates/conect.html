@@ -820,6 +820,10 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
                      style="text-align:center;font-family:'Roboto Mono',ui-monospace,monospace;font-size:1.5rem;letter-spacing:.35em">
               <p class="field-error" data-for="code" hidden></p>
             </div>
+            <label class="auth-check" style="margin-top:4px">
+              <input type="checkbox" id="cd-trust" checked>
+              <span>{{ _("Do not ask for a code again on this device.") }}</span>
+            </label>
             <button type="submit" class="btn-primary auth-submit">{{ _("Confirm and sign in") }}</button>
             <p class="text-center text-sm text-gray-400 mt-4">
               <button type="button" class="auth-link" id="code-resend">{{ _("Resend the code") }}</button>
@@ -1533,7 +1537,7 @@ setTimeout(initLucide, 300);
     var code = (codeInput.value || '').replace(/\s/g, '');
     if (code.length !== 6) { showAlert('invalid_code'); return; }
     busy(f, true);
-    post('/auth/email/login/verify', { code: code }).then(function (res) {
+    post('/auth/email/login/verify', { code: code, trust: document.getElementById('cd-trust').checked }).then(function (res) {
       if (res.data && res.data.success) { window.location.href = res.data.redirect || '/dashboard'; return; }
       busy(f, false); codeInput.value = '';
       var err = res.data && res.data.error;
