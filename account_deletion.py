@@ -211,6 +211,12 @@ def delete_account(user_id: int) -> Dict[str, Any]:
     if not stripe_res.get('ok'):
         return {'success': False, 'status': 502, 'error': stripe_res.get('error', 'stripe_cancel_failed')}
 
+    try:    # le jeton donné à Mindus Forge est révoqué chez GitHub / GitLab (au mieux ; n'empêche jamais la suppression)
+        import git_connection
+        git_connection.revoke_remote(user_id)
+    except Exception as e:
+        logger.warning(f"révocation du jeton Git ignorée: {type(e).__name__}")
+
     try:
         db.session.rollback()                                  # repart d'une transaction propre
         plan = build_plan(load_fk_graph(db.session))

@@ -230,6 +230,7 @@ def _start_session(user) -> None:
     session['user_email'] = user.email
     session['user_name'] = user.name or user.username
     session['user_platform'] = PLATFORM
+    session['account_platform'] = PLATFORM
     session['user_avatar'] = user.avatar_url or ''
     session['access_token'] = ''
     session['logged_in'] = True
@@ -246,6 +247,11 @@ def _start_session(user) -> None:
         reset_monthly_quotas(user.id)
     except Exception:
         pass
+    try:    # plateforme Git connectée de ce compte (aucune pour un nouveau compte e-mail)
+        import git_connection
+        git_connection.apply_to_session(user)
+    except Exception as e:
+        logger.warning(f"plateforme Git non synchronisée: {type(e).__name__}")
 
 
 def _send_verification(user) -> bool:
@@ -306,7 +312,8 @@ def register():
     from models import db, User
     from sqlalchemy.exc import IntegrityError
     try:
-        if _find_user(email):
+        from email_registry import is_taken
+        if is_taken(email):                              # n'importe quel compte (e-mail, GitHub, GitLab, Bitbucket, Indpns)
             return _err('email_taken', 409, fields={'email': 'email_taken'})
 
         needs_verification = verification_required()

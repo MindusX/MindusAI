@@ -45,36 +45,41 @@ def get_user_email_from_baserow(app, user_id):
         return None
 
 
+def _set_user_email(user_id, email):
+    """
+    Enregistre l'adresse e-mail d'UN compte précis (par identifiant) : refuse une adresse déjà utilisée par un autre compte
+    (EmailAlreadyUsed) et ne crée jamais de nouveau compte. Retourne True si enregistré.
+    """
+    from email_registry import ensure_available, normalize
+    user = User.query.get(user_id)
+    if not user:
+        return False
+    email = normalize(email)
+    ensure_available(email, exclude_user_id=user.id)
+    user.email = email
+    user.custom_email = email
+    user.email_configured = True
+    db.session.commit()
+    return True
+
+
 def save_user_email_to_baserow(app, user_id, email, platform, user_data=None):
     """
-    Sauvegarde l'email d'un utilisateur dans PostgreSQL.
-    Retourne True si succès, False sinon.
+    Sauvegarde l'email d'un utilisateur dans PostgreSQL (par identifiant de compte).
+    Retourne True si succès, False sinon ; lève EmailAlreadyUsed si l'adresse appartient à un autre compte.
     """
+    from email_registry import EmailAlreadyUsed
     try:
-        # Préparer les données utilisateur si non fournies
-        if not user_data:
-            user_data = {
-                'email': email,
-                'has_custom_email': True,
-                'custom_email': email
-            }
-        else:
-            # Mettre à jour les données existantes
-            user_data['email'] = email
-            user_data['has_custom_email'] = True
-            user_data['custom_email'] = email
-        
-        # Utiliser la fonction générique create_or_update_user (maintenant PostgreSQL)
-        updated_user = create_or_update_user(app, user_data, platform)
-        
-        if updated_user:
-            logger.info(f"Email sauvegardé dans PostgreSQL pour user {user_id}: {email}")
+        if _set_user_email(user_id, email):
+            logger.info(f"Email sauvegardé dans PostgreSQL pour user {user_id}")
             return True
-        else:
-            logger.error(f"Erreur sauvegarde email dans PostgreSQL pour user {user_id}")
-            return False
-            
+        logger.error(f"Erreur sauvegarde email dans PostgreSQL pour user {user_id}")
+        return False
+    except EmailAlreadyUsed:
+        db.session.rollback()
+        raise
     except Exception as e:
+        db.session.rollback()
         logger.error(f"Erreur sauvegarde email dans PostgreSQL: {str(e)}")
         return False
 
@@ -143,51 +148,29 @@ def refresh_user_session_email(app, session_obj):
 def update_user_email(app, session_obj, user_id, platform, new_email):
     """
     Met à jour l'email dans la session et dans PostgreSQL.
-    Retourne True si succès, False sinon.
+    Retourne True si succès, False sinon ; lève EmailAlreadyUsed si l'adresse appartient à un autre compte.
+    `platform` est ignoré : le compte est retrouvé par son identifiant (la plateforme de session est celle du dépôt Git
+    connecté, pas l'identité du compte).
     """
+    from email_registry import EmailAlreadyUsed
     try:
-        # Valider le format de l'email
         if not new_email or '@' not in new_email:
-            logger.error(f"Email invalide: {new_email}")
+            logger.error("Email invalide")
             return False
-        
-        # Récupérer l'utilisateur existant
-        user = User.query.get(user_id)
-        
-        if not user:
+        if not _set_user_email(user_id, new_email):
             logger.error(f"Utilisateur {user_id} non trouvé pour mise à jour email")
             return False
-        
-        # 1. Mettre à jour PostgreSQL d'abord via create_or_update_user
-        user_data = {
-            'email': new_email,
-            'has_custom_email': True,
-            'custom_email': new_email,
-            'platform_id': session_obj.get('platform_id') or user.platform_id,
-            'username': session_obj.get('user_name') or user.username,
-            'name': session_obj.get('user_name') or user.name,
-            'avatar_url': session_obj.get('user_avatar') or user.avatar_url,
-            'access_token': session_obj.get('access_token') or user.access_token,
-            'refresh_token': session_obj.get('refresh_token') or user.refresh_token
-        }
-        
-        result = create_or_update_user(app, user_data, platform)
-        
-        if result:
-            # 2. METTRE À JOUR LA SESSION IMMÉDIATEMENT
-            session_obj['user_email'] = new_email
-            session_obj['has_custom_email'] = True
-            session_obj.modified = True  # Force Flask à sauvegarder le cookie de session
-            
-            logger.info(f"Email mis à jour avec succès dans PostgreSQL ET dans la session: {new_email}")
-            return True
-        else:
-            logger.error(f"Erreur lors de la sauvegarde de l'email dans PostgreSQL")
-            return False
-            
-    except Exception as e:
-        logger.error(f"Erreur mise à jour email: {str(e)}")
+        session_obj['user_email'] = new_email.strip().lower()
+        session_obj['has_custom_email'] = True
+        session_obj.modified = True
+        logger.info(f"Email mis à jour dans PostgreSQL ET dans la session (user {user_id})")
+        return True
+    except EmailAlreadyUsed:
         db.session.rollback()
+        raise
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur update_user_email: {str(e)}")
         return False
 
 

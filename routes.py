@@ -60,6 +60,7 @@ import html as html_module
 from urllib.parse import urlencode
 
 import git_tokens
+from email_registry import EmailAlreadyUsed
 from handlers import (
     login_required, get_oauth_config, generate_state_token, validate_state_token,
     create_or_update_user, get_user_email, get_user_repos, get_user_repositories,
@@ -201,8 +202,9 @@ def _open_repo_or_error(payload, repo_full_name):
     if not platform:
         return '', None, (jsonify({
             'success': False,
-            'error': 'No Git platform selected. Connect GitHub, GitLab or Bitbucket in Plugins or Settings.',
-            'code': 'no_platform'
+            'error': 'No Git platform connected. Open the Install page to connect GitHub, GitLab or Bitbucket.',
+            'code': 'no_platform',
+            'connect_url': '/integrations'
         }), 400)
 
     session_platform = session.get('user_platform')
@@ -1111,11 +1113,16 @@ def init_routes(app):
     @app.route('/auth/reconnect')
     @login_required
     def reconnect():
-        platform = session.get('user_platform')
-        if platform:
+        # Plateforme Git connectée : on relance SON autorisation, sans fermer la session (le compte ne change pas).
+        git_platform = session.get('git_connected_platform')
+        if git_platform:
+            return redirect(url_for('git_integration.connect_start', provider=git_platform))
+        # Compte e-mail (ou Indpns sans plateforme connectée) : il n'y a rien à « reconnecter » côté connexion.
+        platform = session.get('account_platform') or session.get('user_platform')
+        if platform in ('github', 'gitlab', 'bitbucket', 'indpns'):
             session.clear()
             return redirect(url_for('oauth_login', platform=platform))
-        return redirect(url_for('connect'))
+        return redirect(url_for('git_integration.integrations_page'))
     
     @app.route('/auth/<platform>')
     def oauth_login(platform):
@@ -1134,6 +1141,8 @@ def init_routes(app):
         """
         if platform not in OAUTH_CONFIG:
             abort(404)
+        for _k in ('oauth_purpose', 'oauth_purpose_state', 'oauth_purpose_ts'):
+            session.pop(_k, None)      # une connexion normale n'hérite jamais d'un flux « connecter une plateforme » abandonné
         
         # ============================================================
         # 🆕🆕🆕 CAS SPÉCIAL INDPNS
@@ -1232,18 +1241,31 @@ def init_routes(app):
         state = request.args.get('state')
         error = request.args.get('error')
         error_description = request.args.get('error_description', '')
+
+        # Ce retour appartient-il à « connecter une plateforme Git » (lancé depuis /integrations), ou à une connexion ?
+        # Le flux « connecter » est lié au paramètre `state` : un retour sans lui est toujours traité comme une connexion.
+        import git_connection as _gc_purpose
+        is_connect = _gc_purpose.consume_connect_purpose(state)
+
+        def _fail(code_):
+            if is_connect:
+                return redirect(url_for('git_integration.integrations_page', error=code_))
+            return redirect(url_for('connect', error=code_))
         
         if error:
             logger.error(f"Erreur OAuth {platform}: {error} - {error_description}")
-            return redirect(url_for('connect', error=error))
+            return _fail(error)
         
         if not code:
             logger.error(f"Pas de code OAuth pour {platform}")
-            return redirect(url_for('connect', error='no_code'))
+            return _fail('no_code')
         
         if not validate_state_token(state):
             logger.error(f"État OAuth invalide pour {platform}")
-            return redirect(url_for('connect', error='invalid_state'))
+            return _fail('invalid_state')
+
+        if is_connect and platform not in ('github', 'gitlab', 'bitbucket'):
+            return _fail('unsupported')
         
         try:
             # ============================================================
@@ -1301,7 +1323,10 @@ def init_routes(app):
                 user_data['refresh_token'] = refresh_token
                 
                 # 5. Crée ou met à jour l'utilisateur en DB
-                baserow_user = create_or_update_user(app, user_data, 'indpns')
+                try:
+                    baserow_user = create_or_update_user(app, user_data, 'indpns')
+                except EmailAlreadyUsed:
+                    return redirect(url_for('connect', error='email_in_use'))
                 
                 if not baserow_user:
                     logger.error("❌ Erreur création/mise à jour utilisateur Indpns")
@@ -1346,6 +1371,14 @@ def init_routes(app):
                     f"email={session.get('user_email')}"
                 )
                 
+                try:    # plateforme Git déjà connectée (Indpns n'est pas une plateforme Git)
+                    import git_connection as _gc
+                    _u = User.query.get(session['user_id'])
+                    if _u:
+                        _gc.apply_to_session(_u, login={'platform': 'indpns', 'token': access_token, 'user_data': user_data})
+                except Exception as _git_err:
+                    logger.warning(f"⚠️ Plateforme Git non synchronisée: {_git_err}")
+
                 # 10. Redirection vers le dashboard
                 return redirect(app.config['DASHBOARD_URL'])
             
@@ -1383,7 +1416,7 @@ def init_routes(app):
             
             if token_response.status_code != 200:
                 logger.error(f"Erreur récupération token {platform}: {token_response.status_code}")
-                return redirect(url_for('connect', error='token_error'))
+                return _fail('token_error')
             
             token_json = token_response.json()
             access_token = token_json.get('access_token')
@@ -1394,20 +1427,37 @@ def init_routes(app):
             
             if not access_token:
                 logger.error(f"Pas de token d'accès pour {platform}")
-                return redirect(url_for('connect', error='no_token'))
+                return _fail('no_token')
             
             user_data = get_user_info_from_platform(platform, access_token)
             
             if not user_data:
                 logger.error(f"Erreur récupération infos user {platform}")
-                return redirect(url_for('connect', error='userinfo_error'))
+                return _fail('userinfo_error')
             
             logger.info(f"User data récupéré: platform_id={user_data.get('platform_id')}, username={user_data.get('username')}")
+            
+            if is_connect:
+                # Connecter une plateforme au compte DÉJÀ connecté : aucun compte n'est créé, la session reste celle de l'utilisateur.
+                _uid = session.get('user_id')
+                if not _uid:
+                    return redirect(url_for('connect', error='invalid_state'))
+                import git_connection as _gc
+                _ok, _outcome = _gc.complete_connect(_uid, platform, token_json, user_data)
+                if not _ok:
+                    return redirect(url_for('git_integration.integrations_page', error=_outcome))
+                _u = User.query.get(_uid)
+                if _u:
+                    _gc.apply_to_session(_u)
+                return redirect(url_for('git_integration.integrations_page', connected=platform))
             
             user_data['access_token'] = access_token
             user_data['refresh_token'] = refresh_token
             
-            baserow_user = create_or_update_user(app, user_data, platform)
+            try:
+                baserow_user = create_or_update_user(app, user_data, platform)
+            except EmailAlreadyUsed:
+                return redirect(url_for('connect', error='email_in_use'))
             
             if baserow_user:
                 user_email = user_data.get('email')
@@ -1450,6 +1500,15 @@ def init_routes(app):
                 except Exception as reset_error:
                     logger.warning(f"⚠️ Erreur reset mensuel des quotas: {reset_error}")
                 
+                try:    # plateforme Git du compte : celle déjà connectée, sinon celle de cette connexion
+                    import git_connection as _gc
+                    _u = User.query.get(session['user_id'])
+                    if _u:
+                        _gc.apply_to_session(_u, login={'platform': platform, 'token': access_token, 'refresh_token': refresh_token,
+                                                        'expires_in': token_json.get('expires_in'),
+                                                        'scopes': str(token_json.get('scope') or ''), 'user_data': user_data})
+                except Exception as _git_err:
+                    logger.warning(f"⚠️ Plateforme Git non synchronisée: {_git_err}")
                 logger.info(f"Connexion réussie: {session.get('user_email')} via {platform}")
                 
                 return redirect(app.config['DASHBOARD_URL'])
@@ -1461,7 +1520,7 @@ def init_routes(app):
             logger.error(f"Exception OAuth {platform}: {str(e)}")
             import traceback
             traceback.print_exc()
-            return redirect(url_for('connect', error='server_error'))
+            return _fail('server_error')
     
     
     @app.route('/auth/logout')

@@ -776,3 +776,23 @@ def wallet_grant_route():
     except Exception as e:
         logger.error(f"Erreur wallet grant: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# ✉️ E-MAILS PARTAGÉS PAR PLUSIEURS COMPTES (avant la règle « un e-mail = un compte »)
+# ============================================================
+
+@admin_api_bp.route('/duplicate-emails', methods=['GET'])
+@admin_required
+def duplicate_emails_route():
+    """
+    Adresses utilisées par plusieurs comptes. Tant qu'il en reste, l'index unique PostgreSQL n'est pas créé (le contrôle applicatif
+    protège quand même les nouveaux comptes). Fusionne ou désactive ces comptes, puis redémarre l'application.
+    """
+    try:
+        import email_registry
+        groups = email_registry.duplicate_groups()
+        return jsonify({'success': True, 'count': len(groups), 'duplicates': groups}), 200
+    except Exception as e:
+        logger.error(f"Erreur duplicate-emails: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500

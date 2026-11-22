@@ -279,6 +279,11 @@ def create_or_update_user(app, user_data, platform):
         existing_user = User.query.filter_by(platform=platform, platform_id=str(platform_id)).first()
         
         if not existing_user:
+            # Une adresse e-mail = un seul compte : on REFUSE de créer un second compte avec la même adresse.
+            from email_registry import ensure_available
+            ensure_available(user_data.get('email'))
+            if user_data.get('custom_email'):
+                ensure_available(user_data.get('custom_email'))
             new_user = User(
                 email=user_data.get('email', ''),
                 custom_email=user_data.get('custom_email', ''),
@@ -316,8 +321,20 @@ def create_or_update_user(app, user_data, platform):
                 'Derniere_Connexion': new_user.last_login.isoformat() if new_user.last_login else None
             }
         else:
-            existing_user.email = user_data.get('email', existing_user.email)
-            existing_user.custom_email = user_data.get('custom_email', existing_user.custom_email)
+            # Changement d'adresse : accepté seulement si personne d'autre ne l'utilise (sinon on garde l'ancienne,
+            # la connexion elle-même reste valable : l'identité du compte est (plateforme, identifiant), pas l'e-mail).
+            from email_registry import is_taken, normalize
+            new_email = user_data.get('email', existing_user.email)
+            if not normalize(new_email):
+                new_email = existing_user.email      # e-mail privé chez le fournisseur : on garde l'adresse déjà enregistrée
+            if normalize(new_email) and normalize(new_email) != normalize(existing_user.email) and is_taken(new_email, existing_user.id):
+                logger.warning(f"⚠️ Adresse déjà utilisée par un autre compte : e-mail inchangé pour user {existing_user.id}")
+                new_email = existing_user.email
+            new_custom = user_data.get('custom_email', existing_user.custom_email)
+            if normalize(new_custom) and normalize(new_custom) != normalize(existing_user.custom_email) and is_taken(new_custom, existing_user.id):
+                new_custom = existing_user.custom_email
+            existing_user.email = new_email
+            existing_user.custom_email = new_custom
             existing_user.email_configured = user_data.get('has_custom_email', existing_user.email_configured)
             existing_user.name = user_data.get('name', user_data.get('username', existing_user.name))
             existing_user.username = user_data.get('username', existing_user.username)
@@ -348,6 +365,18 @@ def create_or_update_user(app, user_data, platform):
             }
     except Exception as e:
         db.session.rollback()
+        from email_registry import EmailAlreadyUsed
+        if isinstance(e, EmailAlreadyUsed):
+            logger.warning(f"⛔ Création refusée : adresse e-mail déjà utilisée ({platform})")
+            raise
+        try:
+            from sqlalchemy.exc import IntegrityError
+            if isinstance(e, IntegrityError) and 'uq_users_email_lower' in str(e):
+                raise EmailAlreadyUsed(user_data.get('email', ''))
+        except EmailAlreadyUsed:
+            raise
+        except Exception:
+            pass
         logger.error(f"Exception create_or_update_user: {str(e)}")
         return None
 

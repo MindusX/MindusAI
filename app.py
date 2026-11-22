@@ -1073,6 +1073,16 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # 🔗 Connexion d'une plateforme Git (GitHub / GitLab / Bitbucket), une à la fois
+    try:
+        from git_integration_routes import git_integration_bp
+        app.register_blueprint(git_integration_bp)
+        force_log("🔗✅ Intégration Git : blueprint ENREGISTRÉ")
+    except Exception as e:
+        force_log(f"❌ Erreur enregistrement intégration Git: {e}")
+        import traceback
+        traceback.print_exc()
+
     try:
         from api_public_routes import api_public_bp
         app.register_blueprint(api_public_bp)

@@ -981,6 +981,59 @@ def run_migrations(db):
             logger.info("✅ Table 'credit_packs' déjà présente")
         
         # ============================================================
+        # 🔗 MIGRATION: connexion à UNE plateforme Git par utilisateur (git_connections)
+        # ============================================================
+        if 'git_connections' not in tables:
+            logger.info("🔄 Migration: Création de la table 'git_connections'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS git_connections (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    provider VARCHAR(20) NOT NULL,
+                    provider_user_id VARCHAR(120) NOT NULL,
+                    provider_username VARCHAR(200),
+                    provider_name VARCHAR(200),
+                    avatar_url VARCHAR(500),
+                    access_token_enc TEXT NOT NULL,
+                    refresh_token_enc TEXT,
+                    expires_at TIMESTAMP,
+                    scopes TEXT,
+                    connected_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW(),
+                    CONSTRAINT uq_git_connections_user UNIQUE (user_id),
+                    CONSTRAINT uq_git_connections_identity UNIQUE (provider, provider_user_id)
+                );
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'git_connections' créée")
+        else:
+            logger.info("✅ Table 'git_connections' déjà présente")
+
+        # ============================================================
+        # ✉️ MIGRATION: UNE adresse e-mail = UN compte (toutes plateformes confondues)
+        # ============================================================
+        try:
+            dup = db.session.execute(text("""
+                SELECT lower(email) AS e, COUNT(*) AS n FROM users
+                WHERE email IS NOT NULL AND email <> ''
+                GROUP BY lower(email) HAVING COUNT(*) > 1 ORDER BY n DESC LIMIT 20
+            """)).fetchall()
+            if dup:
+                logger.warning(
+                    f"⚠️ {len(dup)}+ adresse(s) e-mail sont partagées par plusieurs comptes : l'index unique N'EST PAS créé. "
+                    "Les nouveaux comptes restent protégés par le contrôle applicatif. Liste complète : "
+                    "GET /admin/api/duplicate-emails — fusionne ou désactive ces comptes, puis redémarre pour créer l'index.")
+            else:
+                db.session.execute(text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower ON users (lower(email)) "
+                    "WHERE email IS NOT NULL AND email <> '';"))
+                db.session.commit()
+                logger.info("✅ Index unique 'uq_users_email_lower' en place")
+        except Exception as email_idx_err:
+            db.session.rollback()
+            logger.warning(f"⚠️ Index unique des e-mails non créé : {email_idx_err}")
+
+        # ============================================================
         # 💳 MIGRATION: portefeuille unique (credit_ledger) + coût IA (ai_cost_log)
         # ============================================================
         if 'credit_ledger' not in tables:

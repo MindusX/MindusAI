@@ -22,7 +22,10 @@
 | — | **Suppression de compte réelle** : avant, la route vidait seulement la session et le compte restait dans la base. Maintenant : annulation de l'abonnement Stripe, puis suppression de toutes les données dans une transaction (rollback si erreur) ; `credit_ledger` et `ai_cost_log` conservés anonymisés ; le Super Admin ne peut pas se supprimer | `account_deletion.py`, `routes.py`, `templates/parametre.html` |
 | — | **Téléchargement du ZIP créé par l'IA** : téléchargement natif du navigateur (fonctionne aussi sur mobile et dans l'application installée), vérification du lien avant le clic, messages d'erreur clairs, lien de secours visible ; jeton d'archive corrigé (2 % des archives étaient introuvables) ; la route répond 401 JSON au lieu de rediriger vers la page de connexion | `templates/mindus_forge.html`, `static/css/forge_chat_ui.css`, `zip_builder.py`, `chat_stream_routes.py` |
 | — | **Inscription et connexion par e-mail + mot de passe** (prénom, nom, e-mail, mot de passe, confirmation, acceptation des conditions) en plus des 4 fournisseurs ; page de connexion : formulaire en haut, 4 boutons logo seul alignés en bas ; mot de passe oublié ; vérification d'adresse | `email_auth.py`, `mailer.py`, `models_core.py`, `migrations.py`, `payments_handlers.py`, `routes.py`, `app.py`, `templates/conect.html`, `templates/reset_password.html` |
-| — | Tests (77) | `tests/test_wallet_logic.py`, `tests/test_account_deletion.py`, `tests/test_zip_builder.py`, `tests/test_email_auth.py` |
+| — | **Un e-mail = un compte** (toutes méthodes de connexion) : refus serveur à l'inscription, à la connexion OAuth et au changement d'adresse ; index unique PostgreSQL ; rapport admin des doublons existants | `email_registry.py`, `handlers.py`, `email_handlers.py`, `email_routes.py`, `email_auth.py`, `routes.py`, `migrations.py`, `admin_api_routes.py` |
+| — | **Connexion à UNE plateforme Git** (GitHub, GitLab ou Bitbucket) pour tous les comptes, quelle que soit la façon de se connecter : page `/integrations`, bouton **Install** et bandeau dans le dashboard, déconnexion obligatoire avant de changer de plateforme, jetons chiffrés, renouvellement automatique des jetons courts, session synchronisée | `models_git.py`, `git_connection.py`, `git_integration_routes.py`, `templates/integrations.html`, `templates/dashboard.html`, `templates/mindus_forge.html`, `routes.py`, `app.py`, `models.py`, `migrations.py`, `account_deletion.py` |
+| — | Page de connexion sans carte (champs et boutons directement sur la page) | `templates/conect.html` |
+| — | Tests (123) | `tests/test_wallet_logic.py`, `tests/test_account_deletion.py`, `tests/test_zip_builder.py`, `tests/test_email_auth.py`, `tests/test_git_connection.py`, `tests/test_email_uniqueness.py` |
 
 ## 2. Prix de départ (à recalibrer avec le rapport de coût réel)
 
@@ -82,6 +85,37 @@
 
 **Corrigés dans ce lot** : chat sans limite ni facturation ; fausses statistiques sur la page de connexion ; anciens chiffres sur `credits.html` et `vip.html`. (L'API publique ne contient aucun endpoint qui lance de l'IA : il n'y avait rien à facturer, seul `/credits` a été corrigé.)
 
+## 6quater. Plateforme Git connectée et unicité des e-mails
+
+**Comment ça marche**
+- Chaque compte (e-mail, Indpns, GitHub, GitLab ou Bitbucket) peut connecter UNE plateforme Git depuis `/integrations` (bouton **Install** du dashboard). Pour en utiliser une autre : déconnecter la première, puis connecter la nouvelle. Le serveur refuse sinon (`disconnect_first`).
+- Se connecter avec GitHub/GitLab/Bitbucket connecte automatiquement cette plateforme si aucune autre n'est déjà connectée. Si une autre l'est, elle reste la plateforme des dépôts.
+- Un compte GitHub/GitLab/Bitbucket ne peut être lié qu'à UN seul compte Mindus (`identity_in_use`).
+- Le flux réutilise l'URL de retour OAuth DÉJÀ déclarée chez chaque fournisseur (`/auth/<plateforme>/callback`) : **aucune application OAuth à reconfigurer**. Il est lié au paramètre `state` et à usage unique.
+- Les jetons de ces connexions sont stockés **chiffrés** (clé : `TOKEN_ENCRYPTION_KEY`, sinon dérivée de `SECRET_KEY`). Si tu changes `SECRET_KEY`, les jetons deviennent illisibles : les utilisateurs devront reconnecter leur plateforme. Définis `TOKEN_ENCRYPTION_KEY` (clé Fernet : `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) pour ne pas dépendre de `SECRET_KEY`.
+- Les anciennes sessions et les anciens comptes OAuth sont repris automatiquement : le jeton déjà enregistré devient leur connexion au premier chargement de page, sans reconnexion.
+- Dans la session, `user_platform` et `access_token` désignent maintenant la plateforme Git **connectée** (c'est ce que lit tout le code des dépôts). L'identité du compte est dans `session['account_platform']` et dans `users.platform`. Pour un futur développement : ne retrouve jamais un compte avec `session['user_platform']`, utilise `session['user_id']`.
+
+**Un e-mail = un compte**
+- Refus à l'inscription par e-mail, à la création d'un compte OAuth dont l'adresse est déjà prise (message « adresse déjà utilisée, connecte-toi avec la méthode d'origine »), et au changement d'adresse (réponse 409).
+- Un compte OAuth déjà existant dont le fournisseur renvoie une adresse déjà prise garde son ancienne adresse (il peut quand même se connecter). Une adresse vide ne remplace plus l'adresse enregistrée.
+- Un compte créé par e-mail ne peut pas changer son adresse depuis les paramètres (c'est son identifiant de connexion) : il faudrait revérifier la nouvelle adresse.
+- **Migration** : au démarrage l'index unique `uq_users_email_lower` est créé SEULEMENT s'il n'y a aucun doublon. Si des doublons existent déjà (probable : une même personne connectée avec GitHub puis GitLab), l'index n'est pas créé, un avertissement est écrit dans les logs et `GET /admin/api/duplicate-emails` (admin) liste les comptes concernés. Le contrôle applicatif protège quand même tous les nouveaux comptes. Fusionne ou désactive les doublons, puis redémarre pour créer l'index.
+
+**À savoir / limites**
+- Les jetons personnels et ceux des Plugins (`git_tokens.py`, stockés en clair) restent indépendants de cette règle : ils continuent à permettre d'autres plateformes. La règle « une seule plateforme » s'applique à la connexion OAuth. Dis-moi si tu veux aussi restreindre les jetons personnels.
+- Le jeton OAuth d'origine des anciens comptes reste en clair dans `users.access_token` tant qu'ils ne se déconnectent pas ; il est effacé à la déconnexion. À chiffrer ou supprimer dans un second temps.
+- Bitbucket n'apparaît « non configuré » que si `BITBUCKET_CLIENT_ID` est absent chez toi.
+- Non testé contre de vrais GitHub / GitLab / Bitbucket ni contre PostgreSQL : seuls la logique, les routes, la page et le comportement dans le navigateur le sont.
+
+**À tester sur une copie de ta base**
+1. Compte e-mail : dashboard → **Install** → GitHub → autoriser → retour sur `/integrations` « connecté » → ouvrir le forge : les dépôts se chargent.
+2. Même compte : GitLab est grisé (« Disconnect the current platform first »). Déconnecter GitHub, connecter GitLab.
+3. Un autre compte Mindus essaie de connecter le même compte GitLab : refusé.
+4. Compte créé avec GitHub : ouvrir le dashboard sans se reconnecter : la pastille « GitHub · @ton-nom » apparaît.
+5. Inscription par e-mail avec l'adresse d'un compte GitHub existant : refusée.
+6. Vérifier dans les logs au démarrage : table `git_connections` et index `uq_users_email_lower` (ou l'avertissement sur les doublons).
+
 ## 6ter. Inscription par e-mail : configuration et limites
 
 **Variables d'environnement (toutes facultatives)**
@@ -93,6 +127,7 @@
 | `EMAIL_SIGNUP_REQUIRE_VERIFICATION` | `0` pour ne pas exiger la vérification d'adresse même si les e-mails sont configurés |
 | `TRUSTED_PROXY_HOPS` | nombre de proxys devant ton application (1 sur Render ; 2 si tu ajoutes Cloudflare). Sert aux limites par IP |
 | `ALLOWED_ORIGINS` | autres noms de domaine autorisés à appeler l'inscription (séparés par des virgules) |
+| `TOKEN_ENCRYPTION_KEY` | clé Fernet pour chiffrer les jetons des plateformes Git connectées (sinon dérivée de `SECRET_KEY`) |
 
 **Comportement selon la configuration**
 - **E-mails configurés** : un lien de confirmation est envoyé ; les 12 crédits gratuits ne sont donnés qu'après le clic (sinon des comptes jetables les multiplieraient) ; « Forgot password? » apparaît.

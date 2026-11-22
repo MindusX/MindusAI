@@ -13,6 +13,7 @@ from email_handlers import (
     update_user_email
 )
 import logging
+from email_registry import EmailAlreadyUsed
 
 logger = logging.getLogger(__name__)
 
@@ -50,13 +51,21 @@ def init_email_routes(app):
             if not new_email or '@' not in new_email:
                 return jsonify({'success': False, 'error': 'Invalid email address'}), 400
             
-            platform = session.get('user_platform')
-            
-            if not user_id or not platform:
+            if not user_id:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-            
-            # Cette fonction met à jour Baserow ET la session
-            success = update_user_email(app, session, user_id, platform, new_email)
+
+            # Un compte créé avec e-mail + mot de passe : l'adresse EST l'identifiant de connexion. Elle ne se change pas
+            # d'un simple clic (il faudrait revérifier la nouvelle adresse) : on refuse plutôt que de casser la connexion.
+            if session.get('account_platform') == 'email':
+                return jsonify({'success': False, 'code': 'email_is_login',
+                                'error': 'Your email address is your sign-in identifier and cannot be changed here.'}), 400
+
+            # Cette fonction met à jour PostgreSQL ET la session (compte retrouvé par identifiant)
+            try:
+                success = update_user_email(app, session, user_id, None, new_email)
+            except EmailAlreadyUsed:
+                return jsonify({'success': False, 'code': 'email_in_use',
+                                'error': 'This email address is already used by another account.'}), 409
             
             if success:
                 logger.info(f"Email mis à jour avec succès: {new_email}")
