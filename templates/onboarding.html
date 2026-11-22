@@ -2,16 +2,12 @@
     Données enregistrées avec les API de profil existantes (/api/profile/...). -#}
 {% set T = {
   'saving': _('Saving…'), 'error': _('Something went wrong. Please try again.'),
-  'name_required': _('Please enter your name.'),
-  'exp_incomplete': _('Add the company, the job title and the start date, or clear the form.'),
-  'edu_incomplete': _('Add the school and the start year, or clear the form.'),
   'skill_exists': _('You already added this skill.'),
   'photo_type': _('Please choose an image file.'),
   'photo_size': _('This image is too large (8 MB max).'),
   'uploading': _('Uploading…'), 'change_photo': _('Change photo'), 'add_photo': _('Add a photo'),
   'continue': _('Continue'), 'finish': _('Finish and go to my dashboard'),
-  'skip_confirm': _('Skip the rest of the setup? You can complete your profile anytime from your profile page.'),
-  'present': _('Present'), 'remove': _('Remove'), 'profile_strength': _('Profile strength')
+  'skip_confirm': _('Skip the rest of the setup? You can complete your profile anytime from your profile page.'), 'remove': _('Remove'), 'profile_strength': _('Profile strength')
 } %}
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
@@ -115,107 +111,22 @@
     <div class="ob-card">
         <div class="ob-loading" id="loading">{{ _("Loading your profile…") }}</div>
 
-        <!-- ÉTAPE 1 : bases -->
+        <!-- ÉTAPE 1 : photo + sous-titre (headline) -->
         <section class="ob-step" data-step="1">
-            <h1>{{ _("Welcome! Let's set up your profile") }}</h1>
-            <p class="ob-sub">{{ _("People are more likely to connect with you and offer you work when your profile is complete.") }}</p>
-            <div class="ob-field"><label for="f_name">{{ _("Full name") }}</label>
-                <input class="ob-in" id="f_name" maxlength="255" autocomplete="name"></div>
-            <div class="ob-field"><label for="f_location">{{ _("Where are you based?") }} <span class="hint">({{ _("city, country") }})</span></label>
-                <input class="ob-in" id="f_location" maxlength="255" autocomplete="address-level2" placeholder="{{ _('e.g. Paris, France') }}"></div>
-        </section>
-
-        <!-- ÉTAPE 2 : photo -->
-        <section class="ob-step" data-step="2">
-            <h1>{{ _("Add a profile photo") }}</h1>
-            <p class="ob-sub">{{ _("A clear photo of your face helps people recognise you. JPG, PNG or WebP, 8 MB max.") }}</p>
+            <h1>{{ _("Add a photo and a headline") }}</h1>
+            <p class="ob-sub">{{ _("They appear under your name everywhere on the platform. JPG, PNG or WebP, 8 MB max.") }}</p>
             <div class="ob-photo">
                 <img id="avatarImg" src="/static/default-avatar.png" alt="">
                 <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
                 <button type="button" class="ob-btn" id="avatarBtn">{{ _("Add a photo") }}</button>
             </div>
-        </section>
-
-        <!-- ÉTAPE 3 : titre, à propos, domaine -->
-        <section class="ob-step" data-step="3">
-            <h1>{{ _("What do you do?") }}</h1>
-            <p class="ob-sub">{{ _("Your headline appears under your name everywhere on the platform.") }}</p>
-            <div class="ob-field"><label for="f_headline">{{ _("Headline") }}</label>
+            <div class="ob-field" style="margin-top:22px"><label for="f_headline">{{ _("Headline") }}</label>
                 <input class="ob-in" id="f_headline" maxlength="255" placeholder="{{ _('e.g. Full-stack developer · Python & React') }}"></div>
-            <div class="ob-row">
-                <div class="ob-field"><label for="f_category">{{ _("Profession") }}</label>
-                    <input class="ob-in" id="f_category" maxlength="120" placeholder="{{ _('e.g. Software engineer') }}"></div>
-                <div class="ob-field"><label for="f_industry">{{ _("Industry") }}</label>
-                    <input class="ob-in" id="f_industry" maxlength="120" placeholder="{{ _('e.g. Technology') }}"></div>
-            </div>
-            <div class="ob-field"><label for="f_bio">{{ _("About you") }} <span class="hint">({{ _("optional") }})</span></label>
-                <textarea class="ob-ta" id="f_bio" maxlength="2600" placeholder="{{ _('A few sentences about your background and what you are looking for.') }}"></textarea></div>
         </section>
 
-        <!-- ÉTAPE 4 : expérience -->
-        <section class="ob-step" data-step="4">
-            <h1>{{ _("Your most recent experience") }}</h1>
-            <p class="ob-sub">{{ _("Add your current or latest job. You can add more later from your profile.") }}</p>
-            <ul class="ob-added" id="expList"></ul>
-            <div class="ob-row">
-                <div class="ob-field"><label for="x_title">{{ _("Job title") }}</label><input class="ob-in" id="x_title" maxlength="255"></div>
-                <div class="ob-field"><label for="x_company">{{ _("Company") }}</label><input class="ob-in" id="x_company" maxlength="255"></div>
-            </div>
-            <div class="ob-row">
-                <div class="ob-field"><label for="x_type">{{ _("Employment type") }}</label>
-                    <select class="ob-sel" id="x_type">
-                        <option value="">—</option>
-                        <option value="full_time">{{ _("Full-time") }}</option>
-                        <option value="part_time">{{ _("Part-time") }}</option>
-                        <option value="freelance">{{ _("Freelance") }}</option>
-                        <option value="internship">{{ _("Internship") }}</option>
-                        <option value="contract">{{ _("Contract") }}</option>
-                    </select></div>
-                <div class="ob-field"><label for="x_loc">{{ _("Location") }}</label><input class="ob-in" id="x_loc" maxlength="255"></div>
-            </div>
-            <label class="ob-check"><input type="checkbox" id="x_current"> {{ _("I currently work here") }}</label>
-            <div class="ob-row">
-                <div class="ob-field"><label for="x_start">{{ _("Start date") }}</label><input class="ob-in" type="month" id="x_start"></div>
-                <div class="ob-field" id="x_end_wrap"><label for="x_end">{{ _("End date") }}</label><input class="ob-in" type="month" id="x_end"></div>
-            </div>
-            <div class="ob-field"><label for="x_desc">{{ _("Description") }} <span class="hint">({{ _("optional") }})</span></label>
-                <textarea class="ob-ta" id="x_desc" style="min-height:80px" maxlength="2000"></textarea></div>
-            <button type="button" class="ob-btn" id="expAdd">{{ _("Save this experience") }}</button>
-        </section>
-
-        <!-- ÉTAPE 5 : formation -->
-        <section class="ob-step" data-step="5">
-            <h1>{{ _("Your education") }}</h1>
-            <p class="ob-sub">{{ _("Where did you study? Schools and diplomas help people trust your profile.") }}</p>
-            <ul class="ob-added" id="eduList"></ul>
-            <div class="ob-field"><label for="e_school">{{ _("School or university") }}</label><input class="ob-in" id="e_school" maxlength="255"></div>
-            <div class="ob-row">
-                <div class="ob-field"><label for="e_degree">{{ _("Degree") }}</label><input class="ob-in" id="e_degree" maxlength="255" placeholder="{{ _('e.g. Bachelor') }}"></div>
-                <div class="ob-field"><label for="e_field">{{ _("Field of study") }}</label><input class="ob-in" id="e_field" maxlength="255"></div>
-            </div>
-            <div class="ob-row">
-                <div class="ob-field"><label for="e_start">{{ _("Start year") }}</label><input class="ob-in" type="number" id="e_start" min="1950" max="2100" placeholder="2019"></div>
-                <div class="ob-field"><label for="e_end">{{ _("End year (or expected)") }}</label><input class="ob-in" type="number" id="e_end" min="1950" max="2100" placeholder="2023"></div>
-            </div>
-            <button type="button" class="ob-btn" id="eduAdd">{{ _("Save this education") }}</button>
-        </section>
-
-        <!-- ÉTAPE 6 : compétences -->
-        <section class="ob-step" data-step="6">
-            <h1>{{ _("What are your top skills?") }}</h1>
-            <p class="ob-sub">{{ _("Add at least 3 skills so people can find you. Press Enter after each one.") }}</p>
-            <div class="ob-field" style="display:flex;gap:8px">
-                <input class="ob-in" id="s_input" maxlength="100" placeholder="{{ _('e.g. Python') }}">
-                <button type="button" class="ob-btn" id="s_add">{{ _("Add") }}</button>
-            </div>
-            <div class="ob-chips" id="skillChips"></div>
-            <p class="ob-sub" style="margin:14px 0 0;font-size:12px">{{ _("Suggestions") }}</p>
-            <div class="ob-chips" id="skillSuggest"></div>
-        </section>
-
-        <!-- ÉTAPE 7 : travail & contact -->
-        <section class="ob-step" data-step="7">
-            <h1>{{ _("Work and contact preferences") }}</h1>
+        <!-- ÉTAPE 2 : ouvert au travail / recrutement / contact -->
+        <section class="ob-step" data-step="2">
+            <h1>{{ _("Work and recruitment") }}</h1>
             <p class="ob-sub">{{ _("Choose how other members can reach you. You can change this anytime in your profile settings.") }}</p>
             <div class="ob-toggle-box">
                 <label class="ob-check" style="margin-bottom:0"><input type="checkbox" id="w_open"> <span><b>{{ _("Open to work") }}</b><br>
@@ -239,6 +150,19 @@
             </div>
         </section>
 
+        <!-- ÉTAPE 3 : compétences -->
+        <section class="ob-step" data-step="3">
+            <h1>{{ _("What are your top skills?") }}</h1>
+            <p class="ob-sub">{{ _("Add at least 3 skills so people can find you. Press Enter after each one.") }}</p>
+            <div class="ob-field" style="display:flex;gap:8px">
+                <input class="ob-in" id="s_input" maxlength="100" placeholder="{{ _('e.g. Python') }}">
+                <button type="button" class="ob-btn" id="s_add">{{ _("Add") }}</button>
+            </div>
+            <div class="ob-chips" id="skillChips"></div>
+            <p class="ob-sub" style="margin:14px 0 0;font-size:12px">{{ _("Suggestions") }}</p>
+            <div class="ob-chips" id="skillSuggest"></div>
+        </section>
+
         <div class="ob-msg" id="msg" role="alert"></div>
 
         <div class="ob-actions" id="actions" hidden>
@@ -257,7 +181,7 @@
   var T = {{ T|tojson }};
   var TOTAL = {{ total_steps|int }};
   var SUGGESTIONS = ['Python', 'JavaScript', 'React', 'SQL', 'Project Management', 'Communication', 'Data Analysis', 'UI/UX Design', 'Marketing', 'Teamwork'];
-  var state = { step: 1, skipped: [], skills: [], expList: [], eduList: [], d: {}, busy: false };
+  var state = { step: 1, skipped: [], skills: [], d: {}, busy: false };
 
   function $(id) { return document.getElementById(id); }
   function msg(t) { $('msg').textContent = t || ''; }
@@ -277,42 +201,24 @@
   // ---- force du profil (indicatif) ----
   function strength() {
     var d = state.d, p = 0;
-    if (d.has_avatar) p += 20;
-    if ((d.headline || '').trim()) p += 15;
-    if ((d.location || '').trim()) p += 10;
-    if ((d.bio || '').trim()) p += 10;
-    if ((d.experiences_count || 0) + state.expList.length) p += 15;
-    if ((d.educations_count || 0) + state.eduList.length) p += 10;
-    if (state.skills.length >= 3) p += 10; else if (state.skills.length) p += 5;
-    if (d.open_to_work || d.hiring) p += 10;
+    if (d.has_avatar) p += 30;
+    if ((d.headline || '').trim()) p += 25;
+    if (state.skills.length >= 3) p += 25; else if (state.skills.length) p += 12;
+    if (d.open_to_work || d.hiring) p += 20;
     return Math.min(p, 100);
   }
   function render() {
-    var steps = document.querySelectorAll('.ob-step');
-    steps.forEach(function (s) { s.classList.toggle('active', +s.getAttribute('data-step') === state.step); });
+    document.querySelectorAll('.ob-step').forEach(function (s) { s.classList.toggle('active', +s.getAttribute('data-step') === state.step); });
     $('stepLabel').textContent = state.step + ' / ' + TOTAL;
     $('stepBar').style.width = ((state.step - 1) / TOTAL * 100 + 100 / TOTAL * 0.6) + '%';
     var s = strength(); $('strengthBar').style.width = s + '%'; $('strengthPct').textContent = s + '%';
     $('btnBack').style.visibility = state.step === 1 ? 'hidden' : 'visible';
-    $('btnSkip').style.display = state.step === 1 ? 'none' : '';      // l'étape 1 (nom) n'est pas ignorable
     $('btnNext').textContent = state.step === TOTAL ? T.finish : T['continue'];
     msg('');
     window.scrollTo(0, 0);
   }
 
-  // ---- affichage des listes ----
-  function monthYear(iso) { if (!iso) return ''; var p = iso.split('-'); return p[0] + (p[1] ? '-' + p[1] : ''); }
-  function li(title, sub) {
-    var el = document.createElement('li'), d = document.createElement('div');
-    d.textContent = title; var sm = document.createElement('small'); sm.textContent = sub || ''; d.appendChild(sm);
-    el.appendChild(d); return el;
-  }
-  function renderLists() {
-    var e = $('expList'); e.innerHTML = '';
-    state.expList.forEach(function (x) { e.appendChild(li(x.title + ' · ' + x.company, monthYear(x.start_date) + ' – ' + (x.is_current ? T.present : monthYear(x.end_date)))); });
-    var u = $('eduList'); u.innerHTML = '';
-    state.eduList.forEach(function (x) { u.appendChild(li(x.school, [x.degree, x.field_of_study].filter(Boolean).join(' · ') + ' ' + (x.start_year || '') + (x.end_year ? ' – ' + x.end_year : ''))); });
-  }
+  // ---- compétences ----
   function renderSkills() {
     var c = $('skillChips'); c.innerHTML = '';
     state.skills.forEach(function (s) {
@@ -341,7 +247,7 @@
     }).catch(fail);
   }
 
-  // ---- enregistrement par étape (retourne une promesse : true = on peut avancer) ----
+  // ---- enregistrement par étape (promesse : true = on peut avancer) ----
   function putProfile(payload) {
     return api('PUT', '/api/profile/me', payload).then(function (j) {
       if (!j.success) { msg(j.error || T.error); return false; }
@@ -349,60 +255,19 @@
       return true;
     });
   }
-  function monthToDate(v) { return v ? v + '-01' : null; }
-
-  function saveExperience() {
-    var title = $('x_title').value.trim(), company = $('x_company').value.trim(), start = $('x_start').value;
-    var any = title || company || start || $('x_desc').value.trim() || $('x_loc').value.trim();
-    if (!any) return Promise.resolve(true);
-    if (!title || !company || !start) { msg(T.exp_incomplete); return Promise.resolve(false); }
-    var cur = $('x_current').checked, end = $('x_end').value;
-    var body = { title: title, company: company, start_date: monthToDate(start), is_current: cur,
-                 end_date: cur ? null : monthToDate(end), description: $('x_desc').value.trim(),
-                 location: $('x_loc').value.trim(), employment_type: $('x_type').value };
-    return api('POST', '/api/profile/experiences', body).then(function (j) {
-      if (!j.success) { msg(j.error || T.error); return false; }
-      state.expList.push(j.experience);
-      ['x_title', 'x_company', 'x_start', 'x_end', 'x_desc', 'x_loc', 'x_type'].forEach(function (i) { $(i).value = ''; });
-      $('x_current').checked = false; toggleEnd(); renderLists(); return true;
-    });
-  }
-  function saveEducation() {
-    var school = $('e_school').value.trim(), sy = $('e_start').value, ey = $('e_end').value;
-    var any = school || $('e_degree').value.trim() || $('e_field').value.trim() || sy || ey;
-    if (!any) return Promise.resolve(true);
-    if (!school || !sy) { msg(T.edu_incomplete); return Promise.resolve(false); }
-    var body = { school: school, degree: $('e_degree').value.trim(), field_of_study: $('e_field').value.trim(),
-                 start_date: sy + '-01-01', end_date: ey ? ey + '-12-31' : null, is_current: !ey };
-    return api('POST', '/api/profile/educations', body).then(function (j) {
-      if (!j.success) { msg(j.error || T.error); return false; }
-      var e = j.education || {}; e.start_year = sy; e.end_year = ey; state.eduList.push(e);
-      ['e_school', 'e_degree', 'e_field', 'e_start', 'e_end'].forEach(function (i) { $(i).value = ''; });
-      renderLists(); return true;
-    });
-  }
-
   function saveStep(step) {
-    switch (step) {
-      case 1:
-        var name = $('f_name').value.trim();
-        if (!name) { msg(T.name_required); return Promise.resolve(false); }
-        return putProfile({ name: name, location: $('f_location').value.trim() });
-      case 3:
-        return putProfile({ headline: $('f_headline').value.trim(), category: $('f_category').value.trim(),
-                            industry: $('f_industry').value.trim(), bio: $('f_bio').value.trim() });
-      case 4: return saveExperience();
-      case 5: return saveEducation();
-      case 6:
-        if ($('s_input').value.trim()) addSkill($('s_input').value);
-        return Promise.resolve(true);
-      case 7:
-        var open = $('w_open').checked, priv = document.querySelector('input[name="privacy"]:checked');
-        return putProfile({ open_to_work: open, open_to_work_titles: open ? $('w_titles').value.trim() : '',
-                            open_to_work_details: open ? $('w_details').value.trim() : '', hiring: $('w_hiring').checked,
-                            connection_privacy: priv ? priv.value : 'everyone' });
-      default: return Promise.resolve(true);      // étape 2 : la photo est envoyée dès qu'elle est choisie
+    if (step === 1) {          // la photo est envoyée dès qu'elle est choisie ; ici seulement le sous-titre
+      var hl = $('f_headline').value.trim();
+      return hl === (state.d.headline || '') ? Promise.resolve(true) : putProfile({ headline: hl });
     }
+    if (step === 2) {
+      var open = $('w_open').checked, priv = document.querySelector('input[name="privacy"]:checked');
+      return putProfile({ open_to_work: open, open_to_work_titles: open ? $('w_titles').value.trim() : '',
+                          open_to_work_details: open ? $('w_details').value.trim() : '', hiring: $('w_hiring').checked,
+                          connection_privacy: priv ? priv.value : 'everyone' });
+    }
+    if ($('s_input').value.trim()) addSkill($('s_input').value);
+    return Promise.resolve(true);
   }
 
   function remember() { api('POST', '/api/onboarding/progress', { step: state.step, skipped: state.skipped }).catch(function () {}); }
@@ -454,10 +319,6 @@
   };
 
   // ---- divers ----
-  function toggleEnd() { $('x_end_wrap').style.display = $('x_current').checked ? 'none' : ''; }
-  $('x_current').onchange = toggleEnd;
-  $('expAdd').onclick = function () { if (state.busy) return; busy(true); saveExperience().then(function () { busy(false); render(); }).catch(function (e) { busy(false); fail(e); }); };
-  $('eduAdd').onclick = function () { if (state.busy) return; busy(true); saveEducation().then(function () { busy(false); render(); }).catch(function (e) { busy(false); fail(e); }); };
   $('s_add').onclick = function () { addSkill($('s_input').value); };
   $('s_input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addSkill(this.value); } });
   $('w_open').onchange = function () { $('w_open_fields').style.display = this.checked ? 'block' : 'none'; };
@@ -472,15 +333,14 @@
     if (!j.success) { $('loading').textContent = j.error || T.error; return; }
     if (j.status !== 'pending') { window.location.href = '/dashboard'; return; }
     var d = j.data; state.d = d; state.skipped = j.skipped_steps || []; state.skills = d.skills || [];
-    $('f_name').value = d.name; $('f_location').value = d.location; $('f_headline').value = d.headline;
-    $('f_category').value = d.category; $('f_industry').value = d.industry; $('f_bio').value = d.bio;
+    $('f_headline').value = d.headline;
     $('w_open').checked = d.open_to_work; $('w_titles').value = d.open_to_work_titles; $('w_details').value = d.open_to_work_details;
     $('w_open_fields').style.display = d.open_to_work ? 'block' : 'none'; $('w_hiring').checked = d.hiring;
     var r = document.querySelector('input[name="privacy"][value="' + d.connection_privacy + '"]') || document.querySelector('input[name="privacy"][value="everyone"]');
     r.checked = true;
     $('avatarImg').src = d.avatar_url; $('avatarBtn').textContent = d.has_avatar ? T.change_photo : T.add_photo;
     $('loading').style.display = 'none'; $('progress').hidden = false; $('actions').hidden = false;
-    renderSkills(); toggleEnd(); state.step = j.current_step || 1; render();
+    renderSkills(); state.step = j.current_step || 1; render();
   }).catch(function (e) { if (!e || e.message !== 'auth') $('loading').textContent = T.error; });
 })();
 </script>
