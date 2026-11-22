@@ -1,11 +1,10 @@
-# Correctif : un utilisateur suspendu se connecte, puis est redirigé vers la page de suspension
+# Correctif : « Ce compte a été désactivé » à la connexion
 
-Remplacer 3 fichiers (mêmes chemins) :
-- account_moderation.py
-- email_auth.py
-- templates/suspended.html
+Remplacer 2 fichiers à la racine du projet : account_moderation.py et email_auth.py.
+(Les correctifs précédents - suspension + redirection vers /suspended - doivent être déjà en place.)
 
-Comportement : connexion normale (e-mail + code, GitHub, GitLab...) -> redirection vers /suspended. Tant que la suspension
-est active, TOUTES les autres pages et API répondent par une redirection vers /suspended (ou 403 en JSON). Seuls /suspended,
-la déconnexion et l'envoi d'un message à l'équipe restent accessibles. À la fin de la suspension, la page renvoie vers le dashboard.
-(Le petit ajout fait avant dans templates/conect.html n'est plus utilisé ; il est inoffensif, inutile de le modifier.)
+Cause : un compte désactivé avec l'ancien bouton « suspendre » n'avait pas d'enregistrement de suspension, donc la
+connexion le refusait comme « désactivé ». Maintenant :
+- au premier démarrage, les comptes déjà désactivés (non restreints) deviennent des suspensions sans motif ;
+- à la connexion, un compte désactivé non restreint est converti de la même façon -> page /suspended.
+Un compte « restreint » (blocage complet) reste refusé à la connexion.

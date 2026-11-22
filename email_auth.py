@@ -277,10 +277,10 @@ def _login_blocked(user) -> bool:
     """Compte désactivé ET non suspendu -> connexion refusée. Un compte SUSPENDU peut se connecter : il est ensuite
     redirigé vers /suspended (motif + contact). Une suspension arrivée à échéance est levée ici."""
     try:
-        from account_moderation import moderation_before_login, active_suspension
+        from account_moderation import moderation_before_login, suspension_for_login
         moderation_before_login(user)
         if user.is_active is False:
-            return active_suspension(user.id) is None
+            return suspension_for_login(user) is None
         return False
     except Exception:
         return user.is_active is False

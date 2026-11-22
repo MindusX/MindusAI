@@ -263,6 +263,30 @@ def active_suspension(user_id):
         return None
 
 
+def suspension_for_login(user):
+    """Suspension à appliquer à un compte INACTIF qui se connecte (mot de passe correct), ou None si le compte reste bloqué.
+    - suspension enregistrée et active -> elle ;
+    - compte désactivé AVANT ce module (ancien bouton « suspendre », sans motif) et non « restreint » -> une suspension
+      sans motif est créée, pour que l'utilisateur voie la page /suspended au lieu de « compte désactivé » ;
+    - compte restreint (blocage complet) -> None : connexion refusée comme avant."""
+    try:
+        row = active_suspension(user.id)
+        if row is not None:
+            return row
+        db.session.refresh(user)
+        if user.is_active is False and not user.is_restricted:
+            row = UserSuspension(user_id=user.id, reason='', suspended_until=None, suspended_by=None,
+                                 notify_user=False, active=True, suspended_at=datetime.utcnow())
+            db.session.add(row)
+            db.session.commit()
+            logger.info(f"ℹ️ Ancienne désactivation convertie en suspension : user_id={user.id}")
+            return row
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"suspension_for_login: {type(e).__name__}: {e}")
+    return None
+
+
 def moderation_before_login(user):
     """Appelé par email_auth AVANT le test is_active : si la suspension est échue, le compte est réactivé."""
     try:
@@ -762,8 +786,19 @@ def init_moderation(app):
     from sqlalchemy import text
     try:
         with app.app_context():
+            from sqlalchemy import inspect
+            first_run = 'user_suspensions' not in inspect(db.engine).get_table_names()
             UserSuspension.__table__.create(bind=db.engine, checkfirst=True)
             AdminBroadcast.__table__.create(bind=db.engine, checkfirst=True)
+            if first_run:
+                # Comptes déjà désactivés (ancien bouton « suspendre ») : ils deviennent des suspensions sans motif,
+                # ce qui les fait aussi tenir face à un login GitHub/GitLab (qui remet is_active à True).
+                db.session.execute(text(
+                    "INSERT INTO user_suspensions (user_id, reason, suspended_at, notify_user, active) "
+                    "SELECT id, '', NOW(), FALSE, TRUE FROM users "
+                    "WHERE is_active = FALSE AND COALESCE(is_restricted, FALSE) = FALSE"))
+                db.session.commit()
+                logger.info("✅ Table user_suspensions créée ; anciennes désactivations converties en suspensions")
             # Un redémarrage interrompt les envois en cours : on le marque pour ne pas bloquer les suivants.
             db.session.execute(text("UPDATE admin_broadcasts SET status='interrupted', finished_at=NOW() WHERE status='running'"))
             db.session.commit()
