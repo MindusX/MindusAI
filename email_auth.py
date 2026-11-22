@@ -397,6 +397,15 @@ def register():
     except Exception as e:
         logger.error(f"register: abonnement non créé pour user {user.id}: {e}")
 
+    if needs_verification and login_code_required():
+        # Inscription par e-mail : pas de session ni d'accès au dashboard tant que le code reçu n'est pas saisi.
+        session.clear()
+        if not _issue_login_code(user):
+            logger.error(f"register: code non envoyé (user {user.id}) : vérifier SMTP_* / MAIL_FROM et les logs « mailer: »")
+            return _err('code_send_failed', 503, account_created=True)
+        return jsonify({'success': True, 'code_required': True, 'email': mask_email(user.email),
+                        'expires_in': LOGIN_CODE_TTL, 'resend_in': LOGIN_CODE_RESEND_WAIT}), 200
+
     mail_sent = _send_verification(user) if needs_verification else False
     _start_session(user)
     logger.info(f"✅ Compte e-mail créé : user_id={user.id} (vérification {'requise' if needs_verification else 'non requise'})")
