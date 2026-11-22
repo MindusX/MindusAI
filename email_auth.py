@@ -273,6 +273,19 @@ def _unique_username(first: str, last: str, email: str) -> str:
     return f"{base}{secrets.token_hex(3)}"
 
 
+def _login_blocked(user) -> bool:
+    """Compte désactivé ET non suspendu -> connexion refusée. Un compte SUSPENDU peut se connecter : il est ensuite
+    redirigé vers /suspended (motif + contact). Une suspension arrivée à échéance est levée ici."""
+    try:
+        from account_moderation import moderation_before_login, active_suspension
+        moderation_before_login(user)
+        if user.is_active is False:
+            return active_suspension(user.id) is None
+        return False
+    except Exception:
+        return user.is_active is False
+
+
 def _start_session(user) -> None:
     """Même session que la connexion OAuth (le reste du site et le garde 2FA s'appuient dessus)."""
     session.clear()
@@ -481,16 +494,9 @@ def login():
             db.session.commit()
             return _err('invalid_credentials', 401)
 
-        try:
-            from account_moderation import moderation_before_login, note_suspended_login
-            moderation_before_login(user)           # suspension arrivée à échéance : compte réactivé
-        except Exception:
-            note_suspended_login = None
-        if user.is_active is False:
-            # Mot de passe correct mais compte suspendu : page /suspended (motif + contact) plutôt qu'un simple refus.
-            if note_suspended_login and note_suspended_login(user):
-                return _err('account_suspended', 403, redirect='/suspended')
+        if _login_blocked(user):
             return _err('account_disabled', 403)
+        # (compte suspendu : la connexion aboutit, puis le garde de modération envoie l'utilisateur sur /suspended)
 
         trusted = bool(login_code_required() and user.email_verified and _trusted_ok(user))
         if login_code_required() and not trusted:
@@ -528,7 +534,7 @@ def _pending_user():
         return None, None
     from models import db, User
     user = db.session.get(User, int(pending['u']))
-    if not user or user.platform != PLATFORM or not user.password_hash or user.is_active is False:
+    if not user or user.platform != PLATFORM or not user.password_hash or _login_blocked(user):
         return None, None
     return pending, user
 

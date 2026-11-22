@@ -6,7 +6,7 @@ Ce module est autonome (tables créées au démarrage, rien à migrer à la main
 SUSPENSION
   - L'admin suspend un compte depuis le dashboard : motif (texte), date/heure de levée automatique (facultative),
     notification par e-mail (facultative).
-  - L'utilisateur suspendu est déconnecté et voit la page /suspended : motif, date de fin, compte à rebours,
+  - L'utilisateur suspendu SE CONNECTE normalement, puis est redirigé vers /suspended (seule page accessible) ; il y voit : motif, date de fin, compte à rebours,
     formulaire pour contacter l'équipe (le message arrive dans l'onglet « User Messages » de l'admin).
   - Levée automatique : un balayeur (thread, toutes les 60 s) + une vérification à chaque connexion/requête.
   - La suspension est appliquée par un garde (before_request) qui lit la table `user_suspensions` : elle tient même si un
@@ -274,21 +274,6 @@ def moderation_before_login(user):
         logger.error(f"moderation_before_login: {e}")
 
 
-def note_suspended_login(user):
-    """Appelé par email_auth quand un mot de passe CORRECT est présenté pour un compte inactif.
-    Si une suspension est active, mémorise l'utilisateur pour la page /suspended et retourne True."""
-    try:
-        if active_suspension(user.id) is not None:
-            session.clear()
-            session['suspended_user_id'] = user.id
-            session.modified = True
-            return True
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"note_suspended_login: {e}")
-    return False
-
-
 # ============================================================
 # GARDE (before_request) + BALAYEUR
 # ============================================================
@@ -340,17 +325,16 @@ def _guard():
         session['_mod_uid'] = uid
         session['_mod_chk'] = now
         return None
-    # Compte suspendu : on garde la trace, on coupe la session.
+    # Compte suspendu : la session (connexion) est conservée, mais seule la page /suspended est accessible.
     try:
         user = db.session.get(User, uid)
         if user is not None and user.is_active:
-            user.is_active = False          # remis à False (un login OAuth le force à True)
+            user.is_active = False          # remis à False (un login GitHub/GitLab le force à True)
             db.session.commit()
     except Exception:
         db.session.rollback()
-    session.clear()
-    session['suspended_user_id'] = uid
-    session.modified = True
+    session['_mod_uid'] = uid
+    session['_mod_chk'] = 0                 # revérifié à chaque requête tant que le compte est suspendu
     if _wants_json():
         return jsonify({'success': False, 'error': 'account_suspended', 'redirect': '/suspended'}), 403
     return redirect('/suspended')
@@ -360,7 +344,7 @@ def _guard():
 # PAGES / API PUBLIQUES (utilisateur suspendu)
 # ============================================================
 def _suspended_subject():
-    uid = session.get('suspended_user_id')
+    uid = session.get('user_id')
     if not uid:
         return None, None, None
     user = db.session.get(User, uid)
