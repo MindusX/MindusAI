@@ -925,6 +925,10 @@
         </script>
         {% endif %}
 
+        <!-- TOP NAVBAR -->
+{% include '_mf_header_bar.html' %}
+
+        <!-- Bannière Git : sous la barre horizontale du haut -->
         {% if session.get('user_id') and not (git_conn and git_conn.connected) %}
         <div class="git-banner" role="note">
             <i data-lucide="plug" class="w-4 h-4" style="flex:none"></i>
@@ -932,9 +936,6 @@
             <a href="/integrations">{{ _("Install") }}</a>
         </div>
         {% endif %}
-
-        <!-- TOP NAVBAR -->
-{% include '_mf_header_bar.html' %}
 
         <!-- ✅ AJOUT : NOTIFICATIONS PANEL -->
         <div id="notifications-container"></div>
