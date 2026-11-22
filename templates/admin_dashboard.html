@@ -1011,8 +1011,15 @@ html[data-theme="light"] .text-red-300 { color: #b91c1c !important; }
 html[data-theme="light"] .text-red-400 { color: #b91c1c !important; }
 html[data-theme="light"] .text-white { color: #0f1a14 !important; }
 </style>
+  <link rel="stylesheet" href="/static/css/mf-flat.css?v=1">
+  <link rel="stylesheet" href="/static/css/mf-pro.css?v=1">
 </head>
-<body class="h-dvh flex overflow-hidden">
+<body class="mf-flat mf-pro admin-pro h-dvh flex overflow-hidden">
+  <script>
+    window.CREDIT_CFG = {{ credit_cfg|tojson }};
+    function planCredits(plan, kind) { var p = (window.CREDIT_CFG.plans || {})[plan]; return p ? p[kind || 'vip_gift'] : 0; }
+    function fmtCredits(n) { return Number(n || 0).toLocaleString(); }
+  </script>
 
   <!-- ============================================================
        OVERLAY MOBILE
@@ -1157,6 +1164,11 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
     <div class="flex-1 overflow-y-auto custom-scrollbar">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         
+        <div class="mf-page-head">
+          <h1 class="mf-page-title">{{ _("Administration") }}</h1>
+          <p class="mf-page-desc">{{ _("Users, VIP codes, licences, API keys, AI models and platform settings.") }}</p>
+        </div>
+
         <!-- NAVIGATION TABS -->
         <div class="nav-tabs-container">
           <button onclick="switchTab('users')" class="tab-btn tab-btn-mobile-visible active" id="tab-users-btn">
@@ -1280,10 +1292,11 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
                 <div>
                   <label class="block text-sm font-medium text-gray-300 mb-1">{{ _("Plan Type") }}</label>
                   <select id="vipPlanType" class="form-input">
-                    <option value="vip_solo">{{ _("VIP Solo (500 credits)") }}</option>
-                    <option value="vip_pro">{{ _("VIP Pro (2000 credits)") }}</option>
-                    <option value="vip_enterprise">{{ _("VIP Enterprise (10000 credits)") }}</option>
+                    {% for pl, lab in [('vip_solo','VIP Solo'),('vip_pro','VIP Pro'),('vip_enterprise','VIP Enterprise')] %}
+                    <option value="{{ pl }}">{{ lab }} — {{ credit_fmt(credit_cfg.plans[pl].vip_gift) }} {{ _("credits") }}</option>
+                    {% endfor %}
                   </select>
+                  <span class="credit-hint">{{ _("One-time gift: {n} month(s) of the plan's monthly credits.")|replace("{n}", credit_cfg.vip_months|string) }}</span>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-300 mb-1">{{ _("Max Uses") }}</label>
@@ -1327,6 +1340,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
                     <tr>
                       <th class="text-left py-2">{{ _("Code") }}</th>
                       <th class="text-left">{{ _("Plan") }}</th>
+                      <th class="num">{{ _("Credits") }}</th>
                       <th class="text-left">{{ _("Uses") }}</th>
                       <th class="text-left">{{ _("Expires") }}</th>
                       <th class="text-left">{{ _("Assigned To") }}</th>
@@ -1334,7 +1348,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
                     </tr>
                   </thead>
                   <tbody id="vipCodesTableBody">
-                    <tr><td colspan="6" class="text-center py-4 text-gray-500">{{ _("Loading...") }}</td></tr>
+                    <tr><td colspan="7" class="text-center py-4 text-gray-500">{{ _("Loading...") }}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1403,13 +1417,14 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
                   <th>{{ _("Status") }}</th>
                   <th>{{ _("Assigned To") }}</th>
                   <th>{{ _("Plan") }}</th>
+                  <th class="num">{{ _("Credits") }}</th>
                   <th>{{ _("Created At") }}</th>
                   <th>{{ _("Used At") }}</th>
                   <th>{{ _("Actions") }}</th>
                 </tr>
               </thead>
               <tbody id="licensesTableBody">
-                <tr><td colspan="7" class="text-center py-8 text-gray-500">{{ _("Loading licences...") }}</td></tr>
+                <tr><td colspan="8" class="text-center py-8 text-gray-500">{{ _("Loading licences...") }}</td></tr>
               </tbody>
             </table>
           </div>
@@ -2066,11 +2081,42 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           <div class="stat-card p-6 max-w-2xl">
             <h3 class="text-lg font-semibold text-white mb-4">{{ _("⚙️ Global Settings") }}</h3>
             <div class="space-y-4">
-              <div><label class="block text-sm font-medium text-gray-300 mb-1">{{ _("Default Credits for New Users") }}</label><input type="number" id="defaultCredits" value="10" class="form-input w-32"></div>
+              <div><label class="block text-sm font-medium text-gray-300 mb-1">{{ _("Free credits at sign-up") }}</label><div class="cfg-value" style="font-size:1.25rem;font-weight:700">{{ credit_fmt(credit_cfg.free_tier) }}</div><p class="text-xs text-gray-500 mt-1">{{ _("One-time grant, defined in the backend (credits_wallet.py).") }}</p></div>
               <div><label class="flex items-center text-gray-300"><input type="checkbox" id="maintenanceMode" class="mr-2"> <span class="text-sm">{{ _("Maintenance Mode (site inaccessible)") }}</span></label></div>
               <div><label class="flex items-center text-gray-300"><input type="checkbox" id="allowRegistrations" class="mr-2" checked> <span class="text-sm">{{ _("Allow New Registrations") }}</span></label></div>
               <button onclick="saveSettings()" class="btn-primary">{{ _("Save Settings") }}</button>
             </div>
+          </div>
+
+          <div class="stat-card p-6 mt-6">
+            <h3 class="text-lg font-semibold text-white mb-1">{{ _("Credit configuration") }}</h3>
+            <p class="text-sm text-gray-500 mb-4">{{ _("Read-only. These quantities come from the backend and are what users actually receive.") }}</p>
+            <div class="admin-table">
+              <table class="w-full">
+                <thead><tr>
+                  <th>{{ _("Plan") }}</th><th class="num">{{ _("Monthly credits") }}</th>
+                  <th class="num">{{ _("VIP code gift") }}</th><th class="num">{{ _("Licence gift") }}</th>
+                </tr></thead>
+                <tbody>
+                  {% for pl, lab in [('vip_solo','VIP Solo'),('vip_pro','VIP Pro'),('vip_enterprise','VIP Enterprise')] %}
+                  <tr><td>{{ lab }}</td><td class="num">{{ credit_fmt(credit_cfg.plans[pl].monthly) }}</td>
+                      <td class="num">{{ credit_fmt(credit_cfg.plans[pl].vip_gift) }}</td><td class="num">{{ credit_fmt(credit_cfg.plans[pl].license_gift) }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div class="cfg-grid mt-4">
+              <div><div class="cfg-label">{{ _("VIP code gift") }}</div><div class="cfg-value">{{ credit_cfg.vip_months }}</div><div class="cfg-note">{{ _("month(s) of plan credits") }}</div></div>
+              <div><div class="cfg-label">{{ _("Licence gift") }}</div><div class="cfg-value">{{ credit_cfg.license_months }}</div><div class="cfg-note">{{ _("month(s) of plan credits") }}</div></div>
+              <div><div class="cfg-label">{{ _("Renewal cap") }}</div><div class="cfg-value">×{{ credit_cfg.rollover_cap_mult }}</div><div class="cfg-note">{{ _("of the monthly credits") }}</div></div>
+              {% for k, pk in credit_cfg.packs.items() %}
+              <div><div class="cfg-label">{{ _("Pack") }} {{ pk.name }}</div><div class="cfg-value">{{ credit_fmt(pk.credits) }}</div><div class="cfg-note">{{ "%.2f"|format(pk.price_cents / 100) }} €</div></div>
+              {% endfor %}
+              {% for k, c in credit_cfg.actions.items() if k != 'default' %}
+              <div><div class="cfg-label">{{ k }}</div><div class="cfg-value">{{ c }}</div><div class="cfg-note">{{ _("credits minimum per action") }}</div></div>
+              {% endfor %}
+            </div>
+            <p class="text-xs text-gray-500 mt-4">{{ _("To change these values, edit credits_wallet.py or the VIP_MONTHS_OF_CREDITS / LICENSE_MONTHS_OF_CREDITS environment variables.") }}</p>
           </div>
         </div>
 
@@ -2082,6 +2128,29 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
   <!-- ============================================================
        MESSAGE DETAIL MODAL
   ============================================================ -->
+  <div id="licenseGenModal" class="modal-overlay" onclick="if(event.target===this) closeLicenseGen()">
+    <div class="modal-container" style="max-width:480px">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-semibold text-white">{{ _("Generate licences") }}</h3>
+        <button onclick="closeLicenseGen()" class="text-gray-400 hover:text-white" aria-label="{{ _('Close') }}">✕</button>
+      </div>
+      <label class="block text-sm font-medium text-gray-300 mb-1" for="licGenCount">{{ _("Number of licences (max 10,000)") }}</label>
+      <input type="number" id="licGenCount" min="1" max="10000" value="500" class="form-input mb-4">
+      <label class="block text-sm font-medium text-gray-300 mb-1" for="licGenPlan">{{ _("Plan (optional)") }}</label>
+      <select id="licGenPlan" class="form-input" onchange="updateLicenseGenHint()">
+        <option value="">{{ _("No plan (chosen by the user)") }}</option>
+        {% for pl, lab in [('vip_solo','VIP Solo'),('vip_pro','VIP Pro'),('vip_enterprise','VIP Enterprise')] %}
+        <option value="{{ pl }}">{{ lab }} — {{ credit_fmt(credit_cfg.plans[pl].license_gift) }} {{ _("credits") }}</option>
+        {% endfor %}
+      </select>
+      <p class="text-xs text-gray-500 mt-2 mb-5" id="licGenHint"></p>
+      <div class="flex gap-2">
+        <button onclick="submitLicenseGen()" id="licGenBtn" class="flex-1 btn-primary justify-center">{{ _("Generate") }}</button>
+        <button onclick="closeLicenseGen()" class="flex-1 btn-outline justify-center">{{ _("Cancel") }}</button>
+      </div>
+    </div>
+  </div>
+
   <div id="messageDetailModal" class="modal-overlay">
     <div class="modal-container">
       <div class="flex justify-between items-center mb-4">
@@ -2799,9 +2868,9 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
             <input type="email" id="editEmail" value="${escapeHtml(email)}" placeholder="Email" class="form-input mb-3">
             <select id="editPlan" class="form-input mb-3">
               <option value="free_tier" ${planType === 'free_tier' ? 'selected' : ''}>Free</option>
-              <option value="vip_solo" ${planType === 'vip_solo' ? 'selected' : ''}>VIP Solo (500 credits)</option>
-              <option value="vip_pro" ${planType === 'vip_pro' ? 'selected' : ''}>VIP Pro (2000 credits)</option>
-              <option value="vip_enterprise" ${planType === 'vip_enterprise' ? 'selected' : ''}>VIP Enterprise (10000 credits)</option>
+              <option value="vip_solo" ${planType === 'vip_solo' ? 'selected' : ''}>VIP Solo — ${fmtCredits(planCredits('vip_solo'))} credits</option>
+              <option value="vip_pro" ${planType === 'vip_pro' ? 'selected' : ''}>VIP Pro — ${fmtCredits(planCredits('vip_pro'))} credits</option>
+              <option value="vip_enterprise" ${planType === 'vip_enterprise' ? 'selected' : ''}>VIP Enterprise — ${fmtCredits(planCredits('vip_enterprise'))} credits</option>
             </select>
             <input type="number" id="editCredits" value="${credits}" class="form-input mb-3" placeholder="Credits">
             <label class="flex items-center mb-2 cursor-pointer text-gray-300"><input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''} class="mr-2"><span class="text-sm">Active Account</span></label>
@@ -2888,6 +2957,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
             return `<tr>
               <td class="py-2 font-mono text-xs text-white">${c.code}</td>
               <td class="py-2 text-gray-400">${c.plan_type}</td>
+              <td class="py-2 num text-white">${fmtCredits(planCredits(c.plan_type, 'vip_gift'))}</td>
               <td class="py-2 text-gray-400">${c.used_count}/${c.max_uses}</td>
               <td class="py-2 text-gray-400">${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td>
               <td class="py-2">${assigned}</td>
@@ -3057,7 +3127,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       
       if (!licenses || licenses.length === 0) {
         tbody.innerHTML = `
-          <tr><td colspan="7" class="text-center py-8 text-gray-500">
+          <tr><td colspan="8" class="text-center py-8 text-gray-500">
             <i data-lucide="award" class="w-8 h-8 mx-auto mb-2 text-gray-600"></i>
             <p>No licences found</p>
             <p class="text-xs">Generate licences using the "Create File Licences" button</p>
@@ -3072,6 +3142,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           <td><span class="status-badge ${l.status === 'used' ? 'status-used' : 'status-unused'}">${l.status === 'used' ? 'Used' : 'Unused'}</span></td>
           <td class="text-sm text-gray-400">${l.user_name ? escapeHtml(l.user_name) : (l.user_id ? `#${l.user_id}` : '-')}</td>
           <td class="text-xs text-gray-400">${l.assigned_plan ? escapeHtml(l.assigned_plan.replace('vip_', '').toUpperCase()) : '-'}</td>
+          <td class="num text-xs text-white">${l.assigned_plan ? fmtCredits(planCredits(l.assigned_plan, 'license_gift')) : '-'}</td>
           <td class="text-xs text-gray-500">${l.created_at ? new Date(l.created_at).toLocaleDateString() : '-'}</td>
           <td class="text-xs text-gray-500">${l.used_at ? new Date(l.used_at).toLocaleDateString() : '-'}</td>
           <td>
@@ -3104,26 +3175,25 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       }
     }
 
-    async function generateLicenses() {
-      const count = prompt('How many licences to generate? (max: 10000, default: 500)', '500');
-      if (count === null) return;
-      
-      const numCount = parseInt(count) || 500;
-      if (numCount < 1 || numCount > 10000) {
-        showToast('Please enter a number between 1 and 10000', true);
-        return;
-      }
-      
-      const plan = prompt('Assign a plan? (optional: vip_solo, vip_pro, vip_enterprise, or leave empty)', '');
-      const assignedPlan = plan && plan.trim() ? plan.trim() : null;
-      
-      if (assignedPlan && !['vip_solo', 'vip_pro', 'vip_enterprise'].includes(assignedPlan)) {
-        showToast('Invalid plan. Use: vip_solo, vip_pro, or vip_enterprise', true);
-        return;
-      }
-      
-      if (!confirm(`Generate ${numCount} licence(s)${assignedPlan ? ' with plan ' + assignedPlan : ''}?`)) return;
-      
+    function generateLicenses() {
+      document.getElementById('licGenCount').value = 500;
+      document.getElementById('licGenPlan').value = '';
+      updateLicenseGenHint();
+      document.getElementById('licenseGenModal').classList.add('show');
+    }
+    function closeLicenseGen() { document.getElementById('licenseGenModal').classList.remove('show'); }
+    function updateLicenseGenHint() {
+      const plan = document.getElementById('licGenPlan').value;
+      const el = document.getElementById('licGenHint');
+      el.textContent = plan
+        ? `Each licence grants ${fmtCredits(planCredits(plan, 'license_gift'))} credits (${window.CREDIT_CFG.license_months} month(s) of ${plan.replace('vip_', 'VIP ').toUpperCase()}).`
+        : 'No plan assigned: the user chooses the plan when activating the licence.';
+    }
+    async function submitLicenseGen() {
+      const numCount = parseInt(document.getElementById('licGenCount').value, 10);
+      const assignedPlan = document.getElementById('licGenPlan').value || null;
+      if (!numCount || numCount < 1 || numCount > 10000) { showToast('Please enter a number between 1 and 10000', true); return; }
+      const btn = document.getElementById('licGenBtn'); btn.disabled = true;
       try {
         const response = await fetch('/admin/api/licenses/generate', {
           method: 'POST',
@@ -3131,17 +3201,17 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           body: JSON.stringify({ count: numCount, assigned_plan: assignedPlan })
         });
         const data = await response.json();
-        
         if (data.success) {
-          showToast(`✅ ${data.created} licences generated successfully!`);
+          showToast(`${data.created} licences generated`);
+          closeLicenseGen();
           loadLicenses(licensesCurrentPage, licensesCurrentFilter);
         } else {
-          showToast('❌ Error: ' + (data.error || 'Unknown error'), true);
+          showToast('Error: ' + (data.error || 'Unknown error'), true);
         }
       } catch(e) {
         showToast('Network error generating licences', true);
         console.error(e);
-      }
+      } finally { btn.disabled = false; }
     }
 
     function downloadLicenses() {
@@ -5005,8 +5075,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
     // ============================================================
     
     function saveSettings() { 
-      const credits = document.getElementById('defaultCredits').value;
-      showToast(`Settings saved (default credits: ${credits})`); 
+      showToast('Settings saved');
     }
 
     // ============================================================

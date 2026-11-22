@@ -757,8 +757,10 @@ html[data-theme="light"] .text-gray-400 { color: #4b5b51 !important; }
 html[data-theme="light"] .text-white { color: #0f1a14 !important; }
 html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important; }
 </style>
+  <link rel="stylesheet" href="/static/css/mf-flat.css?v=1">
+  <link rel="stylesheet" href="/static/css/mf-pro.css?v=1">
 </head>
-<body class="h-dvh flex overflow-hidden">
+<body class="mf-flat mf-pro vip-pro h-dvh flex overflow-hidden">
 
 <!-- OVERLAY MOBILE -->
 <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
@@ -987,17 +989,9 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
 
             <!-- Header -->
-            <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-20 h-20 bg-white rounded shadow-none mb-5">
-                    <i data-lucide="key" class="w-10 h-10 text-white"></i>
-                </div>
-                <h1 class="text-3xl md:text-4xl font-black text-white mb-3 tracking-tight">
-                    {{ _("Access Center") }}
-                </h1>
-                <p class="text-gray-500 text-base max-w-md mx-auto">
-                    {{ _("Choose your access method and enter your code to unlock premium features") }}
-                </p>
-                <div class="w-24 h-1 bg-white mx-auto mt-6"></div>
+            <div class="vip-head">
+                <h1>{{ _("Access Center") }}</h1>
+                <p>{{ _("Choose your access method and enter your code to unlock premium features") }}</p>
             </div>
 
             <!-- TOGGLE -->
@@ -1019,7 +1013,7 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
             ============================================================ -->
             <div id="vip-access-content" class="access-content active">
                 
-                <div class="glass-card p-4 mb-6" style="border-left: 4px solid #000000;">
+                <div class="glass-card mf-note p-4 mb-6">
                     <div class="flex items-start gap-3">
                         <i data-lucide="alert-triangle" class="w-6 h-6 text-white flex-shrink-0 mt-0.5"></i>
                         <div>
@@ -1059,6 +1053,7 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                         </div>
                         <h2 class="text-2xl font-bold text-white">{{ _("Select Your VIP Plan") }}</h2>
                         <p class="text-gray-500">{{ _("Choose the plan that best fits your needs") }}</p>
+                        <p class="text-sm text-gray-500 mt-1">{{ _("One-time credit gift: {n} month(s) of the plan's monthly credits.")|replace("{n}", credit_cfg.vip_months|string) }}</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -1078,9 +1073,9 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                                 <span class="text-3xl font-bold text-white">{{ _("FREE") }}</span>
                                 <span class="text-gray-500"> {{ _("with VIP code") }}</span>
                             </div>
+                            <div class="plan-credits"><b>{{ credit_fmt(credit_cfg.plans.vip_solo.vip_gift) }}</b><span>{{ _("credits · one-time gift") }}</span></div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("200 credits (one-time gift)") }}</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
+                                                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Priority support") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("10 active repositories") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Advanced AI models") }}</li>
@@ -1110,9 +1105,9 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                                 <span class="text-3xl font-bold text-white">{{ _("FREE") }}</span>
                                 <span class="text-gray-500"> {{ _("with VIP code") }}</span>
                             </div>
+                            <div class="plan-credits"><b>{{ credit_fmt(credit_cfg.plans.vip_pro.vip_gift) }}</b><span>{{ _("credits · one-time gift") }}</span></div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("700 credits (one-time gift)") }}</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
+                                                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("24/7 priority support") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Unlimited repositories") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Advanced AI + Custom models") }}</li>
@@ -1142,9 +1137,9 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                                 <span class="text-3xl font-bold text-white">{{ _("FREE") }}</span>
                                 <span class="text-gray-500"> {{ _("with VIP code") }}</span>
                             </div>
+                            <div class="plan-credits"><b>{{ credit_fmt(credit_cfg.plans.vip_enterprise.vip_gift) }}</b><span>{{ _("credits · one-time gift") }}</span></div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("1,900 credits (one-time gift)") }}</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
+                                                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Dedicated support") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Unlimited repositories") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Custom AI training") }}</li>
@@ -1176,7 +1171,7 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
             ============================================================ -->
             <div id="license-access-content" class="access-content">
                 
-                <div class="glass-card p-4 mb-6" style="border-left: 4px solid #000000;">
+                <div class="glass-card mf-note p-4 mb-6">
                     <div class="flex items-start gap-3">
                         <i data-lucide="award" class="w-6 h-6 text-white flex-shrink-0 mt-0.5"></i>
                         <div>
@@ -1216,6 +1211,7 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                         </div>
                         <h2 class="text-2xl font-bold text-white">{{ _("Select Your License Plan") }}</h2>
                         <p class="text-gray-500">{{ _("Choose the plan associated with your license") }}</p>
+                        <p class="text-sm text-gray-500 mt-1">{{ _("One-time credit gift: {n} month(s) of the plan's monthly credits.")|replace("{n}", credit_cfg.license_months|string) }}</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -1235,9 +1231,9 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                                 <span class="text-3xl font-bold text-white">{{ _("FREE") }}</span>
                                 <span class="text-gray-500"> {{ _("with license") }}</span>
                             </div>
+                            <div class="plan-credits"><b>{{ credit_fmt(credit_cfg.plans.vip_solo.license_gift) }}</b><span>{{ _("credits · one-time gift") }}</span></div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("200 credits (one-time gift)") }}</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
+                                                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Priority support") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("10 active repositories") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Advanced AI models") }}</li>
@@ -1266,9 +1262,9 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                                 <span class="text-3xl font-bold text-white">{{ _("FREE") }}</span>
                                 <span class="text-gray-500"> {{ _("with license") }}</span>
                             </div>
+                            <div class="plan-credits"><b>{{ credit_fmt(credit_cfg.plans.vip_pro.license_gift) }}</b><span>{{ _("credits · one-time gift") }}</span></div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("700 credits (one-time gift)") }}</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
+                                                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("24/7 priority support") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Unlimited repositories") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Advanced AI + Custom models") }}</li>
@@ -1297,9 +1293,9 @@ html[data-theme="light"] .text-white\/70 { color: rgba(15,32,22,0.7) !important;
                                 <span class="text-3xl font-bold text-white">{{ _("FREE") }}</span>
                                 <span class="text-gray-500"> {{ _("with license") }}</span>
                             </div>
+                            <div class="plan-credits"><b>{{ credit_fmt(credit_cfg.plans.vip_enterprise.license_gift) }}</b><span>{{ _("credits · one-time gift") }}</span></div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("1,900 credits (one-time gift)") }}</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
+                                                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("AI chat included (fair use)") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Dedicated support") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Unlimited repositories") }}</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-white"></i> {{ _("Custom AI training") }}</li>
