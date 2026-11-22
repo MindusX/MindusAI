@@ -809,6 +809,26 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           </form>
 
           <!-- ============================================================ -->
+          <!-- CODE DE CONFIRMATION (2e étape de la connexion par e-mail)    -->
+          <!-- ============================================================ -->
+          <form id="form-code" novalidate autocomplete="off" hidden>
+            <p class="auth-hint" id="code-sent-to" style="margin-bottom:14px"></p>
+            <div class="auth-field">
+              <label class="auth-label" for="cd-code">{{ _("Confirmation code") }}</label>
+              <input class="auth-input" id="cd-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                     maxlength="12" placeholder="000000" required
+                     style="text-align:center;font-family:'Roboto Mono',ui-monospace,monospace;font-size:1.5rem;letter-spacing:.35em">
+              <p class="field-error" data-for="code" hidden></p>
+            </div>
+            <button type="submit" class="btn-primary auth-submit">{{ _("Confirm and sign in") }}</button>
+            <p class="text-center text-sm text-gray-400 mt-4">
+              <button type="button" class="auth-link" id="code-resend">{{ _("Resend the code") }}</button>
+              &nbsp;·&nbsp;
+              <button type="button" class="auth-link" id="code-back">{{ _("Back to sign in") }}</button>
+            </p>
+          </form>
+
+          <!-- ============================================================ -->
           <!-- MOT DE PASSE OUBLIÉ                                           -->
           <!-- ============================================================ -->
           <form id="form-forgot" novalidate hidden>
@@ -1337,6 +1357,9 @@ setTimeout(initLucide, 300);
   var T = {
     titleSignup: {{ _("Create your account")|tojson }}, subSignup: {{ _("Start building in a minute. No credit card required.")|tojson }},
     titleLogin: {{ _("Welcome back")|tojson }}, subLogin: {{ _("Sign in with your email and password.")|tojson }},
+    titleCode: {{ _("Check your email")|tojson }}, subCode: {{ _("Enter the 6-digit code we just sent you to finish signing in.")|tojson }},
+    codeSentTo: {{ _("We sent a code to")|tojson }}, resendIn: {{ _("Resend the code")|tojson }}, resendWait: {{ _("Resend in")|tojson }},
+    codeResent: {{ _("A new code has been sent.")|tojson }},
     titleForgot: {{ _("Reset your password")|tojson }}, subForgot: {{ _("We will email you a link to choose a new password.")|tojson }},
     hintOk: {{ _("Looks good.")|tojson }}, hintDefault: {{ _("At least 10 characters.")|tojson }},
     e: {
@@ -1359,13 +1382,17 @@ setTimeout(initLucide, 300);
       mail_not_configured: {{ _("Password reset by email is not available yet. Contact support.")|tojson }},
       server_error: {{ _("Something went wrong on our side. Please try again.")|tojson }},
       forbidden_origin: {{ _("Security validation failed. Reload the page and try again.")|tojson }},
-      network: {{ _("Network error. Check your connection and try again.")|tojson }}
+      network: {{ _("Network error. Check your connection and try again.")|tojson }},
+      invalid_code: {{ _("Incorrect code. Check the email and try again.")|tojson }},
+      code_expired: {{ _("This code has expired. Sign in again to receive a new one.")|tojson }},
+      code_send_failed: {{ _("We could not send the confirmation email. Please try again in a moment.")|tojson }},
+      resend_wait: {{ _("Please wait a few seconds before requesting a new code.")|tojson }}
     },
     forgotDone: {{ _("If an account exists for this email, a reset link has been sent.")|tojson }},
     verifySent: {{ _("Account created. We sent a confirmation link to your email: confirm it to receive your free credits.")|tojson }}
   };
-  var forms = { signup: document.getElementById('form-signup'), login: document.getElementById('form-login'), forgot: document.getElementById('form-forgot') };
-  var titles = { signup: [T.titleSignup, T.subSignup], login: [T.titleLogin, T.subLogin], forgot: [T.titleForgot, T.subForgot] };
+  var forms = { signup: document.getElementById('form-signup'), login: document.getElementById('form-login'), code: document.getElementById('form-code'), forgot: document.getElementById('form-forgot') };
+  var titles = { signup: [T.titleSignup, T.subSignup], login: [T.titleLogin, T.subLogin], code: [T.titleCode, T.subCode], forgot: [T.titleForgot, T.subForgot] };
   var alertBox = document.getElementById('auth-alert');
   var noticeBox = document.getElementById('auth-notice');
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -1467,9 +1494,62 @@ setTimeout(initLucide, 300);
     if (bad) return;
     busy(f, true);
     post('/auth/email/login', v).then(function (res) {
+      if (res.data && res.data.success && res.data.code_required) {
+        busy(f, false); showCodeStep(res.data); return;
+      }
       if (res.data && res.data.success) { window.location.href = res.data.redirect || '/dashboard'; return; }
       busy(f, false); handleFail(f, res);
     }).catch(function () { busy(f, false); showAlert('network'); });
+  });
+
+  // ---- Étape 2 : code reçu par e-mail ----
+  var resendBtn = document.getElementById('code-resend'), codeInput = document.getElementById('cd-code'), resendTimer = null;
+  function startResendCountdown(seconds) {
+    clearInterval(resendTimer);
+    var left = Math.max(0, parseInt(seconds, 10) || 0);
+    function tick() {
+      if (left > 0) { resendBtn.disabled = true; resendBtn.textContent = T.resendWait + ' ' + left + ' s'; left--; }
+      else { clearInterval(resendTimer); resendBtn.disabled = false; resendBtn.textContent = T.resendIn; }
+    }
+    tick(); if (left > 0) resendTimer = setInterval(tick, 1000);
+  }
+  function showCodeStep(d) {
+    setMode('code', false);
+    document.getElementById('code-sent-to').textContent = T.codeSentTo + ' ' + (d.email || '');
+    codeInput.value = ''; startResendCountdown(d.resend_in || 30);
+    setTimeout(function () { codeInput.focus(); }, 50);
+  }
+  codeInput.addEventListener('input', function () {
+    codeInput.value = codeInput.value.replace(/[^0-9 ]/g, '');
+    if (codeInput.value.replace(/\s/g, '').length === 6) forms.code.requestSubmit();
+  });
+  forms.code.addEventListener('submit', function (ev) {
+    ev.preventDefault(); var f = forms.code; clearErrors(f);
+    var code = (codeInput.value || '').replace(/\s/g, '');
+    if (code.length !== 6) { showAlert('invalid_code'); return; }
+    busy(f, true);
+    post('/auth/email/login/verify', { code: code }).then(function (res) {
+      if (res.data && res.data.success) { window.location.href = res.data.redirect || '/dashboard'; return; }
+      busy(f, false); codeInput.value = '';
+      var err = res.data && res.data.error;
+      if (err === 'code_expired' || err === 'locked') { setMode('login', true); }
+      handleFail(f, res);
+      if (err === 'invalid_code') codeInput.focus();
+    }).catch(function () { busy(f, false); showAlert('network'); });
+  });
+  resendBtn.addEventListener('click', function () {
+    clearErrors(forms.code); resendBtn.disabled = true;
+    post('/auth/email/login/resend', {}).then(function (res) {
+      if (res.data && res.data.success) { noticeBox.textContent = T.codeResent; noticeBox.hidden = false; startResendCountdown(res.data.resend_in || 30); return; }
+      var err = res.data && res.data.error;
+      if (err === 'code_expired') { setMode('login', true); }
+      else startResendCountdown(res.data && res.data.retry_after ? res.data.retry_after : 5);
+      handleFail(forms.code, res);
+    }).catch(function () { resendBtn.disabled = false; showAlert('network'); });
+  });
+  document.getElementById('code-back').addEventListener('click', function () {
+    post('/auth/email/login/cancel', {}).catch(function () {});
+    clearInterval(resendTimer); setMode('login', true);
   });
 
   forms.forgot.addEventListener('submit', function (ev) {
