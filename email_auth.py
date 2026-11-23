@@ -196,6 +196,52 @@ def login_code_required() -> bool:
     return mailer.is_configured()
 
 
+def login_code_on_signin() -> bool:
+    """Code par e-mail à chaque CONNEXION : désactivé (un e-mail n'est envoyé qu'à la création du compte).
+    EMAIL_LOGIN_CODE_ON_SIGNIN=1 le réactive."""
+    flag = os.environ.get('EMAIL_LOGIN_CODE_ON_SIGNIN', '').strip().lower()
+    return flag in ('1', 'true', 'yes', 'on') and login_code_required()
+
+
+def change_password_for_user(user_id, current: str, new: str, confirm: str):
+    """Changement de mot de passe depuis Paramètres. Retourne (ok, message, http_status)."""
+    from models import db, User
+    current, new, confirm = current or '', new or '', confirm or ''
+    if not current or not new:
+        return False, 'Please fill all fields', 400
+    if new != confirm:
+        return False, 'Passwords do not match', 400
+    if not LIMITER.allow(f'chpw:{user_id}', 8, 900):
+        return False, 'Too many attempts. Try again in a few minutes.', 429
+    try:
+        user = db.session.get(User, user_id)
+        if not user:
+            return False, 'User not found', 404
+        if not user.password_hash:
+            return False, 'This account signs in with an external provider and has no password to change.', 400
+        if len(current) > PASSWORD_MAX or not check_password_hash(user.password_hash, current):
+            return False, 'Current password is incorrect', 400
+        if new == current:
+            return False, 'The new password must be different from the current one', 400
+        err = check_password(new, user.email or '', user.first_name or '', user.last_name or '')
+        if err:
+            msgs = {'too_short': f'Password must be at least {PASSWORD_MIN} characters',
+                    'too_long': f'Password must be at most {PASSWORD_MAX} characters',
+                    'too_common': 'This password is too common. Choose a stronger one.',
+                    'too_similar': 'Password is too similar to your name or email address'}
+            return False, msgs.get(err, 'Password not accepted'), 400
+        user.password_hash = generate_password_hash(new)
+        user.failed_login_count = 0
+        user.locked_until = None
+        db.session.commit()
+        logger.info(f"🔑 Mot de passe modifié depuis Paramètres : user_id={user_id}")
+        return True, 'Password changed successfully', 200
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"change_password_for_user: {type(e).__name__}: {e}")
+        return False, 'Server error', 500
+
+
 def generate_login_code() -> str:
     return f"{secrets.randbelow(10 ** 6):06d}"
 
@@ -507,8 +553,9 @@ def login():
             return _err('account_disabled', 403)
         # (compte suspendu : la connexion aboutit, puis le garde de modération envoie l'utilisateur sur /suspended)
 
-        trusted = bool(login_code_required() and user.email_verified and _trusted_ok(user))
-        if login_code_required() and not trusted:
+        # Aucun e-mail à la connexion (code de confirmation désactivé, voir login_code_on_signin()).
+        trusted = bool(login_code_on_signin() and user.email_verified and _trusted_ok(user))
+        if login_code_on_signin() and not trusted:
             # Mot de passe correct, mais PAS de session tant que le code reçu par e-mail n'est pas saisi.
             # Le compteur d'échecs n'est pas remis à zéro ici : il compte aussi les mauvais codes.
             session.clear()

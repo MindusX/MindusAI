@@ -223,6 +223,24 @@ def send_login_code_email(to: str, first_name: str, code: str, minutes: int = 10
     return send_mail(to, subject, text, body)
 
 
+def send_account_deleted_email(to: str, first_name: str, by_admin: bool = False) -> bool:
+    """Confirmation envoyée à l'utilisateur quand son compte vient d'être supprimé (par lui ou par un administrateur)."""
+    name = _clean_header(first_name) or 'there'
+    subject = 'Your account has been deleted · Mindus Forge'
+    who = 'by an administrator' if by_admin else 'at your request'
+    text = (f"Hi {name},\n\nYour Mindus Forge account has been permanently deleted {who}, along with its data. "
+            "Any active subscription has been cancelled.\n\n"
+            "If you did not expect this, please contact the Mindus Forge team. You are welcome to create a new account at any time.")
+    n, w = html.escape(name), html.escape(who)
+    body = (f'<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">'
+            f'{_logo_html()}<h2 style="margin:0 0 12px;font-size:20px">Your account has been deleted</h2>'
+            f'<p style="line-height:1.55;margin:0 0 16px">Hi {n}, your Mindus Forge account has been permanently deleted {w}, '
+            f'along with its data. Any active subscription has been cancelled.</p>'
+            f'<p style="line-height:1.55;color:#555;font-size:13px;margin:0">If you did not expect this, please contact the '
+            f'Mindus Forge team. You are welcome to create a new account at any time.</p></div>')
+    return send_mail(to, subject, text, body)
+
+
 def send_action_code_email(to: str, first_name: str, code: str, action: str, minutes: int = 10, logo_url: str = '') -> bool:
     """Code de confirmation pour une action sensible (ex. « create an API key »)."""
     name = _clean_header(first_name) or 'there'

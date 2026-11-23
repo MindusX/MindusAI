@@ -2117,8 +2117,11 @@ def delete_user_by_admin(user_id: int) -> dict:
         if not user:
             return {'success': False, 'error': 'User not found'}
         
-        db.session.delete(user)
-        db.session.commit()
+        # Suppression complète de toutes les données (+ e-mail de confirmation envoyé à l'utilisateur).
+        import account_deletion
+        result = account_deletion.delete_account(user_id, by_admin=True)
+        if not result.get('success'):
+            return {'success': False, 'error': result.get('error', 'deletion_failed')}
         
         logger.info(f"Super Admin a supprimé user {user_id}")
         return {'success': True}

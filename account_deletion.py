@@ -183,7 +183,20 @@ def cancel_stripe_subscription(user_id: int) -> Dict[str, Any]:
 # ----------------------------------------------------------------------
 # SUPPRESSION
 # ----------------------------------------------------------------------
-def delete_account(user_id: int) -> Dict[str, Any]:
+def _notify_deleted(email: str, first_name: str, by_admin: bool) -> None:
+    """E-mail de confirmation APRÈS la suppression. Ne bloque et ne fait jamais échouer la suppression."""
+    try:
+        e = (email or '').strip()
+        if not e or '@' not in e or 'noreply' in e.lower() or 'no-reply' in e.lower():
+            return
+        import mailer
+        if mailer.is_configured():
+            mailer.send_account_deleted_email(e, first_name, by_admin=by_admin)
+    except Exception as ex:
+        logger.warning(f"e-mail de suppression non envoyé: {type(ex).__name__}")
+
+
+def delete_account(user_id: int, by_admin: bool = False) -> Dict[str, Any]:
     """
     Supprime le compte et ses données. Retourne {'success': bool, 'status': http, 'error': code, 'statements': n}.
     Refuse de supprimer le Super Admin (verrouillage de la plateforme).
@@ -207,6 +220,11 @@ def delete_account(user_id: int) -> Dict[str, Any]:
     except Exception:
         pass
 
+    # Coordonnées lues AVANT la suppression : après, la ligne n'existe plus.
+    notify_email = (getattr(user, 'custom_email', None) or getattr(user, 'email', None) or '')
+    notify_name = ((getattr(user, 'first_name', None) or getattr(user, 'name', None) or getattr(user, 'username', None) or '')
+                   .strip().split(' ')[0])
+
     stripe_res = cancel_stripe_subscription(user_id)
     if not stripe_res.get('ok'):
         return {'success': False, 'status': 502, 'error': stripe_res.get('error', 'stripe_cancel_failed')}
@@ -224,6 +242,7 @@ def delete_account(user_id: int) -> Dict[str, Any]:
             db.session.execute(text(sql), {'uid': user_id})
         db.session.commit()
         logger.warning(f"🗑️ Compte supprimé définitivement : user_id={user_id} ({len(plan)} instructions)")
+        _notify_deleted(notify_email, notify_name, by_admin)
         return {'success': True, 'status': 200, 'statements': len(plan),
                 'subscription_cancelled': bool(stripe_res.get('cancelled'))}
     except Exception as e:

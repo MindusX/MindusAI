@@ -2008,10 +2008,16 @@ def init_routes(app):
     @login_required
     def change_password():
         try:
-            data = request.get_json()
-            return jsonify({'success': True, 'message': 'Password changed successfully'})
+            data = request.get_json(silent=True) or {}
+            from email_auth import change_password_for_user
+            ok, message, status = change_password_for_user(
+                session.get('user_id'), data.get('current_password'), data.get('new_password'), data.get('confirm_password'))
+            if ok:
+                return jsonify({'success': True, 'message': message})
+            return jsonify({'success': False, 'error': message}), status
         except Exception as e:
-            return jsonify({'success': False, 'error': str(e)}), 500
+            logger.error(f"change_password: {type(e).__name__}: {e}")
+            return jsonify({'success': False, 'error': 'Server error'}), 500
     
     # ==================== ROUTES API KEYS ====================
     # ⚠️ DÉPLACÉES VERS api_keys_routes.py (initialisées dans register_blueprints())
