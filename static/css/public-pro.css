@@ -1,0 +1,150 @@
+/* ============================================================
+   MINDUS — STYLE « PRO » DES PAGES PUBLIQUES
+   Même langage visuel que les pages API Keys et Crédits :
+   mise en page à plat, filets fins (--border-color), rayon 8px,
+   boutons sobres (texte principal sur fond inverse), aucun dégradé,
+   aucune ombre, aucun effet de survol « flottant », aucune couleur
+   d'accent décorative. Thème sombre et clair via les variables
+   --bg-dark / --bg-card / --text-* / --border-color des pages.
+
+   À charger APRÈS public-theme.css sur chaque page publique :
+     <link rel="stylesheet" href="/static/css/public-pro.css?v=1">
+============================================================ */
+
+:root {
+  --pp-radius: 8px;
+  --pp-line: var(--border-color, rgba(255,255,255,.12));
+  --pp-line-hover: rgba(255,255,255,.26);
+  --pp-soft: rgba(255,255,255,.04);
+  --pp-input: #0d0d0d;
+  --pp-code: #070707;
+  --pp-accent: #2979FF;
+}
+html[data-theme="light"] {
+  --pp-line-hover: rgba(15,32,22,.30);
+  --pp-soft: rgba(15,32,22,.04);
+  --pp-input: #ffffff;
+  --pp-code: #f1f5f0;
+}
+
+/* ---------- Fond : plat, sans animation ni grain ---------- */
+body::before, body::after { display: none !important; }
+#branchCanvas { display: none !important; }
+body { background-color: var(--bg-dark); color: var(--text-primary); }
+
+/* ---------- Titres et textes ---------- */
+.section-heading, .hero-title, .page-title {
+  font-weight: 700; letter-spacing: -.02em; line-height: 1.15; color: var(--text-primary);
+}
+.section-description { color: var(--text-secondary); line-height: 1.6; }
+.text-gradient-modern, html[data-theme="light"] .text-gradient-modern {
+  background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important; color: var(--text-primary) !important;
+}
+/* « kicker » : petit libellé en majuscules, sans pastille (comme .cr-label) */
+.section-badge, .badge-legal, html[data-theme="light"] .section-badge, html[data-theme="light"] .badge-legal {
+  background: transparent !important; border: 0 !important; padding: 0 !important; border-radius: 0 !important;
+  font-size: .75rem !important; font-weight: 500 !important; letter-spacing: .06em !important; text-transform: uppercase;
+  color: var(--text-muted) !important; box-shadow: none !important;
+}
+.section-badge i, .section-badge svg, .badge-legal i, .badge-legal svg { color: var(--text-muted) !important; }
+.w-24.h-1.bg-white, html[data-theme="light"] .w-24.h-1.bg-white { display: none !important; }
+
+/* ---------- Boutons (comme API Keys : compacts, 8px, sans ombre) ---------- */
+.btn-primary, .btn-outline, .auth-submit, .dl-btn {
+  border-radius: var(--pp-radius) !important; box-shadow: none !important; transform: none !important;
+  font-weight: 600; text-transform: none; letter-spacing: 0;
+}
+.btn-primary {
+  background: var(--text-primary) !important; color: var(--bg-dark) !important; border: 1px solid var(--text-primary) !important;
+}
+.btn-primary:hover { opacity: .88; background: var(--text-primary) !important; transform: none !important; box-shadow: none !important; }
+.btn-outline { background: transparent !important; color: var(--text-primary) !important; border: 1px solid var(--pp-line) !important; }
+.btn-outline:hover { background: var(--pp-soft) !important; border-color: var(--pp-line-hover) !important; }
+.auth-submit { background: var(--text-primary) !important; color: var(--bg-dark) !important; border: 1px solid var(--text-primary) !important; }
+.auth-submit:hover:not([disabled]) { opacity: .88; }
+.auth-link { color: var(--text-primary) !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--pp-line-hover) !important; }
+.btn-oauth, .oauth-icon { border-radius: var(--pp-radius) !important; border: 1px solid var(--pp-line) !important; background: transparent !important; box-shadow: none !important; }
+.btn-oauth:hover, .oauth-icon:hover { border-color: var(--pp-line-hover) !important; background: var(--pp-soft) !important; }
+.nav-contact-link { color: var(--text-primary) !important; }
+
+/* ---------- Cartes : cadre fin, rayon 8px, à plat ---------- */
+.contact-card, .faq-card, .pricing-card, .stat-card, .value-item, .comparison-card, .repo-card, .premium-card,
+.bento-item, .cta-card, .pack-card, .level-card, .info-card, .feature-card, .step-card {
+  background: transparent !important; border: 1px solid var(--pp-line) !important; border-radius: var(--pp-radius) !important;
+  box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transform: none !important;
+}
+.contact-card:hover, .faq-card:hover, .pricing-card:hover, .stat-card:hover, .value-item:hover, .comparison-card:hover,
+.repo-card:hover, .premium-card:hover, .bento-item:hover, .cta-card:hover, .pack-card:hover, .level-card:hover {
+  border-color: var(--pp-line-hover) !important; background: var(--pp-soft) !important; box-shadow: none !important; transform: none !important;
+}
+.pricing-card.popular, .pricing-card.featured { border-color: var(--text-primary) !important; box-shadow: none !important; }
+.pricing-card.popular:hover, .pricing-card.featured:hover { border-color: var(--text-primary) !important; }
+.pricing-price, .stat-number, .stat-card .stat-value { color: var(--text-primary) !important; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.pricing-features li i, .pricing-features li svg, .pack-features li i, .comparison-card ul li .check { color: var(--text-primary) !important; }
+/* notes / encadrés : fond doux, sans bordure colorée (comme .cr-note) */
+.highlight-box, .tip-box, .callout, .callout-info, .callout-success, .callout-warning, .callout-danger {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent) !important; border: 0 !important; border-radius: var(--pp-radius) !important;
+  box-shadow: none !important; color: var(--text-secondary);
+}
+.faq-card h3 i, .faq-card h3 svg { color: var(--text-muted) !important; }
+
+/* ---------- Pastilles d'icônes ---------- */
+.info-icon, .value-icon, .pack-icon, .step-number {
+  background: var(--pp-soft) !important; color: var(--text-primary) !important; border: 1px solid var(--pp-line) !important;
+  border-radius: var(--pp-radius) !important; box-shadow: none !important;
+}
+.value-icon i, .value-icon svg, .info-icon i, .info-icon svg { color: var(--text-primary) !important; }
+.contact-card:hover .info-icon { background: var(--pp-soft) !important; border-color: var(--pp-line-hover) !important; color: var(--text-primary) !important; }
+.contact-card:hover .info-icon i, .contact-card:hover .info-icon svg { color: var(--text-primary) !important; }
+
+/* ---------- Champs (comme .ak-input) ---------- */
+.form-input, .form-textarea, .auth-input, .search-input-pro, input[type="text"], input[type="email"], input[type="password"],
+input[type="search"], textarea, select {
+  background: var(--pp-input) !important; border: 1px solid var(--pp-line) !important; border-radius: var(--pp-radius) !important;
+  color: var(--text-primary) !important; box-shadow: none !important;
+}
+.form-input:focus, .form-textarea:focus, .auth-input:focus, .search-input-pro:focus, input:focus, textarea:focus, select:focus {
+  border-color: var(--pp-accent) !important; box-shadow: 0 0 0 3px rgba(41,121,255,.16) !important; outline: none;
+}
+
+/* ---------- Filtres / onglets (comme .ak-tab) ---------- */
+.filter-chip { border-radius: 6px !important; background: transparent !important; border: 1px solid var(--pp-line) !important; color: var(--text-secondary) !important; box-shadow: none !important; }
+.filter-chip:hover:not(.active) { border-color: var(--pp-line-hover) !important; color: var(--text-primary) !important; }
+.filter-chip.active { background: var(--bg-card-hover, var(--pp-soft)) !important; border-color: var(--pp-line-hover) !important; color: var(--text-primary) !important; }
+
+/* ---------- Téléchargement ---------- */
+.dl-btn { border: 1px solid var(--pp-line) !important; background: transparent !important; color: var(--text-primary) !important; }
+.dl-btn.is-primary { background: var(--text-primary) !important; color: var(--bg-dark) !important; border-color: var(--text-primary) !important; }
+.dl-btn:hover { border-color: var(--pp-line-hover) !important; }
+
+/* ---------- Pages légales : sections séparées par un filet (comme .ak-section) ---------- */
+.legal-text h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--pp-line); border-bottom: 0; }
+.legal-text h2:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+.legal-text hr { display: none; }
+.legal-text a, .doc-text a { color: var(--text-primary) !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--pp-line-hover); }
+.legal-text a:hover, .doc-text a:hover { text-decoration-color: var(--text-primary); }
+.toc a:hover, .toc .active { color: var(--text-primary) !important; }
+.step { border-left-color: var(--pp-line-hover) !important; }
+
+/* ---------- Tableaux (comme .ak-table) ---------- */
+main table, .quota-table, .comparison-table, .api-table { border-collapse: collapse; width: 100%; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
+main table thead, .comparison-table thead { background: transparent !important; }
+main table th, .quota-table th, .comparison-table th {
+  font-size: .75rem !important; font-weight: 500 !important; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted) !important;
+  background: transparent !important; border-bottom: 1px solid var(--pp-line) !important;
+}
+main table td, .quota-table td, .comparison-table td { border-bottom: 1px solid var(--pp-line) !important; background: transparent !important; }
+main table tr:last-child td { border-bottom: 0 !important; }
+.comparison-table tr:hover, .quota-table tr:hover { background: var(--pp-soft) !important; }
+
+/* ---------- Blocs de code : boîte à plat, rayon 8px ---------- */
+.code-block-premium, .code-block, .dc-code, pre {
+  background: var(--pp-code) !important; border: 1px solid var(--pp-line) !important; border-radius: var(--pp-radius) !important; box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- Pages à carte centrale (réinitialisation du mot de passe, 2FA) ---------- */
+main.card button.primary, main.card a.primary { border-radius: var(--pp-radius) !important; box-shadow: none !important; font-weight: 600; }
+main.card { border-radius: var(--pp-radius) !important; box-shadow: none !important; }
