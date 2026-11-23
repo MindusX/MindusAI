@@ -1,0 +1,15 @@
+STYLE D'INDEX.HTML APPLIQUE A TOUTES LES PAGES PUBLIQUES
+
+Nouveau fichier (a copier tel quel) :
+  static/css/public-neon.css   -> couche "neon" d'index : vert #00E599 (#05875B en mode clair),
+                                  grille + halo de fond, badges mono, boutons verts, cartes a bordure
+                                  verte au survol, champs, pastilles d'icones, chiffres, blocs de code.
+                                  Pour changer la couleur partout : modifier --nx-green en haut du fichier.
+
+Pages mises a jour (a copier dans templates/) : chacune charge public-neon.css apres public-theme.css
+  about, contact, pricing, privacy, terme, notice, documentation, token_documentation,
+  generation_levels, explore, conect, download, twofa_verify, reset_password
+  + index.html (version corrigee de l'erreur 500, inchangee depuis).
+
+Footer et barre du haut : non modifies (_public_footer.html, _public_nav.html, _public_links.html).
+Puis commit + push : Render redeploie automatiquement.
