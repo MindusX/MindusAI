@@ -1,0 +1,149 @@
+/* ============================================================
+   MINDUS — COUCHE NEON DES PAGES PUBLIQUES
+   Reprend le style de index.html (couche « neon-layer ») :
+   vert signature #00E599 sur fond sombre, filets fins, grille discrète,
+   badges mono, boutons verts, cartes à bordure verte au survol.
+   Thème clair : vert plus profond (#05875B) pour garder le contraste.
+
+   À charger APRÈS public-theme.css (ordre = priorité), sur toutes les pages publiques :
+     <link rel="stylesheet" href="/static/css/public-neon.css?v=1">
+   Pour changer la couleur de marque partout : modifier --nx-green ci-dessous.
+============================================================ */
+
+:root {
+  --nx-green: #00E599; --nx-green-2: #00c985; --nx-green-soft: rgba(0,229,153,.11); --nx-green-line: rgba(0,229,153,.36);
+  --nx-on-green: #04120c; --nx-card: #0a0e0c; --nx-line: rgba(255,255,255,.09); --nx-text: #ededed; --nx-mut: #8a948e;
+  --nx-grid: rgba(255,255,255,.045); --nx-grad-a: #00E599; --nx-grad-b: #7dffd0;
+  --nx-glow: rgba(0,229,153,.17); --nx-glow-2: rgba(0,229,153,.07);
+}
+html[data-theme="light"] {
+  --nx-green: #05875b; --nx-green-2: #046c49; --nx-green-soft: rgba(5,135,91,.09); --nx-green-line: rgba(5,135,91,.42);
+  --nx-on-green: #ffffff; --nx-card: #ffffff; --nx-line: rgba(15,32,22,.14); --nx-text: #0f1a14; --nx-mut: #52625a;
+  --nx-grid: rgba(15,32,22,.06); --nx-grad-a: #05875b; --nx-grad-b: #14b57f;
+  --nx-glow: rgba(5,135,91,.12); --nx-glow-2: rgba(5,135,91,.05);
+}
+
+::selection { background: var(--nx-green-soft); color: var(--nx-text); }
+
+/* ---------- Fond : grille + halo vert (comme le hero de l'accueil) ---------- */
+html::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(55% 50% at 76% 14%, var(--nx-glow), transparent 70%),
+    radial-gradient(38% 40% at 8% 92%, var(--nx-glow-2), transparent 70%),
+    linear-gradient(var(--nx-grid) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, var(--nx-grid) 1px, transparent 1px) 0 0 / 64px 64px;
+  -webkit-mask-image: radial-gradient(85% 75% at 50% 22%, #000 25%, transparent 100%);
+  mask-image: radial-gradient(85% 75% at 50% 22%, #000 25%, transparent 100%);
+}
+
+/* ---------- Boutons ---------- */
+.btn-primary, #mainNav .btn-primary, #mobile-menu .btn-primary,
+html[data-theme="light"] .btn-primary, html[data-theme="light"] #mainNav .btn-primary, html[data-theme="light"] #mobile-menu .btn-primary {
+  background: var(--nx-green) !important; color: var(--nx-on-green) !important; border: 1px solid var(--nx-green) !important;
+  box-shadow: 0 0 0 0 rgba(0,229,153,0) !important;
+}
+.btn-primary:hover, #mainNav .btn-primary:hover, #mobile-menu .btn-primary:hover,
+html[data-theme="light"] .btn-primary:hover, html[data-theme="light"] #mainNav .btn-primary:hover, html[data-theme="light"] #mobile-menu .btn-primary:hover {
+  background: var(--nx-green-2) !important; border-color: var(--nx-green-2) !important; box-shadow: 0 10px 32px -10px rgba(0,229,153,.55) !important;
+}
+.btn-outline:hover, #mainNav .btn-outline:hover, #mobile-menu .btn-outline:hover {
+  border-color: var(--nx-green-line) !important; background: var(--nx-green-soft) !important;
+}
+.nav-contact-link { color: var(--nx-green) !important; }
+.nav-contact-link:hover { color: var(--nx-green-2) !important; }
+
+/* ---------- Badges / kickers (mono, majuscules, vert) ---------- */
+.section-badge, html[data-theme="light"] .section-badge, .badge-legal, html[data-theme="light"] .badge-legal {
+  color: var(--nx-green) !important; border: 1px solid var(--nx-green-line) !important; background: var(--nx-green-soft) !important;
+  font-family: 'Roboto Mono', monospace; letter-spacing: .12em;
+}
+.section-badge i, .section-badge svg, .badge-legal i, .badge-legal svg, html[data-theme="light"] .section-badge i { color: var(--nx-green) !important; }
+
+/* ---------- Titres ---------- */
+.text-gradient-modern, html[data-theme="light"] .text-gradient-modern {
+  background: linear-gradient(90deg, var(--nx-grad-a), var(--nx-grad-b)) !important;
+  -webkit-background-clip: text !important; background-clip: text !important;
+  -webkit-text-fill-color: transparent !important; color: transparent !important;
+}
+.section-heading { letter-spacing: -.035em; }
+.w-24.h-1.bg-white, html[data-theme="light"] .w-24.h-1.bg-white {
+  background: linear-gradient(90deg, var(--nx-green), transparent) !important; height: 3px; border-radius: 3px;
+}
+
+/* ---------- Cartes : bordure verte au survol ---------- */
+.contact-card:hover, .faq-card:hover, .pricing-card:hover, .stat-card:hover, .value-item:hover, .comparison-card:hover,
+.repo-card:hover, .premium-card:hover, .bento-item:hover, .cta-card:hover, .highlight-box:hover {
+  border-color: var(--nx-green-line) !important;
+}
+.pricing-card.popular { border-color: var(--nx-green-line) !important; box-shadow: 0 30px 80px -34px rgba(0,229,153,.38); }
+.faq-card h3 i, .faq-card h3 svg { color: var(--nx-green) !important; }
+.highlight-box, .cta-card { border-color: var(--nx-green-line) !important; }
+
+/* ---------- Pastilles d'icônes et chiffres ---------- */
+.info-icon, .value-icon, .pack-icon, .step-number {
+  background: var(--nx-green-soft) !important; color: var(--nx-green) !important; border-color: var(--nx-green-line) !important;
+}
+.value-icon i, .value-icon svg, .info-icon i, .info-icon svg { color: var(--nx-green) !important; }
+.contact-card:hover .info-icon { background: var(--nx-green) !important; border-color: var(--nx-green) !important; color: var(--nx-on-green) !important; }
+.contact-card:hover .info-icon i, .contact-card:hover .info-icon svg { color: var(--nx-on-green) !important; }
+.stat-number, .stat-card .stat-value { color: var(--nx-green) !important; }
+
+/* ---------- Champs de formulaire ---------- */
+.form-input:focus, .form-textarea:focus, .auth-input:focus, .search-input-pro:focus,
+input:focus, textarea:focus, select:focus {
+  border-color: var(--nx-green-line) !important; box-shadow: 0 0 0 3px var(--nx-green-soft) !important;
+}
+
+/* ---------- Page de connexion ---------- */
+.auth-submit { background: var(--nx-green) !important; color: var(--nx-on-green) !important; border: 1px solid var(--nx-green) !important; font-weight: 700; }
+.auth-submit:hover:not([disabled]) { background: var(--nx-green-2) !important; box-shadow: 0 10px 32px -10px rgba(0,229,153,.55) !important; }
+.auth-link { color: var(--nx-green) !important; text-decoration-color: var(--nx-green-line) !important; }
+.btn-oauth:hover, .oauth-icon:hover { border-color: var(--nx-green-line) !important; }
+
+/* ---------- Explorer ---------- */
+.filter-chip.active { background: var(--nx-green) !important; border-color: var(--nx-green) !important; color: var(--nx-on-green) !important; }
+.filter-chip:hover:not(.active) { border-color: var(--nx-green-line) !important; }
+
+/* ---------- Téléchargement ---------- */
+.dl-btn.is-primary { background: var(--nx-green) !important; border-color: var(--nx-green) !important; color: var(--nx-on-green) !important; }
+.dl-btn.is-primary:hover { background: var(--nx-green-2) !important; border-color: var(--nx-green-2) !important; }
+.dl-btn:not(.is-primary):hover { border-color: var(--nx-green-line) !important; }
+
+/* ---------- Pages légales ---------- */
+.legal-text a { color: var(--nx-green) !important; text-decoration-color: var(--nx-green-line) !important; }
+.legal-text a:hover { text-decoration-color: var(--nx-green) !important; }
+.legal-text h2 { padding-top: .2rem; }
+.legal-text hr { border-top-color: var(--nx-line) !important; }
+
+/* ---------- Guide des jetons ---------- */
+.doc-text a, .toc a:hover, .toc .active { color: var(--nx-green) !important; }
+.step { border-left-color: var(--nx-green) !important; }
+.tip-box { border-color: var(--nx-green-line) !important; background: var(--nx-green-soft) !important; }
+
+/* ---------- Documentation ---------- */
+.dc-search input:focus, .quick-test-btn:hover { border-color: var(--nx-green-line) !important; }
+.copy-code-btn.copied, .dc-resp-status.ok { color: var(--nx-green) !important; border-color: var(--nx-green-line) !important; }
+.callout-success { border-color: var(--nx-green-line) !important; background: var(--nx-green-soft) !important; }
+
+/* ---------- Blocs de code : liseré vert + halo ---------- */
+.code-block-premium, .code-block, .dc-code { border-color: var(--nx-green-line) !important; }
+.code-block-premium { box-shadow: 0 30px 80px -34px rgba(0,229,153,.38) !important; }
+
+/* ---------- Tarifs ---------- */
+.pricing-features li i, .pack-features li i, .quota-table .quota-value.unlimited, .quota-table .quota-value.positive { color: var(--nx-green) !important; }
+.pricing-price { letter-spacing: -.04em; }
+
+/* ---------- Niveaux de génération ---------- */
+.comparison-card ul li .check { color: var(--nx-green) !important; }
+
+/* ---------- Réinitialisation du mot de passe / pages à carte centrale ---------- */
+main.card button.primary, main.card a.primary, html[data-theme="light"] main.card button.primary, html[data-theme="light"] main.card a.primary {
+  background: var(--nx-green) !important; color: var(--nx-on-green) !important; border: 1px solid var(--nx-green) !important; font-weight: 700;
+}
+main.card button.primary:hover:not([disabled]), main.card a.primary:hover { background: var(--nx-green-2) !important; box-shadow: 0 10px 32px -10px rgba(0,229,153,.55) !important; }
+main.card a { color: var(--nx-green); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary, .contact-card, .faq-card, .pricing-card, .stat-card, .repo-card { transition: none !important; }
+}
