@@ -278,6 +278,14 @@ def create_or_update_user(app, user_data, platform):
         platform_id = user_data.get('platform_id')
         existing_user = User.query.filter_by(platform=platform, platform_id=str(platform_id)).first()
         
+        keep_suspended = False
+        if existing_user:
+            try:    # évalué AVANT de modifier l'utilisateur (la fonction peut valider la session)
+                from account_moderation import suspension_for_login
+                keep_suspended = suspension_for_login(existing_user) is not None
+            except Exception as _e:
+                logger.warning(f"Vérification de suspension impossible: {_e}")
+        
         if not existing_user:
             # Une adresse e-mail = un seul compte : on REFUSE de créer un second compte avec la même adresse.
             from email_registry import ensure_available
@@ -343,7 +351,8 @@ def create_or_update_user(app, user_data, platform):
             existing_user.access_token = user_data.get('access_token', existing_user.access_token)
             existing_user.refresh_token = user_data.get('refresh_token', existing_user.refresh_token)
             existing_user.last_login = datetime.utcnow()
-            existing_user.is_active = True
+            if not keep_suspended:
+                existing_user.is_active = True      # un compte suspendu reste suspendu (il verra /suspended)
             db.session.commit()
             logger.info(f"Utilisateur mis à jour: ID={existing_user.id} (plateforme={platform})")
             return {
@@ -1980,11 +1989,23 @@ def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_
         offset = (page - 1) * per_page
         users = query.order_by(User.created_at.desc()).offset(offset).limit(per_page).all()
         
+        suspended_ids = set()
+        try:
+            from account_moderation import UserSuspension
+            ids = [u.id for u in users]
+            if ids:
+                suspended_ids = {r.user_id for r in UserSuspension.query.filter(
+                    UserSuspension.active.is_(True), UserSuspension.user_id.in_(ids)).all()}
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"Suspensions non chargées: {_e}")
+        
         results = []
         for user in users:
             subscription = Subscription.query.filter_by(user_id=user.id).first()
             results.append({
                 'id': user.id,
+                'is_suspended': (user.id in suspended_ids) or (user.is_active is False and not user.is_restricted),
                 'email': user.custom_email or user.email,
                 'name': user.name,
                 'username': user.username,
@@ -2036,7 +2057,13 @@ def update_user_by_admin(user_id: int, data: dict) -> dict:
             user.email_configured = True
         
         if 'is_active' in data:
-            user.is_active = data['is_active']
+            from account_moderation import suspend_account, lift_account
+            if data['is_active']:
+                lift_account(user_id, session.get('user_id'))
+            else:
+                ok, err = suspend_account(user_id, session.get('user_id'))
+                if not ok:
+                    return {'success': False, 'error': err}
         
         if 'is_restricted' in data:
             user.is_restricted = data['is_restricted']
@@ -2109,8 +2136,14 @@ def suspend_user(user_id: int, suspend: bool) -> dict:
         if not user:
             return {'success': False, 'error': 'User not found'}
         
-        user.is_active = not suspend
-        db.session.commit()
+        # Passe par le module de modération : la suspension est enregistrée (onglet Suspensions) ou levée proprement.
+        from account_moderation import suspend_account, lift_account
+        if suspend:
+            ok, err = suspend_account(user_id, session.get('user_id'))
+            if not ok:
+                return {'success': False, 'error': err}
+        else:
+            lift_account(user_id, session.get('user_id'))
         
         status = "suspendu" if suspend else "réactivé"
         logger.info(f"Admin a {status} user {user_id}")

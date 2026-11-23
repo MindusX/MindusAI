@@ -245,6 +245,15 @@ def _dashboard() -> str:
     return current_app.config.get('DASHBOARD_URL', '/dashboard')
 
 
+def _after_login(user) -> str:
+    """Page d'arrivée après connexion : /suspended pour un compte suspendu, sinon le dashboard."""
+    try:
+        from account_moderation import login_target
+        return login_target(user, _dashboard())
+    except Exception:
+        return _dashboard()
+
+
 def _find_user(email: str):
     from models import User
     from sqlalchemy import func
@@ -513,7 +522,7 @@ def login():
         user.last_login = now
         db.session.commit()
         _start_session(user)
-        resp = jsonify({'success': True, 'redirect': _dashboard(),
+        resp = jsonify({'success': True, 'redirect': _after_login(user),
                         'verification_required': bool(user.email_verified is False and verification_required())})
         if trusted:
             _set_trusted(resp, user)                     # appareil connu : pas de code, et on prolonge la confiance
@@ -587,7 +596,7 @@ def login_verify():
             _grant_trial(user.id)
         _start_session(user)                             # efface aussi l'état « en attente »
         logger.info(f"✅ Connexion confirmée par code : user_id={user.id}")
-        resp = jsonify({'success': True, 'redirect': _dashboard(), 'verification_required': False})
+        resp = jsonify({'success': True, 'redirect': _after_login(user), 'verification_required': False})
         if (request.get_json(silent=True) or {}).get('trust', True):
             _set_trusted(resp, user)                     # « ne plus demander sur cet appareil »
         return resp, 200

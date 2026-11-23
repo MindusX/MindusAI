@@ -287,6 +287,81 @@ def suspension_for_login(user):
     return None
 
 
+def sync_legacy_suspensions():
+    """Crée une suspension (sans motif) pour chaque compte désactivé, non restreint, qui n'en a pas encore.
+    C'est le cas des comptes désactivés par l'ancien bouton, par la case « Active » du formulaire d'édition ou par
+    l'ancienne route /suspend : sans cet enregistrement ils n'apparaissaient pas dans l'onglet Suspensions."""
+    try:
+        from sqlalchemy import select
+        with_row = select(UserSuspension.user_id).where(UserSuspension.active.is_(True))
+        users = (User.query.filter(User.is_active.is_(False),
+                                   db.or_(User.is_restricted.is_(False), User.is_restricted.is_(None)),
+                                   ~User.id.in_(with_row)).all())
+        for u in users:
+            db.session.add(UserSuspension(user_id=u.id, reason='', suspended_until=None, suspended_by=None,
+                                          notify_user=False, active=True, suspended_at=datetime.utcnow()))
+        if users:
+            db.session.commit()
+            logger.info(f"ℹ️ {len(users)} ancienne(s) désactivation(s) convertie(s) en suspension")
+        return len(users)
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"sync_legacy_suspensions: {type(e).__name__}: {e}")
+        return 0
+
+
+def suspend_account(user_id, admin_id=None, reason='', until=None, notify=False):
+    """Suspension « simple » utilisée par les anciennes routes admin. Retourne (ok, message_erreur)."""
+    user = db.session.get(User, user_id)
+    if user is None:
+        return False, 'User not found'
+    if admin_id is not None and user_id == admin_id:
+        return False, 'You cannot suspend your own account'
+    try:
+        from handlers import is_super_admin
+        if is_super_admin(user_id):
+            return False, 'The super admin account cannot be suspended'
+    except Exception:
+        pass
+    if user.is_restricted:
+        return True, None           # compte « restreint » (blocage complet) : ce n'est pas une suspension
+    try:
+        row = UserSuspension.query.filter_by(user_id=user_id, active=True).first()
+        if row is None:
+            db.session.add(UserSuspension(user_id=user_id, reason=reason or '', suspended_until=until, suspended_by=admin_id,
+                                          notify_user=bool(notify), active=True, suspended_at=datetime.utcnow()))
+        user.is_active = False
+        db.session.commit()
+        return True, None
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"suspend_account: {type(e).__name__}: {e}")
+        return False, 'Could not suspend this account'
+
+
+def lift_account(user_id, admin_id=None):
+    """Lève toutes les suspensions actives d'un compte et le réactive (sauf s'il est « restreint »). Retourne le nombre levé."""
+    rows = UserSuspension.query.filter_by(user_id=user_id, active=True).all()
+    for r in rows:
+        _lift(r, by=admin_id, kind='manual', base_url=_base_url())
+    if not rows:
+        user = db.session.get(User, user_id)
+        if user is not None and not user.is_restricted and user.is_active is False:
+            user.is_active = True
+            db.session.commit()
+    return len(rows)
+
+
+def login_target(user, default='/dashboard'):
+    """Page d'arrivée après une connexion réussie : /suspended si le compte est suspendu, sinon `default`."""
+    try:
+        if suspension_for_login(user) is not None:
+            return '/suspended'
+    except Exception as e:
+        logger.error(f"login_target: {type(e).__name__}: {e}")
+    return default
+
+
 def moderation_before_login(user):
     """Appelé par email_auth AVANT le test is_active : si la suspension est échue, le compte est réactivé."""
     try:
@@ -345,6 +420,14 @@ def _guard():
     if session.get('_mod_uid') == uid and now - session.get('_mod_chk', 0) < GUARD_INTERVAL_SECONDS:
         return None
     row = active_suspension(uid)
+    if row is None:
+        # Compte désactivé avant ce module (sans enregistrement) : converti en suspension pour être bloqué ET listé.
+        try:
+            user = db.session.get(User, uid)
+            if user is not None and user.is_active is False and not user.is_restricted:
+                row = suspension_for_login(user)
+        except Exception:
+            db.session.rollback()
     if row is None:
         session['_mod_uid'] = uid
         session['_mod_chk'] = now
@@ -554,19 +637,11 @@ def admin_update_suspension(user_id):
 @_admin_api
 def admin_lift(user_id):
     try:
-        rows = UserSuspension.query.filter_by(user_id=user_id, active=True).all()
         user = db.session.get(User, user_id)
         if user is None:
             return jsonify({'success': False, 'error': 'User not found'}), 404
-        if not rows:
-            # Compte désactivé sans enregistrement (ancienne suspension) : on le réactive simplement.
-            if not user.is_restricted:
-                user.is_active = True
-                db.session.commit()
-            return jsonify({'success': True, 'lifted': 0})
-        for r in rows:
-            _lift(r, by=session.get('user_id'), kind='manual', base_url=_base_url())
-        return jsonify({'success': True, 'lifted': len(rows)})
+        lifted = lift_account(user_id, session.get('user_id'))
+        return jsonify({'success': True, 'lifted': lifted})
     except Exception as e:
         db.session.rollback()
         logger.error(f"admin_lift: {e}")
@@ -579,6 +654,7 @@ def admin_list_suspensions():
     """Suspensions actives (et les 30 dernières levées) avec infos utilisateur."""
     try:
         lift_expired(base_url=_base_url())
+        sync_legacy_suspensions()
         actives = UserSuspension.query.filter_by(active=True).order_by(UserSuspension.suspended_at.desc()).limit(500).all()
         recent = (UserSuspension.query.filter_by(active=False).order_by(UserSuspension.lifted_at.desc()).limit(30).all())
         ids = {r.user_id for r in actives + recent}
@@ -799,6 +875,7 @@ def init_moderation(app):
                     "WHERE is_active = FALSE AND COALESCE(is_restricted, FALSE) = FALSE"))
                 db.session.commit()
                 logger.info("✅ Table user_suspensions créée ; anciennes désactivations converties en suspensions")
+            sync_legacy_suspensions()       # comptes désactivés depuis (anciens boutons) : listés dans l'onglet Suspensions
             # Un redémarrage interrompt les envois en cours : on le marque pour ne pas bloquer les suivants.
             db.session.execute(text("UPDATE admin_broadcasts SET status='interrupted', finished_at=NOW() WHERE status='running'"))
             db.session.commit()
@@ -810,7 +887,6 @@ def init_moderation(app):
         logger.error(f"❌ init_moderation (tables) : {type(e).__name__}: {e}")
         return      # sans tables : pas de garde, le site reste utilisable
 
-    @app.before_request
     def _moderation_guard():
         try:
             _ensure_sweeper(app)
@@ -822,3 +898,7 @@ def init_moderation(app):
                 pass
             logger.error(f"moderation guard: {type(e).__name__}: {e}")
             return None
+
+    # Le garde de modération doit passer AVANT les autres (onboarding, 2FA…) : un compte suspendu va sur /suspended
+    # et jamais sur /onboarding ou le dashboard.
+    app.before_request_funcs.setdefault(None, []).insert(0, _moderation_guard)
