@@ -2953,7 +2953,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           <td class="font-mono text-white">${u.forge_credits}</td>
           <td>${userStatusCell(u)}</td>
           <td>${u.is_super_admin ? '<span class="super-admin-badge"><i data-lucide="crown" class="w-3 h-3"></i> Super Admin</span>' : (u.is_admin ? '<span class="admin-badge"><i data-lucide="shield" class="w-3 h-3"></i> Admin</span>' : '<span class="text-gray-600 text-xs">—</span>')}</td>
-          <td><div class="flex gap-1"><button onclick="openUserModal(${u.id}, '${escapeHtml(u.name || '')}', '${escapeHtml(u.email || '')}', ${!userIsSuspended(u) && u.is_active !== false}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${!userIsSuspended(u)})" class="btn-icon" title="${userIsSuspended(u) ? 'Reactivate' : 'Suspend'}"><i data-lucide="${userIsSuspended(u) ? 'play-circle' : 'pause-circle'}" class="w-4 h-4"></i></button><button onclick="restrictUser(${u.id})" class="btn-icon" title="Restrict"><i data-lucide="ban" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
+          <td><button onclick="openSuspensionCard(${u.id})" class="btn-outline text-sm" title="${userIsSuspended(u) ? 'Edit or lift the suspension' : 'Suspend this account'}">${userIsSuspended(u) ? 'Suspended · Manage' : 'Suspend'}</button></td>
         </tr>
       `).join('');
       setTimeout(initLucide, 50);
@@ -3003,6 +3003,14 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       } catch(e) { showToast('Error', true); }
     }
 
+    function openSuspensionCard(id) {
+      const u = (window._usersCache || {})[id] || {};
+      const name = u.name || u.username || u.email || ('#' + id);
+      const existing = (window._suspMap || {})[id];
+      if (existing) openSuspendModal(id, name, existing);
+      else if (userIsSuspended(u)) { showToast('Reload the list: this account was suspended before the update.', true); loadUsers(); }
+      else openSuspendModal(id, name);
+    }
     function suspendUser(id, isActive) {
       if (isActive) { const u = (window._usersCache || {})[id]; openSuspendModal(id, u ? (u.name || u.username || u.email) : ('#' + id)); }
       else { liftSuspension(id); }
@@ -3071,7 +3079,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
             </div>
             ${edit ? '' : '<label class="flex items-center gap-2 text-sm text-gray-300 mb-4 cursor-pointer"><input type="checkbox" id="suspNotify" checked> Email the user about the suspension</label>'}
             <p id="suspErr" class="text-sm mb-3" style="color:#f87171;min-height:18px"></p>
-            <div class="flex gap-2"><button id="suspSubmit" onclick="submitSuspension(${userId}, ${edit})" class="flex-1 btn-primary justify-center">${edit ? 'Save' : 'Suspend account'}</button><button onclick="closeSuspendModal()" class="flex-1 btn-outline justify-center">Cancel</button></div>
+            <div class="flex gap-2"><button id="suspSubmit" onclick="submitSuspension(${userId}, ${edit})" class="flex-1 btn-primary justify-center">${edit ? 'Save' : 'Suspend account'}</button>${edit ? `<button onclick="reactivateFromCard(${userId})" class="flex-1 btn-outline justify-center">Reactivate</button>` : ''}<button onclick="closeSuspendModal()" class="flex-1 btn-outline justify-center">Cancel</button></div>
           </div>
         </div>`;
       document.body.insertAdjacentHTML('beforeend', html);
@@ -3079,6 +3087,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       const upd = () => { cnt.textContent = ta.value.length; }; ta.addEventListener('input', upd); upd();
       if (edit) { document.getElementById('suspDuration').value = 'keep'; }
     }
+    async function reactivateFromCard(userId) { if (await liftSuspension(userId)) closeSuspendModal(); }
     function closeSuspendModal() { document.getElementById('suspendModal')?.remove(); }
     function onSuspDurationChange() { document.getElementById('suspCustomBox').style.display = document.getElementById('suspDuration').value === 'custom' ? 'block' : 'none'; }
 
@@ -3109,14 +3118,16 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
     }
 
     async function liftSuspension(userId, silent) {
-      if (!silent && !confirm('Reactivate this account now?')) return;
+      if (!silent && !confirm('Reactivate this account now?')) return false;
       try {
         const d = await modApi('POST', `/admin/api/users/${userId}/suspension/lift`, {});
         if (d.success) {
           delete window._suspMap[userId];
           if (!silent) { showToast('Account reactivated'); loadSuspensions(); loadUsers(); }
+          return true;
         } else if (!silent) showToast(d.error || 'Error', true);
       } catch (e) { if (!silent && e.message !== 'session') showToast('Network error', true); }
+      return false;
     }
 
     async function loadSuspensions() {
