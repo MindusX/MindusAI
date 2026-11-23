@@ -2953,7 +2953,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           <td class="font-mono text-white">${u.forge_credits}</td>
           <td>${userStatusCell(u)}</td>
           <td>${u.is_super_admin ? '<span class="super-admin-badge"><i data-lucide="crown" class="w-3 h-3"></i> Super Admin</span>' : (u.is_admin ? '<span class="admin-badge"><i data-lucide="shield" class="w-3 h-3"></i> Admin</span>' : '<span class="text-gray-600 text-xs">—</span>')}</td>
-          <td><div class="flex gap-1"><button onclick="openUserModal(${u.id}, '${escapeHtml(u.name || '')}', '${escapeHtml(u.email || '')}', ${u.is_active}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${u.is_active})" class="btn-icon"><i data-lucide="${u.is_active ? 'pause-circle' : 'play-circle'}" class="w-4 h-4"></i></button><button onclick="restrictUser(${u.id})" class="btn-icon" title="Restrict"><i data-lucide="ban" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
+          <td><div class="flex gap-1"><button onclick="openUserModal(${u.id}, '${escapeHtml(u.name || '')}', '${escapeHtml(u.email || '')}', ${!userIsSuspended(u) && u.is_active !== false}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${!userIsSuspended(u)})" class="btn-icon" title="${userIsSuspended(u) ? 'Reactivate' : 'Suspend'}"><i data-lucide="${userIsSuspended(u) ? 'play-circle' : 'pause-circle'}" class="w-4 h-4"></i></button><button onclick="restrictUser(${u.id})" class="btn-icon" title="Restrict"><i data-lucide="ban" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
         </tr>
       `).join('');
       setTimeout(initLucide, 50);
@@ -3034,8 +3034,13 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       return null;
     }
     function updateSuspBadge(n) { const b = document.getElementById('sidebar-susp-badge'); if (!b) return; b.textContent = n; b.classList.toggle('hidden', !n); }
+    function userIsSuspended(u) {
+      return !!(window._suspMap && window._suspMap[u.id]) || !!u.is_suspended || (u.is_active === false && !u.is_restricted);
+    }
     function userStatusCell(u) {
       const s = window._suspMap[u.id];
+      if (!s && u.is_restricted) return `<span class="status-badge status-inactive">Restricted</span>`;
+      if (!s && userIsSuspended(u)) return `<span class="status-badge status-inactive">Suspended</span><div class="text-xs text-gray-500 mt-1">until lifted</div>`;
       if (s) return `<span class="status-badge status-inactive">Suspended</span><div class="text-xs text-gray-500 mt-1">${s.suspended_until ? 'until ' + fmtDateTime(s.suspended_until) : 'until lifted'}</div>`;
       return `<span class="status-badge ${u.is_active ? 'status-active' : 'status-inactive'}">${u.is_active ? 'Active' : 'Suspended'}</span>`;
     }
@@ -3108,8 +3113,8 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       try {
         const d = await modApi('POST', `/admin/api/users/${userId}/suspension/lift`, {});
         if (d.success) {
-          if (!silent) { showToast('Account reactivated'); if (document.getElementById('suspensions-tab').style.display !== 'none') loadSuspensions(); else loadUsers(); }
           delete window._suspMap[userId];
+          if (!silent) { showToast('Account reactivated'); loadSuspensions(); loadUsers(); }
         } else if (!silent) showToast(d.error || 'Error', true);
       } catch (e) { if (!silent && e.message !== 'session') showToast('Network error', true); }
     }
