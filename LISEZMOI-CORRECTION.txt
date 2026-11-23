@@ -1,0 +1,12 @@
+CORRECTION ERREUR 500 - PAGE D'ACCUEIL (index.html)
+
+Cause : templates/index.html, ligne 1863, contenait {{ _() }} dans un commentaire HTML.
+Jinja execute cette expression meme dans un commentaire HTML ; _() etait appelee sans argument
+-> TypeError -> erreur 500 sur "/".
+
+Fichiers (a copier a la meme place dans le depot GitHub) :
+  templates/index.html   -> corrige (le {{ _() }} du commentaire est retire)
+  app.py                 -> securite : _() accepte maintenant un argument optionnel,
+                            une faute de ce type ne peut plus faire planter une page
+
+Puis commit + push : Render redeploie automatiquement.

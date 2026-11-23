@@ -376,12 +376,12 @@ def inject_translation():
     current_lang = session.get('language', 'en')
 
     if current_lang == 'en':
-        return dict(_=lambda text: text, current_lang=current_lang)
+        return dict(_=lambda text='': text, current_lang=current_lang)
 
     if not hasattr(g, 'translation_dict'):
         g.translation_dict = get_full_translation_dict(current_lang)
 
-    def _(text):
+    def _(text=''):
         if not text:
             return text
 
