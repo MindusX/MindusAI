@@ -1531,6 +1531,154 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
   .ix-note a:hover { text-decoration: underline; }
   @media (prefers-reduced-motion: reduce) { .ix-pane.is-active { animation: none; } .ix-progress i { transition: none; } }
 </style>
+
+<style id="neon-layer">
+/* ============================================================
+   COUCHE NEON — accueil Mindus Forge
+   Vert signature #00E599 sur fond sombre, filets fins, grille discrète.
+   Thème clair : vert plus profond (#05875B) pour garder le contraste.
+============================================================ */
+:root {
+  --nx-green: #00E599; --nx-green-2: #00c985; --nx-green-soft: rgba(0,229,153,.11); --nx-green-line: rgba(0,229,153,.36);
+  --nx-on-green: #04120c; --nx-card: #0a0e0c; --nx-line: rgba(255,255,255,.09); --nx-text: #ededed; --nx-mut: #8a948e;
+  --nx-grid: rgba(255,255,255,.045); --nx-grad-a: #00E599; --nx-grad-b: #7dffd0;
+}
+html[data-theme="light"] {
+  --nx-green: #05875b; --nx-green-2: #046c49; --nx-green-soft: rgba(5,135,91,.09); --nx-green-line: rgba(5,135,91,.42);
+  --nx-on-green: #ffffff; --nx-card: #ffffff; --nx-line: rgba(15,32,22,.14); --nx-text: #0f1a14; --nx-mut: #52625a;
+  --nx-grid: rgba(15,32,22,.06); --nx-grad-a: #05875b; --nx-grad-b: #14b57f;
+}
+
+/* ---------- Un peu de vert dans l'existant ---------- */
+.btn-primary, html[data-theme="light"] .btn-primary { background: var(--nx-green) !important; color: var(--nx-on-green) !important; border: 1px solid var(--nx-green) !important; box-shadow: 0 0 0 0 rgba(0,229,153,0) !important; }
+.btn-primary:hover, html[data-theme="light"] .btn-primary:hover { background: var(--nx-green-2) !important; border-color: var(--nx-green-2) !important; box-shadow: 0 10px 32px -10px rgba(0,229,153,.55) !important; }
+.btn-outline:hover { border-color: var(--nx-green-line) !important; background: var(--nx-green-soft) !important; }
+.section-badge, html[data-theme="light"] .section-badge { color: var(--nx-green) !important; border-color: var(--nx-green-line) !important; background: var(--nx-green-soft) !important; }
+.section-badge i, html[data-theme="light"] .section-badge i { color: var(--nx-green) !important; }
+.mx-eye, html[data-theme="light"] .mx-eye { color: var(--nx-green) !important; border-color: var(--nx-green-line) !important; background: var(--nx-green-soft) !important; }
+.mx-card:hover { border-color: var(--nx-green-line) !important; }
+.mx-card .ic { background: var(--nx-green-soft) !important; color: var(--nx-green) !important; }
+.mx-strip b, .ix-number, .ix-idx { color: var(--nx-green) !important; }
+.code-prompt { color: var(--nx-green) !important; }
+.text-gradient-modern { background: linear-gradient(90deg, var(--nx-grad-a), var(--nx-grad-b)) !important; -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important; }
+#typed-word { color: var(--nx-green) !important; }
+.typing-cursor { background: var(--nx-green) !important; }
+#ixProgress { background: var(--nx-green) !important; }
+.ix-step.is-active { border-color: var(--nx-green-line) !important; }
+.faq-card:hover { border-color: var(--nx-green-line) !important; }
+.bento-item:hover, .premium-card:hover { border-color: var(--nx-green-line) !important; }
+#hero .animate-pulse { background: var(--nx-green) !important; }
+#hero [data-lucide="check-circle"] { color: var(--nx-green) !important; }
+
+/* ---------- Hero : grille + halo vert ---------- */
+#hero { position: relative; isolation: isolate; }
+.nx-hero-bg {
+  position: absolute; inset: 0 -50vw; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(55% 55% at 76% 30%, rgba(0,229,153,.17), transparent 70%),
+    radial-gradient(38% 40% at 10% 88%, rgba(0,229,153,.07), transparent 70%),
+    linear-gradient(var(--nx-grid) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, var(--nx-grid) 1px, transparent 1px) 0 0 / 64px 64px;
+  -webkit-mask-image: radial-gradient(80% 90% at 50% 40%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(80% 90% at 50% 40%, #000 30%, transparent 100%);
+}
+html[data-theme="light"] .nx-hero-bg { background:
+    radial-gradient(55% 55% at 76% 30%, rgba(5,135,91,.12), transparent 70%),
+    linear-gradient(var(--nx-grid) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, var(--nx-grid) 1px, transparent 1px) 0 0 / 64px 64px; }
+.code-block-premium { border-color: var(--nx-green-line) !important; box-shadow: 0 30px 80px -34px rgba(0,229,153,.38) !important; }
+
+/* ---------- Structure commune des 2 nouvelles sections ---------- */
+.nx-sec { max-width: 80rem; margin: 0 auto; padding: 5rem 1rem; position: relative; z-index: 1; }
+@media (min-width: 768px) { .nx-sec { padding: 7rem 1.5rem; } }
+.nx-head { max-width: 760px; margin: 0 auto 2.75rem; text-align: center; }
+.nx-kicker { display: inline-flex; align-items: center; gap: .5rem; font: 600 .7rem 'Roboto Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--nx-green); border: 1px solid var(--nx-green-line); background: var(--nx-green-soft); padding: .35rem .75rem; border-radius: 999px; margin-bottom: 1.25rem; }
+.nx-kicker svg { width: 14px; height: 14px; }
+.nx-head h2 { font-weight: 800; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.02; letter-spacing: -.045em; color: var(--nx-text); }
+.nx-head h2 span { color: var(--nx-mut); }
+.nx-head p { margin: 1rem auto 0; max-width: 620px; color: var(--nx-mut); line-height: 1.75; font-size: 1.02rem; }
+
+/* ---------- Section 1 : démo Forge ---------- */
+.nx-pg { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) { .nx-pg { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); } }
+.nx-side { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--nx-line); border-radius: 14px; background: var(--nx-card); }
+.nx-tab { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--nx-text); cursor: pointer; transition: border-color .2s, background .2s; min-height: 56px; }
+.nx-tab:hover { border-color: var(--nx-line); }
+.nx-tab.is-active { border-color: var(--nx-green-line); background: var(--nx-green-soft); }
+.nx-tab:focus-visible { outline: 2px solid var(--nx-green); outline-offset: 2px; }
+.nx-tab-ic { width: 38px; height: 38px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--nx-line); color: var(--nx-green); }
+.nx-tab.is-active .nx-tab-ic { border-color: var(--nx-green-line); }
+.nx-tab-ic svg { width: 18px; height: 18px; }
+.nx-tab-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nx-tab-tx strong { font-size: .95rem; font-weight: 600; }
+.nx-tab-tx small { font-size: .78rem; color: var(--nx-mut); }
+.nx-note { margin-top: auto; padding: 10px 6px 2px; font-size: .74rem; color: var(--nx-mut); }
+
+/* Terminal : îlot sombre dans les 2 thèmes */
+.nx-term { border: 1px solid rgba(0,229,153,.28); border-radius: 14px; background: #060a08; color: #e6eee9; overflow: hidden; box-shadow: 0 40px 90px -50px rgba(0,229,153,.45); min-width: 0; }
+.nx-term-bar { display: flex; align-items: center; gap: 7px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.nx-d { width: 10px; height: 10px; border-radius: 50%; }
+.nx-d.r { background: #f87171; } .nx-d.y { background: #fbbf24; } .nx-d.g { background: #00E599; }
+.nx-term-title { margin-left: 8px; font: 500 12px 'Roboto Mono', monospace; color: #8a948e; }
+.nx-term-state { margin-left: auto; font: 600 11px 'Roboto Mono', monospace; color: #00E599; border: 1px solid rgba(0,229,153,.3); border-radius: 999px; padding: 3px 10px; }
+.nx-prompt { display: flex; align-items: flex-start; gap: 10px; padding: 18px 18px 6px; font: 500 15px/1.6 'Roboto Mono', monospace; min-height: 64px; }
+.nx-p-sym { color: #00E599; flex: none; }
+.nx-p-txt { color: #fff; overflow-wrap: anywhere; }
+.nx-caret { display: inline-block; width: 8px; height: 1.1em; margin-left: 2px; background: #00E599; transform: translateY(3px); animation: nx-blink 1s steps(1) infinite; flex: none; }
+.nx-term-body { padding: 8px 18px 20px; }
+.nx-scn { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.nx-scn[hidden] { display: none; }
+@media (min-width: 720px) { .nx-scn { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .nx-url { grid-column: 1 / -1; } }
+.nx-log, .nx-tree ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; align-content: start; }
+.nx-log li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #cfd8d3; min-height: 24px; }
+.nx-pill { margin-left: auto; font: 600 11px 'Roboto Mono', monospace; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(0,229,153,.4); color: #00E599; }
+.nx-log li.done .nx-pill { background: #00E599; color: #04120c; }
+.nx-tree { border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 14px; background: rgba(255,255,255,.02); align-self: start; }
+.nx-tree-h { display: flex; align-items: center; gap: 8px; font: 600 12px 'Roboto Mono', monospace; color: #8a948e; margin-bottom: 12px; }
+.nx-tree li { display: flex; align-items: center; gap: 8px; font: 500 13px 'Roboto Mono', monospace; color: #e6eee9; }
+.nx-tree svg { width: 14px; height: 14px; color: #00E599; flex: none; }
+.nx-url { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(0,229,153,.4); background: rgba(0,229,153,.07); font: 500 13px 'Roboto Mono', monospace; color: #fff; min-width: 0; }
+.nx-url-tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nx-url-tag { margin-left: auto; font-size: 11px; color: #00E599; flex: none; }
+.nx-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #00E599; flex: none; box-shadow: 0 0 0 0 rgba(0,229,153,.6); animation: nx-ping 2s infinite; }
+.nx-log li, .nx-tree li, .nx-url { opacity: 0; transform: translateY(4px); transition: opacity .3s ease, transform .3s ease; }
+.nx-log li.on, .nx-tree li.on, .nx-url.on { opacity: 1; transform: none; }
+.nx-st { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid rgba(0,229,153,.25); border-top-color: #00E599; animation: nx-spin .7s linear infinite; }
+.nx-log li.done .nx-st { animation: none; border: 0; background: #00E599 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304120c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 10px no-repeat; }
+@keyframes nx-spin { to { transform: rotate(360deg); } }
+@keyframes nx-blink { 50% { opacity: 0; } }
+@keyframes nx-ping { 70% { box-shadow: 0 0 0 8px rgba(0,229,153,0); } 100% { box-shadow: 0 0 0 0 rgba(0,229,153,0); } }
+
+/* ---------- Section 2 : contrôle ---------- */
+.nx-graph { border: 1px solid var(--nx-line); border-radius: 14px; background: var(--nx-card); background-image: linear-gradient(var(--nx-grid) 1px, transparent 1px), linear-gradient(90deg, var(--nx-grid) 1px, transparent 1px); background-size: 40px 40px; }
+.nx-graph-scroll { overflow-x: auto; padding: 18px 8px; }
+.nx-graph svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.nx-line { fill: none; stroke: var(--nx-green); stroke-width: 2; stroke-linecap: round; opacity: .9; }
+.nx-branch { stroke-dasharray: 7 8; animation: nx-dash 1.4s linear infinite; }
+@keyframes nx-dash { to { stroke-dashoffset: -30; } }
+.nx-node { fill: var(--nx-card); stroke: var(--nx-green); stroke-width: 2.5; }
+.nx-node-live { fill: var(--nx-green); }
+.nx-t { font: 600 13px 'Inter', sans-serif; fill: var(--nx-text); }
+.nx-s { font: 500 11px 'Roboto Mono', monospace; fill: var(--nx-mut); }
+.nx-sl { font: 600 11px 'Roboto Mono', monospace; fill: var(--nx-green); letter-spacing: .1em; }
+.nx-cards { display: grid; gap: 12px; margin-top: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .nx-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .nx-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.nx-card { border: 1px solid var(--nx-line); border-radius: 14px; background: var(--nx-card); padding: 1.3rem; transition: border-color .2s, transform .2s; }
+.nx-card:hover { border-color: var(--nx-green-line); transform: translateY(-3px); }
+.nx-card-ic { width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--nx-green-soft); color: var(--nx-green); margin-bottom: 1rem; }
+.nx-card-ic svg { width: 20px; height: 20px; }
+.nx-card h3 { color: var(--nx-text); font-weight: 700; font-size: 1.02rem; letter-spacing: -.01em; }
+.nx-card p { color: var(--nx-mut); font-size: .88rem; line-height: 1.65; margin-top: .45rem; }
+.nx-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 2rem; font-size: .85rem; color: var(--nx-mut); }
+.nx-chips b { font: 600 12px 'Roboto Mono', monospace; color: var(--nx-text); border: 1px solid var(--nx-line); border-radius: 999px; padding: 5px 12px; background: var(--nx-card); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-caret, .nx-branch, .nx-live-dot, .nx-st { animation: none !important; }
+  .nx-log li, .nx-tree li, .nx-url, .nx-card, .nx-tab { transition: none !important; }
+}
+</style>
+
 </head>
 <body class="antialiased min-h-screen w-full">
 
@@ -1545,6 +1693,7 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
        HERO avec TYPING ANIMATION
   ============================================================ -->
   <section id="hero" class="max-w-7xl mx-auto px-4 md:px-6 min-h-[90vh] flex items-center py-12 md:py-16">
+    <div class="nx-hero-bg" aria-hidden="true"></div>
     <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center w-full">
       <div class="animate-enter w-full reveal">
         <div class="inline-flex items-center px-3 py-1.5 bg-white/5 rounded-full text-gray-300 text-xs font-medium mb-6 border border-white/10">
@@ -1710,6 +1859,108 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
   </section>
 
   <!-- ============================================================
+       NOUVELLE SECTION 1 — FORGE EN DIRECT (démo interactive : phrase → URL en ligne)
+       Les textes sont dans le HTML ({{ _() }}) ; le JS ne fait que révéler les éléments data-t.
+  ============================================================ -->
+  <section id="playground" class="nx-sec reveal" aria-labelledby="nx-pg-title">
+    <div class="nx-head">
+      <span class="nx-kicker"><i data-lucide="terminal-square"></i>{{ _("Live Forge run") }}</span>
+      <h2 id="nx-pg-title">{{ _("From a sentence to a live URL,") }} <span>{{ _("in one window.") }}</span></h2>
+      <p>{{ _("Pick a project type and watch what Forge does: it plans, writes the files, shows a preview, asks for your confirmation, then publishes.") }}</p>
+    </div>
+
+    <div class="nx-pg" id="nxPlayground">
+      <div class="nx-side" role="tablist" aria-label="{{ _('Project type') }}">
+        <button type="button" class="nx-tab is-active" role="tab" aria-selected="true" data-nx-tab="0">
+          <span class="nx-tab-ic"><i data-lucide="layout-template"></i></span>
+          <span class="nx-tab-tx"><strong>{{ _("Static website") }}</strong><small>{{ _("Landing page, portfolio, menu") }}</small></span>
+        </button>
+        <button type="button" class="nx-tab" role="tab" aria-selected="false" data-nx-tab="1">
+          <span class="nx-tab-ic"><i data-lucide="server"></i></span>
+          <span class="nx-tab-tx"><strong>{{ _("Python backend") }}</strong><small>{{ _("API or web app, ready to run") }}</small></span>
+        </button>
+        <button type="button" class="nx-tab" role="tab" aria-selected="false" data-nx-tab="2">
+          <span class="nx-tab-ic"><i data-lucide="briefcase"></i></span>
+          <span class="nx-tab-tx"><strong>{{ _("Job site") }}</strong><small>{{ _("Careers page with applications") }}</small></span>
+        </button>
+        <p class="nx-note">{{ _("Simplified illustration of a real Forge run.") }}</p>
+      </div>
+
+      <div class="nx-term" aria-live="polite">
+        <div class="nx-term-bar">
+          <span class="nx-d r"></span><span class="nx-d y"></span><span class="nx-d g"></span>
+          <span class="nx-term-title">forge · workspace</span>
+          <span class="nx-term-state" data-nx-state data-ready="{{ _('Ready') }}" data-run="{{ _('Running') }}" data-live="{{ _('Live') }}">{{ _("Ready") }}</span>
+        </div>
+        <div class="nx-prompt"><span class="nx-p-sym">&gt;</span><span class="nx-p-txt" data-nx-prompt></span><span class="nx-caret" aria-hidden="true"></span></div>
+
+        <div class="nx-term-body">
+          <!-- Scénario 1 : site statique -->
+          <div class="nx-scn" data-nx-scn data-prompt="{{ _('A landing page for my bakery, with an order form') }}">
+            <ul class="nx-log">
+              <li data-t="300" data-done="700"><span class="nx-st"></span><span>{{ _("Understanding your request") }}</span></li>
+              <li data-t="1300" data-done="1500"><span class="nx-st"></span><span>{{ _("Writing 3 files") }}</span></li>
+              <li data-t="3000" data-done="600"><span class="nx-st"></span><span>{{ _("Preview ready inside the platform") }}</span></li>
+              <li data-t="4000" data-done="1000"><span class="nx-st"></span><span>{{ _("Waiting for your confirmation") }}</span><span class="nx-pill">{{ _("Confirm") }}</span></li>
+              <li data-t="5300" data-done="1100"><span class="nx-st"></span><span>{{ _("Publishing") }}</span></li>
+            </ul>
+            <div class="nx-tree">
+              <div class="nx-tree-h"><i data-lucide="folder-git-2"></i>bakery-nova/</div>
+              <ul>
+                <li data-t="1600"><i data-lucide="file-code-2"></i>index.html</li>
+                <li data-t="2000"><i data-lucide="file-code-2"></i>style.css</li>
+                <li data-t="2400"><i data-lucide="file-code-2"></i>script.js</li>
+              </ul>
+            </div>
+            <div class="nx-url" data-t="6600"><span class="nx-live-dot"></span><span class="nx-url-tx">bakery-nova.onrender.com</span><span class="nx-url-tag">{{ _("Live") }}</span></div>
+          </div>
+
+          <!-- Scénario 2 : backend Python -->
+          <div class="nx-scn" data-nx-scn data-prompt="{{ _('A Flask API with login and a /tasks endpoint') }}" hidden>
+            <ul class="nx-log">
+              <li data-t="300" data-done="700"><span class="nx-st"></span><span>{{ _("Understanding your request") }}</span></li>
+              <li data-t="1300" data-done="1500"><span class="nx-st"></span><span>{{ _("Writing routes and entry point") }}</span></li>
+              <li data-t="3000" data-done="700"><span class="nx-st"></span><span>{{ _("Starting the app in the preview") }}</span></li>
+              <li data-t="4000" data-done="1000"><span class="nx-st"></span><span>{{ _("Waiting for your confirmation") }}</span><span class="nx-pill">{{ _("Confirm") }}</span></li>
+              <li data-t="5300" data-done="1100"><span class="nx-st"></span><span>{{ _("Publishing") }}</span></li>
+            </ul>
+            <div class="nx-tree">
+              <div class="nx-tree-h"><i data-lucide="folder-git-2"></i>tasks-api/</div>
+              <ul>
+                <li data-t="1600"><i data-lucide="file-code-2"></i>app.py</li>
+                <li data-t="2000"><i data-lucide="file-text"></i>requirements.txt</li>
+                <li data-t="2400"><i data-lucide="file-text"></i>README.md</li>
+              </ul>
+            </div>
+            <div class="nx-url" data-t="6600"><span class="nx-live-dot"></span><span class="nx-url-tx">tasks-api.onrender.com</span><span class="nx-url-tag">{{ _("Live") }}</span></div>
+          </div>
+
+          <!-- Scénario 3 : site d'emploi -->
+          <div class="nx-scn" data-nx-scn data-prompt="{{ _('A careers page for my design studio, with applications') }}" hidden>
+            <ul class="nx-log">
+              <li data-t="300" data-done="700"><span class="nx-st"></span><span>{{ _("Understanding your request") }}</span></li>
+              <li data-t="1300" data-done="1500"><span class="nx-st"></span><span>{{ _("Writing the job pages") }}</span></li>
+              <li data-t="3000" data-done="600"><span class="nx-st"></span><span>{{ _("Preview ready inside the platform") }}</span></li>
+              <li data-t="4000" data-done="1000"><span class="nx-st"></span><span>{{ _("Waiting for your confirmation") }}</span><span class="nx-pill">{{ _("Confirm") }}</span></li>
+              <li data-t="5300" data-done="1100"><span class="nx-st"></span><span>{{ _("Publishing") }}</span></li>
+            </ul>
+            <div class="nx-tree">
+              <div class="nx-tree-h"><i data-lucide="folder-git-2"></i>studio-careers/</div>
+              <ul>
+                <li data-t="1600"><i data-lucide="file-code-2"></i>index.html</li>
+                <li data-t="2000"><i data-lucide="file-code-2"></i>jobs.html</li>
+                <li data-t="2400"><i data-lucide="file-code-2"></i>apply.html</li>
+              </ul>
+            </div>
+            <div class="nx-url" data-t="6600"><span class="nx-live-dot"></span><span class="nx-url-tx">studio-careers.onrender.com</span><span class="nx-url-tag">{{ _("Live") }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ============================================================
        COMMUNITY PROJECTS — MULTI-PANEL EDITORIAL SHOWCASE
        Existing routes and live statistics are intentionally preserved.
   ============================================================ -->
@@ -1793,14 +2044,7 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
 <line x1="300" y1="206" x2="300" y2="156" stroke="rgba(255,255,255,.3)" stroke-dasharray="3 4"/></svg></div>
 </section>
 
-<section id="architecture" class="mx-sec reveal">
-  <div style="text-align:center"><span class="mx-eye">{{ _("Under the hood") }}</span><h2>{{ _("Built on a") }} <em>{{ _("modular backend.") }}</em></h2></div>
-  <div class="mx-layers"><div class="mx-layer"><h4><i data-lucide="monitor" class="w-4 h-4"></i>{{ _("Client") }}</h4><code>Web app</code><code>Live chat UI</code><code>WebRTC calls</code><code>Dashboard</code></div><div class="mx-layer"><h4><i data-lucide="server" class="w-4 h-4"></i>{{ _("Flask API") }}</h4><code>/api/jobs</code><code>/api/plugins</code><code>/api/calls</code><code>/api/dm</code><code>/api/forge</code></div><div class="mx-layer"><h4><i data-lucide="brain" class="w-4 h-4"></i>{{ _("AI engines") }}</h4><code>CV analysis</code><code>Job and site generation</code><code>Agent engine</code><code>Multi-model catalog</code></div><div class="mx-layer"><h4><i data-lucide="database" class="w-4 h-4"></i>{{ _("Data and services") }}</h4><code>SQL database</code><code>Credits and quotas</code><code>Stripe payments</code><code>Hosting plugins</code></div></div>
-  <div class="mx-grid c3"><div class="mx-card"><div class="ic"><i data-lucide="file-search" class="w-5 h-5"></i></div><h3>{{ _("CV analysis") }}</h3><p>{{ _("Scores, skills and summaries for every applicant.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="wand-2" class="w-5 h-5"></i></div><h3>{{ _("Job creation by AI") }}</h3><p>{{ _("From a short brief to a complete job offer.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="rocket" class="w-5 h-5"></i></div><h3>{{ _("One-click deployment") }}</h3><p>{{ _("Publish sites and apps to connected platforms.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="messages-square" class="w-5 h-5"></i></div><h3>{{ _("Live messaging") }}</h3><p>{{ _("Presence, unread counters and read receipts.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="video" class="w-5 h-5"></i></div><h3>{{ _("Voice and video") }}</h3><p>{{ _("Private peer-to-peer calls in the browser.") }}</p></div><div class="mx-card"><div class="ic"><i data-lucide="shield-check" class="w-5 h-5"></i></div><h3>{{ _("Plans and quotas") }}</h3><p>{{ _("Monthly quotas plus one-time credit packs.") }}</p></div></div>
-</section>
 
-<section class="mx-sec reveal"><div class="mx-cta"><h2>{{ _("Ready to forge") }} <em>{{ _("your next hire?") }}</em></h2><p class="mx-p" style="margin-inline:auto">{{ _("Create your account and publish your first AI job site today.") }}</p>
-<div class="mx-chips" style="justify-content:center"><a href="/connect" class="btn-primary px-6 py-3 rounded-xl text-base inline-flex items-center">{{ _("Start for free") }}<i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i></a><a href="/pricing" class="btn-outline px-6 py-3 rounded-xl text-base inline-flex items-center">{{ _("See pricing") }}</a></div></div></section>
 </div>
 
   <section id="community-projects" class="community-section max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24 reveal">
@@ -1856,24 +2100,7 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
     </div>
   </section>
 
-  <!-- TERMINAL -->
-  <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 reveal">
-    <div class="terminal-box">
-      <div class="terminal-header">
-        <div class="dot dot-red"></div>
-        <div class="dot dot-yellow"></div>
-        <div class="dot dot-green"></div>
-        <span class="text-xs text-gray-500 ml-3 font-mono">mindus@forge:~/workspace</span>
-      </div>
-      <div style="font-size: 14px; line-height: 1.7;">
-        <div style="color: #666;">// {{ _("Initializing Mindus kernel...") }}</div>
-        <div><span style="color: #00E676;">$</span> <span style="color: #ededed;">forge deploy --target production</span></div>
-        <div style="color: #a1a1a1;">[OK] {{ _("Dependency analysis completed.") }}</div>
-        <div><span style="color: #00E676;">$</span> <span style="color: #ededed;">forge generate --api-rest</span></div>
-        <div><span style="color: #a1a1a1;">[BUILD] {{ _("Creating endpoints...") }} 92%</span> <span class="cursor"></span></div>
-      </div>
-    </div>
-  </section>
+
 
   <!-- ============================================================
        DE L'IDÉE AU PUSH — étapes interactives + panneau d'exécution
@@ -1965,6 +2192,93 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
       <a href="/explore" class="btn-outline px-6 py-3 rounded-xl text-base inline-flex items-center">{{ _("Explore Hub") }}</a>
     </div>
   </section>
+
+  <!-- ============================================================
+       NOUVELLE SECTION 2 — CONTRÔLE : aperçu → confirmation → en ligne → édition
+  ============================================================ -->
+  <section id="control" class="nx-sec reveal" aria-labelledby="nx-ct-title">
+    <div class="nx-head">
+      <span class="nx-kicker"><i data-lucide="git-branch"></i>{{ _("Full control") }}</span>
+      <h2 id="nx-ct-title">{{ _("Preview first.") }} <span>{{ _("Publish when you say so.") }}</span></h2>
+      <p>{{ _("Nothing goes live by accident. Every project is previewed in the platform and confirmed by you. Later, you change it in plain language and Forge only touches what is affected.") }}</p>
+    </div>
+
+    <div class="nx-graph">
+      <div class="nx-graph-scroll">
+        <svg viewBox="0 0 1000 270" role="img" aria-label="{{ _('Create flow: prompt, preview, confirmation, live. Edit flow: describe a change, the AI edits only affected files, the live site is updated.') }}">
+          <text x="60" y="30" class="nx-sl">{{ _("create") }}</text>
+          <text x="660" y="172" class="nx-sl">{{ _("edit") }}</text>
+
+          <path d="M60 70 H910 H940" class="nx-line"/>
+          <path d="M560 70 C595 70 600 200 640 200 H800 C860 200 870 70 910 70" class="nx-line nx-branch"/>
+
+          <g>
+            <circle cx="60" cy="70" r="7" class="nx-node"/>
+            <text x="60" y="104" text-anchor="middle" class="nx-t">{{ _("Prompt") }}</text>
+            <text x="60" y="122" text-anchor="middle" class="nx-s">{{ _("Plain language") }}</text>
+          </g>
+          <g>
+            <circle cx="210" cy="70" r="7" class="nx-node"/>
+            <text x="210" y="104" text-anchor="middle" class="nx-t">{{ _("Preview") }}</text>
+            <text x="210" y="122" text-anchor="middle" class="nx-s">{{ _("Inside the platform") }}</text>
+          </g>
+          <g>
+            <circle cx="360" cy="70" r="7" class="nx-node"/>
+            <text x="360" y="104" text-anchor="middle" class="nx-t">{{ _("Confirm") }}</text>
+            <text x="360" y="122" text-anchor="middle" class="nx-s">{{ _("You decide") }}</text>
+          </g>
+          <g>
+            <circle cx="510" cy="70" r="9" class="nx-node nx-node-live"/>
+            <text x="510" y="104" text-anchor="middle" class="nx-t">{{ _("Live") }}</text>
+            <text x="510" y="122" text-anchor="middle" class="nx-s">{{ _("GitHub + host") }}</text>
+          </g>
+          <g>
+            <circle cx="660" cy="200" r="7" class="nx-node"/>
+            <text x="660" y="234" text-anchor="middle" class="nx-t">{{ _("Describe a change") }}</text>
+            <text x="660" y="252" text-anchor="middle" class="nx-s">{{ _("Plain language") }}</text>
+          </g>
+          <g>
+            <circle cx="800" cy="200" r="7" class="nx-node"/>
+            <text x="800" y="234" text-anchor="middle" class="nx-t">{{ _("AI edits") }}</text>
+            <text x="800" y="252" text-anchor="middle" class="nx-s">{{ _("Only affected files") }}</text>
+          </g>
+          <g>
+            <circle cx="910" cy="70" r="9" class="nx-node nx-node-live"/>
+            <text x="910" y="104" text-anchor="middle" class="nx-t">{{ _("Updated") }}</text>
+            <text x="910" y="122" text-anchor="middle" class="nx-s">{{ _("Replaces live version") }}</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="nx-cards">
+      <article class="nx-card">
+        <span class="nx-card-ic"><i data-lucide="monitor-play"></i></span>
+        <h3>{{ _("Preview in the platform") }}</h3>
+        <p>{{ _("The generated site runs next to the chat before anything is published. Check it, then decide.") }}</p>
+      </article>
+      <article class="nx-card">
+        <span class="nx-card-ic"><i data-lucide="shield-check"></i></span>
+        <h3>{{ _("Confirmation before deploy") }}</h3>
+        <p>{{ _("Forge asks before it creates or publishes. A simple question never starts a build.") }}</p>
+      </article>
+      <article class="nx-card">
+        <span class="nx-card-ic"><i data-lucide="pencil-line"></i></span>
+        <h3>{{ _("Edit in plain language") }}</h3>
+        <p>{{ _("Describe a change. The AI reads your repository, rewrites only what is affected and updates the live site.") }}</p>
+      </article>
+      <article class="nx-card">
+        <span class="nx-card-ic"><i data-lucide="trash-2"></i></span>
+        <h3>{{ _("Delete everywhere") }}</h3>
+        <p>{{ _("Remove a project from GitHub, from its host and from the platform in one action.") }}</p>
+      </article>
+    </div>
+
+    <div class="nx-chips" aria-label="{{ _('Connected providers') }}">
+      <span>{{ _("Works with") }}</span><b>GitHub</b><b>Vercel</b><b>Render</b>
+    </div>
+  </section>
+
 
   <!-- ============================================================
        SECTION SOMBRE - ARMORED FORGE
@@ -2087,85 +2401,6 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
       <p><strong>{{ _("Two ways to put a project online") }}</strong><br>
         {{ _("In the chat, or from the dedicated page. Same result: a live link.") }}
         <a href="/mindus_forge">{{ _("Open the chat") }}</a> · <a href="/deploy-website">{{ _("Open the deployment page") }}</a></p>
-    </div>
-  </section>
-
-  <!-- ============================================================
-       SECTION SOMBRE - AI MODELS
-  ============================================================ -->
-  <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
-    <div class="section-header">
-      <div class="section-badge">
-        <i data-lucide="cpu"></i>
-        <span>{{ _("EXTREME_PERFORMANCE") }}</span>
-      </div>
-      <h2 class="section-heading">{{ _("Cutting-edge") }}<br>{{ _("AI Models") }}</h2>
-      <p class="section-description">{{ _("Instant access to world-class computing infrastructure") }}</p>
-    </div>
-
-    <div class="bento-grid">
-      <div class="bento-item bento-large">
-        <div class="bento-icon">
-          <i data-lucide="cpu" class="w-6 h-6 text-white"></i>
-        </div>
-        <h3>{{ _("Accelerated Code Generation") }}</h3>
-        <p>{{ _("Train and run your models on the latest AMD, Intel, and Nvidia processors for latency-free generation, even offline. Access a global fleet of CPUs, GPUs, TPUs, and NPUs on demand.") }}</p>
-        <div class="mt-6 w-full">
-          <svg viewBox="0 0 560 200" class="w-full h-auto" preserveAspectRatio="xMidYMid meet">
-            <rect x="40" y="140" width="60" height="40" fill="#ffffff" rx="4" opacity="0.6"/>
-            <rect x="120" y="100" width="60" height="80" fill="#ffffff" rx="4" opacity="0.7"/>
-            <rect x="200" y="60" width="60" height="120" fill="#ffffff" rx="4" opacity="0.8"/>
-            <rect x="280" y="80" width="60" height="100" fill="#ffffff" rx="4" opacity="0.8"/>
-            <rect x="360" y="40" width="60" height="140" fill="#ffffff" rx="4" opacity="0.9"/>
-            <rect x="440" y="110" width="60" height="70" fill="#ffffff" rx="4" opacity="0.6"/>
-            <text x="60" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">CPU</text>
-            <text x="140" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">GPU</text>
-            <text x="220" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">TPU</text>
-            <text x="300" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">NPU</text>
-            <text x="380" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">H100</text>
-            <text x="460" y="195" fill="#666" font-size="9" font-family="monospace" text-anchor="middle">A100</text>
-            <line x1="40" y1="185" x2="500" y2="185" stroke="#333" stroke-width="1"/>
-          </svg>
-        </div>
-      </div>
-
-      <div class="bento-item bento-tall">
-        <div class="bento-icon">
-          <i data-lucide="zap" class="w-6 h-6 text-white"></i>
-        </div>
-        <h3>{{ _("Instant Access") }}</h3>
-        <p>{{ _("No servers to manage. No setup. Just code. Pick a model, describe your idea, and Forge handles the rest.") }}</p>
-        <div class="mt-auto pt-6 space-y-2">
-          <div class="flex items-center gap-2 text-xs">
-            <span class="w-2 h-2 bg-white rounded-full"></span>
-            <span class="text-gray-400 font-mono">GPT-5</span>
-          </div>
-          <div class="flex items-center gap-2 text-xs">
-            <span class="w-2 h-2 bg-white rounded-full"></span>
-            <span class="text-gray-400 font-mono">Claude Opus 4</span>
-          </div>
-          <div class="flex items-center gap-2 text-xs">
-            <span class="w-2 h-2 bg-white rounded-full"></span>
-            <span class="text-gray-400 font-mono">Gemini 2.5 Pro</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="bento-item bento-1-2">
-        <div class="bento-icon">
-          <i data-lucide="infinity" class="w-5 h-5 text-white"></i>
-        </div>
-        <h3>{{ _("Unlimited Generation") }}</h3>
-        <p>{{ _("From a single line to hundreds of simultaneous projects in seconds.") }}</p>
-      </div>
-
-      <div class="bento-item bento-1-2">
-        <div class="bento-icon">
-          <i data-lucide="globe" class="w-5 h-5 text-white"></i>
-        </div>
-        <h3>{{ _("Global Network") }}</h3>
-        <p>{{ _("Deploy in Paris, Tokyo, San Francisco. Ultra-low latency worldwide.") }}</p>
-      </div>
     </div>
   </section>
 
@@ -2417,8 +2652,8 @@ a.btn-primary,a.btn-outline{transition:transform .2s,box-shadow .2s}a.btn-primar
   // Couleurs du fond animé selon le thème (sombre : traits clairs / clair : traits foncés)
   function ink() {
     return document.documentElement.getAttribute('data-theme') === 'light'
-      ? { a: '70, 90, 75', b: '25, 55, 40' }
-      : { a: '120, 100, 80', b: '255, 255, 255' };
+      ? { a: '40, 120, 85', b: '5, 135, 91' }
+      : { a: '0, 150, 105', b: '0, 229, 153' };
   }
   let C = ink();
   window.addEventListener('mindus:themechange', function () { C = ink(); });
@@ -2936,6 +3171,82 @@ setTimeout(initLucide, 500);
     var v = lsGet(KEY);
     if (ok(v) && v !== current()) paint(v);
   });
+})();
+</script>
+
+
+<script>
+// ============================================================
+// FORGE EN DIRECT — démo interactive (révèle les éléments data-t dans l'ordre)
+// ============================================================
+(function () {
+  var root = document.getElementById('nxPlayground');
+  if (!root) return;
+  var tabs = [].slice.call(root.querySelectorAll('[data-nx-tab]'));
+  var scns = [].slice.call(root.querySelectorAll('[data-nx-scn]'));
+  var promptEl = root.querySelector('[data-nx-prompt]');
+  var stateEl = root.querySelector('[data-nx-state]');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var timers = [], current = 0, visible = false, userPicked = false;
+  function setState(k) { if (stateEl) stateEl.textContent = stateEl.getAttribute('data-' + k) || stateEl.textContent; }
+
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clear() { timers.forEach(clearTimeout); timers = []; }
+  function items(scn) { return [].slice.call(scn.querySelectorAll('[data-t]')); }
+  function resetScn(scn) {
+    items(scn).forEach(function (el) { el.classList.remove('on', 'done'); });
+  }
+  function showAll(scn) {
+    items(scn).forEach(function (el) { el.classList.add('on'); if (el.hasAttribute('data-done')) el.classList.add('done'); });
+  }
+  function select(i) {
+    current = i;
+    tabs.forEach(function (t, k) {
+      var on = k === i;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    scns.forEach(function (s, k) { s.hidden = k !== i; });
+  }
+  function play(i) {
+    clear();
+    select(i);
+    var scn = scns[i];
+    resetScn(scn);
+    var text = scn.getAttribute('data-prompt') || '';
+    if (reduce) { promptEl.textContent = text; showAll(scn); setState('live'); return; }
+    promptEl.textContent = '';
+    setState('run');
+    var n = 0, step = 24;
+    function type() {
+      n += 1;
+      promptEl.textContent = text.slice(0, n);
+      if (n < text.length) { later(type, step); return; }
+      var base = 250;
+      items(scn).forEach(function (el) {
+        var t = parseInt(el.getAttribute('data-t'), 10) || 0;
+        later(function () { el.classList.add('on'); }, base + t);
+        var d = parseInt(el.getAttribute('data-done'), 10);
+        if (!isNaN(d)) later(function () { el.classList.add('done'); }, base + t + d);
+      });
+      later(function () { setState('live'); }, base + 6600);
+      if (!userPicked && visible) later(function () { play((i + 1) % scns.length); }, base + 6600 + 4200);
+    }
+    later(type, 350);
+  }
+
+  tabs.forEach(function (t, k) {
+    t.addEventListener('click', function () { userPicked = true; play(k); });
+  });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      var was = visible;
+      visible = entries[0].isIntersecting;
+      if (visible && !was) play(current);
+      if (!visible) clear();
+    }, { threshold: 0.3 }).observe(root);
+  } else { visible = true; play(0); }
 })();
 </script>
 

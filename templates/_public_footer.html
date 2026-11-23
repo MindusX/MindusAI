@@ -40,8 +40,8 @@
         {% endif %}
       </div>
 
-      <!-- Colonnes de liens -->
-      <nav class="mf-footer-cols" aria-label="{{ _('Footer navigation') }}">
+      <!-- Colonnes de liens (div role=navigation : évite les règles globales `nav {}` des pages) -->
+      <div class="mf-footer-cols" role="navigation" aria-label="{{ _('Footer navigation') }}">
         {% for g in L.groups %}
         <details class="mf-fcol" open>
           <summary>
@@ -55,7 +55,7 @@
           </ul>
         </details>
         {% endfor %}
-      </nav>
+      </div>
     </div>
 
     <!-- Bandeau d'appel -->
@@ -84,16 +84,18 @@
         <span>{{ _("Back to top") }}</span>
       </button>
     </div>
+
+    <div class="mf-footer-mark" aria-hidden="true">Mindus Forge</div>
   </div>
 </footer>
 
 <style id="mf-footer-css">
   .mf-footer { --mff-bg: #070908; --mff-card: rgba(255,255,255,.04); --mff-line: rgba(255,255,255,.09); --mff-text: #ededed; --mff-muted: #8d9791;
-               --mff-link: #a8b2ac; --mff-accent: #dce9e1; --mff-accent-text: #08100b; --mff-ok: #34d399; --mff-warn: #fbbf24; --mff-bad: #f87171;
+               --mff-link: #a8b2ac; --mff-accent: #00E599; --mff-accent-text: #04120c; --mff-ok: #00E599; --mff-green: #00E599; --mff-glow: 0,229,153; --mff-warn: #fbbf24; --mff-bad: #f87171;
                position: relative; z-index: 10; width: 100%; box-sizing: border-box; background: var(--mff-bg); color: var(--mff-text);
                border-top: 1px solid var(--mff-line); font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
   html[data-theme="light"] .mf-footer { --mff-bg: #eef2ee; --mff-card: rgba(15,32,22,.04); --mff-line: rgba(15,32,22,.12); --mff-text: #0f1a14; --mff-muted: #52625a;
-               --mff-link: #3d4d43; --mff-accent: #0f1a14; --mff-accent-text: #f4f7f3; --mff-ok: #047857; --mff-warn: #92400e; --mff-bad: #b91c1c; }
+               --mff-link: #3d4d43; --mff-accent: #05875b; --mff-accent-text: #ffffff; --mff-ok: #05875b; --mff-green: #05875b; --mff-glow: 5,135,91; --mff-warn: #92400e; --mff-bad: #b91c1c; }
   .mf-footer *, .mf-footer *::before, .mf-footer *::after { box-sizing: border-box; }
   .mf-footer a { text-decoration: none; }
   .mf-footer ul { list-style: none; margin: 0; padding: 0; }
@@ -108,17 +110,17 @@
 
   .mf-status { display: inline-flex; align-items: center; gap: 9px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--mff-line);
                background: var(--mff-card); font: 500 12px 'Roboto Mono', ui-monospace, monospace; color: var(--mff-muted); }
-  .mf-status:hover { border-color: var(--mff-muted); }
+  .mf-status:hover { border-color: var(--mff-green); }
   .mf-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mff-muted); flex-shrink: 0; }
-  .mf-status[data-state="ok"] { color: var(--mff-ok); } .mf-status[data-state="ok"] .mf-status-dot { background: var(--mff-ok); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: mf-pulse 2s infinite; }
+  .mf-status[data-state="ok"] { color: var(--mff-ok); } .mf-status[data-state="ok"] .mf-status-dot { background: var(--mff-ok); box-shadow: 0 0 0 0 rgba(var(--mff-glow),.6); animation: mf-pulse 2s infinite; }
   .mf-status[data-state="degraded"] { color: var(--mff-warn); } .mf-status[data-state="degraded"] .mf-status-dot { background: var(--mff-warn); }
   .mf-status[data-state="down"] { color: var(--mff-bad); } .mf-status[data-state="down"] .mf-status-dot { background: var(--mff-bad); }
-  @keyframes mf-pulse { 70% { box-shadow: 0 0 0 7px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+  @keyframes mf-pulse { 70% { box-shadow: 0 0 0 7px rgba(var(--mff-glow),0); } 100% { box-shadow: 0 0 0 0 rgba(var(--mff-glow),0); } }
 
   .mf-social { display: flex; gap: 10px; margin-top: 20px !important; }
   .mf-social a { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--mff-link);
                  border: 1px solid var(--mff-line); background: var(--mff-card); transition: color .15s, border-color .15s, transform .15s; }
-  .mf-social a:hover { color: var(--mff-text); border-color: var(--mff-muted); transform: translateY(-2px); }
+  .mf-social a:hover { color: var(--mff-green); border-color: var(--mff-green); transform: translateY(-2px); }
   .mf-social svg { width: 17px; height: 17px; }
 
   /* Colonnes */
@@ -135,17 +137,17 @@
   .mf-fcol ul { display: grid; gap: 11px; padding: 2px 2px 18px; }
   @media (min-width: 768px) { .mf-fcol ul { padding: 0; } }
   .mf-fcol a { font-size: 14px; color: var(--mff-link); transition: color .15s; display: inline-block; padding: 1px 0; }
-  .mf-fcol a:hover, .mf-fcol a:focus-visible { color: var(--mff-text); }
+  .mf-fcol a:hover, .mf-fcol a:focus-visible { color: var(--mff-green); }
 
   /* Bandeau d'appel */
   .mf-footer-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 48px; padding: 24px; border-radius: 16px;
-                   border: 1px solid var(--mff-line); background: var(--mff-card); }
+                   border: 1px solid rgba(var(--mff-glow),.3); background: radial-gradient(120% 160% at 100% 0%, rgba(var(--mff-glow),.15), transparent 60%), var(--mff-card); }
   @media (min-width: 720px) { .mf-footer-cta { flex-direction: row; align-items: center; justify-content: space-between; padding: 26px 30px; } }
   .mf-footer-cta strong { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
   .mf-footer-cta span { display: block; margin-top: 4px; font-size: 14px; color: var(--mff-muted); }
   .mf-footer-btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 22px; border-radius: 12px; font-weight: 600; font-size: 14px;
                    background: var(--mff-accent); color: var(--mff-accent-text) !important; border: 1px solid var(--mff-accent); transition: transform .15s, opacity .15s; white-space: nowrap; }
-  .mf-footer-btn:hover { transform: translateY(-2px); opacity: .92; }
+  .mf-footer-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px -12px rgba(var(--mff-glow),.6); }
 
   /* Bas de page */
   .mf-footer-bottom { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--mff-line); }
@@ -154,10 +156,21 @@
   .mf-footer-bottom p { margin: 0; font-size: 13px; color: var(--mff-muted); }
   .mf-footer-bottom ul { display: flex; flex-wrap: wrap; gap: 8px 22px; }
   .mf-footer-bottom ul a { font-size: 13px; color: var(--mff-muted); transition: color .15s; }
-  .mf-footer-bottom ul a:hover { color: var(--mff-text); }
+  .mf-footer-bottom ul a:hover { color: var(--mff-green); }
   .mf-totop { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; cursor: pointer; background: transparent;
               color: var(--mff-muted); border: 1px solid var(--mff-line); font: 500 12px 'Inter', sans-serif; transition: color .15s, border-color .15s; }
-  .mf-totop:hover { color: var(--mff-text); border-color: var(--mff-muted); }
+  .mf-totop:hover { color: var(--mff-green); border-color: var(--mff-green); }
+
+
+  /* Style Neon : filet lumineux, signature géante */
+  .mf-footer::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; pointer-events: none;
+                       background: linear-gradient(90deg, transparent, var(--mff-green), transparent); opacity: .6; }
+  .mf-footer-mark { margin-top: 36px; padding-bottom: .06em; text-align: center; white-space: nowrap; overflow: hidden; user-select: none; pointer-events: none;
+                    font: 800 clamp(3.2rem, 13.5vw, 11rem)/.85 'Inter', system-ui, sans-serif; letter-spacing: -.06em;
+                    background: linear-gradient(180deg, rgba(var(--mff-glow),.34), rgba(var(--mff-glow),0) 88%);
+                    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+  html[data-theme="light"] .mf-footer-mark { background: linear-gradient(180deg, rgba(var(--mff-glow),.26), rgba(var(--mff-glow),0) 88%); -webkit-background-clip: text; background-clip: text; }
+  .mf-footer a:focus-visible, .mf-footer button:focus-visible, .mf-footer summary:focus-visible { outline: 2px solid var(--mff-green); outline-offset: 3px; border-radius: 6px; }
 
   @media (prefers-reduced-motion: reduce) { .mf-status-dot, .mf-social a, .mf-footer-btn { animation: none !important; transition: none !important; } }
 </style>
