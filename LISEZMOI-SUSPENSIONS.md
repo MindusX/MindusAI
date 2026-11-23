@@ -6,6 +6,7 @@ Copier les 4 fichiers à la racine du projet en respectant les dossiers, puis re
 - handlers.py
 - email_auth.py
 - templates/admin_dashboard.html
+- templates/suspended.html
 
 ## Ce qui est corrigé
 1. **Onglet « Suspensions » incomplet** : les comptes désactivés par l'ancien bouton, la case « Active » du formulaire
@@ -20,3 +21,7 @@ Copier les 4 fichiers à la racine du projet en respectant les dossiers, puis re
 4. Les comptes « restreints » (blocage complet) ne sont pas touchés.
 
 Non testé en exécution (Flask/SQLAlchemy absents de mon environnement) : tester sur un compte de test après déploiement.
+
+## Mise à jour 2
+5. **Déconnexion sur la page de suspension** : le lien pointait vers `/logout` (inexistant -> 404). Il pointe maintenant vers `/auth/logout`, et `/logout` redirige aussi correctement.
+6. **Onglet Users simplifié** : une seule colonne d'action avec un bouton (« Suspend » ou « Suspended · Manage ») qui ouvre la carte de suspension. Pour un compte suspendu, la carte permet de modifier le motif / la durée, ou de le réactiver (bouton « Reactivate »).

@@ -460,6 +460,13 @@ def _suspended_subject():
     return user, active_suspension(uid), uid
 
 
+@moderation_public_bp.route('/logout')
+def logout_alias():
+    """Alias : /logout n'existait pas (404) ; la vraie route est /auth/logout."""
+    session.clear()
+    return redirect('/')
+
+
 @moderation_public_bp.route('/suspended')
 def suspended_page():
     try:
