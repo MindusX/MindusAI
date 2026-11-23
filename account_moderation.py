@@ -547,6 +547,32 @@ def suspension_contact():
 # ============================================================
 # API ADMIN
 # ============================================================
+def _admin_allowed(uid):
+    """Même contrôle que le reste du dashboard admin (handlers.is_authorized_admin), mais :
+    - réessaie après un rollback (is_authorized_admin renvoie False sur la moindre erreur de base de données) ;
+    - écrit dans les logs la raison exacte d'un refus, pour pouvoir la corriger."""
+    from handlers import is_authorized_admin
+    for _ in range(2):
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        try:
+            if is_authorized_admin(uid):
+                return True
+        except Exception as e:
+            logger.error(f"moderation: is_authorized_admin a échoué: {type(e).__name__}: {e}")
+    try:
+        import os
+        u = db.session.get(User, uid)
+        logger.warning(f"moderation: accès admin refusé user_id={uid} "
+                       f"email={(u.custom_email or u.email) if u else None!r} is_admin={getattr(u, 'is_admin', None)} "
+                       f"ADMIN_EMAIL_defini={bool(os.environ.get('ADMIN_EMAIL', '').strip())}")
+    except Exception:
+        db.session.rollback()
+    return False
+
+
 def _admin_api(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
@@ -557,8 +583,8 @@ def _admin_api(f):
         uid = session.get('user_id')
         if not uid:
             return jsonify({'success': False, 'error': 'Authentication required'}), 401
-        from handlers import is_authorized_admin, is_admin_session_valid
-        if not is_authorized_admin(uid):
+        from handlers import is_admin_session_valid
+        if not _admin_allowed(uid):
             return jsonify({'success': False, 'error': 'Admin access required'}), 403
         if not is_admin_session_valid(uid):
             return jsonify({'success': False, 'error': 'Admin session expired'}), 401
