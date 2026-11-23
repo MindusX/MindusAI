@@ -1,0 +1,19 @@
+PAGES PUBLIQUES : STYLE "PRO" (comme API Keys et Credits) + INFORMATIONS D'ENTREPRISE CORRIGEES
+
+1) Nouveau fichier : static/css/public-pro.css
+   Meme langage visuel que API Keys / Credits : a plat, filets fins, rayon 8px, boutons sobres,
+   aucun degrade ni ombre, themes sombre et clair. Charge apres public-theme.css sur chaque page.
+   ATTENTION : si vous aviez deja deploye le zip precedent, supprimez static/css/public-neon.css
+   (plus utilise).
+
+2) Pages (a copier dans templates/) :
+   about, contact, pricing, privacy, terme, notice, documentation, token_documentation,
+   generation_levels, explore, conect, download, twofa_verify, reset_password, index
+
+3) Informations corrigees : Mindus Forge est cree par l'entreprise Indpns, basee en Republique dominicaine.
+   Supprime : Mindus SAS, Lyon/Paris, RCS, TVA, adresse, directeur fictif, equipe de 35, financement,
+   brevets, partenariats Google, bureaux Haiti/USA, certifications ISO 27001 / SOC 2 de Mindus, "premier au monde".
+   Droit applicable et tribunaux : Republique dominicaine (a faire relire par un juriste).
+
+4) Non modifies : _public_footer.html, _public_nav.html, _public_links.html.
+   Les nouveaux textes passent par la traduction automatique : premiere visite par langue un peu plus lente.
