@@ -2008,7 +2008,7 @@ async function changePassword() {
   const confirm = document.getElementById('confirm-password').value;
   if (!current || !newPass) { showToast(window._('Please fill all fields'), 'error'); return; }
   if (newPass !== confirm) { showToast(window._('Passwords do not match'), 'error'); return; }
-  if (newPass.length < 8) { showToast(window._('Password must be at least 8 characters'), 'error'); return; }
+  if (newPass.length < 10) { showToast(window._('Password must be at least 10 characters'), 'error'); return; }
   try {
     await apiRequest('/api/user/change-password', {
       method: 'POST',
