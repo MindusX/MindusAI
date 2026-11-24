@@ -1,0 +1,25 @@
+BARRE LATERALE CENTRALISEE + NOUVEAUX LIENS (Create a Website, Plugins)
+
+FICHIER CENTRAL : templates/_mf_sidebar.html
+  Une seule barre latérale, identique à celle du dashboard (carte utilisateur + langue, pastille Git,
+  groupes Dashboard / Profile / Jobs / Messages / Settings / Support).
+  - Lien actif détecté automatiquement (request.path) ; le groupe du lien actif s'ouvre tout seul.
+  - Pour ajouter / retirer / renommer un lien : modifier UNIQUEMENT la liste _groups en haut du balisage.
+  - Contient son propre CSS (prefixe #sidebar, donc rendu identique partout), son JS et un repli sans Tailwind.
+
+NOUVEAUX LIENS (groupe Dashboard) : "Create a Website" -> /deploy-website   |   "Plugins" -> /plugins
+
+PAGES QUI UTILISENT LE FICHIER CENTRAL (sauf Mindus Forge, inchangee) :
+  dashboard, all_project, credits, jobs, my_jobs, my_applications, job_detail, job_applicants,
+  job_create_update, job_ai_builder, job_site_presets, parametre, profile_settings, vip,
+  messages, calls (deja branchees), api_keys / profile_connections / search_profile (via _mf_shell_top.html),
+  plugins, deploy_site, integrations (barre ajoutee + bouton menu).
+
+FICHIERS A COPIER (templates/) : _mf_sidebar, _mf_shell_top, _mf_shell_bottom, dashboard, all_project, credits,
+  jobs, my_jobs, my_applications, job_detail, job_applicants, job_create_update, job_ai_builder,
+  job_site_presets, parametre, profile_settings, vip, plugins, deploy_site, integrations.
+  Puis commit + push : Render redeploie automatiquement.
+
+VOLONTAIREMENT NON MODIFIES : mindus_forge.html (demande), profile.html / profile_view.html / profile_edit.html
+  (page pleine sans barre latérale, voulu auparavant), admin_dashboard.html (panneau admin), onboarding, call_ui,
+  mindushub_dashboard_neon_borders.html (ancienne copie du dashboard, non utilisee).
