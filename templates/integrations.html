@@ -70,9 +70,22 @@
     .foot { margin-top: 28px; font-size: 13px; color: var(--text-muted); line-height: 1.6; }
     @media (max-width: 560px) { .prov { flex-wrap: wrap; } .actions { width: 100%; justify-content: stretch; } .actions .btn { flex: 1; } }
   </style>
+<style id="mf-sidebar-layout">
+/* Mise en page avec la barre latérale centrale (_mf_sidebar.html) */
+body.mf-with-sidebar { display: flex; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.mf-page-main { flex: 1 1 0%; min-width: 0; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.mf-menu-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 0; padding: 0; cursor: pointer;
+               background: var(--btn, rgba(255,255,255,.08)); color: inherit; flex: none; }
+.mf-menu-btn.abs { position: absolute; right: 0; top: 6px; }
+.mf-menu-btn svg { width: 22px; height: 22px; }
+</style>
+<script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="mf-with-sidebar">
+{% include '_mf_sidebar.html' %}
+<div class="mf-page-main" id="mf-scroll">
   <header class="top">
+    <button type="button" class="mf-menu-btn " onclick="toggleSidebar()" aria-label="{{ _('Menu') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <img src="/static/img/mindus-logo.png" alt="Mindus Forge">
     <span class="brand">Mindus Forge</span>
     <a class="back" href="/dashboard">← {{ _("Dashboard") }}</a>
@@ -100,6 +113,7 @@
 
     <p class="foot">{{ _("We only use the access you grant to read and write the repositories you choose. You can disconnect at any time, and you can also revoke access from your Git platform settings.") }}</p>
   </main>
+  </div><!-- /#mf-scroll -->
 
   <script>
   (function () {

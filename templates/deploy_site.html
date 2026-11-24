@@ -101,12 +101,25 @@ html[data-theme="light"]{color-scheme:light;--bg:#f2f2f7;--tx:#111114;--mut:#6b6
 html[data-theme="light"] .box textarea::placeholder{color:#8a8a92}
 html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,0,0,.14)}
 </style>
+<style id="mf-sidebar-layout">
+/* Mise en page avec la barre latérale centrale (_mf_sidebar.html) */
+body.mf-with-sidebar { display: flex; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.mf-page-main { flex: 1 1 0%; min-width: 0; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.mf-menu-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 0; padding: 0; cursor: pointer;
+               background: var(--btn, rgba(255,255,255,.08)); color: inherit; flex: none; }
+.mf-menu-btn.abs { position: absolute; right: 0; top: 6px; }
+.mf-menu-btn svg { width: 22px; height: 22px; }
+</style>
+<script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="mf-with-sidebar">
+{% include '_mf_sidebar.html' %}
+<div class="mf-page-main" id="mf-scroll">
 <main class="app">
   <header class="top">
     <button class="back" id="back" aria-label="{{ _('Back') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
     <div class="page-title">{{ _("Deploy a website") }}</div>
+    <button type="button" class="mf-menu-btn abs" onclick="toggleSidebar()" aria-label="{{ _('Menu') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
 
   <div id="create-view">
@@ -223,6 +236,7 @@ html[data-theme="light"] #toast{background:#ffffff;box-shadow:0 8px 24px rgba(0,
     <ul class="sites" id="sites"></ul>
   </section>
 </main>
+</div><!-- /#mf-scroll -->
 
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -676,7 +690,7 @@ window._ = function(text) {
     $('edit-result').hidden = true;
     lockEdit(false);
     setView('edit');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    (document.getElementById('mf-scroll') || window).scrollTo({ top: 0, behavior: 'smooth' });
     if (resumeJobId) { lockEdit(true); followEdit(site.id, resumeJobId, Date.now()); }
     else $('edit-prompt').focus();
   }

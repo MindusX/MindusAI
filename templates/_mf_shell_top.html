@@ -1,10 +1,10 @@
 {#- ============================================================
    COQUE D'APPLICATION MINDUS FORGE — PARTIE HAUTE
-   Barre latérale + barre horizontale IDENTIQUES au dashboard.
+   Barre latérale (fichier central _mf_sidebar.html, incluse ci-dessous) + barre horizontale IDENTIQUES au dashboard.
 
    Utilisation (dans <body class="h-dvh flex overflow-hidden">) :
 
-       {% set shell_title  = _("API Keys") %}      titre affiché en haut de la barre latérale
+       {% set shell_title  = _("API Keys") %}      (facultatif, ignoré : la barre latérale est centralisée dans _mf_sidebar.html)
        {% set shell_active = 'api-keys' %}         lien actif : api-keys | documentation | token-guide | network
                                                    | settings | generation-levels
        {% include '_mf_shell_top.html' %}
@@ -217,137 +217,8 @@ html[data-theme="light"] .text-gray-500 { color: #66766c !important; }
 html[data-theme="light"] .text-white { color: #0f1a14 !important; }
 </style>
 
-<!-- OVERLAY MOBILE -->
-<div id="sidebarOverlayMobile" onclick="closeSidebar()"
-     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
-     style="display: none;"></div>
 
-<!-- SIDEBAR (identique au dashboard) -->
-<aside id="sidebar"
-       class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
-    <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
-        <div class="flex items-center gap-2">
-            <img src="/static/img/mindus-logo.png" alt="{{ _('Mindus Forge Logo') }}" class="h-8 w-auto">
-            <span class="font-bold text-white text-xl">{{ shell_title|default(_("Dashboard")) }}</span>
-        </div>
-        <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden" aria-label="{{ _('Close') }}">
-            <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-    </div>
-
-    <div class="px-4 mb-4 min-w-[320px]">
-        <div class="sidebar-user">
-            <img id="sidebar-avatar" src="" alt="{{ _('Avatar') }}" style="display:none;">
-            <div id="sidebar-avatar-placeholder" class="placeholder-avatar">{{ ((user.name if user and user.name else 'U')[0])|upper }}</div>
-            <div class="user-info">
-                <div class="name" id="sidebar-name">{{ user.name if user and user.name else _('User') }}</div>
-                <div class="email" id="sidebar-email">{{ user.email if user and user.email else '' }}</div>
-            </div>
-            <div class="lang-switch-mini notranslate" id="langSwitchSidebar" translate="no">
-                <button type="button" class="lang-btn-mini" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
-                    <i data-lucide="globe" class="w-4 h-4"></i>
-                </button>
-                <div class="lang-card-mini"></div>
-            </div>
-        </div>
-    </div>
-
-    {% set _settings_open = (shell_active|default('')) in ['api-keys', 'documentation', 'token-guide', 'settings', 'generation-levels'] %}
-    <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
-
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="layout-dashboard"></i> {{ _("Dashboard") }}</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
-            </div>
-            <div class="hub-body">
-                <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> {{ _("Home") }}</a>
-                <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> {{ _("Mindus Forge") }}</a>
-                <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> {{ _("My Projects") }}</a>
-                <a href="/explore" class="hub-link"><i data-lucide="compass"></i> {{ _("Explore Hub") }}</a>
-                <a href="/credits" class="hub-link"><i data-lucide="coins"></i> {{ _("Credits") }}</a>
-                <a href="/vip" class="hub-link"><i data-lucide="crown"></i> {{ _("VIP Access") }}</a>
-            </div>
-        </div>
-
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="user"></i> {{ _("Profile") }}</span>
-                <i data-lucide="chevron-down" class="hub-chevron {{ 'open' if shell_active|default('') == 'network' else '' }}"></i>
-            </div>
-            <div class="hub-body {{ 'open' if shell_active|default('') == 'network' else '' }}">
-                <a href="/profile" class="hub-link"><i data-lucide="user"></i> {{ _("My Profile") }}</a>
-                <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> {{ _("Edit Profile") }}</a>
-                <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> {{ _("Profile Settings") }}</a>
-                <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> {{ _("Search Profiles") }}</a>
-                <a href="/profile/connections" class="hub-link {{ 'active-link' if shell_active|default('') == 'network' else '' }}"><i data-lucide="users"></i> {{ _("My Network") }}</a>
-            </div>
-        </div>
-
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="briefcase"></i> {{ _("Jobs") }}</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
-            </div>
-            <div class="hub-body">
-                <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> {{ _("Browse Jobs") }}</a>
-                <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> {{ _("Post a Job") }}</a>
-                <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> {{ _("My Job Offers") }}</a>
-                <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> {{ _("My Applications") }}</a>
-            </div>
-        </div>
-
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="message-circle"></i> {{ _("Messages") }}</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
-                <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
-            </div>
-            <div class="hub-body">
-                <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> {{ _("All Messages") }}</a>
-                <a href="/calls" class="hub-link"><i data-lucide="phone"></i> {{ _("Calls") }}</a>
-            </div>
-        </div>
-
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="settings"></i> {{ _("Settings") }}</span>
-                <i data-lucide="chevron-down" class="hub-chevron {{ 'open' if _settings_open else '' }}"></i>
-            </div>
-            <div class="hub-body {{ 'open' if _settings_open else '' }}">
-                <a href="/parametre" class="hub-link {{ 'active-link' if shell_active|default('') == 'settings' else '' }}"><i data-lucide="settings"></i> {{ _("General Settings") }}</a>
-                <a href="/api-keys" class="hub-link {{ 'active-link' if shell_active|default('') == 'api-keys' else '' }}"><i data-lucide="key"></i> {{ _("API Keys") }}</a>
-                <a href="/token-documentation" class="hub-link {{ 'active-link' if shell_active|default('') == 'token-guide' else '' }}"><i data-lucide="book-open"></i> {{ _("Token Guide") }}</a>
-                <a href="/documentation" class="hub-link {{ 'active-link' if shell_active|default('') == 'documentation' else '' }}"><i data-lucide="book-open"></i> {{ _("Documentation") }}</a>
-                <a href="/generation-levels" class="hub-link {{ 'active-link' if shell_active|default('') == 'generation-levels' else '' }}"><i data-lucide="zap"></i> {{ _("Generation Levels") }}</a>
-            </div>
-        </div>
-
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="help-circle"></i> {{ _("Support") }}</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
-            </div>
-            <div class="hub-body">
-                <a href="/contact" class="hub-link"><i data-lucide="mail"></i> {{ _("Contact Support") }}</a>
-                <a href="/about" class="hub-link"><i data-lucide="info"></i> {{ _("About") }}</a>
-                <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> {{ _("Pricing") }}</a>
-                <a href="/admin" class="hub-link"><i data-lucide="shield"></i> {{ _("Admin Panel") }}</a>
-            </div>
-        </div>
-    </div>
-
-    <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
-        <a href="/download" id="download-app-btn-sidebar" class="sidebar-link sidebar-download" title="{{ _('Download the app') }}">
-            <i data-lucide="download"></i>
-            <span>{{ _("Download") }}</span>
-        </a>
-        <a href="/auth/logout" class="sidebar-link">
-            <i data-lucide="log-out"></i>
-            <span>{{ _("Logout") }}</span>
-        </a>
-    </div>
-</aside>
+{% include '_mf_sidebar.html' %}
 
 <!-- MAIN -->
 <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">

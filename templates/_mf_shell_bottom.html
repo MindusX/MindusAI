@@ -17,26 +17,7 @@
     function refreshIcons() { if (window.lucide) { try { lucide.createIcons(); } catch (e) {} } }
     window.mfRefreshIcons = refreshIcons;
 
-    /* ---------- Barre latérale ---------- */
-    window.toggleSidebar = function () {
-        var sb = document.getElementById('sidebar'), ov = document.getElementById('sidebarOverlayMobile');
-        if (sb.classList.contains('w-80')) { window.closeSidebar(); return; }
-        sb.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-        sb.classList.add('w-80', 'translate-x-0');
-        if (window.innerWidth < 1024 && ov) ov.style.display = 'block';
-        setTimeout(refreshIcons, 100);
-    };
-    window.closeSidebar = function () {
-        var sb = document.getElementById('sidebar'), ov = document.getElementById('sidebarOverlayMobile');
-        sb.classList.remove('w-80', 'translate-x-0');
-        sb.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-        if (ov) ov.style.display = 'none';
-    };
-    window.toggleHub = function (header) {
-        var body = header.nextElementSibling, chevron = header.querySelector('.hub-chevron');
-        if (body) body.classList.toggle('open');
-        if (chevron) chevron.classList.toggle('open');
-    };
+    /* Barre latérale : voir _mf_sidebar.html (fichier central) */
 
     /* ---------- Popup crédits ---------- */
     window.openCreditPopup = function () { document.getElementById('credit-popup').classList.add('show'); setTimeout(refreshIcons, 50); };
@@ -88,42 +69,6 @@
             if (d && d.success) setBadge(['notification-count'], d.count || 0);
         }).catch(function () {});
     }
-
-    /* ---------- Avatar ---------- */
-    var uid = {{ (session.get('user_id'))|tojson }};
-    if (uid) {
-        var img = document.getElementById('sidebar-avatar'), ph = document.getElementById('sidebar-avatar-placeholder');
-        if (img && ph) {
-            img.onload = function () { img.style.display = 'block'; ph.style.display = 'none'; };
-            img.src = '/api/profile/avatar/' + uid;
-        }
-    }
-
-    /* ---------- Sélecteur de langue ---------- */
-    var LANGS = [['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['it','Italiano'],['nl','Nederlands'],['pl','Polski'],['ru','Русский'],['uk','Українська'],['tr','Türkçe'],['ja','日本語'],['ko','한국어'],['zh','中文 (简体)'],['id','Bahasa Indonesia'],['ar','العربية'],['sv','Svenska'],['ro','Română'],['cs','Čeština'],['el','Ελληνικά']];
-    var current = (document.documentElement.getAttribute('lang') || 'en').toLowerCase().split('-')[0];
-    var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-    var switches = [].slice.call(document.querySelectorAll('.lang-switch-mini'));
-    function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    function closeCard(sw) { sw.classList.remove('open'); sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'false'); }
-    function openCard(sw) { switches.forEach(function (o) { if (o !== sw) closeCard(o); }); sw.classList.add('open'); sw.querySelector('.lang-btn-mini').setAttribute('aria-expanded', 'true'); }
-    switches.forEach(function (sw) {
-        var card = sw.querySelector('.lang-card-mini');
-        card.innerHTML = '<div role="listbox" aria-label="Language">' + LANGS.map(function (l) {
-            return '<button type="button" role="option" class="lang-option-mini" data-lang="' + l[0] + '" lang="' + l[0] + '" aria-selected="' + (l[0] === current) + '"><span>' + esc(l[1]) + '</span>' + (l[0] === current ? CHECK : '') + '</button>';
-        }).join('') + '</div>';
-        sw.querySelector('.lang-btn-mini').addEventListener('click', function (e) { e.stopPropagation(); sw.classList.contains('open') ? closeCard(sw) : openCard(sw); });
-        card.addEventListener('click', function (e) {
-            var opt = e.target.closest('.lang-option-mini');
-            if (!opt) return;
-            var code = opt.getAttribute('data-lang');
-            if (!code || code === current) { closeCard(sw); return; }
-            fetch('/api/translate/set-language', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: code }) })
-                .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); window.location.reload(); })
-                .catch(function () { alert('Could not change the language. Try again.'); });
-        });
-    });
-    document.addEventListener('click', function (e) { switches.forEach(function (sw) { if (!sw.contains(e.target)) closeCard(sw); }); });
 
     /* ---------- Bouton Télécharger : masqué si l'app est installée ---------- */
     var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
