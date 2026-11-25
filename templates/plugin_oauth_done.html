@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+{% include '_mf_theme_boot.html' %}
+<script>document.documentElement.setAttribute('data-mf-own','1');</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+<title>{{ name }} — Mindus Forge</title>
+<style>
+:root{--bg:#000;--tx:#f5f5f7;--mut:#9b9ba1;--line:#2b2b2e;--btn:#2c2c2e;--ok:#34d399;--bad:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);color-scheme:dark}
+body{background:var(--bg);color:var(--tx);font:400 16px/1.4 Roboto,-apple-system,"Segoe UI",system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}
+.box{width:100%;max-width:380px;text-align:center}
+.badge{width:64px;height:64px;border-radius:50%;margin:0 auto 20px;display:grid;place-items:center;border:1px solid var(--line)}
+.badge svg{width:30px;height:30px}
+.ok .badge{color:var(--ok);border-color:rgba(52,211,153,.4)} .bad .badge{color:var(--bad);border-color:rgba(255,107,107,.4)}
+h1{font-size:22px;font-weight:600;margin-bottom:8px}
+p{color:var(--mut);font-size:15px}
+.btn{display:inline-block;margin-top:24px;padding:12px 22px;border-radius:12px;background:var(--btn);color:var(--tx);font:inherit;font-weight:600;border:0;cursor:pointer;text-decoration:none}
+</style>
+</head>
+<body>
+<main class="box {{ 'ok' if ok else 'bad' }}" role="status" aria-live="polite">
+  <div class="badge">
+    {% if ok %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>{% endif %}
+  </div>
+  {% if ok %}
+    <h1>{{ name }} {{ _("is now connected.") }}</h1>
+    {% if account %}<p>{{ account }}</p>{% endif %}
+    <p id="hint" style="margin-top:8px">{{ _("You can go back to Mindus Forge.") }}</p>
+  {% else %}
+    <h1>{{ _("Connection failed") }}</h1>
+    <p>{{ _(error) }}</p>
+  {% endif %}
+  <a class="btn" id="back" href="{{ return_to }}{{ '?connected=' ~ slug if ok else '?connect_error=' ~ slug }}">{{ _("Back to Plugins") }}</a>
+</main>
+<script>
+(function () {
+  var payload = { type: 'mindus-plugin-oauth', slug: {{ slug|tojson }}, ok: {{ 'true' if ok else 'false' }}, account: {{ account|tojson }} };
+  var popup = {{ 'true' if popup else 'false' }};
+  var opener = window.opener && !window.opener.closed ? window.opener : null;
+  if (opener) {
+    try { opener.postMessage(payload, window.location.origin); } catch (e) {}
+    if ({{ 'true' if ok else 'false' }}) { setTimeout(function () { window.close(); }, 700); }
+    document.getElementById('back').addEventListener('click', function (e) { e.preventDefault(); window.close(); });
+  } else if ({{ 'true' if ok else 'false' }}) {
+    /* pas de fenêtre parente (mobile, onglet unique) : retour automatique à la page Plugins */
+    setTimeout(function () { window.location.replace(document.getElementById('back').getAttribute('href')); }, 1200);
+  }
+})();
+</script>
+</body>
+</html>

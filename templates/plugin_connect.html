@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+{% include '_mf_theme_boot.html' %}
+<script>document.documentElement.setAttribute('data-mf-own','1');</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+<title>{{ _("Connect") }} {{ info.name }} — Mindus Forge</title>
+<style>
+:root{--bg:#000;--tx:#f5f5f7;--mut:#9b9ba1;--line:#2b2b2e;--tile:#0d0d0e;--btn:#2c2c2e;--focus:#6aa9ff;--ok:#34d399;--bad:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--tx);font:400 16px/1.4 Roboto,-apple-system,"Segoe UI",system-ui,sans-serif;min-height:100vh}
+button,input,summary{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:460px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(40px + env(safe-area-inset-bottom,0px))}
+.top{height:56px;display:flex;align-items:center}
+.back{width:44px;height:44px;border-radius:50%;background:var(--btn);display:grid;place-items:center;text-decoration:none}
+.back svg{width:22px;height:22px}
+.hero{text-align:center;margin:18px 0 26px}
+.pair{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:22px}
+.pair .ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;border:1px solid var(--line);overflow:hidden}
+.pair .ic svg{width:36px;height:36px;display:block}
+.pair .mf{background:#fff}
+.pair .mf img{width:40px;height:40px;object-fit:contain}
+.dots{color:var(--mut);letter-spacing:3px;font-size:20px;user-select:none}
+h1{font-size:24px;font-weight:600;letter-spacing:-.2px}
+.sub{margin-top:8px;color:var(--mut);font-size:15px}
+.card{border:1px solid var(--line);background:var(--tile);border-radius:18px;padding:18px;margin-top:16px}
+.lead{font-weight:600;margin-bottom:10px}
+.perms{list-style:none}
+.perms li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;color:var(--tx);font-size:15px}
+.perms li svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--ok)}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:14px 18px;border-radius:14px;background:var(--tx);color:#000;font-weight:600;text-decoration:none;text-align:center}
+.cta[aria-disabled="true"],.cta:disabled{opacity:.45;pointer-events:none}
+.cta.sec{background:var(--btn);color:var(--tx)}
+.fine{margin-top:12px;color:var(--mut);font-size:13px;text-align:center}
+.steps{margin:6px 0 0 18px;color:var(--mut);font-size:14.5px}
+.steps li{margin:6px 0}
+.field{margin-top:14px}
+.field label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
+.inp{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;background:#000;padding:0 6px 0 14px}
+.inp:focus-within{outline:2px solid var(--focus)}
+.inp input{flex:1;min-width:0;height:48px;cursor:text;font-size:16px}
+.inp button{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--mut);font-size:12px}
+.msg{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:14.5px}
+.msg.bad{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:#ffb4b4}
+.msg.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);color:#a7f3d0}
+.msg.info{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--mut)}
+.msg ul{margin:8px 0 0 18px}
+details.alt{margin-top:18px}
+details.alt summary{list-style:none;text-align:center;color:var(--mut);font-size:14.5px;padding:10px;text-decoration:underline}
+details.alt summary::-webkit-details-marker{display:none}
+.row2{display:flex;gap:10px}
+.row2 .cta{margin-top:14px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <a class="back" id="back" href="{{ return_to }}" aria-label="{{ _('Back') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+  </header>
+
+  <section class="hero">
+    <div class="pair" aria-hidden="true">
+      <span class="ic mf"><img src="/static/img/mindus-logo.png" alt=""></span>
+      <span class="dots">•••</span>
+      <span class="ic" id="plogo" style="background:{{ info.icon_bg }};color:{{ info.icon_fg }}"></span>
+    </div>
+    <h1>{{ _("Connect") }} {{ info.name }}</h1>
+    <p class="sub">{{ info.description }}</p>
+  </section>
+
+  {% if error %}
+  <div class="msg bad" role="alert">
+    {% if error == 'oauth_not_configured' or error == 'oauth_unavailable' %}{{ _("One-click connection is not enabled for this platform yet. Use your key below.") }}
+    {% else %}{{ _("Connection failed") }}{% endif %}
+  </div>
+  {% endif %}
+
+  {% if connected %}
+  <div class="card" id="connected-card">
+    <p class="lead">✓ {{ _("Connected") }}{% if connected.account_name %} — {{ connected.account_name }}{% endif %}</p>
+    <p class="fine" style="text-align:left;margin-top:0">{{ _("You can reconnect to refresh the permissions, or disconnect at any time.") }}</p>
+    <div class="row2">
+      {% if info.mode == 'oauth' %}<a class="cta sec" id="reconnect" href="/api/plugins/{{ info.slug }}/oauth/start?return_to={{ return_to|urlencode }}{{ '&popup=1' if popup else '' }}">{{ _("Reconnect") }}</a>{% endif %}
+      <button class="cta sec" id="disconnect" type="button">{{ _("Disconnect") }}</button>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if info.mode == 'oauth' and not connected %}
+  <section class="card">
+    <p class="lead">{{ _("Mindus Forge will be able to:") }}</p>
+    <ul class="perms">
+      {% for p in info.perms %}<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>{{ _(p) }}</span></li>{% endfor %}
+    </ul>
+    <a class="cta" id="go" href="/api/plugins/{{ info.slug }}/oauth/start?return_to={{ return_to|urlencode }}{{ '&popup=1' if popup else '' }}">{{ _("Continue to") }} {{ info.name }}</a>
+    <p class="fine">{{ _("You will sign in on the official page of") }} {{ info.name }}. {{ _("Mindus Forge never sees your password, and you can disconnect at any time.") }}</p>
+  </section>
+  {% endif %}
+
+  {% if not connected or info.mode != 'oauth' %}
+  {% if info.mode == 'oauth' %}<details class="alt" id="alt"><summary>{{ _("Use an API key instead") }}</summary>{% endif %}
+  <section class="card" id="key-card">
+    {% if info.mode != 'oauth' %}
+      <p class="lead" id="key-lead">{{ _("Connect with your key in 2 minutes") }}</p>
+      {% if info.oauth_available and is_admin %}
+      <div class="msg info" style="margin-top:0;margin-bottom:12px">
+        {{ _("Admin: to enable one-click sign-in for this platform, add the OAuth app credentials and register this return address:") }}
+        <br><code style="word-break:break-all">{{ info.redirect_uri }}</code>
+      </div>
+      {% endif %}
+    {% endif %}
+    <ol class="steps" id="key-steps"></ol>
+    <a class="cta sec" id="open-provider" href="#" target="_blank" rel="noopener noreferrer" hidden>{{ _("Open") }} {{ info.name }}</a>
+    <div id="key-fields"></div>
+    <div class="msg bad" id="key-err" role="alert" hidden></div>
+    <button class="cta" id="key-go" type="button" disabled>{{ _("Connect") }}</button>
+    <p class="fine">{{ _("Your key is stored securely and only used to act for you on") }} {{ info.name }}.</p>
+  </section>
+  {% if info.mode == 'oauth' %}</details>{% endif %}
+  {% endif %}
+</main>
+
+<script src="/static/js/plugin-logos.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var SLUG = {{ info.slug|tojson }}, NAME = {{ info.name|tojson }}, RETURN_TO = {{ return_to|tojson }}, POPUP = {{ 'true' if popup else 'false' }};
+  var T = {
+    key: {{ _('Your key')|tojson }}, paste: {{ _('Paste')|tojson }}, show: {{ _('Show')|tojson }}, hide: {{ _('Hide')|tojson }},
+    checking: {{ _('Checking your key...')|tojson }}, net: {{ _('Network error. Check your connection and try again.')|tojson }},
+    fail: {{ _('Connection failed')|tojson }}, connect: {{ _('Connect')|tojson }}, fill: {{ _('Please fill in every field.')|tojson }},
+    disc: {{ _('Disconnect')|tojson }}, discOk: {{ _('has been disconnected.')|tojson }}
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var logo = (window.MF_PLUGIN_LOGOS || {})[{{ info.logo_key|tojson }}] || '';
+  $('plogo').innerHTML = logo;
+
+  /* ---------- fin de connexion : prévient la page Plugins, ferme la fenêtre ---------- */
+  function finish(account) {
+    var payload = { type: 'mindus-plugin-oauth', slug: SLUG, ok: true, account: account || '' };
+    if (window.opener && !window.opener.closed) {
+      try { window.opener.postMessage(payload, window.location.origin); } catch (e) {}
+      window.close();
+    } else {
+      window.location.replace(RETURN_TO + (RETURN_TO.indexOf('?') > -1 ? '&' : '?') + 'connected=' + encodeURIComponent(SLUG));
+    }
+  }
+  if (window.opener) {
+    $('back').addEventListener('click', function (e) { e.preventDefault(); window.close(); });
+  }
+
+  /* ---------- déconnexion ---------- */
+  var disc = $('disconnect');
+  if (disc) disc.addEventListener('click', function () {
+    if (!window.confirm(T.disc + ' ' + NAME + ' ?')) return;
+    fetch('/api/plugins/' + SLUG + '/disconnect', { method: 'POST', credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.success) { window.location.reload(); } });
+  });
+
+  /* ---------- connexion par clé guidée (plateformes sans OAuth, ou « utiliser une clé ») ---------- */
+  var keyCard = $('key-card');
+  if (!keyCard) return;
+  var guide = null, busy = false;
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
+  function values() { var o = {}; Array.prototype.forEach.call($('key-fields').querySelectorAll('input'), function (i) { o[i.dataset.id] = i.value; }); return o; }
+  function refresh() {
+    if (!guide) return;
+    var v = values(), ok = guide.fields.every(function (f) { return String(v[f.id] || '').trim(); });
+    $('key-go').disabled = busy || !ok;
+  }
+  function showError(d) {
+    var box = $('key-err'); box.innerHTML = '';
+    var fr = d && d.friendly;
+    box.appendChild(el('div', '', (fr && fr.message) || (d && d.error) || T.fail));
+    if (fr && fr.tips && fr.tips.length) { var ul = el('ul'); fr.tips.forEach(function (t) { ul.appendChild(el('li', '', t)); }); box.appendChild(ul); }
+    box.hidden = false;
+  }
+  function submit() {
+    if (busy || !guide) return;
+    busy = true; $('key-err').hidden = true; $('key-go').textContent = T.checking; refresh();
+    var v = values(), body = guide.composite ? { fields: v } : { token: String(v[guide.fields[0].id] || '').trim() };
+    fetch('/api/plugins/' + SLUG + '/connect', {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }).then(function (r) { return r.json().catch(function () { return { success: false }; }); })
+      .then(function (d) {
+        busy = false; $('key-go').textContent = T.connect;
+        if (d && d.success) { finish(d.account_name || ''); } else { showError(d); refresh(); }
+      })
+      .catch(function () { busy = false; $('key-go').textContent = T.connect; showError({ error: T.net }); refresh(); });
+  }
+
+  function build(g) {
+    guide = g;
+    var ol = $('key-steps'); ol.innerHTML = '';
+    (g.steps || []).forEach(function (s) { ol.appendChild(el('li', '', s)); });
+    if (!(g.steps || []).length) ol.hidden = true;
+    if (g.url) { var a = $('open-provider'); a.href = g.url; a.hidden = false; }
+    var box = $('key-fields'); box.innerHTML = '';
+    g.fields.forEach(function (f, idx) {
+      var wrap = el('div', 'field'), lab = el('label', '', f.label || T.key); lab.setAttribute('for', 'k-' + f.id);
+      var inpWrap = el('div', 'inp'), inp = document.createElement('input');
+      inp.id = 'k-' + f.id; inp.dataset.id = f.id; inp.type = f.secret === false ? 'text' : 'password';
+      inp.placeholder = f.placeholder || ''; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('autocapitalize', 'off');
+      inp.addEventListener('input', refresh);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !$('key-go').disabled) submit(); });
+      inpWrap.appendChild(inp);
+      if (f.secret !== false) {
+        var eye = el('button', '', T.show); eye.type = 'button';
+        eye.addEventListener('click', function () { var h = inp.type === 'password'; inp.type = h ? 'text' : 'password'; eye.textContent = h ? T.hide : T.show; });
+        inpWrap.appendChild(eye);
+      }
+      var pb = el('button', '', T.paste); pb.type = 'button';
+      pb.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { inp.value = (t || '').trim(); refresh(); inp.focus(); }).catch(function () { inp.focus(); });
+      });
+      inpWrap.appendChild(pb);
+      wrap.appendChild(lab); wrap.appendChild(inpWrap); box.appendChild(wrap);
+    });
+    refresh();
+  }
+
+  $('key-go').addEventListener('click', submit);
+  fetch('/api/plugins/' + SLUG + '/guide', { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { build(d && d.success && d.guide ? d.guide : { fields: [{ id: 'key', label: T.key, secret: true }], steps: [], composite: false }); })
+    .catch(function () { build({ fields: [{ id: 'key', label: T.key, secret: true }], steps: [], composite: false }); });
+})();
+</script>
+</body>
+</html>
