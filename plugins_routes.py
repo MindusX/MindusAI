@@ -7,6 +7,7 @@ Routes exposées :
   GET    /api/plugins/list                → catalogue complet
   GET    /api/plugins/connected           → connexions actives de l'user
   POST   /api/plugins/<slug>/connect      → connexion via token API/PAT
+  (OAuth « Install » : voir plugin_connect_routes.py — /plugins/connect/<slug>, /api/plugins/oauth/callback/<slug>)
   POST   /api/plugins/<slug>/disconnect   → déconnexion
   GET    /api/plugins/<slug>/status       → état de connexion
   POST   /api/plugins/deploy              → déploiement vers une plateforme
@@ -76,6 +77,12 @@ def list_all_plugins():
             cfg = get_plugin_config(p.get('slug')) or {}
             if cfg.get('token_help'):
                 p['token_help'] = cfg['token_help']
+            try:                                              # « Install » en un clic disponible pour cette plateforme ?
+                import plugin_oauth
+                p['oauth_ready'] = plugin_oauth.is_ready(p.get('slug'))
+                p['oauth_available'] = plugin_oauth.is_available(p.get('slug'))
+            except Exception:
+                p['oauth_ready'] = False
         return _json_ok({'plugins': plugins, 'count': len(plugins)})
     except Exception as e:
         logger.error(f"❌ Erreur list_all_plugins: {e}")

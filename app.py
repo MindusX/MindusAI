@@ -1177,6 +1177,8 @@ def register_blueprints():
     try:
         from plugins_routes import plugins_bp
         app.register_blueprint(plugins_bp)
+        from plugin_connect_routes import plugin_connect_bp          # page « Install » + OAuth (comme ChatGPT)
+        app.register_blueprint(plugin_connect_bp)
         force_log("=" * 40)
         force_log("🧩✅ Blueprint Plugins ENREGISTRÉ AVEC SUCCÈS")
         force_log("📍 Préfixe: /api/plugins")

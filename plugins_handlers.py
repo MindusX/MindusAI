@@ -169,7 +169,11 @@ def get_connection_token(connection: UserPluginConnection) -> Optional[str]:
     """
     if not connection:
         return None
-    return connection.api_key or connection.access_token
+    try:                                  # jeton OAuth : renouvelé automatiquement s'il va expirer (plugin_oauth.py)
+        import plugin_oauth
+        return plugin_oauth.fresh_access_token(connection)
+    except Exception:
+        return connection.api_key or connection.access_token
 
 
 # ============================================================

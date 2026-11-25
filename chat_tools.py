@@ -288,7 +288,7 @@ def get_tools_definition() -> list:
                 }
             }
         },
-    ] + _repo_tools() + _platform_tools() + _web_tools()
+    ] + _repo_tools() + _platform_tools() + _web_tools() + _app_tools()
 
 
 def _repo_tools() -> list:
@@ -302,7 +302,7 @@ def _repo_tools() -> list:
 
 
 def _web_tools() -> list:
-    """Outils web (recherche + lecture de pages) : web_search_tools.py. web_search n'apparaît que si une clé API est configurée."""
+    """Outils web (recherche, lecture, navigation, API, recherche approfondie, calcul) : web_search_tools.py + internet_tools.py."""
     try:
         import web_search_tools
         return web_search_tools.tools_definition()
@@ -314,9 +314,27 @@ def _web_tools() -> list:
 def _web_tool_names() -> set:
     try:
         import web_search_tools
-        return set(web_search_tools.TOOL_NAMES)
+        return set(web_search_tools.TOOL_NAMES) | set(getattr(web_search_tools, 'SAFE_TOOL_NAMES', set()))
     except Exception:
         return set()
+
+
+def _app_tool_names() -> set:
+    try:
+        import app_tools
+        return set(app_tools.TOOL_NAMES)
+    except Exception:
+        return set()
+
+
+def _app_tools() -> list:
+    """Outils « applications connectées » (Slack, Notion, Gmail, Agenda...) : app_tools.py."""
+    try:
+        import app_tools
+        return app_tools.tools_definition()
+    except Exception as e:
+        logger.warning(f"Outils applications indisponibles: {e}")
+        return []
 
 
 def _platform_tool_names() -> set:
@@ -460,7 +478,11 @@ def execute_tool(
 
         elif tool_name in _web_tool_names():
             import web_search_tools
-            return web_search_tools.execute(tool_name, tool_args, user_id)
+            return web_search_tools.execute(tool_name, tool_args, user_id, user_message)
+
+        elif tool_name in _app_tool_names():
+            import app_tools
+            return app_tools.execute(tool_name, tool_args, user_id, user_message)
 
         elif tool_name in _platform_tool_names():
             import platform_tools

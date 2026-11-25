@@ -88,10 +88,12 @@ try:
     import web_search_tools as _web
     HAS_WEB = True
     WEB_TOOL_NAMES = set(_web.TOOL_NAMES)
+    WEB_ALLOWED_TOOL_NAMES = WEB_TOOL_NAMES | set(getattr(_web, 'SAFE_TOOL_NAMES', set()))   # + calculate / current_datetime
 except Exception as _web_err:  # module absent ou dépendance manquante
     _web = None
     HAS_WEB = False
     WEB_TOOL_NAMES = set()
+    WEB_ALLOWED_TOOL_NAMES = set()
     logger.warning(f"⚠️ web_search_tools indisponible — recherche web désactivée ({_web_err})")
 
 
@@ -1240,7 +1242,7 @@ class ChatEngine:
                     })
 
                 if WEB_TOOL_NAMES and any(h['name'] in WEB_TOOL_NAMES for h in tool_calls_history):
-                    tools = [t for t in tools if t['function']['name'] in WEB_TOOL_NAMES] or tools
+                    tools = [t for t in tools if t['function']['name'] in WEB_ALLOWED_TOOL_NAMES] or tools
 
                 continue
 
@@ -1274,7 +1276,9 @@ class ChatEngine:
     # ============================================================
     _WEB_TOPIC_RE = re.compile(
         r"internet|\bweb\b|navigu|recherch|cherch|google|actualit|\bnews\b|\bsearch|browse|\bonline\b|acc[èe]s\s+(?:à|a|au)\b|"
-        r"connect[ée]e?\s+(?:à|a|au)\s+(?:l['’])?(?:internet|web)", re.IGNORECASE)
+        r"connect[ée]e?\s+(?:à|a|au)\s+(?:l['’])?(?:internet|web)|"
+        r"slack|notion|gmail|outlook|\be-?mail|agenda|calendar|google\s+(?:drive|sheets|calendar)|\bjira\b|asana|airtable|hubspot|"
+        r"stripe|sentry|telegram|\blinear\b|plugin|calcul|compar|\bprix\b|tarif", re.IGNORECASE)
 
     def _build_messages(
         self,
@@ -1637,7 +1641,7 @@ class ChatEngine:
                         temperature=0.3,
                         max_tokens=8192,
                         max_rounds=8,
-                        tool_names=WEB_TOOL_NAMES,
+                        tool_names=WEB_ALLOWED_TOOL_NAMES,
                         time_budget=60.0,
                     )
                     web_text = (web_result.get('content') or '').strip()
