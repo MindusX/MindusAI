@@ -2222,45 +2222,110 @@ function showToast(message, type = 'error') {
   setTimeout(() => { toast.remove(); }, 5000);
 }
 
+let mfPendingPlan = null;
+function ensurePaymentChooser() {
+  if (document.getElementById('mfPaymentChooser')) return;
+  const el = document.createElement('div');
+  el.id = 'mfPaymentChooser';
+  el.style.cssText = 'display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:18px';
+  el.innerHTML = `<div style="width:min(100%,480px);background:#111;border:1px solid #444;padding:26px;color:#fff;box-shadow:0 20px 70px #0008">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:21px;font-weight:800">Choisir un moyen de paiement</h2><button type="button" onclick="closePaymentChooser()" aria-label="Fermer" style="font-size:24px">×</button></div>
+    <p style="color:#aaa;margin:8px 0 18px">Sélectionnez votre passerelle. Stripe reste disponible.</p>
+    <div style="display:grid;gap:10px">
+      <button id="mfStripeChoice" class="btn-primary" style="padding:14px;text-align:left">Payer avec Stripe</button>
+      <button id="mfTranzakChoice" class="btn-outline" style="padding:14px;text-align:left">Payer avec Tranzak</button>
+    </div>
+    <div id="mfTranzakMethods" style="display:none;margin-top:18px;border-top:1px solid #444;padding-top:16px">
+      <label for="mfTranzakMethod" style="display:block;margin-bottom:8px">Moyen de paiement Tranzak</label>
+      <select id="mfTranzakMethod" style="width:100%;padding:12px;background:#222;color:white;border:1px solid #555">
+        <option value="moncash">MonCash (conversion USD → HTG)</option><option value="natcash">NatCash (conversion USD → HTG)</option><option value="card">Visa / Mastercard</option>
+      </select>
+      <p style="font-size:12px;color:#aaa;margin:9px 0">La disponibilité dépend de l'activation de votre compte Tranzak. Le montant final débité sera affiché après la réponse du serveur.</p>
+      <button id="mfContinueTranzak" class="btn-primary" style="width:100%;padding:13px;margin-top:8px">Continuer avec Tranzak</button>
+      <div id="mfTranzakCardBox" style="display:none;margin-top:14px"><p id="mfTranzakCardAmount" style="color:#ddd;margin-bottom:12px"></p><div id="mfTranzakCard"></div><button id="mfConfirmCard" class="btn-primary" style="width:100%;padding:13px;margin-top:12px">Confirmer le paiement par carte</button></div>
+    </div><p id="mfChooserError" role="alert" style="color:#ff8b8b;margin-top:12px"></p>
+  </div>`;
+  document.body.appendChild(el);
+  el.querySelector('#mfStripeChoice').onclick = () => startStripeCheckout(mfPendingPlan);
+  el.querySelector('#mfTranzakChoice').onclick = async () => { el.querySelector('#mfTranzakMethods').style.display='block'; await loadTranzakMethods(); };
+  el.querySelector('#mfContinueTranzak').onclick = startTranzakCheckout;
+  el.querySelector('#mfConfirmCard').onclick = confirmTranzakCard;
+}
+function closePaymentChooser() {
+  const el=document.getElementById('mfPaymentChooser'); if(el) el.style.display='none';
+}
 async function initiateCheckout(planType) {
-  const buttons = document.querySelectorAll('.subscribe-btn');
-  buttons.forEach(btn => {
-    if (btn.getAttribute('data-plan') === planType) {
-      btn.disabled = true;
-      btn.innerHTML = '<span class="loading-spinner"></span> Processing...';
-    }
-  });
-  
-  try {
-    const sessionResponse = await axios.get('/api/session-status');
-    if (!sessionResponse.data.logged_in) {
-      sessionStorage.setItem('selected_plan', planType);
-      sessionStorage.setItem('redirect_after_login', window.location.pathname);
-      window.location.href = '/connect';
-      return;
-    }
-    const response = await axios.post('/payments/checkout', {
-      plan_type: planType,
-      success_url: window.location.origin + '/dashboard?payment_success=true&plan=' + planType,
-      cancel_url: window.location.origin + '/pricing?payment_canceled=true'
-    });
-    if (response.data.success && response.data.url) {
-      window.location.href = response.data.url;
-    } else {
-      throw new Error(response.data.error || t('Failed to create checkout session'));
-    }
-  } catch (error) {
-    let errorMessage = t('Unable to process payment. Please try again later.');
-    if (error.response && error.response.data) errorMessage = error.response.data.error || errorMessage;
-    else if (error.message) errorMessage = error.message;
-    showToast(errorMessage, 'error');
-    buttons.forEach(btn => {
-      if (btn.getAttribute('data-plan') === planType) {
-        btn.disabled = false;
-        btn.innerHTML = 'Subscribe';
-      }
-    });
+  mfPendingPlan=planType;
+  const sessionResponse=await axios.get('/api/session-status');
+  if(!sessionResponse.data.logged_in) {
+    sessionStorage.setItem('selected_plan',planType);
+    sessionStorage.setItem('redirect_after_login',window.location.pathname);
+    window.location.href='/connect'; return;
   }
+  ensurePaymentChooser();
+  document.getElementById('mfChooserError').textContent='';
+  document.getElementById('mfTranzakMethods').style.display='none';
+  document.getElementById('mfTranzakCardBox').style.display='none';
+  document.getElementById('mfPaymentChooser').style.display='flex';
+}
+async function startStripeCheckout(planType) {
+  try {
+    const response=await axios.post('/payments/checkout',{
+      plan_type:planType,
+      success_url:window.location.origin+'/dashboard?payment_success=true&plan='+planType,
+      cancel_url:window.location.origin+'/pricing?payment_canceled=true'
+    });
+    if(response.data.success && response.data.url) window.location.href=response.data.url;
+    else throw new Error(response.data.error || t('Failed to create checkout session'));
+  } catch(e) { document.getElementById('mfChooserError').textContent=e.response?.data?.error || e.message || 'Erreur Stripe'; }
+}
+async function loadTranzakMethods() {
+  const select=document.getElementById('mfTranzakMethod');
+  const button=document.getElementById('mfContinueTranzak');
+  const error=document.getElementById('mfChooserError');
+  select.innerHTML='';
+  button.disabled=true;
+  try {
+    const r=await axios.get('/api/tranzak/methods');
+    const names={moncash:'MonCash (conversion USD → HTG)',natcash:'NatCash (conversion USD → HTG)',card:'Visa / Mastercard'};
+    (r.data.methods || []).forEach(method=>{const option=document.createElement('option');option.value=method;option.textContent=names[method] || method;select.appendChild(option);});
+    if(!r.data.methods || !r.data.methods.length) {
+      const option=document.createElement('option');option.value='';option.textContent='Aucune méthode activée/configurée';select.appendChild(option);
+      error.textContent='Le propriétaire doit renseigner TRANZAK_ENABLED_METHODS dans Render selon les méthodes actives dans Tranzak.';
+    } else { button.disabled=false; error.textContent=''; }
+  } catch(e) { error.textContent='Impossible de charger les méthodes Tranzak.'; }
+}
+async function startTranzakCheckout() {
+  const method=document.getElementById('mfTranzakMethod').value;
+  const error=document.getElementById('mfChooserError'); error.textContent='';
+  const button=document.getElementById('mfContinueTranzak'); button.disabled=true;
+  try {
+    const r=await axios.post('/api/tranzak/checkout',{plan_type:mfPendingPlan,payment_method:method,currency:'USD'});
+    const p=r.data;
+    if(!p.success) throw new Error(p.error || 'Paiement impossible');
+    if(method!=='card') {
+      const accepted=confirm(`Montant communiqué par Tranzak : ${p.amount} ${p.currency}. Continuer vers le paiement ?`);
+      if(!accepted) return;
+      window.location.href=p.payment_url; return;
+    }
+    document.getElementById('mfTranzakCardBox').style.display='block';
+    document.getElementById('mfTranzakCardAmount').textContent=`Montant à régler : ${p.amount} ${p.currency}`;
+    if(!window.TranzakCard) {
+      await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://tranzak.co/js/tranzak-card.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});
+    }
+    await window.TranzakCard.mount({containerId:'mfTranzakCard',clientSecret:p.client_secret,publishableKey:p.publishable_key});
+    document.getElementById('mfConfirmCard').dataset.reference=p.reference;
+  } catch(e) { error.textContent=e.response?.data?.error || e.message || 'Erreur Tranzak'; }
+  finally { button.disabled=false; }
+}
+async function confirmTranzakCard() {
+  const error=document.getElementById('mfChooserError');
+  try {
+    await window.TranzakCard.confirm({
+      onSuccess: async()=>{ const ref=document.getElementById('mfConfirmCard').dataset.reference; window.location.href='/payment/pending?reference='+encodeURIComponent(ref); },
+      onError: (e)=>{ error.textContent=(e && e.message) || 'Le paiement par carte a échoué.'; }
+    });
+  } catch(e) { error.textContent=e.message || 'Paiement carte indisponible'; }
 }
 
 // ============================================================
