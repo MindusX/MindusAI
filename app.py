@@ -173,6 +173,7 @@ else:
 app.config['STRIPE_SECRET_KEY'] = os.environ.get('STRIPE_SECRET_KEY')
 app.config['STRIPE_PUBLISHABLE_KEY'] = os.environ.get('STRIPE_PUBLISHABLE_KEY')
 app.config['STRIPE_WEBHOOK_SECRET'] = os.environ.get('STRIPE_WEBHOOK_SECRET')
+app.config['TRANZAK_BASE_URL'] = os.environ.get('TRANZAK_BASE_URL', 'https://api.tranzak.co/api/gateway/v1')
 
 # Configuration VIP
 app.config['VIP_ACCESS_CODE'] = os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-2026-SECRET')
@@ -958,6 +959,13 @@ def register_blueprints():
     from forge_routes import forge_bp
     app.register_blueprint(forge_bp)
     force_log("🔧 Blueprint Forge enregistré (préfixe /forge)")
+
+    try:
+        from tranzak_payments import tranzak_bp
+        app.register_blueprint(tranzak_bp)
+        force_log("💳 Blueprint Tranzak enregistré")
+    except Exception as e:
+        force_log(f"⚠️ Erreur blueprint Tranzak: {e}")
 
     try:
         from payments_routes import payments_bp

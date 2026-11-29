@@ -247,6 +247,22 @@ def checkout():
         plan_type = data['plan_type']
         user_id = session.get('user_id')
         
+        # Prevent two gateways from billing the same active subscription period.
+        try:
+            from models import TranzakPayment
+            active_sub = Subscription.query.filter_by(user_id=user_id).first()
+            if (active_sub and not active_sub.stripe_subscription_id
+                    and active_sub.plan_type != 'free_tier'
+                    and active_sub.plan_status == 'active'
+                    and active_sub.current_period_end and active_sub.current_period_end > datetime.utcnow()
+                    and TranzakPayment.query.filter_by(user_id=user_id, status='paid').filter(
+                        TranzakPayment.paid_at >= (active_sub.current_period_start or active_sub.created_at)
+                    ).first()):
+                return jsonify({'success': False, 'error': 'Un abonnement Tranzak est déjà actif. Attendez son échéance avant de souscrire via Stripe.'}), 409
+        except Exception:
+            # This guard must never disable the pre-existing Stripe checkout.
+            logger.warning("Contrôle anti-double-facturation Tranzak indisponible; Stripe continue avec le flux historique", exc_info=True)
+
         valid_plans = ['solo_web', 'pro_web', 'api_dev', 'api_scale', 'vip_solo', 'vip_pro', 'vip_enterprise']
         if plan_type not in valid_plans:
             return jsonify({

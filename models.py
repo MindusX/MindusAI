@@ -101,6 +101,8 @@ from models_translation import TranslationCache
 # 🔐 2FA (Google Authenticator / TOTP)
 from twofa_models import UserTwoFactor
 
+from models_tranzak import TranzakPayment, TranzakWebhookEvent
+
 # 6. Migrations
 from migrations import run_migrations
 
@@ -164,4 +166,5 @@ __all__ = [
     'UserTwoFactor',
     # Migrations
     'run_migrations',
+    'TranzakPayment', 'TranzakWebhookEvent',
 ]
