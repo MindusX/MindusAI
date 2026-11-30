@@ -1257,6 +1257,12 @@ def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) 
                     )
                     if success:
                         logger.info(f"✅ Pack {pack_type} ajouté avec succès")
+                        try:
+                            from payments_email import send_payment_confirmation
+                            send_payment_confirmation(user_id, kind='credit_pack', pack_type=pack_type,
+                                amount_cents=amount_total, currency=event_data.get('currency'), reference=event_data.get('id'))
+                        except Exception as email_error:
+                            logger.warning("Email pack Stripe non envoyé: %s", str(email_error)[:180])
                     else:
                         logger.error(f"❌ Échec ajout pack {pack_type}")
                 else:
@@ -1273,15 +1279,22 @@ def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) 
                     current_period_start = datetime.fromtimestamp(stripe_sub['current_period_start'])
                     current_period_end = datetime.fromtimestamp(stripe_sub['current_period_end'])
                     
-                    activate_subscription(
+                    activated = activate_subscription(
                         user_id=user_id,
                         stripe_subscription_id=subscription_id,
                         plan_type=plan_type,
                         current_period_start=current_period_start,
-                        current_period_end=current_period_end
-                    ,
+                        current_period_end=current_period_end,
                         invoice_id=event_data.get('invoice')
                     )
+                    if activated:
+                        try:
+                            from payments_email import send_payment_confirmation
+                            send_payment_confirmation(user_id, kind='subscription', plan_type=plan_type,
+                                amount_cents=event_data.get('amount_total'), currency=event_data.get('currency'),
+                                reference=event_data.get('id'), period_end=current_period_end)
+                        except Exception as email_error:
+                            logger.warning("Confirmation email Stripe non envoyée: %s", str(email_error)[:180])
         
         elif event_type == 'invoice.paid':
             subscription_id = event_data.get('subscription')
@@ -1289,7 +1302,15 @@ def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) 
             if subscription_id:
                 subscription = Subscription.query.filter_by(stripe_subscription_id=subscription_id).first()
                 if subscription:
-                    renew_subscription_monthly(subscription.user_id, invoice_id=event_data.get('id'))
+                    renewed = renew_subscription_monthly(subscription.user_id, invoice_id=event_data.get('id'))
+                    if renewed:
+                        try:
+                            from payments_email import send_payment_confirmation
+                            send_payment_confirmation(subscription.user_id, kind='renewal', plan_type=subscription.plan_type,
+                                amount_cents=event_data.get('amount_paid'), currency=event_data.get('currency'),
+                                reference=event_data.get('id'), period_end=subscription.current_period_end)
+                        except Exception as email_error:
+                            logger.warning("Email renouvellement Stripe non envoyé: %s", str(email_error)[:180])
         
         elif event_type == 'invoice.payment_failed':
             subscription_id = event_data.get('subscription')

@@ -66,6 +66,13 @@ def fulfill(payment, remote):
     p.subscription_id, p.status, p.paid_at = sub.id, "paid", now
     db.session.commit()
     try:
+        from payments_email import send_payment_confirmation
+        send_payment_confirmation(p.user_id, kind='subscription', plan_type=p.plan_type,
+            amount_cents=int(Decimal(str(p.amount)) * 100), currency=p.currency,
+            reference=p.reference, period_end=sub.current_period_end, provider='Tranzak')
+    except Exception as email_error:
+        logger.warning("Confirmation email Tranzak non envoyée: %s", str(email_error)[:180])
+    try:
         from notification_handlers import create_subscription_notification
         create_subscription_notification(p.user_id, p.plan_type, "activated",
             details={"provider": "tranzak", "reference": p.reference})
