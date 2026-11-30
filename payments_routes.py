@@ -25,6 +25,7 @@ from payments_handlers import (
     PLAN_FORGE_CREDITS,
     PLAN_API_LIMITS,
     PLAN_NAMES,
+    PLAN_AMOUNTS,
     PLAN_AI_GENERATIONS,
     PLAN_CV_ANALYSIS,
     PLAN_FEATURES,
@@ -53,13 +54,62 @@ logger = logging.getLogger(__name__)
 # Création du Blueprint
 payments_bp = Blueprint('payments', __name__, url_prefix='/payments')
 
+def _eur_label(cents, suffix=''):
+    return ('%.2f' % (int(cents) / 100.0)).replace('.', ',') + ' \u20ac' + suffix
+
+
+def _choice_context(kind, item_id):
+    """Contexte de la carte de choix Stripe / Tranzak (abonnement ou pack de crédits)."""
+    if kind == 'pack':
+        pack = PACKS_CATALOG.get(item_id)
+        if not pack:
+            return None
+        ctx = {
+            'kind': 'pack', 'item_id': item_id,
+            'item_name': 'Pack ' + str(pack['name']), 'item_desc': str(pack.get('description') or ''),
+            'stripe_price': _eur_label(pack['price_cents']),
+            'back_url': '/pricing#packs',
+        }
+    else:
+        ctx = {
+            'kind': 'plan', 'item_id': item_id,
+            'item_name': PLAN_NAMES.get(item_id, item_id), 'item_desc': 'Abonnement mensuel',
+            'stripe_price': _eur_label(PLAN_AMOUNTS.get(item_id, 0), ' / mois') if PLAN_AMOUNTS.get(item_id) else '',
+            'back_url': '/pricing',
+        }
+    ctx.update(tranzak_ready=False, tranzak_price='', tranzak_methods='', tranzak_url='')
+    try:
+        from tranzak_payments import quote_item, enabled_methods, METHOD_LABELS
+        item = quote_item(pack_type=item_id) if kind == 'pack' else quote_item(plan_type=item_id)
+        methods = enabled_methods()
+        if item and methods:
+            ctx.update(
+                tranzak_ready=True,
+                tranzak_price=('%.2f' % item['amount']).replace('.', ',') + ' $US' + (' / mois' if kind == 'plan' else ''),
+                tranzak_methods=', '.join(METHOD_LABELS.get(m, m) for m in methods),
+                tranzak_url='/tranzak/pay/%s/%s' % (kind, item_id),
+            )
+    except Exception as e:
+        logger.warning('Tranzak indisponible pour la carte de choix: %s', str(e)[:160])
+    return ctx
+
+
 @payments_bp.route('/choose/<plan_type>')
 @login_required
 def choose_payment_page(plan_type):
     valid = ['solo_web', 'pro_web', 'api_dev', 'api_scale', 'vip_solo', 'vip_pro', 'vip_enterprise']
     if plan_type not in valid:
         return redirect('/pricing')
-    return render_template('payment_choice.html', plan_type=plan_type, plan_name=PLAN_NAMES.get(plan_type, plan_type))
+    return render_template('payment_choice.html', **_choice_context('plan', plan_type))
+
+
+@payments_bp.route('/choose/pack/<pack_type>')
+@login_required
+def choose_pack_payment_page(pack_type):
+    ctx = _choice_context('pack', pack_type)
+    if not ctx:
+        return redirect('/pricing#packs')
+    return render_template('payment_choice.html', **ctx)
 
 
 
@@ -859,28 +909,14 @@ def buy_pack():
 
 @payments_bp.route('/pack-success', methods=['GET'])
 def pack_success():
-    """Page de confirmation après achat d'un pack."""
-    pack_type = request.args.get('pack', '')
-    session_id = request.args.get('session_id', '')
-    
-    return jsonify({
-        'success': True,
-        'message': f'Pack {pack_type} purchased successfully',
-        'pack_type': pack_type,
-        'session_id': session_id
-    })
+    """Retour Stripe après l'achat d'un pack : retour à la page des forfaits avec confirmation."""
+    return redirect('/pricing?pack_success=true')
 
 
 @payments_bp.route('/pack-cancel', methods=['GET'])
 def pack_cancel():
-    """Page d'annulation après tentative d'achat de pack."""
-    pack_type = request.args.get('pack', '')
-    
-    return jsonify({
-        'success': False,
-        'message': f'Pack purchase canceled: {pack_type}',
-        'pack_type': pack_type
-    }), 400
+    """Retour Stripe après annulation de l'achat d'un pack."""
+    return redirect('/pricing?payment_canceled=true')
 
 
 # ============================================================
