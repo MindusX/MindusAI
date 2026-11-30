@@ -1515,6 +1515,39 @@ def call(method, url, **kw):
             </div>
         </section>
 
+        <section id="chat-limits">
+            <h2>{{ _("Chat limits") }}</h2>
+            <p>{{ _("You can talk to the AI with POST /chat/completions (no history) or POST /chat/sessions/{session_uuid}/messages (history kept). Every model has its own limits so that costs stay under control. The exact values of each model are in GET /models, field api_limits.") }}</p>
+            <div class="dc-table-wrap"><table>
+                <thead><tr><th>{{ _("Model tier") }}</th><th>{{ _("Max input") }}</th><th>{{ _("Max answer") }}</th><th>{{ _("Per minute") }}</th><th>{{ _("Per day") }}</th></tr></thead>
+                <tbody>
+                    <tr><td>{{ _("Free models") }}</td><td>12 000 tokens</td><td>2 048 tokens</td><td>10</td><td>100</td></tr>
+                    <tr><td>{{ _("Fast") }}</td><td>16 000 – 24 000 tokens</td><td>2 048 tokens</td><td>20</td><td>300</td></tr>
+                    <tr><td>{{ _("Versatile") }}</td><td>16 000 tokens</td><td>2 048 tokens</td><td>10</td><td>150</td></tr>
+                    <tr><td>{{ _("Powerful") }}</td><td>6 000 tokens</td><td>1 024 tokens</td><td>3</td><td>20 – 25</td></tr>
+                </tbody>
+            </table></div>
+            <ul>
+                <li>{{ _("Premium models use credits after the answer, based on the real cost (at least the credit cost shown in GET /models). Free models never use credits, and a failed call is never charged.") }}</li>
+                <li>{{ _("If your credits cannot cover a long answer, max_tokens is lowered automatically and the response shows limits.output_reduced_by. If they cannot cover the input, you get 402 INSUFFICIENT_CREDITS.") }}</li>
+                <li>{{ _("Free accounts can send 30 chat requests per day, paid accounts 1 000, across all models.") }}</li>
+                <li>{{ _("At most 2 requests at the same time per user. If the chosen model is down, the answer may come from another model that costs the same or less, and model tells you which one.") }}</li>
+            </ul>
+            <div class="dc-table-wrap"><table>
+                <thead><tr><th>{{ _("Status") }}</th><th>code</th><th>{{ _("Meaning") }}</th></tr></thead>
+                <tbody>
+                    <tr><td>402</td><td>INSUFFICIENT_CREDITS</td><td>{{ _("Not enough credits for this model or this request size.") }}</td></tr>
+                    <tr><td>413</td><td>INPUT_TOO_LARGE / REQUEST_TOO_COSTLY</td><td>{{ _("The input is above the limit of this model. Shorten it or choose another model.") }}</td></tr>
+                    <tr><td>429</td><td>MODEL_RATE_LIMITED / MODEL_DAILY_LIMIT / DAILY_LIMIT / USER_BUDGET_EXCEEDED</td><td>{{ _("A limit was reached. Wait for Retry-After seconds, or until 00:00 UTC for daily limits.") }}</td></tr>
+                    <tr><td>403</td><td>MODEL_NOT_ALLOWED / SUBSCRIPTION_INACTIVE</td><td>{{ _("This model is not offered through the chat API, or your subscription is not active.") }}</td></tr>
+                    <tr><td>502 / 503</td><td>PROVIDER_ERROR / SERVICE_AT_CAPACITY</td><td>{{ _("The AI provider failed or the service is at capacity. You were not charged; retry later.") }}</td></tr>
+                </tbody>
+            </table></div>
+            {% raw %}<div class="dc-code"><div class="dc-code-head"><span class="dc-label">cURL</span></div><pre data-lang="bash">curl -X POST https://forge.indpns.com/api/v1/chat/completions \
+  -H "Authorization: Bearer $MINDUS_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"gpt-4o-mini","max_tokens":300,"messages":[{"role":"user","content":"Hello!"}]}'</pre></div>{% endraw %}
+        </section>
+
         <!-- Référence générée depuis /api/v1/openapi.json -->
         <section id="reference">
             <h2>{{ _("API reference") }}</h2>
@@ -1752,6 +1785,12 @@ console.log((await api.get("/credits")).data.forge_credits);</pre>{% endraw %}
 
         <section id="changelog">
             <h2>{{ _("Changelog") }}</h2>
+            <h3>v1.3 — {{ _("November 2026") }}</h3>
+            <ul>
+                <li>{{ _("Chat through the API: POST /chat/completions and POST /chat/sessions/{session_uuid}/messages.") }}</li>
+                <li>{{ _("Per-model limits (tokens, requests per minute and per day) exposed in GET /models as api_limits.") }}</li>
+                <li>{{ _("New error codes: 402, 413 and 502, with Retry-After on every 429.") }}</li>
+            </ul>
             <h3>v1.2 — {{ _("November 2026") }}</h3>
             <ul>
                 <li>{{ _("Official base URL is now https://forge.indpns.com/api/v1 (used in every code sample and in the OpenAPI specification).") }}</li>
@@ -1777,6 +1816,8 @@ console.log((await api.get("/credits")).data.forge_credits);</pre>{% endraw %}
             <p>{{ _("Do not. A key in client-side code is visible to everyone. Call the API from your server and expose only the results you need.") }}</p>
             <h3>{{ _("Why do I get 403 on a request that worked yesterday?") }}</h3>
             <p>{{ _("Check details.missing in the error. The key probably lacks a scope, or it was revoked (KEY_INACTIVE).") }}</p>
+            <h3>{{ _("Can I chat with the AI through the API?") }}</h3>
+            <p>{{ _("Yes. See Chat limits above: every model has its own limits and premium models use your credits based on the real cost.") }}</p>
             <h3>{{ _("Can I start a code generation through the API?") }}</h3>
             <p>{{ _("Not yet. Generation is launched from Mindus Forge; the API lets you follow your tasks and sites. Contact support if you need it for your workflow.") }}</p>
         </section>
@@ -2263,7 +2304,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var staticNav = [
         [T.gettingStarted, 'rocket', [['#quickstart', T.quickstart], ['#authentication', T.auth], ['#scopes', 'Scopes']], false],
-        [T.concepts, 'layers', [['#response-format', T.format], ['#pagination', T.pagination], ['#errors', T.errorsT], ['#rate-limits', T.rate]], false]
+        [T.concepts, 'layers', [['#response-format', T.format], ['#pagination', T.pagination], ['#errors', T.errorsT], ['#rate-limits', T.rate], ['#chat-limits', 'Chat limits']], false]
     ];
     var staticNavAfter = [
         [T.guides, 'book-open', [['#guide-poll-task', T.gPoll], ['#guide-pagination', T.gPage], ['#guide-rotate-keys', T.gRotate], ['#guide-export-chats', T.gExport]], true],

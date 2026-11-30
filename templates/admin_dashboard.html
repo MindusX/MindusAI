@@ -1093,6 +1093,10 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           <span>{{ _("AI Models") }}</span>
           <span id="sidebar-aimodels-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-none hidden">0</span>
         </button>
+        <button onclick="switchTab('purchases'); closeSidebar();" class="admin-nav-item" id="tab-purchases-nav">
+          <i data-lucide="wallet"></i>
+          <span>{{ _("Purchases & Revenue") }}</span>
+        </button>
         <button onclick="switchTab('messages'); closeSidebar();" class="admin-nav-item" id="tab-messages-nav">
           <i data-lucide="mail"></i>
           <span>{{ _("User Messages") }}</span>
@@ -1201,6 +1205,9 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           </button>
           <button onclick="switchTab('apikeys')" class="tab-btn tab-btn-mobile-visible" id="tab-apikeys-btn">
             <i data-lucide="key" class="w-4 h-4 inline mr-1"></i> {{ _("API Keys") }}
+          </button>
+          <button onclick="switchTab('purchases')" class="tab-btn tab-btn-mobile-visible" id="tab-purchases-btn">
+            <i data-lucide="wallet" class="w-4 h-4 inline mr-1"></i> {{ _("Purchases") }}
           </button>
           <button onclick="switchTab('aimodels')" class="tab-btn" id="tab-aimodels-btn">
             <i data-lucide="cpu" class="w-4 h-4 inline mr-1"></i> {{ _("AI Models") }}
@@ -2173,6 +2180,92 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           </div>
         </div>
 
+        <!-- ============================================================
+             TAB: PURCHASES & REVENUE
+        ============================================================ -->
+        <div id="purchases-tab" class="tab-content animate-content" style="display: none;">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+            <div>
+              <h2 class="text-xl font-semibold text-white flex items-center gap-2">
+                <i data-lucide="wallet" class="w-5 h-5 text-green-400"></i>
+                {{ _("Purchases & Revenue") }}
+              </h2>
+              <p class="text-sm text-gray-400 mt-1">{{ _("Every purchase made by users, the money collected in total, and what the AI really costs you") }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+              <select id="purDays" class="form-input text-sm" onchange="purReload()">
+                <option value="0">{{ _("All time") }}</option>
+                <option value="1">{{ _("Today") }}</option>
+                <option value="7">{{ _("Last 7 days") }}</option>
+                <option value="30" selected>{{ _("Last 30 days") }}</option>
+                <option value="90">{{ _("Last 90 days") }}</option>
+              </select>
+              <button onclick="purReload()" class="btn-outline"><i data-lucide="refresh-cw" class="w-4 h-4"></i><span>{{ _("Refresh") }}</span></button>
+              <a id="purExport" href="#" class="btn-outline" onclick="purExportCsv(event)"><i data-lucide="download" class="w-4 h-4"></i><span>{{ _("Export CSV") }}</span></a>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4" id="purKpis"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+            <div class="stat-card p-4">
+              <h3 class="text-sm font-semibold text-white mb-3">{{ _("Collected by currency") }}</h3>
+              <div id="purCurrency" class="text-sm text-gray-300 space-y-1"></div>
+              <p class="text-xs text-gray-500 mt-3" id="purRatesNote"></p>
+            </div>
+            <div class="stat-card p-4">
+              <h3 class="text-sm font-semibold text-white mb-3">{{ _("Revenue by month (USD, approx.)") }}</h3>
+              <div id="purMonths" class="space-y-1"></div>
+            </div>
+            <div class="stat-card p-4">
+              <h3 class="text-sm font-semibold text-white mb-3">{{ _("Top buyers") }}</h3>
+              <div id="purTop" class="text-sm text-gray-300 space-y-1"></div>
+            </div>
+          </div>
+
+          <div class="stat-card p-4 mb-4">
+            <h3 class="text-sm font-semibold text-white mb-1 flex items-center gap-2"><i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>{{ _("AI cost vs revenue") }}</h3>
+            <p class="text-xs text-gray-500 mb-3">{{ _("Real AI spending (all features) compared with the money collected over the same period. The chat API keeps every credit at least 4x above its AI cost.") }}</p>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3" id="purAiKpis"></div>
+            <div class="admin-table">
+              <table class="w-full">
+                <thead><tr><th>{{ _("API chat model") }}</th><th>{{ _("Requests") }}</th><th>{{ _("Users") }}</th><th>{{ _("Tokens in / out") }}</th><th>{{ _("AI cost (EUR)") }}</th></tr></thead>
+                <tbody id="purAiModels"><tr><td colspan="5" class="text-center py-4 text-gray-500">-</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2 mb-3">
+            <input type="text" id="purSearch" placeholder="{{ _('Search by name, email, item or reference...') }}" class="form-input w-full sm:w-72 text-sm" onkeydown="if(event.key==='Enter'){purPage=1;loadPurchases();}">
+            <select id="purSource" class="form-input text-sm w-full sm:w-36" onchange="purPage=1;loadPurchases()">
+              <option value="all">{{ _("All sources") }}</option>
+              <option value="tranzak">Tranzak</option>
+              <option value="stripe">Stripe</option>
+            </select>
+            <select id="purKind" class="form-input text-sm w-full sm:w-44" onchange="purPage=1;loadPurchases()">
+              <option value="all">{{ _("All purchases") }}</option>
+              <option value="subscription">{{ _("Subscriptions") }}</option>
+              <option value="credit_pack">{{ _("Credit packs") }}</option>
+            </select>
+            <button onclick="purPage=1;loadPurchases()" class="px-3 py-2 bg-gray-100 rounded-none text-sm"><i data-lucide="search" class="w-4 h-4"></i></button>
+          </div>
+
+          <div class="admin-table">
+            <table class="w-full">
+              <thead><tr><th>{{ _("Date") }}</th><th>{{ _("User") }}</th><th>{{ _("Item") }}</th><th>{{ _("Amount") }}</th><th>{{ _("Credits") }}</th><th>{{ _("Source") }}</th><th>{{ _("Reference") }}</th></tr></thead>
+              <tbody id="purTableBody"><tr><td colspan="7" class="text-center py-8 text-gray-500">{{ _("Loading...") }}</td></tr></tbody>
+            </table>
+          </div>
+          <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
+            <span class="text-sm text-gray-500" id="purPagInfo"></span>
+            <div class="flex gap-2">
+              <button onclick="purGo(-1)" class="pagination-btn" id="purPrev">{{ _("Previous") }}</button>
+              <button onclick="purGo(1)" class="pagination-btn" id="purNext">{{ _("Next") }}</button>
+            </div>
+          </div>
+          <p class="text-xs text-gray-500 mt-3">{{ _("Stripe subscription lines are estimated from the plan price list (marked ~). VIP codes, licenses, admin gifts and signup credits are not purchases and are not counted.") }}</p>
+        </div>
+
         <div id="settings-tab" class="tab-content animate-content" style="display: none;">
           <div class="stat-card p-6 max-w-2xl">
             <h3 class="text-lg font-semibold text-white mb-4">{{ _("⚙️ Global Settings") }}</h3>
@@ -2884,6 +2977,102 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
     setTimeout(() => loadAiModels(true), 1500);
 
     // ============================================================
+    // PURCHASES & REVENUE
+    // ============================================================
+    let purPage = 1, purPages = 1;
+
+    function purMoney(v, cur) {
+      try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur || 'USD', maximumFractionDigits: 2 }).format(v || 0); }
+      catch (e) { return (v || 0).toFixed(2) + ' ' + (cur || ''); }
+    }
+    function purQuery(extra) {
+      const q = new URLSearchParams({
+        days: document.getElementById('purDays').value,
+        source: document.getElementById('purSource').value,
+        kind: document.getElementById('purKind').value,
+        search: document.getElementById('purSearch').value.trim()
+      });
+      Object.entries(extra || {}).forEach(([k, v]) => q.set(k, v));
+      return q.toString();
+    }
+    function purReload() { purPage = 1; loadPurchaseSummary(); loadPurchases(); }
+    function purGo(d) { const n = purPage + d; if (n >= 1 && n <= purPages) { purPage = n; loadPurchases(); } }
+    function purExportCsv(ev) { ev.preventDefault(); window.location.href = '/admin/api/purchases/export.csv?' + purQuery(); }
+    function purKpi(label, value, sub, accent) {
+      return `<div class="stat-card p-4"><div class="text-xs text-gray-400 mb-1">${label}</div>
+        <div class="text-xl font-semibold ${accent || 'text-white'}">${value}</div>${sub ? `<div class="text-xs text-gray-500 mt-1">${sub}</div>` : ''}</div>`;
+    }
+
+    async function loadPurchaseSummary() {
+      try {
+        const days = document.getElementById('purDays').value;
+        const r = await fetch('/admin/api/purchases/summary?days=' + days);
+        const d = await r.json();
+        if (!d.success) throw new Error(d.error || 'error');
+        const s = d.summary, ai = s.ai || {}, api = ai.api_chat || {};
+        document.getElementById('purKpis').innerHTML =
+          purKpi('Total collected (≈ USD)', purMoney(s.total_usd_approx, 'USD'), s.estimated_part_usd ? '~' + purMoney(s.estimated_part_usd, 'USD') + ' estimated' : '', 'text-green-400') +
+          purKpi('Today', purMoney(s.today_usd_approx, 'USD')) +
+          purKpi('Last 30 days', purMoney(s.last_30_days_usd_approx, 'USD')) +
+          purKpi('Purchases', s.purchases_count) +
+          purKpi('Paying users', s.buyers_count);
+        document.getElementById('purCurrency').innerHTML = (s.by_currency || []).map(c =>
+          `<div class="flex justify-between"><span>${escapeHtml(c.currency)}</span><span class="font-mono text-white">${purMoney(c.amount, c.currency)}</span></div>`).join('') || '<span class="text-gray-500">No purchases yet</span>';
+        document.getElementById('purRatesNote').textContent = `Totals in USD use 1 EUR = ${s.rates.eur_usd} USD and 1 USD = ${s.rates.htg_per_usd} HTG (ADMIN_EUR_USD_RATE / ADMIN_HTG_PER_USD).`;
+        const max = Math.max(1, ...((s.by_month || []).map(m => m.usd)));
+        document.getElementById('purMonths').innerHTML = (s.by_month || []).map(m =>
+          `<div class="flex items-center gap-2 text-xs"><span class="w-14 text-gray-400">${m.month}</span>
+           <div class="flex-1 h-3 bg-white/5"><div style="width:${Math.max(2, m.usd / max * 100)}%;height:100%;background:#00E599"></div></div>
+           <span class="w-20 text-right font-mono text-white">${purMoney(m.usd, 'USD')}</span></div>`).join('') || '<span class="text-gray-500 text-sm">No data</span>';
+        document.getElementById('purTop').innerHTML = (s.top_buyers || []).map(b =>
+          `<div class="flex justify-between gap-2"><span class="truncate">${escapeHtml(b.name || b.email || ('#' + b.user_id))}</span><span class="font-mono text-white whitespace-nowrap">${purMoney(b.total_usd, 'USD')} <span class="text-gray-500">(${b.purchases})</span></span></div>`).join('') || '<span class="text-gray-500">No buyers yet</span>';
+
+        const netCls = (ai.net_usd_approx || 0) >= 0 ? 'text-green-400' : 'text-red-400';
+        document.getElementById('purAiKpis').innerHTML =
+          purKpi('AI cost (all features)', '€' + (ai.ai_cost_eur || 0).toFixed(2), '≈ ' + purMoney(ai.ai_cost_usd_approx, 'USD')) +
+          purKpi('Net estimate (revenue − AI cost)', purMoney(ai.net_usd_approx, 'USD'), 'same period', netCls) +
+          purKpi('API chat: AI cost', '€' + (api.cost_eur || 0).toFixed(4), `${api.requests || 0} requests · ${api.users || 0} users`) +
+          purKpi('API chat: credits charged', api.credits_charged || 0, api.margin_multiple ? `margin x${api.margin_multiple} at floor price` : 'no paid usage yet');
+        document.getElementById('purAiModels').innerHTML = (api.by_model || []).map(m =>
+          `<tr><td class="font-mono text-white">${escapeHtml(m.model || '-')}</td><td>${m.requests}</td><td>${m.users}</td>
+           <td class="text-gray-400">${m.prompt_tokens.toLocaleString()} / ${m.completion_tokens.toLocaleString()}</td><td class="font-mono">€${m.cost_eur.toFixed(4)}</td></tr>`).join('')
+          || '<tr><td colspan="5" class="text-center py-4 text-gray-500">No API chat usage in this period</td></tr>';
+      } catch (e) {
+        console.error(e);
+        document.getElementById('purKpis').innerHTML = '<div class="text-red-400 text-sm col-span-full">Could not load the summary.</div>';
+      }
+    }
+
+    async function loadPurchases() {
+      const body = document.getElementById('purTableBody');
+      try {
+        const r = await fetch('/admin/api/purchases?' + purQuery({ page: purPage, per_page: 25 }));
+        const d = await r.json();
+        if (!d.success) throw new Error(d.error || 'error');
+        const pg = d.pagination;
+        purPages = pg.total_pages;
+        body.innerHTML = d.purchases.length ? d.purchases.map(p => `
+          <tr>
+            <td class="text-gray-400 whitespace-nowrap">${p.date ? new Date(p.date).toLocaleString() : '-'}</td>
+            <td><div class="font-medium text-white">${escapeHtml(p.user_name || ('#' + p.user_id))}</div><div class="text-xs text-gray-500">${escapeHtml(p.user_email || '')}</div></td>
+            <td>${escapeHtml(p.item || '-')} <span class="text-xs text-gray-500">${p.kind === 'credit_pack' ? 'pack' : 'plan'}</span></td>
+            <td class="font-mono text-green-400 whitespace-nowrap">${p.estimated ? '~' : ''}${purMoney(p.amount, p.currency)}</td>
+            <td class="font-mono">${p.credits != null ? p.credits : '-'}</td>
+            <td><span class="text-xs">${escapeHtml(p.source)}${p.method ? ' · ' + escapeHtml(p.method) : ''}</span></td>
+            <td class="text-xs text-gray-500 font-mono" style="max-width:160px;overflow:hidden;text-overflow:ellipsis" title="${escapeHtml(p.reference || '').replace(/"/g, '&quot;')}">${escapeHtml(p.reference || '-')}</td>
+          </tr>`).join('') : '<tr><td colspan="7" class="text-center py-8 text-gray-500">No purchases found</td></tr>';
+        const from = pg.total ? (pg.current_page - 1) * pg.per_page + 1 : 0;
+        document.getElementById('purPagInfo').textContent = `Showing ${from}-${Math.min(pg.current_page * pg.per_page, pg.total)} of ${pg.total}`;
+        document.getElementById('purPrev').disabled = !pg.has_prev;
+        document.getElementById('purNext').disabled = !pg.has_next;
+      } catch (e) {
+        console.error(e);
+        body.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-red-400">Could not load purchases</td></tr>';
+      }
+      setTimeout(initLucide, 50);
+    }
+
+    // ============================================================
     // SWITCH TAB
     // ============================================================
     
@@ -2917,6 +3106,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       if (tab === 'security') { loadSecurityAlerts(); }
       if (tab === 'notifications') { loadAdminNotifications(); }
       if (tab === 'aimodels') { loadAiModels(); }
+      if (tab === 'purchases') { purReload(); }
       
       setTimeout(initLucide, 100);
     }
