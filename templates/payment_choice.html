@@ -1,16 +1,184 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Paiement sécurisé — Mindus Forge</title>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moyen de paiement — Mindus Forge</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#182a43,#080b12 65%);font-family:Inter,system-ui,Arial;color:#f5f7fb;display:flex;align-items:center;justify-content:center;padding:20px}.panel{width:min(100%,560px);background:#111827;border:1px solid #26364d;border-radius:22px;padding:28px;box-shadow:0 24px 80px #0008}.brand{font-size:12px;letter-spacing:2px;color:#9fb5d2;font-weight:800}.plan{font-size:27px;margin:10px 0 4px;font-weight:800}.muted{color:#a9b5c8}.choice{display:flex;align-items:center;gap:15px;text-align:left;width:100%;padding:18px;border:1px solid #334155;background:#182234;color:white;border-radius:15px;margin-top:13px;cursor:pointer;font-size:16px}.choice:hover{border-color:#60a5fa;background:#1d2d43}.choice .icon{font-size:25px}.choice strong{display:block}.choice small{display:block;color:#a9b5c8;margin-top:4px}.btn{width:100%;padding:14px;border-radius:12px;border:0;background:#1479ed;color:white;font-weight:800;font-size:16px;margin-top:12px;cursor:pointer}.btn:disabled{opacity:.5}.subpanel{display:none;margin-top:18px;padding-top:18px;border-top:1px solid #334155}.subpanel select{width:100%;padding:12px;border-radius:10px;background:#0c1422;color:white;border:1px solid #46556c}.err{color:#ff9b9b}.back{color:#a9b5c8;text-decoration:none;display:inline-block;margin-bottom:18px}.secure{font-size:12px;text-align:center;color:#8293aa;margin-top:18px}
-</style></head><body><main class="panel"><a class="back" href="/pricing">← Retour aux forfaits</a><div class="brand">MINDUS FORGE · PAIEMENT</div><div class="plan">{{ plan_name }}</div><p class="muted">Choisissez votre prestataire de paiement. Le paiement est traité sur une page sécurisée.</p>
-<button class="choice" id="stripe"><span class="icon">💳</span><span><strong>Stripe</strong><small>Carte bancaire · Checkout sécurisé</small></span></button>
-<button class="choice" id="tranzak"><span class="icon">🌴</span><span><strong>Tranzak</strong><small>MonCash, NatCash ou carte selon disponibilité</small></span></button>
-<section class="subpanel" id="methods"><label for="method">Méthode Tranzak</label><select id="method"></select><p class="muted">Le montant et la devise sont confirmés par Tranzak au démarrage du paiement.</p><div id="card-box" style="display:none;margin:12px 0"><p id="amount"></p><div id="tranzak-card"></div><button class="btn" id="confirm-card">Confirmer le paiement</button></div><button class="btn" id="continue">Continuer vers Tranzak</button></section>
-<p id="error" class="err" role="alert"></p><div class="secure">🔒 Connexion sécurisée · Mindus Forge</div></main>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:radial-gradient(circle at 50% -10%,#16263d 0,#0a0e16 60%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#f3f6fb;display:flex;align-items:center;justify-content:center;padding:20px;-webkit-font-smoothing:antialiased}
+.panel{width:min(100%,520px);background:#101826;border:1px solid #24344b;border-radius:20px;padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.55)}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.back{display:inline-flex;align-items:center;gap:8px;color:#9fb0c7;text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px 6px 2px;border-radius:8px}
+.back:hover{color:#fff}
+.back svg{width:18px;height:18px}
+.secure{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#7f93ad;font-weight:600}
+.secure svg{width:14px;height:14px}
+.summary{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #24344b;border-radius:14px;background:#0c1320;margin-bottom:22px}
+.summary .ico{flex:none;width:44px;height:44px;border-radius:12px;background:#17263b;display:flex;align-items:center;justify-content:center;color:#7db4ff}
+.summary .ico svg{width:22px;height:22px}
+.summary .txt{min-width:0}
+.summary .kicker{font-size:11px;letter-spacing:1.4px;font-weight:700;color:#7f93ad;text-transform:uppercase}
+.summary .name{font-size:19px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+.summary .desc{font-size:13px;color:#9fb0c7;margin-top:2px}
+h1{font-size:20px;margin:0 0 4px;font-weight:800;letter-spacing:-.2px}
+.lead{margin:0 0 16px;color:#9fb0c7;font-size:14px;line-height:1.5}
+.opts{display:grid;gap:12px}
+.opt{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border:1.5px solid #2b3d56;background:#131e30;color:inherit;border-radius:14px;cursor:pointer;font:inherit;transition:border-color .15s,background .15s,box-shadow .15s}
+.opt:hover:not([disabled]){border-color:#4c7fc4;background:#16243a}
+.opt[aria-checked="true"]{border-color:#3b8cff;background:#14243d;box-shadow:0 0 0 3px rgba(59,140,255,.18)}
+.opt[disabled]{opacity:.5;cursor:not-allowed}
+.opt .badge{flex:none;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#1c2c45;color:#cfe0ff}
+.opt .badge svg{width:24px;height:24px}
+.opt.stripe .badge{background:#635bff;color:#fff}
+.opt.tranzak .badge{background:#0f9d6b;color:#fff}
+.opt .body{flex:1;min-width:0}
+.opt .title{display:block;font-weight:800;font-size:16px}
+.opt .sub{display:block;font-size:13px;color:#9fb0c7;margin-top:3px;line-height:1.35}
+.opt .price{display:block;font-size:13px;color:#cfe0ff;font-weight:700;margin-top:6px}
+.radio{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #4a5d79;display:flex;align-items:center;justify-content:center;color:transparent;transition:all .15s}
+.opt[aria-checked="true"] .radio{border-color:#3b8cff;background:#3b8cff;color:#fff}
+.radio svg{width:13px;height:13px}
+.btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;padding:15px;border-radius:12px;border:0;background:#1479ed;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;transition:background .15s,opacity .15s}
+.btn:hover:not([disabled]){background:#0f6bd6}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn svg{width:18px;height:18px}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .7s linear infinite;display:none}
+.btn.loading .spin{display:inline-block}.btn.loading .arrow{display:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{display:none;align-items:flex-start;gap:8px;margin-top:14px;padding:11px 12px;border-radius:10px;background:#2a1417;border:1px solid #5c2329;color:#ffb4b4;font-size:13px;line-height:1.4}
+.err.show{display:flex}.err svg{flex:none;width:16px;height:16px;margin-top:1px}
+.foot{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:18px;font-size:12px;color:#7f93ad}
+.foot svg{width:13px;height:13px}
+</style>
+</head>
+<body>
+<main class="panel">
+  <div class="top">
+    <a class="back" href="{{ back_url }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+      Retour
+    </a>
+    <span class="secure">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Paiement sécurisé
+    </span>
+  </div>
+
+  <section class="summary" aria-label="Récapitulatif">
+    <div class="ico">
+      {% if kind == 'pack' %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+      {% else %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v6c0 5 3.8 8.4 9 9 5.2-.6 9-4 9-9V7Z"/><path d="m9 12 2 2 4-4"/></svg>
+      {% endif %}
+    </div>
+    <div class="txt">
+      <div class="kicker">Mindus Forge · {{ 'Pack de crédits' if kind == 'pack' else 'Abonnement' }}</div>
+      <div class="name">{{ item_name }}</div>
+      <div class="desc">{{ item_desc }}</div>
+    </div>
+  </section>
+
+  <h1>Choisissez votre moyen de paiement</h1>
+  <p class="lead">Le paiement s'effectue sur une page sécurisée. Vous pourrez l'annuler avant de valider.</p>
+
+  <div class="opts" role="radiogroup" aria-label="Moyen de paiement">
+    <button type="button" class="opt stripe" role="radio" aria-checked="true" data-provider="stripe">
+      <span class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+      </span>
+      <span class="body">
+        <span class="title">Stripe</span>
+        <span class="sub">Carte bancaire · Page de paiement Stripe</span>
+        {% if stripe_price %}<span class="price">{{ stripe_price }}</span>{% endif %}
+      </span>
+      <span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    </button>
+
+    <button type="button" class="opt tranzak" role="radio" aria-checked="false" data-provider="tranzak"{% if not tranzak_ready %} disabled aria-disabled="true"{% endif %}>
+      <span class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+      </span>
+      <span class="body">
+        <span class="title">Tranzak</span>
+        <span class="sub">{% if tranzak_ready %}{{ tranzak_methods }}{% else %}Momentanément indisponible{% endif %}</span>
+        {% if tranzak_ready and tranzak_price %}<span class="price">{{ tranzak_price }}</span>{% endif %}
+      </span>
+      <span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    </button>
+  </div>
+
+  <div class="err" id="error" role="alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+    <span id="errorText"></span>
+  </div>
+
+  <button type="button" class="btn" id="continue">
+    <span class="spin" aria-hidden="true"></span>
+    <span id="continueLabel">Continuer avec Stripe</span>
+    <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+  </button>
+
+  <div class="foot">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v6c0 5 3.8 8.4 9 9 5.2-.6 9-4 9-9V7Z"/></svg>
+    Connexion chiffrée · Mindus Forge
+  </div>
+</main>
+
 <script>
-const plan={{ plan_type|tojson }}, origin=location.origin, error=document.getElementById('error');
-document.getElementById('stripe').onclick=async()=>{error.textContent='';try{const r=await fetch('/payments/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_type:plan,success_url:origin+'/dashboard?payment_success=true&plan='+encodeURIComponent(plan),cancel_url:origin+'/pricing?payment_canceled=true'})});const d=await r.json();if(!r.ok||!d.success||!d.url)throw Error(d.error||'Checkout Stripe indisponible');location.href=d.url}catch(e){error.textContent=e.message||'Erreur Stripe'}};
-document.getElementById('tranzak').onclick=async()=>{error.textContent='';const panel=document.getElementById('methods');panel.style.display='block';const select=document.getElementById('method');select.innerHTML='';try{const r=await fetch('/api/tranzak/methods');const d=await r.json();const labels={moncash:'MonCash (conversion USD → HTG)',natcash:'NatCash (conversion USD → HTG)',card:'Carte bancaire'};(d.methods||[]).forEach(m=>{let o=document.createElement('option');o.value=m;o.textContent=labels[m]||m;select.appendChild(o)});if(!d.methods?.length)error.textContent='Aucune méthode Tranzak configurée.'}catch(e){error.textContent='Impossible de charger les méthodes Tranzak'}};
-document.getElementById('continue').onclick=async()=>{const b=document.getElementById('continue');b.disabled=true;error.textContent='';try{const r=await fetch('/api/tranzak/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_type:plan,payment_method:document.getElementById('method').value,currency:'USD'})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Paiement Tranzak impossible');if(d.payment_url){location.href=d.payment_url;return}if(d.client_secret){document.getElementById('card-box').style.display='block';document.getElementById('amount').textContent='Montant à régler : '+d.amount+' '+d.currency;if(!window.TranzakCard){await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://tranzak.co/js/tranzak-card.js';sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc)})}await window.TranzakCard.mount({containerId:'tranzak-card',clientSecret:d.client_secret,publishableKey:d.publishable_key});document.getElementById('confirm-card').onclick=()=>window.TranzakCard.confirm({onSuccess:()=>location.href='/payment/pending?reference='+encodeURIComponent(d.reference),onError:e=>error.textContent=e?.message||'Paiement refusé'});return}throw Error('URL de paiement manquante')}catch(e){error.textContent=e.message||'Erreur Tranzak'}finally{b.disabled=false}};
-</script></body></html>
+(function(){
+  var KIND = {{ kind|tojson }}, ITEM = {{ item_id|tojson }}, TRANZAK_URL = {{ tranzak_url|tojson }};
+  var origin = location.origin, provider = 'stripe';
+  var opts = document.querySelectorAll('.opt'), btn = document.getElementById('continue');
+  var label = document.getElementById('continueLabel'), box = document.getElementById('error'), txt = document.getElementById('errorText');
+
+  function showError(m){ txt.textContent = m || 'Une erreur est survenue.'; box.classList.add('show'); }
+  function clearError(){ box.classList.remove('show'); txt.textContent = ''; }
+  function setLoading(on){ btn.disabled = on; btn.classList.toggle('loading', on); }
+
+  opts.forEach(function(o){
+    o.addEventListener('click', function(){
+      if (o.disabled) return;
+      provider = o.dataset.provider;
+      opts.forEach(function(x){ x.setAttribute('aria-checked', x === o ? 'true' : 'false'); });
+      label.textContent = provider === 'tranzak' ? 'Continuer avec Tranzak' : 'Continuer avec Stripe';
+      clearError();
+    });
+  });
+
+  async function post(url, body){
+    var r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify(body)});
+    var d = {}; try { d = await r.json(); } catch(e) {}
+    if (!r.ok || !d.success) throw new Error(d.error || 'Paiement indisponible pour le moment.');
+    return d;
+  }
+
+  btn.addEventListener('click', async function(){
+    clearError();
+    if (provider === 'tranzak') { setLoading(true); location.href = TRANZAK_URL; return; }
+    setLoading(true);
+    try {
+      var d;
+      if (KIND === 'pack') {
+        d = await post('/payments/buy-pack', {pack_type: ITEM});
+      } else {
+        d = await post('/payments/checkout', {
+          plan_type: ITEM,
+          success_url: origin + '/dashboard?payment_success=true&plan=' + encodeURIComponent(ITEM),
+          cancel_url: origin + '/pricing?payment_canceled=true'
+        });
+      }
+      if (!d.url) throw new Error('Page de paiement Stripe indisponible.');
+      location.href = d.url;
+    } catch(e) { showError(e.message); setLoading(false); }
+  });
+
+  // Retour arrière du navigateur (page restaurée depuis le cache) : on réactive le bouton.
+  window.addEventListener('pageshow', function(ev){ if (ev.persisted) setLoading(false); });
+})();
+</script>
+</body>
+</html>

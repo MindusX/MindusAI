@@ -2353,23 +2353,27 @@ async function confirmTranzakCard() {
 // ============================================================
 // 🆕 ACHAT DE PACK DE CRÉDITS (Phase 6)
 // ============================================================
-function buyPack(packType) {
+async function buyPack(packType) {
   const pack = PACKS_CATALOG[packType];
   if (!pack) {
     showToast(t('Invalid pack type'), 'error');
     return;
   }
   selectedPack = packType;
-
-  // Update modal
-  document.getElementById('modalPackName').textContent = pack.name;
-  document.getElementById('modalPackDescription').textContent = pack.description;
-  document.getElementById('modalPackCredits').textContent = `${pack.credits} credit${pack.credits > 1 ? 's' : ''}`;
-  document.getElementById('modalPackPrice').textContent = `€${pack.price_eur.toFixed(2)}`;
-
-  // Show modal
-  document.getElementById('packModal').classList.add('show');
-  setTimeout(initLucide, 50);
+  // Même parcours que les forfaits : connexion requise, puis carte de choix Stripe / Tranzak.
+  try {
+    const sessionResponse = await axios.get('/api/session-status');
+    if (!sessionResponse.data.logged_in) {
+      sessionStorage.setItem('selected_pack', packType);
+      sessionStorage.setItem('redirect_after_login', window.location.pathname);
+      window.location.href = '/connect';
+      return;
+    }
+  } catch (error) {
+    showToast(t('Unable to process payment. Please try again later.'), 'error');
+    return;
+  }
+  window.location.href = '/payments/choose/pack/' + encodeURIComponent(packType);
 }
 
 function closePackModal() {

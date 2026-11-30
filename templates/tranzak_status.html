@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Vérification du paiement — Mindus Forge</title>
+<link rel="icon" href="{{ url_for('static', filename='img/mindus-logo.png') }}">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:#f6f8fb;color:#1a1a1a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:min(100%,460px);background:#fff;border:1px solid #e5e9f0;border-radius:16px;padding:34px 26px 26px;text-align:center;box-shadow:0 10px 40px rgba(16,24,40,.08)}
+.logo{width:44px;height:44px;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.2);display:inline-flex;align-items:center;justify-content:center;margin-bottom:22px;overflow:hidden}
+.logo img{width:28px;height:28px;object-fit:contain}
+.state{width:68px;height:68px;border-radius:50%;margin:0 auto 18px;display:flex;align-items:center;justify-content:center}
+.state svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.s-wait{background:#eaf3fd;color:#0074d4}
+.s-ok{background:#e7f8ef;color:#12a05c}
+.s-bad{background:#fdecef;color:#c0123c}
+.s-idle{background:#f1f3f6;color:#6b7280}
+.ring{width:34px;height:34px;border-radius:50%;border:3.5px solid #cfe3f8;border-top-color:#0074d4;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+h1{margin:0 0 8px;font-size:22px;letter-spacing:-.2px}
+p{margin:0;color:#5b6472;font-size:15.5px;line-height:1.5}
+.btns{display:grid;gap:10px;margin-top:24px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:9px;border:0;background:#0074d4;color:#fff;font:inherit;font-weight:700;font-size:16.5px;text-decoration:none;cursor:pointer}
+.btn:hover{background:#0063b8}
+.btn.ghost{background:#fff;border:1px solid #dfe3ea;color:#4b5563;font-weight:600}
+.btn.ghost:hover{background:#fafbfc;color:#111}
+.btn[hidden]{display:none}
+.btn[disabled]{opacity:.6;cursor:not-allowed}
+.foot{margin-top:22px;font-size:13px;color:#8a93a1;display:flex;align-items:center;justify-content:center;gap:6px}
+.foot svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<main class="card" aria-live="polite">
+  <span class="logo"><img src="{{ url_for('static', filename='img/mindus-logo.png') }}" alt="Mindus Forge"></span>
+  <div class="state s-wait" id="state"><div class="ring" id="ring"></div></div>
+  <h1 id="title">Vérification du paiement</h1>
+  <p id="text">Nous confirmons votre paiement auprès de Tranzak. Cela peut prendre quelques instants.</p>
+  <div class="btns">
+    <a class="btn" id="primary" href="/dashboard" hidden>Accéder au tableau de bord</a>
+    <a class="btn" id="retry" href="/pricing" hidden>Revenir aux forfaits</a>
+    <button type="button" class="btn ghost" id="recheck" hidden>Vérifier à nouveau</button>
+    <button type="button" class="btn ghost" id="cancel" hidden>Annuler ce paiement</button>
+  </div>
+  <div class="foot">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Paiement sécurisé · Propulsé par Tranzak
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  var REF = {{ reference|tojson }};
+  var $ = function(id){ return document.getElementById(id); };
+  var ICONS = {
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+    bad: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+    idle: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>'
+  };
+  var polling = false, stopped = false;
+
+  function view(kind, title, text, show){
+    var st = $('state');
+    st.className = 'state ' + ({wait:'s-wait', ok:'s-ok', bad:'s-bad', idle:'s-idle'}[kind]);
+    st.innerHTML = kind === 'wait' ? '<div class="ring"></div>' : ICONS[kind];
+    $('title').textContent = title; $('text').textContent = text;
+    ['primary','retry','recheck','cancel'].forEach(function(id){ $(id).hidden = show.indexOf(id) === -1; });
+  }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  async function poll(){
+    if (polling) return; polling = true; stopped = false;
+    view('wait', 'Vérification du paiement', 'Nous confirmons votre paiement auprès de Tranzak. Cela peut prendre quelques instants.', ['cancel']);
+    if (!REF){ polling = false; view('idle', 'Aucun paiement à vérifier', 'Nous ne trouvons aucun paiement récent sur votre compte.', ['retry']); return; }
+    for (var i = 0; i < 40 && !stopped; i++){
+      try {
+        var r = await fetch('/api/tranzak/status/' + encodeURIComponent(REF), {credentials:'same-origin'});
+        if (r.status === 401){ polling = false; view('idle', 'Session expirée', 'Reconnectez-vous pour suivre votre paiement.', ['retry']); return; }
+        var d = await r.json();
+        if (d.status === 'paid'){
+          polling = false;
+          view('ok', d.is_pack ? 'Crédits ajoutés' : 'Abonnement activé',
+               d.is_pack ? 'Votre paiement est confirmé et vos crédits sont disponibles dès maintenant.' : 'Votre paiement est confirmé. Votre abonnement est actif dès maintenant.', ['primary']);
+          return;
+        }
+        if (d.status === 'failed' || d.status === 'failed_to_create'){
+          polling = false; view('bad', 'Paiement échoué', 'Le paiement n\u2019a pas abouti. Aucun montant n\u2019a été conservé. Vous pouvez réessayer.', ['retry']); return;
+        }
+        if (d.status === 'canceled'){
+          polling = false; view('idle', 'Paiement annulé', 'Ce paiement a été annulé. Vous pouvez en démarrer un nouveau à tout moment.', ['retry']); return;
+        }
+      } catch(e){ /* réseau instable : on réessaie */ }
+      await wait(4500);
+    }
+    polling = false;
+    if (!stopped) view('idle', 'Paiement en attente', 'Nous n\u2019avons pas encore reçu la confirmation. Si vous avez payé, votre achat sera activé automatiquement dès réception.', ['recheck','cancel','retry']);
+  }
+
+  $('recheck').addEventListener('click', poll);
+  $('cancel').addEventListener('click', async function(){
+    var b = this; b.disabled = true; stopped = true;
+    try {
+      var r = await fetch('/api/tranzak/cancel', {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify({reference: REF})});
+      var d = await r.json();
+      if (d.paid){ b.disabled = false; polling = false; poll(); return; }   // déjà encaissé : on suit l'activation
+      if (!r.ok || !d.success) throw new Error(d.error || 'Annulation impossible.');
+      polling = false; view('idle', 'Paiement annulé', 'Ce paiement a été annulé. Vous pouvez en démarrer un nouveau à tout moment.', ['retry']);
+    } catch(e){ view('bad', 'Annulation impossible', e.message, ['recheck','retry']); }
+    b.disabled = false;
+  });
+
+  poll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Paiement — {{ item.name }}</title>
+<link rel="icon" href="{{ url_for('static', filename='img/mindus-logo.png') }}">
+<style>
+:root{--text:#1a1a1a;--label:#30313d;--muted:#6b7280;--line:#e3e3e3;--field:#fff;--blue:#0074d4;--blue-d:#0063b8;--navy:#0a2540;--bg:#fff;--soft:#f6f6f6;--err:#c0123c}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Barre du haut ---------- */
+.bar{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #ececec;background:#fff;position:sticky;top:0;z-index:20}
+.icon-btn{border:0;background:transparent;padding:6px;margin:-6px;border-radius:8px;color:#8a8a8a;cursor:pointer;display:inline-flex}
+.icon-btn:hover{color:#444}
+.merchant{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.merchant img{width:24px;height:24px;object-fit:contain}
+.test{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;font-weight:600;font-size:15px;padding:7px 12px;border-radius:7px;white-space:nowrap;min-width:0;flex:0 1 auto}
+.test svg.i{width:19px;height:19px}
+.test .t{overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1}
+.det-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;cursor:pointer;font-size:16px;padding:4px 0}
+.det-btn span{border-bottom:1.5px dotted #1a1a1a}
+.det-btn svg.i{transition:transform .2s}
+.det-btn[aria-expanded="true"] svg.i{transform:rotate(180deg)}
+
+/* ---------- Mise en page ---------- */
+.layout{max-width:560px;margin:0 auto;padding:0 16px 40px}
+.summary{text-align:center;padding:26px 0 8px}
+.sum-name{margin:0;font-size:20px;font-weight:600;color:#5b5b5b}
+.sum-desc{margin:4px 0 0;font-size:17px;color:#6f6f6f}
+.sum-amount{margin:14px 0 0;font-size:34px;font-weight:700;letter-spacing:-.5px}
+.sum-note{margin:12px auto 0;max-width:420px;font-size:13.5px;color:var(--muted)}
+.details{display:none;margin:18px 0 0;border-top:1px solid var(--line);padding-top:14px;text-align:left}
+.details.open{display:block}
+.drow{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:15px}
+.drow.muted{color:var(--muted);font-size:13.5px;padding-top:0}
+.drow.total{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;font-weight:700}
+.pay{padding-top:22px}
+h2{font-size:21px;font-weight:700;margin:26px 0 14px;letter-spacing:-.2px}
+.pay h2:first-child{margin-top:4px}
+label.lbl{display:block;font-size:16px;color:var(--label);margin:0 0 8px}
+.field{width:100%;height:46px;padding:0 14px;font:inherit;font-size:17px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);outline:0}
+.field[readonly]{background:#f1f1f1;color:#6a6a6a;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+/* ---------- Moyens de paiement (accordéon type Stripe) ---------- */
+.methods{border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow:hidden}
+.method+.method{border-top:1px solid var(--line)}
+.m-head{display:flex;align-items:center;gap:14px;padding:18px 18px;cursor:pointer;user-select:none}
+.m-head input{position:absolute;opacity:0;pointer-events:none}
+.m-radio{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #b9b9b9;background:#fff;position:relative;transition:border-color .15s}
+.m-head input:checked+.m-radio{border:6px solid var(--blue)}
+.m-head input:focus-visible+.m-radio{outline:2px solid var(--blue);outline-offset:2px}
+.m-ico{display:inline-flex;color:#1a1a1a}
+.m-name{font-weight:600;font-size:17px}
+.m-body{padding:0 18px 20px}
+.m-body[hidden]{display:none}
+.card-box{min-height:132px;border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff;position:relative}
+.skeleton{display:grid;gap:12px}
+.skeleton i{display:block;height:42px;border-radius:6px;background:linear-gradient(90deg,#efefef 25%,#f8f8f8 37%,#efefef 63%);background-size:400% 100%;animation:sh 1.4s ease infinite}
+.skeleton i:nth-child(2){width:62%}
+@keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.hint{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#4b5563;line-height:1.45;background:var(--soft);border-radius:8px;padding:12px 14px}
+.hint svg.i{width:18px;height:18px;margin-top:1px;color:#6b7280}
+.secure-line{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-top:10px}
+.secure-line svg.i{width:14px;height:14px}
+
+/* ---------- Boutons ---------- */
+.err{display:none;gap:9px;align-items:flex-start;margin:18px 0 0;padding:12px 14px;border-radius:8px;background:#fdf0f3;border:1px solid #f5c6d1;color:var(--err);font-size:14.5px}
+.err.show{display:flex}
+.err svg.i{width:18px;height:18px;margin-top:1px}
+.pay-btn{width:100%;height:56px;margin-top:26px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .15s,opacity .15s}
+.pay-btn:hover:not([disabled]){background:var(--blue-d)}
+.pay-btn[disabled]{opacity:.55;cursor:not-allowed}
+.spin{display:none;width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:sp .7s linear infinite}
+.pay-btn.loading .spin{display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.cancel-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#4b5563;font-weight:600;font-size:16px;cursor:pointer}
+.cancel-btn:hover:not([disabled]){background:#fafafa;color:#111}
+.cancel-btn[disabled]{opacity:.6;cursor:not-allowed}
+.cancel-btn svg.i{width:18px;height:18px}
+.foot{margin:34px 0 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 18px;color:#6b6b6b;font-size:15.5px;text-align:center}
+.foot b{color:#3d3d3d;font-weight:800;letter-spacing:-.3px}
+.foot .sep{width:1px;height:34px;background:var(--line)}
+.foot a{color:#6b6b6b;text-decoration:none}
+.foot a:hover{text-decoration:underline}
+
+/* ---------- Fenêtre de confirmation du montant (MonCash / NatCash) ---------- */
+.ovl{position:fixed;inset:0;z-index:50;background:rgba(10,20,35,.55);display:none;align-items:flex-end;justify-content:center}
+.ovl.open{display:flex}
+.sheet{width:100%;max-width:480px;background:#fff;border-radius:16px 16px 0 0;padding:24px 20px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 6px;font-size:20px}
+.sheet p{margin:0;color:#4b5563;font-size:15px}
+.sheet .amt{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:10px;text-align:center;background:var(--soft)}
+.sheet .amt small{display:block;color:var(--muted);font-size:13px}
+.sheet .amt strong{display:block;font-size:30px;margin-top:2px}
+
+@media (max-width:400px){
+  .bar{gap:8px;padding:12px 10px}
+  .merchant{width:34px;height:34px}
+  .test{font-size:13px;padding:6px 9px;gap:6px}
+  .test svg.i{width:16px;height:16px}
+  .det-btn{font-size:14.5px;gap:4px;flex:none}
+  .det-btn svg.i{width:18px;height:18px}
+}
+@media (min-width:900px){
+  .bar{padding:16px 32px}
+  .det-btn{display:none}
+  .layout{max-width:1060px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);column-gap:88px;padding:0 32px 60px}
+  .summary{text-align:left;padding-top:56px;position:sticky;top:90px;align-self:start}
+  .sum-amount{font-size:42px}
+  .sum-note{margin-left:0}
+  .details{display:block}
+  .pay{padding-top:56px}
+  .ovl{align-items:center}
+  .sheet{border-radius:16px;padding-bottom:22px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/><path d="M6 15h4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+</svg>
+
+<header class="bar">
+  <button type="button" class="icon-btn" id="backBtn" aria-label="Annuler le paiement et retourner à la boutique">
+    <svg class="i"><use href="#i-back"/></svg>
+  </button>
+  <span class="merchant"><img src="{{ url_for('static', filename='img/mindus-logo.png') }}" alt="Mindus Forge"></span>
+  {% if test_mode %}
+  <span class="test"><svg class="i"><use href="#i-box"/></svg><span class="t">Environnement de test</span></span>
+  {% endif %}
+  <span class="grow"></span>
+  <button type="button" class="det-btn" id="detBtn" aria-expanded="false" aria-controls="details">
+    <span>Détails</span><svg class="i"><use href="#i-chev"/></svg>
+  </button>
+</header>
+
+<div class="layout">
+  <section class="summary" aria-label="Récapitulatif de la commande">
+    <p class="sum-name">{{ item.name }}</p>
+    <p class="sum-desc">{{ item.description }}</p>
+    <p class="sum-amount" id="sumAmount">{{ ('%.2f' % item.amount)|replace('.', ',') }}&nbsp;$US</p>
+    <p class="sum-note">Les prix sont en dollars américains. Pour MonCash et NatCash, Tranzak convertit en gourdes (HTG) et vous montre le montant exact avant de payer.</p>
+    <div class="details" id="details">
+      <div class="drow"><span>{{ item.name }}</span><span>{{ ('%.2f' % item.amount)|replace('.', ',') }}&nbsp;$US</span></div>
+      <div class="drow muted"><span>{% if item.kind == 'pack' %}Achat unique · {{ item.credits }} crédits{% else %}Quantité 1 · Facturation mensuelle{% endif %}</span></div>
+      <div class="drow total"><span>Total dû aujourd'hui</span><span>{{ ('%.2f' % item.amount)|replace('.', ',') }}&nbsp;$US</span></div>
+    </div>
+  </section>
+
+  <main class="pay">
+    {% if email %}
+    <h2>Coordonnées</h2>
+    <label class="lbl" for="email">E-mail</label>
+    <input class="field" id="email" type="email" value="{{ email }}" readonly autocomplete="email">
+    {% endif %}
+
+    <h2>Moyens de paiement</h2>
+    {% if methods %}
+    <div class="methods" role="radiogroup" aria-label="Moyens de paiement">
+      {% for m in methods %}
+      <div class="method" data-method="{{ m }}">
+        <label class="m-head">
+          <input type="radio" name="method" value="{{ m }}"{% if loop.first %} checked{% endif %}>
+          <span class="m-radio" aria-hidden="true"></span>
+          <span class="m-ico"><svg class="i"><use href="{% if m == 'card' %}#i-card{% else %}#i-phone{% endif %}"/></svg></span>
+          <span class="m-name">{{ method_labels.get(m, m) }}</span>
+        </label>
+        <div class="m-body"{% if not loop.first %} hidden{% endif %}>
+          {% if m == 'card' %}
+          <label class="lbl" for="cardBox">Informations de la carte</label>
+          <div class="card-box" id="cardBox" aria-live="polite">
+            <div class="skeleton" id="cardSkeleton"><i></i><i></i></div>
+            <div id="tranzak-card"></div>
+          </div>
+          <div class="secure-line"><svg class="i"><use href="#i-lock"/></svg>Les données de carte sont saisies dans le formulaire sécurisé de Tranzak.</div>
+          {% else %}
+          <div class="hint"><svg class="i"><use href="#i-info"/></svg><span>Vous serez redirigé vers {{ method_labels.get(m, m) }} pour confirmer le paiement. Le montant en gourdes (HTG) vous est présenté avant toute validation, et vous pouvez l'annuler.</span></div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="hint"><svg class="i"><use href="#i-info"/></svg><span>Tranzak n'est pas disponible pour le moment. Vous pouvez payer avec Stripe depuis la page des forfaits.</span></div>
+    {% endif %}
+
+    <div class="err" id="error" role="alert"><svg class="i"><use href="#i-alert"/></svg><span id="errorText"></span></div>
+
+    <button type="button" class="pay-btn" id="payBtn"{% if not methods %} disabled{% endif %}>
+      <span class="spin" aria-hidden="true"></span><span id="payLabel">Payer</span>
+    </button>
+    <button type="button" class="cancel-btn" id="cancelBtn">
+      <svg class="i"><use href="#i-x"/></svg>Annuler le paiement
+    </button>
+
+    <div class="foot">
+      <span>Propulsé par <b>tranzak</b></span>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="/terme" target="_blank" rel="noopener">Conditions d'utilisation</a>
+      <a href="/privacy" target="_blank" rel="noopener">Confidentialité</a>
+    </div>
+  </main>
+</div>
+
+<div class="ovl" id="sheetOvl" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <h3 id="sheetTitle">Confirmer le montant</h3>
+    <p id="sheetText">Tranzak a calculé le montant exact à régler.</p>
+    <div class="amt"><small>Montant à régler</small><strong id="sheetAmount">—</strong></div>
+    <button type="button" class="pay-btn" id="sheetGo" style="margin-top:0"><span id="sheetGoLabel">Continuer</span></button>
+    <button type="button" class="cancel-btn" id="sheetCancel"><svg class="i"><use href="#i-x"/></svg>Annuler ce paiement</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var KIND = {{ item.kind|tojson }}, ITEM_ID = {{ item.id|tojson }};
+  var METHODS = {{ methods|tojson }}, LABELS = {{ method_labels|tojson }};
+  var $ = function(id){ return document.getElementById(id); };
+  var payBtn = $('payBtn'), payLabel = $('payLabel'), cancelBtn = $('cancelBtn');
+  var errBox = $('error'), errText = $('errorText');
+  var current = METHODS[0] || null;
+  var activeRef = null;      // référence du paiement Tranzak actuellement ouvert
+  var cardReady = false, cardRef = null, cardPromise = null;
+  var sheetPayment = null;
+
+  function showError(msg){ errText.textContent = msg || 'Une erreur est survenue.'; errBox.classList.add('show'); }
+  function clearError(){ errBox.classList.remove('show'); errText.textContent = ''; }
+  function setBusy(on){ payBtn.disabled = on || !METHODS.length; payBtn.classList.toggle('loading', on); }
+  function fmt(amount, currency){
+    var n = Number(amount);
+    try { return new Intl.NumberFormat('fr-FR', {style:'currency', currency: currency}).format(n); }
+    catch(e){ return String(amount).replace('.', ',') + ' ' + currency; }
+  }
+
+  async function post(url, body){
+    var r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify(body)});
+    var d = {}; try { d = await r.json(); } catch(e){}
+    if (!r.ok || !d.success){ var err = new Error(d.error || 'Paiement impossible pour le moment.'); err.data = d; err.status = r.status; throw err; }
+    return d;
+  }
+  function createPayment(method){
+    var body = {payment_method: method, currency: 'USD'};
+    if (KIND === 'pack') body.pack_type = ITEM_ID; else body.plan_type = ITEM_ID;
+    return post('/api/tranzak/checkout', body);
+  }
+  function goPending(ref){ location.href = '/payment/pending?reference=' + encodeURIComponent(ref || ''); }
+
+  /* ----- Annulation réelle (serveur) ----- */
+  async function cancelRef(ref){
+    if (!ref) return {canceled:false};
+    try { return await post('/api/tranzak/cancel', {reference: ref}); }
+    catch(e){
+      if (e.data && e.data.paid){ goPending(ref); return {paid:true}; }   // déjà encaissé : on suit l'activation
+      throw e;
+    }
+  }
+  async function leave(){
+    cancelBtn.disabled = true; $('backBtn').disabled = true;
+    try {
+      var refs = [activeRef, cardRef].filter(function(v, i, a){ return v && a.indexOf(v) === i; });
+      for (var i = 0; i < refs.length; i++){ var res = await cancelRef(refs[i]); if (res && res.paid) return; }
+    } catch(e){ /* l'annulation côté serveur échouera sans bloquer la sortie : le paiement expire seul */ }
+    location.href = '/pricing?payment_canceled=true';
+  }
+  cancelBtn.addEventListener('click', leave);
+  $('backBtn').addEventListener('click', leave);
+
+  /* ----- Détails (mobile) ----- */
+  $('detBtn').addEventListener('click', function(){
+    var open = this.getAttribute('aria-expanded') !== 'true';
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('details').classList.toggle('open', open);
+  });
+
+  /* ----- Carte bancaire (widget Tranzak) ----- */
+  function loadCardScript(){
+    if (window.TranzakCard) return Promise.resolve();
+    return new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      s.src = 'https://tranzak.co/js/tranzak-card.js';
+      s.onload = resolve; s.onerror = function(){ reject(new Error('Le formulaire de carte Tranzak est inaccessible. Vérifiez votre connexion.')); };
+      document.head.appendChild(s);
+    });
+  }
+  function invalidateCard(){
+    cardReady = false; cardRef = null; cardPromise = null;
+    var host = $('tranzak-card'); if (host) host.innerHTML = '';
+    var sk = $('cardSkeleton'); if (sk) sk.style.display = '';
+  }
+  function prepareCard(){
+    if (cardReady) return Promise.resolve();
+    if (cardPromise) return cardPromise;
+    clearError(); setBusy(true);
+    cardPromise = (async function(){
+      var p = await createPayment('card');
+      if (!p.client_secret || !p.publishable_key) throw new Error('Formulaire de carte indisponible pour ce paiement.');
+      await loadCardScript();
+      await window.TranzakCard.mount({containerId: 'tranzak-card', clientSecret: p.client_secret, publishableKey: p.publishable_key});
+      var sk = $('cardSkeleton'); if (sk) sk.style.display = 'none';
+      cardRef = p.reference; activeRef = p.reference; cardReady = true;
+    })().catch(function(e){ cardPromise = null; showError(e.message); throw e; })
+      .then(function(){ setBusy(false); }, function(){ setBusy(false); });
+    return cardPromise;
+  }
+
+  /* ----- Sélection du moyen de paiement ----- */
+  function selectMethod(m){
+    current = m; clearError();
+    document.querySelectorAll('.method').forEach(function(el){
+      el.querySelector('.m-body').hidden = el.dataset.method !== m;
+    });
+    if (m === 'card') prepareCard();
+  }
+  document.querySelectorAll('input[name="method"]').forEach(function(r){
+    r.addEventListener('change', function(){ selectMethod(r.value); });
+  });
+
+  /* ----- Payer ----- */
+  payBtn.addEventListener('click', async function(){
+    if (!current) return;
+    clearError();
+    if (current === 'card'){
+      try { await prepareCard(); } catch(e){ return; }
+      if (!cardReady) return;
+      setBusy(true);
+      try {
+        await window.TranzakCard.confirm({
+          onSuccess: function(){ goPending(cardRef); },
+          onError: function(e){ setBusy(false); showError((e && e.message) || 'Paiement refusé. Vérifiez les informations de la carte.'); }
+        });
+      } catch(e){ setBusy(false); showError(e.message || 'Paiement par carte indisponible.'); }
+      return;
+    }
+    // MonCash / NatCash : on crée le paiement, puis on montre le montant exact calculé par Tranzak.
+    setBusy(true);
+    try {
+      var p = await createPayment(current);
+      activeRef = p.reference; invalidateCard();
+      sheetPayment = p;
+      $('sheetText').textContent = 'Vous allez payer avec ' + (LABELS[current] || current) + '. Le montant ci-dessous est celui confirmé par Tranzak.';
+      $('sheetAmount').textContent = fmt(p.amount, p.currency);
+      $('sheetGoLabel').textContent = 'Continuer vers ' + (LABELS[current] || current);
+      $('sheetOvl').classList.add('open'); $('sheetGo').focus();
+    } catch(e){ showError(e.message); }
+    setBusy(false);
+  });
+
+  $('sheetGo').addEventListener('click', function(){
+    if (sheetPayment && sheetPayment.payment_url){ this.disabled = true; location.href = sheetPayment.payment_url; }
+    else showError('Lien de paiement manquant.');
+  });
+  $('sheetCancel').addEventListener('click', async function(){
+    var btn = this; btn.disabled = true;
+    try {
+      var res = await cancelRef(sheetPayment && sheetPayment.reference);
+      if (res && res.paid) return;
+      activeRef = null; sheetPayment = null;
+      $('sheetOvl').classList.remove('open');
+      showError('Paiement annulé. Aucun montant n\u2019a été débité.');
+    } catch(e){ $('sheetOvl').classList.remove('open'); showError(e.message); }
+    btn.disabled = false;
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape' && $('sheetOvl').classList.contains('open')) $('sheetCancel').click();
+  });
+
+  // Page restaurée depuis le cache (bouton retour du navigateur après MonCash) : état propre.
+  window.addEventListener('pageshow', function(ev){
+    if (ev.persisted){ $('sheetOvl').classList.remove('open'); $('sheetGo').disabled = false; setBusy(false); }
+  });
+
+  if (current) selectMethod(current);
+})();
+</script>
+</body>
+</html>
