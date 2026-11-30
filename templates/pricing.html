@@ -2282,18 +2282,13 @@ function closePaymentChooser() {
   const el=document.getElementById('mfPaymentChooser'); if(el) el.style.display='none';
 }
 async function initiateCheckout(planType) {
-  mfPendingPlan=planType;
   const sessionResponse=await axios.get('/api/session-status');
   if(!sessionResponse.data.logged_in) {
     sessionStorage.setItem('selected_plan',planType);
     sessionStorage.setItem('redirect_after_login',window.location.pathname);
     window.location.href='/connect'; return;
   }
-  ensurePaymentChooser();
-  document.getElementById('mfChooserError').textContent='';
-  document.getElementById('mfTranzakMethods').style.display='none';
-  document.getElementById('mfTranzakCardBox').style.display='none';
-  document.getElementById('mfPaymentChooser').style.display='flex';
+  window.location.href='/payments/choose/'+encodeURIComponent(planType);
 }
 async function startStripeCheckout(planType) {
   try {
