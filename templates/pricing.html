@@ -2227,8 +2227,35 @@ function ensurePaymentChooser() {
   if (document.getElementById('mfPaymentChooser')) return;
   const el = document.createElement('div');
   el.id = 'mfPaymentChooser';
-  el.style.cssText = 'display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:18px';
-  el.innerHTML = `<div style="width:min(100%,480px);background:#111;border:1px solid #444;padding:26px;color:#fff;box-shadow:0 20px 70px #0008">
+  el.style.cssText = 'display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:18px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch';
+  if (!document.getElementById('mfPaymentChooserScrollStyles')) {
+    const scrollStyles = document.createElement('style');
+    scrollStyles.id = 'mfPaymentChooserScrollStyles';
+    scrollStyles.textContent = `
+      #mfPaymentChooser .mf-payment-chooser-card {
+        max-height: calc(100dvh - 36px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: #858585 #242424;
+      }
+      #mfPaymentChooser .mf-payment-chooser-card::-webkit-scrollbar { width: 8px; }
+      #mfPaymentChooser .mf-payment-chooser-card::-webkit-scrollbar-track { background: #242424; border-radius: 8px; }
+      #mfPaymentChooser .mf-payment-chooser-card::-webkit-scrollbar-thumb { background: #858585; border-radius: 8px; }
+      #mfPaymentChooser .mf-payment-chooser-card::-webkit-scrollbar-thumb:hover { background: #aaa; }
+      @media (max-width: 520px) {
+        #mfPaymentChooser { align-items: flex-start !important; padding: 12px !important; }
+        #mfPaymentChooser .mf-payment-chooser-card {
+          width: 100% !important;
+          max-height: calc(100dvh - 24px);
+          padding: 20px !important;
+        }
+      }
+    `;
+    document.head.appendChild(scrollStyles);
+  }
+  el.innerHTML = `<div class="mf-payment-chooser-card" style="width:min(100%,480px);background:#111;border:1px solid #444;padding:26px;color:#fff;box-shadow:0 20px 70px #0008">
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:21px;font-weight:800">Choisir un moyen de paiement</h2><button type="button" onclick="closePaymentChooser()" aria-label="Fermer" style="font-size:24px">×</button></div>
     <p style="color:#aaa;margin:8px 0 18px">Sélectionnez votre passerelle. Stripe reste disponible.</p>
     <div style="display:grid;gap:10px">
