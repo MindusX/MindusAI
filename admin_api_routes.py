@@ -779,6 +779,89 @@ def wallet_grant_route():
 
 
 # ============================================================
+# 💰 ACHATS DES UTILISATEURS + ARGENT ENCAISSÉ (onglet « Purchases » du dashboard admin)
+# ============================================================
+
+def _purchase_filters():
+    days = request.args.get('days', type=int)
+    days = days if days and days > 0 else None
+    source = (request.args.get('source') or 'all').lower()
+    kind = (request.args.get('kind') or 'all').lower()
+    if source not in ('all', 'tranzak', 'stripe'):
+        source = 'all'
+    if kind not in ('all', 'subscription', 'credit_pack'):
+        kind = 'all'
+    return days, source, kind, (request.args.get('search') or '').strip()[:100]
+
+
+@admin_api_bp.route('/purchases/summary', methods=['GET'])
+@admin_required
+def purchases_summary_route():
+    """Argent encaissé en tout (par devise, source, mois), meilleurs clients, coût réel de l'IA et net estimé."""
+    try:
+        import admin_purchases
+        days = request.args.get('days', type=int)
+        return jsonify({'success': True, 'summary': admin_purchases.summary(days if days and days > 0 else None)}), 200
+    except Exception as e:
+        logger.error(f"Erreur purchases summary: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/purchases', methods=['GET'])
+@admin_required
+def purchases_list_route():
+    """Tous les achats, plus récents d'abord. Filtres : days, source (tranzak|stripe), kind (subscription|credit_pack), search."""
+    try:
+        import admin_purchases
+        days, source, kind, search = _purchase_filters()
+        page = max(1, request.args.get('page', 1, type=int))
+        per_page = min(100, max(1, request.args.get('per_page', 25, type=int)))
+        rows = admin_purchases.collect(days=days, source=source, kind=kind, search=search)
+        total = len(rows)
+        chunk = rows[(page - 1) * per_page: page * per_page]
+        pages = max(1, (total + per_page - 1) // per_page)
+        return jsonify({
+            'success': True, 'purchases': [admin_purchases.serialize(r) for r in chunk],
+            'pagination': {'current_page': page, 'per_page': per_page, 'total': total, 'total_pages': pages,
+                           'has_prev': page > 1, 'has_next': page < pages},
+        }), 200
+    except Exception as e:
+        logger.error(f"Erreur purchases list: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/purchases/export.csv', methods=['GET'])
+@admin_required
+def purchases_export_route():
+    """Export CSV des achats (mêmes filtres que la liste) pour la comptabilité."""
+    try:
+        import csv
+        import io
+        import admin_purchases
+        days, source, kind, search = _purchase_filters()
+        rows = admin_purchases.collect(days=days, source=source, kind=kind, search=search)
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(['date', 'source', 'type', 'item', 'user_id', 'name', 'email', 'amount', 'currency',
+                    'credits', 'method', 'reference', 'estimated'])
+
+        def safe(v):    # un tableur ne doit jamais exécuter une cellule venue d'un nom ou d'un e-mail
+            v = '' if v is None else str(v)
+            return ("'" + v) if v[:1] in ('=', '+', '-', '@') else v
+
+        for r in rows:
+            d = admin_purchases.serialize(r)
+            w.writerow([d['date'], d['source'], d['kind'], safe(d['item']), d['user_id'], safe(d['user_name']),
+                        safe(d['user_email']), d['amount'], d['currency'], d['credits'] or '', d['method'] or '',
+                        safe(d['reference']), 'yes' if d['estimated'] else 'no'])
+        return Response(buf.getvalue(), mimetype='text/csv',
+                        headers={'Content-Disposition': 'attachment; filename=mindus-purchases.csv'})
+    except Exception as e:
+        logger.error(f"Erreur purchases export: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
 # ✉️ E-MAILS PARTAGÉS PAR PLUSIEURS COMPTES (avant la règle « un e-mail = un compte »)
 # ============================================================
 

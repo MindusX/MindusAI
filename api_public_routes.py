@@ -94,7 +94,7 @@ API_TAGS = [
     ('API Keys', 'List, create and revoke API keys programmatically.'),
     ('Notifications', 'Read and manage in-app notifications.'),
     ('Tasks', 'Code generation tasks (Forge) created from the platform.'),
-    ('Chat', 'AI chat conversations: create, read, rename and delete.'),
+    ('Chat', 'Talk to the AI through the API, with per-model limits; manage chat conversations.'),
     ('Sites', 'Websites hosted through Mindus Forge.'),
     ('Explore', 'Public repositories shared in the Explore Hub.'),
 ]
@@ -633,6 +633,7 @@ def credits():
     'GET', '/models', tag='Account', scope='read', testable=True,
     summary='List AI models',
     description='AI models exposed by the platform, with tier, credit cost, context window and live availability. '
+                '`api_limits` gives the chat API limits of each model (input/output tokens, requests per minute and per day). '
                 'Provider names and secrets are never exposed.',
     params=[
         _P('tier', 'query', 'string', 'Only return models of this tier.', enum=['fast', 'versatile', 'powerful', 'free']),
@@ -643,6 +644,10 @@ def credits():
             'id': 'gpt-4o', 'display_name': 'GPT-4o', 'tier': 'versatile', 'is_free': False,
             'supports_streaming': True, 'supports_tools': True, 'credit_cost': 2,
             'context_window': 128000, 'is_available': True,
+            'api_limits': {
+                'chat_enabled': True, 'max_input_tokens': 16000, 'max_output_tokens': 2048,
+                'requests_per_minute': 10, 'requests_per_day': 150, 'min_credits_per_request': 1,
+            },
         }],
         'default_id': 'indpnsai', 'total': 1,
     },
@@ -655,7 +660,12 @@ def list_models():
                                  details={'field': 'tier', 'received': tier})
     try:
         from model_catalog import get_all_models, to_public_dict, get_effective_default_id
-        models = [to_public_dict(m) for m in get_all_models()]
+        import api_chat
+        models = []
+        for raw_model in get_all_models():
+            item = to_public_dict(raw_model)
+            item['api_limits'] = api_chat.public_limits(raw_model)     # limites du chat API pour ce modèle
+            models.append(item)
         default_id = get_effective_default_id()
     except Exception as e:
         logger.error(f"[API_V1_MODELS] {e}")
@@ -1188,6 +1198,155 @@ def delete_chat_session(session_uuid):
     return api_success({'session_uuid': session_uuid, 'deleted': True, 'messages_deleted': removed})
 
 
+# ------------------------------------------------------------
+# Chat : envoyer un message à l'IA (limites par modèle : voir api_chat.py)
+# ------------------------------------------------------------
+_CHAT_LIMITS_NOTE = (
+    'Every model has its own limits (see `api_limits` in `GET /models`): input and output tokens, requests per minute and '
+    'per day. Premium models consume credits after the answer, based on the real cost; free models never do. '
+    'If your credits cannot cover a long answer, `max_tokens` is lowered automatically (see `limits.output_reduced_by`). '
+    'A failed call is never charged.'
+)
+_SAMPLE_CHAT_REPLY = {
+    'id': 'msg_5f1c0a9d2b7e4c3a8d10', 'model': 'gpt-4o-mini', 'requested_model': 'gpt-4o-mini',
+    'content': 'A Python decorator is a function that wraps another function to extend its behaviour…',
+    'finish_reason': 'stop',
+    'usage': {'prompt_tokens': 42, 'completion_tokens': 118, 'total_tokens': 160},
+    'billing': {'credits_charged': 1, 'credits_remaining': 39},
+    'limits': {'max_input_tokens': 24000, 'max_output_tokens': 1024, 'requests_per_minute': 20, 'requests_per_day': 300},
+}
+
+
+def _chat_error(e):
+    resp, status = api_error(e.message, status_code=e.status, error_code=e.code, details=e.details)
+    if e.retry_after:
+        resp.headers['Retry-After'] = str(int(e.retry_after))
+    return resp, status
+
+
+def _chat_options(body):
+    """Lit et valide model / max_tokens / temperature / system du body JSON."""
+    import api_chat
+    model = body.get('model')
+    if model is not None and not isinstance(model, str):
+        raise ApiValidationError('"model" must be a string', details={'field': 'model'})
+    system = body.get('system')
+    if system is not None and not isinstance(system, str):
+        raise ApiValidationError('"system" must be a string', details={'field': 'system'})
+    try:
+        api_chat.validate_params(body.get('max_tokens'), body.get('temperature'))
+    except ValueError as e:
+        raise ApiValidationError(str(e))
+    return model, system, body.get('max_tokens'), body.get('temperature')
+
+
+@endpoint(
+    'POST', '/chat/sessions/{session_uuid}/messages', tag='Chat', scope='write', errors=(402, 404, 413, 502, 503),
+    params=[_P('session_uuid', 'path', 'string', 'Session UUID (create one with POST /chat/sessions).', required=True)],
+    summary='Send a message in a session',
+    description='Sends your message to the AI and returns the answer. The conversation history of the session is '
+                'included automatically (as much as fits the model input limit), and both messages are saved, so the '
+                'conversation also appears in the web app. ' + _CHAT_LIMITS_NOTE,
+    body={
+        'required': True,
+        'fields': [
+            {'name': 'content', 'type': 'string', 'required': True, 'description': 'Your message (max 100 000 characters).'},
+            {'name': 'model', 'type': 'string', 'required': False,
+             'description': 'Model id from GET /models. Defaults to the platform default model.'},
+            {'name': 'max_tokens', 'type': 'integer', 'required': False,
+             'description': 'Maximum answer length in tokens (default 1024, capped per model).'},
+            {'name': 'temperature', 'type': 'number', 'required': False, 'description': 'Creativity, 0 to 1.5 (default 0.7).'},
+            {'name': 'system', 'type': 'string', 'required': False,
+             'description': 'Optional instructions for the AI (max 4 000 characters).'},
+        ],
+        'example': {'content': 'Explain Python decorators in two sentences.', 'model': 'gpt-4o-mini', 'max_tokens': 300},
+    },
+    response={**_SAMPLE_CHAT_REPLY, 'session_uuid': '9d2b6c1e-41aa-4f0e-8a3b-0c7f5e2d1a90'},
+)
+def send_chat_message(session_uuid):
+    import api_chat
+    from flask import current_app
+    from handlers import get_conversation_history, save_chat_message
+
+    s = _load_session(session_uuid)
+    if not s:
+        return api_error('Chat session not found', status_code=404, error_code='NOT_FOUND',
+                         details={'session_uuid': session_uuid})
+    body = _json_body()
+    try:
+        text = api_chat.clean_user_text(body.get('content'))
+    except ValueError as e:
+        raise ApiValidationError(str(e), details={'field': 'content'})
+    model, system, max_tokens, temperature = _chat_options(body)
+
+    app = current_app._get_current_object()
+    uid = g.api_user.id
+    rows = get_conversation_history(app, str(uid), str(s.session_uuid), limit=60)
+    history = [{'role': r['role'], 'content': (r.get('content') or '').strip()}
+               for r in rows if r.get('role') in ('user', 'assistant') and (r.get('content') or '').strip()]
+
+    def persist(user_text, assistant_text):
+        save_chat_message(app, str(uid), str(s.session_uuid), 'user', user_text)
+        save_chat_message(app, str(uid), str(s.session_uuid), 'assistant', assistant_text)
+        try:    # première question : elle sert de titre tant que la conversation n'en a pas
+            from models import db, ChatSession
+            row = ChatSession.query.filter_by(user_id=uid, session_uuid=str(s.session_uuid)).first()
+            if row and (row.title or '') in ('New conversation', 'Nouvelle discussion', ''):
+                row.title = user_text.strip().replace('\n', ' ')[:60]
+                db.session.commit()
+        except Exception:
+            pass
+
+    try:
+        payload = api_chat.chat(uid, messages=[{'role': 'user', 'content': text}], system=system, model_id=model,
+                                max_tokens=max_tokens, temperature=temperature, ref=str(s.session_uuid),
+                                history=history, persist=persist, request_id=getattr(g, 'request_id', None))
+    except api_chat.ChatLimitError as e:
+        return _chat_error(e)
+    payload['session_uuid'] = str(s.session_uuid)
+    return api_success(payload)
+
+
+@endpoint(
+    'POST', '/chat/completions', tag='Chat', scope='write', errors=(402, 413, 502, 503),
+    summary='Chat completion (no session)',
+    description='Stateless chat: you send the whole conversation in `messages` and get one answer. Nothing is saved. '
+                'Use it for server-side integrations; use the session endpoint to keep a history. ' + _CHAT_LIMITS_NOTE,
+    body={
+        'required': True,
+        'fields': [
+            {'name': 'messages', 'type': 'object[]', 'required': True,
+             'description': 'Array of {role, content}, role = "system" | "user" | "assistant" (max 40). The last one must be "user".'},
+            {'name': 'model', 'type': 'string', 'required': False,
+             'description': 'Model id from GET /models. Defaults to the platform default model.'},
+            {'name': 'max_tokens', 'type': 'integer', 'required': False,
+             'description': 'Maximum answer length in tokens (default 1024, capped per model).'},
+            {'name': 'temperature', 'type': 'number', 'required': False, 'description': 'Creativity, 0 to 1.5 (default 0.7).'},
+        ],
+        'example': {'model': 'gpt-4o-mini', 'max_tokens': 300, 'messages': [
+            {'role': 'system', 'content': 'You answer in one sentence.'},
+            {'role': 'user', 'content': 'What is a Python decorator?'}]},
+    },
+    response=_SAMPLE_CHAT_REPLY,
+)
+def chat_completions():
+    import api_chat
+
+    body = _json_body()
+    try:
+        system, convo = api_chat.clean_messages(body.get('messages'))
+    except ValueError as e:
+        raise ApiValidationError(str(e), details={'field': 'messages'})
+    model, body_system, max_tokens, temperature = _chat_options(body)
+    try:
+        payload = api_chat.chat(g.api_user.id, messages=convo, system=system or body_system, model_id=model,
+                                max_tokens=max_tokens, temperature=temperature,
+                                request_id=getattr(g, 'request_id', None))
+    except api_chat.ChatLimitError as e:
+        return _chat_error(e)
+    return api_success(payload)
+
+
 # ============================================================
 # ░░ SITES ░░
 # ============================================================
@@ -1326,10 +1485,11 @@ def explore_repositories():
 _JSON = 'application/json'
 _STATUS_TEXT = {
     200: 'OK', 201: 'Created', 400: 'Invalid request', 401: 'Missing or invalid API key',
-    403: 'Forbidden (inactive key or missing scope)', 404: 'Resource not found',
-    429: 'Rate limit exceeded', 500: 'Server error', 503: 'Service degraded',
+    402: 'Insufficient credits', 403: 'Forbidden (inactive key or missing scope)', 404: 'Resource not found',
+    413: 'Input too large for this model', 429: 'Rate limit or daily model limit exceeded',
+    500: 'Server error', 502: 'AI provider error (you were not charged)', 503: 'Service degraded or at capacity',
 }
-_TYPE_MAP = {'string': 'string', 'integer': 'integer', 'boolean': 'boolean', 'number': 'number'}
+_TYPE_MAP = {'string': 'string', 'integer': 'integer', 'boolean': 'boolean', 'number': 'number', 'object': 'object'}
 
 
 def _schema_for(type_name):

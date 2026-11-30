@@ -1,0 +1,26 @@
+CHAT VIA L'API MINDUS FORGE + ONGLET ADMIN "PURCHASES"
+
+FICHIERS (a copier a la meme place dans le projet, puis commit + push) :
+  api_chat.py                        NOUVEAU  moteur du chat API : limites par modele, plafonds de cout, credits
+  api_public_routes.py               POST /chat/completions, POST /chat/sessions/{uuid}/messages, "api_limits" dans GET /models
+  admin_purchases.py                 NOUVEAU  achats Tranzak + Stripe, totaux, cout IA vs revenu
+  admin_api_routes.py                /admin/api/purchases, /purchases/summary, /purchases/export.csv
+  templates/admin_dashboard.html     onglet "Purchases & Revenue"
+  templates/documentation.html       section "Chat limits", changelog v1.3, FAQ
+  tests/test_api_chat.py             29 tests des garde-fous
+  tests/test_admin_purchases.py      6 tests des totaux
+
+AUCUNE migration de base : tout reutilise ai_cost_log, credit_ledger, credit_packs, tranzak_payments.
+
+REGLAGES RENDER (tous facultatifs, valeurs par defaut sures) :
+  API_CHAT_LIMITS_JSON             {"gpt-4o": {"rpm": 5, "daily": 50, "max_input_tokens": 8000, "max_output_tokens": 1024}}
+  API_CHAT_BLOCKED_MODELS          o1-preview
+  API_CHAT_DAILY_BUDGET_EUR        10     plafond global/jour du chat API (0 = aucun)
+  API_CHAT_USER_DAILY_BUDGET_EUR   2      par utilisateur payant / jour
+  API_CHAT_FREE_DAILY_BUDGET_EUR   0.2    par compte gratuit / jour
+  API_CHAT_MAX_REQUEST_COST_EUR    0.20   cout maximal d'UN appel
+  API_CHAT_FREE_DAILY_REQUESTS     30     API_CHAT_PAID_DAILY_REQUESTS  1000
+  API_CHAT_USER_CONCURRENCY        2      API_CHAT_MAX_CONCURRENT       8
+  ADMIN_EUR_USD_RATE               1.08   ADMIN_HTG_PER_USD             131   (totaux admin en USD approximatif)
+
+TESTS : python -m unittest tests.test_api_chat tests.test_admin_purchases
