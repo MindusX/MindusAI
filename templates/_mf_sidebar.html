@@ -132,6 +132,36 @@ html[data-theme="light"] #sidebar.bg-\[\#0a0a0a\] { background-color: #f4f6f3 !i
 html[data-theme="light"] #sidebar .border-white\/5, html[data-theme="light"] #sidebar.border-white\/5 { border-color: rgba(15,32,22,0.08) !important; }
 html[data-theme="light"] #sidebar .text-white { color: #0f1a14 !important; }
 html[data-theme="light"] #sidebar .text-gray-400 { color: #4b5b51 !important; }
+
+/* ===== Textes plus grands + accent vert discret ===== */
+#sidebar { --mf-g: #00E599; --mf-g-soft: rgba(0,229,153,.12); --mf-g-line: rgba(0,229,153,.30); border-right-color: rgba(0,229,153,.16) !important; }
+html[data-theme="light"] #sidebar { --mf-g: #05875b; --mf-g-soft: rgba(5,135,91,.10); --mf-g-line: rgba(5,135,91,.32); border-right-color: rgba(5,135,91,.20) !important; }
+#sidebar .text-xl { font-size: 1.5rem; line-height: 2rem; }
+#sidebar .hub-header { font-size: 1rem; padding: .7rem .75rem; }
+#sidebar .hub-header .hub-icon { gap: .8rem; }
+#sidebar .hub-header .hub-icon i, #sidebar .hub-header .hub-icon svg { width: 1.4rem; height: 1.4rem; }
+#sidebar .hub-header .hub-chevron.open { color: var(--mf-g); }
+#sidebar .hub-body .hub-link { font-size: 1rem; padding: .6rem .75rem .6rem 2.5rem; gap: .8rem; }
+#sidebar .hub-body .hub-link i, #sidebar .hub-body .hub-link svg { width: 1.15rem; height: 1.15rem; }
+#sidebar .hub-body .hub-link:hover { color: #fff; box-shadow: inset 2px 0 0 var(--mf-g-line); }
+#sidebar .hub-body .hub-link:hover i, #sidebar .hub-body .hub-link:hover svg { color: var(--mf-g); }
+#sidebar .hub-body .hub-link.active-link { background: var(--mf-g-soft); color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 var(--mf-g); }
+#sidebar .hub-body .hub-link.active-link i, #sidebar .hub-body .hub-link.active-link svg { color: var(--mf-g); }
+#sidebar .sidebar-user .user-info .name { font-size: 1.0625rem; }
+#sidebar .sidebar-user .user-info .email { font-size: .875rem; }
+#sidebar .sidebar-user { border-color: var(--mf-g-line); }
+#sidebar .sidebar-footer .sidebar-link { font-size: 1rem; }
+#sidebar .git-chip { font-size: 14.5px; }
+#sidebar .git-chip .gc-manage { font-size: 13px; color: var(--mf-g); }
+#sidebar .git-install .gi-title { font-size: 15.5px; }
+#sidebar .git-install .gi-sub { font-size: 12.5px; }
+#sidebar .lang-option-mini { font-size: 13.5px; padding: 7px 9px; }
+html[data-theme="light"] #sidebar .hub-body .hub-link:hover { color: #0f1a14; }
+html[data-theme="light"] #sidebar .hub-body .hub-link:hover i, html[data-theme="light"] #sidebar .hub-body .hub-link:hover svg { color: var(--mf-g); }
+html[data-theme="light"] #sidebar .hub-body .hub-link.active-link { background: var(--mf-g-soft); color: #0f1a14; }
+html[data-theme="light"] #sidebar .hub-body .hub-link.active-link i, html[data-theme="light"] #sidebar .hub-body .hub-link.active-link svg { color: var(--mf-g); }
+html[data-theme="light"] #sidebar .hub-header .hub-chevron.open { color: var(--mf-g); }
+html[data-theme="light"] #sidebar .sidebar-user { border-color: var(--mf-g-line); }
 </style>
 
 {%- set _p = (request.path if request is defined and request else '') -%}

@@ -19,16 +19,24 @@
     .mf-hsearch-clear[hidden] { display: none; }
     .mf-hsearch-clear:hover { background: rgba(127,127,127,.18); }
     .mf-hsearch-clear svg { width: 18px; height: 18px; }
+
+    /* ---- Accent vert (discret : filet, survols, focus) ---- */
+    #mf-header { --mf-g: #00E599; --mf-g-soft: rgba(0,229,153,.12); --mf-g-line: rgba(0,229,153,.30); }
+    html[data-theme="light"] #mf-header { --mf-g: #05875b; --mf-g-soft: rgba(5,135,91,.10); --mf-g-line: rgba(5,135,91,.32); }
+    #mf-header { border-bottom-color: var(--mf-g-line) !important; box-shadow: 0 1px 0 var(--mf-g-soft), 0 6px 18px -12px var(--mf-g-line); }
+    #mf-header .mf-hsearch input:focus { border-color: var(--mf-g); box-shadow: 0 0 0 3px var(--mf-g-soft); }
+    #mf-header .messages-btn:hover, #mf-header .notif-bell-btn:hover, #mf-header .mf-menu-btn:hover { background: var(--mf-g-soft); color: var(--mf-g); }
+    #mf-header .mf-menu-btn { position: relative; padding: .5rem; margin-left: .25rem; background: transparent; border: 1px solid transparent; border-radius: 0; cursor: pointer; color: var(--text-secondary, #888); display: inline-flex; align-items: center; justify-content: center; transition: all .2s; }
+    #mf-header .mf-menu-btn:hover { border-color: var(--mf-g-line); }
+    #mf-header .mf-menu-btn:focus-visible, #mf-header .notif-bell-btn:focus-visible, #mf-header .messages-btn:focus-visible { outline: 2px solid var(--mf-g); outline-offset: 2px; }
+    #mf-header .notification-badge, #mf-header .message-badge { background: var(--mf-g); color: #04120c; }
     .mf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 <header id="mf-header" class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
     <div class="flex items-center px-3 md:px-6 py-2.5">
-        <div class="flex items-center gap-1 flex-none">
-            <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="{{ _('Toggle sidebar') }}" aria-label="{{ _('Toggle sidebar') }}">
-                <i data-lucide="menu" class="w-5 h-5"></i>
-            </button>
+        <a href="/dashboard" class="flex items-center gap-1 flex-none" aria-label="{{ _('Mindus Forge Logo') }}">
             <img src="/static/img/mindus-logo.png" alt="{{ _('Mindus Forge Logo') }}" class="h-7 w-auto">
-        </div>
+        </a>
 
         <form class="mf-hsearch" id="mf-hsearch-form" action="/search_profile" method="get" role="search" autocomplete="off">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -50,6 +58,11 @@
             <button id="notification-bell" class="notif-bell-btn" data-notif-bell aria-label="{{ _('Notifications') }}">
                 <i data-lucide="bell" class="w-5 h-5"></i>
                 <span id="notification-count" class="notification-badge hidden">0</span>
+            </button>
+
+            <!-- Menu : en haut à droite, à droite de la cloche de notifications -->
+            <button type="button" onclick="toggleSidebar()" class="mf-menu-btn" id="mf-menu-toggle" title="{{ _('Menu') }}" aria-label="{{ _('Menu') }}" aria-controls="sidebar">
+                <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
         </div>
 

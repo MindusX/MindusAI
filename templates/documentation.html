@@ -1311,6 +1311,35 @@ html[data-theme="light"] [data-mfs="5"] { color: #4c5c52 !important; }
         .doc-sidebar .sidebar-link .badge-method { margin-left: 0; margin-right: 2px; min-width: 38px; text-align: center; order: -1; }
         .sidebar-nores { padding: 12px; font-size: 13px; color: var(--text-muted); }
 </style>
+
+  <style id="doc-upgrade">
+  /* ===== Documentation : barre latérale plus lisible + accent vert ===== */
+  :root { --dg: #00E599; --dg-soft: rgba(0,229,153,.12); --dg-line: rgba(0,229,153,.34); }
+  html[data-theme="light"] { --dg: #05875b; --dg-soft: rgba(5,135,91,.10); --dg-line: rgba(5,135,91,.38); }
+  .doc-layout { grid-template-columns: 320px 1fr 220px; }
+  @media (max-width: 1280px) { .doc-layout { grid-template-columns: 300px 1fr; } }
+  @media (max-width: 1024px) { .doc-layout { grid-template-columns: 1fr; } }
+  .doc-sidebar { border-right-color: var(--dg-line); }
+  .sidebar-search input { font-size: 15px; padding: 12px 14px 12px 42px; }
+  .sidebar-search input:focus { border-color: var(--dg); box-shadow: 0 0 0 3px var(--dg-soft); }
+  .sidebar-search i { width: 18px; height: 18px; }
+  .sidebar-section-title { font-size: 12.5px; padding: 10px 12px; color: var(--dg); letter-spacing: 1.3px; }
+  .sidebar-section-title:hover { background: var(--dg-soft); }
+  .sidebar-section-title .chevron { width: 14px; height: 14px; }
+  .sidebar-link { font-size: 15px; padding: 9px 12px 9px 26px; gap: 10px; }
+  .sidebar-link:hover { background: var(--dg-soft); }
+  .sidebar-link.active { background: var(--dg-soft); color: #fff; font-weight: 600; }
+  .sidebar-link.active::before { background: var(--dg); width: 3px; height: 18px; }
+  .sidebar-link .badge-method { font-size: 10.5px; padding: 2px 7px; }
+  .doc-sidebar .sidebar-link .p { font-size: 13.5px; }
+  .doc-content a { text-decoration-color: var(--dg-line); }
+  .doc-content a:hover { text-decoration-color: var(--dg); }
+  .doc-content h2 { border-top-color: var(--dg-line); }
+  .dc-callout.ok { border-color: var(--dg-line); background: var(--dg-soft); }
+  .dc-callout.ok svg { color: var(--dg); }
+  .dc-fact code { color: var(--dg); }
+  html[data-theme="light"] .sidebar-link.active { color: #0f1a14; }
+  </style>
 </head>
 <body class="antialiased min-h-screen w-full">
 
@@ -1363,6 +1392,7 @@ html[data-theme="light"] [data-mfs="5"] { color: #4c5c52 !important; }
         <!-- Getting started -->
         <section id="quickstart">
             <h2>{{ _("Quickstart") }}</h2>
+            <div class="dc-callout ok"><i data-lucide="globe"></i><p><strong>{{ _("Production URL.") }}</strong> {{ _("Mindus Forge is served at") }} <code class="inline-code">https://forge.indpns.com</code>. {{ _("Every endpoint below starts with") }} <code class="inline-code">https://forge.indpns.com/api/v1</code>.</p></div>
             <ol class="dc-steps">
                 <li><strong>{{ _("Create a key.") }}</strong> {{ _("Open the") }} <a href="/api-keys">{{ _("API Keys") }}</a> {{ _("page, click Create API Key and copy the secret. It is shown only once.") }}</li>
                 <li><strong>{{ _("Store it safely.") }}</strong> {{ _("Put it in an environment variable named MINDUS_API_KEY. Never commit it and never ship it in a browser or mobile app.") }}</li>
@@ -1722,6 +1752,11 @@ console.log((await api.get("/credits")).data.forge_credits);</pre>{% endraw %}
 
         <section id="changelog">
             <h2>{{ _("Changelog") }}</h2>
+            <h3>v1.2 — {{ _("November 2026") }}</h3>
+            <ul>
+                <li>{{ _("Official base URL is now https://forge.indpns.com/api/v1 (used in every code sample and in the OpenAPI specification).") }}</li>
+                <li>{{ _("Documentation sidebar redesigned with larger text and clearer navigation.") }}</li>
+            </ul>
             <h3>v1.1 — {{ _("November 2026") }}</h3>
             <ul>
                 <li>{{ _("New endpoints: status, key, models, usage, notifications, tasks, chat sessions, sites and Explore Hub search.") }}</li>
@@ -1977,7 +2012,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function icons() { if (window.mfRefreshIcons) window.mfRefreshIcons(); else if (window.lucide) lucide.createIcons(); }
     function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-    var ORIGIN = location.origin;
+    var ORIGIN = 'https://forge.indpns.com'; /* URL de production de Mindus Forge */
     var BASE = ORIGIN + '/api/v1';
 
     /* ================= Coloration syntaxique minimale ================= */
