@@ -1449,8 +1449,12 @@ def _public_base_url():
     env = (os.environ.get('PUBLIC_BASE_URL') or '').strip().rstrip('/')
     if env:
         return env
-    proto = request.headers.get('X-Forwarded-Proto', request.scheme)
-    return f'{proto}://{request.host}'
+    host = (request.host or '').split(':')[0].lower()
+    if host in ('localhost', '127.0.0.1', '0.0.0.0') or host.endswith('.local'):
+        proto = request.headers.get('X-Forwarded-Proto', request.scheme)
+        return f'{proto}://{request.host}'
+    # URL de production officielle de Mindus Forge
+    return 'https://forge.indpns.com'
 
 
 @endpoint(

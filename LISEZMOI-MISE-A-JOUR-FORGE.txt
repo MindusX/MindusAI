@@ -1,0 +1,10 @@
+MISE A JOUR MINDUS FORGE - documentation, barre laterale, barre horizontale, accent vert
+
+FICHIERS (a copier a la meme place dans le projet, puis commit + push) :
+  templates/_mf_header_bar.html   barre horizontale : menu deplace en haut a droite (apres la cloche), filet et survols verts
+  templates/_mf_sidebar.html      barre laterale : textes agrandis, lien actif vert (utilisee par toutes les pages connectees)
+  templates/documentation.html    URL https://forge.indpns.com/api/v1 partout, barre laterale agrandie, accent vert, changelog v1.2
+  api_public_routes.py            la specification openapi.json annonce aussi https://forge.indpns.com
+
+Changer le vert : variable --mf-g (header + sidebar) et --dg (documentation). Vert: #00E599 (sombre) / #05875b (clair).
+Variable d'environnement PUBLIC_BASE_URL (Render) : si definie, elle reste prioritaire pour l'URL de l'API.
