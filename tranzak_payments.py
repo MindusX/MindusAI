@@ -40,9 +40,17 @@ def fulfill(payment, remote):
             or metadata.get("plan_type") != payment.plan_type):
         raise ValueError("Métadonnées de propriété de la transaction incohérentes")
     if remote.get("status") != "completed": return False
+    # Serialize fulfillment per account. Locking the stable users row also
+    # protects the first-subscription creation case (where no subscription row
+    # exists yet) and prevents two concurrent success webhooks from racing.
+    locked_user = User.query.filter_by(id=payment.user_id).with_for_update().first()
+    if not locked_user:
+        raise ValueError("Utilisateur de la transaction introuvable")
     p = TranzakPayment.query.filter_by(id=payment.id).with_for_update().first()
+    if not p:
+        raise ValueError("Paiement introuvable")
     if p.status == "paid": return True
-    sub = Subscription.query.filter_by(user_id=p.user_id).first()
+    sub = Subscription.query.filter_by(user_id=p.user_id).with_for_update().first()
     if not sub:
         sub = Subscription(user_id=p.user_id); db.session.add(sub); db.session.flush()
     now = datetime.utcnow()
@@ -75,31 +83,38 @@ def checkout():
     if method not in enabled_methods(): return jsonify(success=False, error="Cette méthode n'est pas configurée comme activée pour le compte Tranzak Mindus Forge."), 400
     if currency not in {"USD", "HTG"}: return jsonify(success=False, error="Devise invalide"), 400
     if method in {"moncash", "natcash"} and currency != "USD": return jsonify(success=False, error="Les forfaits sont tarifés en USD; sélectionnez USD pour conversion Tranzak."), 400
-    user = db.session.get(User, int(uid))
+    # Lock the account row while checking/creating checkout. On PostgreSQL this
+    # serializes simultaneous requests from the SAME account, while requests
+    # from different users remain fully concurrent. It also closes the race
+    # where two requests both see no pending checkout and create two charges.
+    user = User.query.filter_by(id=int(uid)).with_for_update().first()
     if not user: return jsonify(success=False, error="Utilisateur introuvable"), 404
     current_sub = Subscription.query.filter_by(user_id=user.id).first()
+    # A live Stripe recurring contract must not be silently duplicated by
+    # Tranzak. Users may change any Mindus Forge plan once no Stripe renewal is
+    # attached; the currently active Mindus plan itself is NOT a blocker.
     if current_sub and current_sub.stripe_subscription_id:
-        return jsonify(success=False, error="Un abonnement Stripe est encore associé à ce compte. Annulez d'abord son renouvellement dans le portail Stripe avant de basculer vers Tranzak."), 409
-    if current_sub and current_sub.plan_status == "active" and current_sub.plan_type not in {"free_tier", plan}:
-        return jsonify(success=False, error="Un autre forfait est déjà actif. Attendez son échéance ou gérez le changement de forfait avant de payer."), 409
+        db.session.rollback()
+        return jsonify(success=False, error="Un abonnement récurrent Stripe est encore associé à ce compte. Gérez ou annulez son renouvellement Stripe avant de basculer vers Tranzak."), 409
     amount = (Decimal(PLAN_AMOUNTS[plan]) / 100).quantize(Decimal("0.01"))
-    # Reuse an existing open checkout; Tranzak does not support idempotency keys.
+    # Permit one open checkout per account, regardless of its current plan.
+    # This prevents duplicate simultaneous charges for one account without
+    # limiting concurrency between different Mindus Forge users.
     from datetime import timedelta
     existing = TranzakPayment.query.filter(
         TranzakPayment.user_id == user.id,
-        TranzakPayment.plan_type == plan,
-        TranzakPayment.payment_method == method,
         TranzakPayment.status.in_(["creating", "processing", "pending", "requires_payment_method"]),
         TranzakPayment.created_at >= datetime.utcnow() - timedelta(minutes=20)
     ).order_by(TranzakPayment.created_at.desc()).first()
     if existing:
-        if existing.payment_url or (method == "card" and existing.client_secret):
+        db.session.rollback()
+        if existing.plan_type == plan and existing.payment_method == method and (existing.payment_url or (method == "card" and existing.client_secret)):
             return jsonify(success=True, reference=existing.reference, transaction_id=existing.transaction_id,
                 amount=str(existing.amount or existing.requested_amount),
                 currency=existing.currency or existing.requested_currency, payment_url=existing.payment_url,
                 client_secret=existing.client_secret, publishable_key=existing.publishable_key,
                 payment_intent_id=existing.payment_intent_id, reused=True)
-        return jsonify(success=False, error="Une création de paiement est déjà en cours. Réessayez dans quelques instants."), 409
+        return jsonify(success=False, error="Un paiement est déjà en cours pour ce compte. Terminez-le ou attendez son expiration avant de choisir un autre forfait ou moyen de paiement."), 409
     ref = "MF-" + uuid.uuid4().hex
     p = TranzakPayment(user_id=user.id, reference=ref, plan_type=plan, payment_method=method, requested_amount=amount, requested_currency=currency, status="creating")
     db.session.add(p); db.session.commit()
