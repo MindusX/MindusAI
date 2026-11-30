@@ -66,13 +66,6 @@ def fulfill(payment, remote):
     p.subscription_id, p.status, p.paid_at = sub.id, "paid", now
     db.session.commit()
     try:
-        from payments_email import send_payment_confirmation
-        send_payment_confirmation(p.user_id, kind='subscription', plan_type=p.plan_type,
-            amount_cents=int(Decimal(str(p.amount)) * 100), currency=p.currency,
-            reference=p.reference, period_end=sub.current_period_end, provider='Tranzak')
-    except Exception as email_error:
-        logger.warning("Confirmation email Tranzak non envoyée: %s", str(email_error)[:180])
-    try:
         from notification_handlers import create_subscription_notification
         create_subscription_notification(p.user_id, p.plan_type, "activated",
             details={"provider": "tranzak", "reference": p.reference})
@@ -97,12 +90,8 @@ def checkout():
     user = User.query.filter_by(id=int(uid)).with_for_update().first()
     if not user: return jsonify(success=False, error="Utilisateur introuvable"), 404
     current_sub = Subscription.query.filter_by(user_id=user.id).first()
-    # A live Stripe recurring contract must not be silently duplicated by
-    # Tranzak. Users may change any Mindus Forge plan once no Stripe renewal is
-    # attached; the currently active Mindus plan itself is NOT a blocker.
-    if current_sub and current_sub.stripe_subscription_id:
-        db.session.rollback()
-        return jsonify(success=False, error="Un abonnement récurrent Stripe est encore associé à ce compte. Gérez ou annulez son renouvellement Stripe avant de basculer vers Tranzak."), 409
+    # Gateway switching is permitted: successful payment from either provider
+    # activates the selected Mindus Forge plan immediately.
     amount = (Decimal(PLAN_AMOUNTS[plan]) / 100).quantize(Decimal("0.01"))
     # Permit one open checkout per account, regardless of its current plan.
     # This prevents duplicate simultaneous charges for one account without
