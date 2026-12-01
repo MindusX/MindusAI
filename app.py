@@ -1613,6 +1613,15 @@ force_log("🚀 [BOOT] Démarrage séquence d'initialisation...")
 force_log("🚀 [BOOT] Étape 1/7 : init_routes(app)")
 init_routes(app)
 
+# SEO public endpoints: sitemap.xml and robots.txt
+try:
+    from seo_routes import register_seo_routes
+    register_seo_routes(app)
+    force_log("🔎 Routes SEO enregistrées (/sitemap.xml, /robots.txt)")
+except Exception as seo_error:
+    force_log(f"⚠️ Erreur lors de l'enregistrement des routes SEO : {seo_error}")
+    raise
+
 # Étape 2 : Blueprints
 force_log("🚀 [BOOT] Étape 2/7 : register_blueprints()")
 register_blueprints()

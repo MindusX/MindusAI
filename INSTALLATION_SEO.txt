@@ -1,0 +1,40 @@
+# Mindus Forge — correctif SEO Sitemap
+
+Ce correctif a été préparé pour le dépôt fourni (`MindusAI-main.zip`).
+Le projet utilise Flask : aucune dépendance supplémentaire n'est nécessaire.
+
+## Fichiers inclus
+
+- `seo_routes.py` : expose `/sitemap.xml` et `/robots.txt`.
+- `app.py` : enregistre ces routes SEO après `init_routes(app)`.
+
+## Installation
+
+1. À la racine du dépôt, ajoutez `seo_routes.py`.
+2. Remplacez le `app.py` du dépôt par celui fourni dans ce correctif (il reprend le fichier fourni et ajoute uniquement l'enregistrement SEO).
+3. Committez et déployez sur Render.
+
+## Vérifications après déploiement
+
+Ouvrir ces deux adresses :
+
+- https://forge.indpns.com/sitemap.xml
+- https://forge.indpns.com/robots.txt
+
+Le sitemap doit afficher un document XML avec les pages publiques. Les pages de connexion, compte, tableau de bord et API ne sont pas ajoutées au sitemap.
+
+## Google Search Console
+
+Dans la propriété `https://forge.indpns.com/`, ouvrez **Indexation > Sitemaps**.
+Dans « Saisir l'URL du sitemap », entrez uniquement :
+
+`sitemap.xml`
+
+Puis cliquez sur **Envoyer**.
+
+## Notes importantes
+
+- Les URLs du sitemap sont limitées aux pages publiques statiques confirmées dans le code fourni.
+- Les pages dynamiques d'offres d'emploi ne sont pas incluses, car leur statut de publication/validation doit être vérifié avant de les exposer aux moteurs.
+- `robots.txt` est une consigne d'exploration, pas une protection d'accès. Les routes privées doivent rester protégées par l'authentification de l'application.
+- Les moteurs peuvent mettre du temps à explorer et indexer les URLs. L'envoi du sitemap ne garantit pas leur indexation.
