@@ -1,0 +1,53 @@
+CORRECTIF : CONNEXION GOOGLE "ETAT OAUTH INVALIDE" + ANCIENNE ADRESSE + JOURNAUX SQL
+Adresse officielle : https://forge.indpns.com   (ancienne adresse : mindushub.onrender.com)
+
+FICHIERS (a copier a la meme place dans le projet, puis commit + push ; Render redemarre tout seul)
+  domain_guard.py             NOUVEAU  adresse officielle unique, redirection de l'ancienne adresse, nettoyage de l'ancien service worker, diagnostic OAuth
+  app.py                      MODIFIE  branche domain_guard (3 petits blocs) + journaux SQL en WARNING au lieu de INFO
+  tests/test_domain_guard.py  NOUVEAU  26 tests
+  LISEZMOI-DOMAINE.txt        ce fichier
+
+PROBLEME 1 - "Etat OAuth invalide pour google" (/connect?error=invalid_state)
+  Le "state" anti-CSRF de la connexion est garde dans le cookie de session, et un cookie appartient a UN domaine.
+  L'ancienne adresse repond encore (meme service Render) : si la connexion demarre sur mindushub.onrender.com
+  (onglet, favori, application installee), le cookie est pose la-bas, mais Google renvoie sur forge.indpns.com
+  (l'URI de redirection enregistree) ou il n'existe pas -> invalid_state.
+  Vos journaux vont dans ce sens : le navigateur du telephone a encore un service worker actif sur l'ancienne
+  adresse (requete "GET /sw.js" avec le referer https://mindushub.onrender.com/sw.js, 2 s apres l'echec).
+  Correction :
+    - toute page demandee en GET sur l'ancienne adresse est redirigee (301) vers la meme page sur forge.indpns.com,
+      donc la connexion commence et finit toujours sur le meme domaine ;
+    - sur l'ancienne adresse, /sw.js renvoie un service worker de nettoyage (vide ses caches, se desinstalle,
+      envoie la fenetre vers forge.indpns.com) ;
+    - les POST (webhooks de paiement, API) ne sont PAS rediriges : ils continuent de marcher sur l'ancienne adresse ;
+    - si la variable Render SESSION_COOKIE_DOMAIN pointe vers un domaine qui n'est pas celui du site, elle est
+      ignoree (le navigateur refuserait le cookie de session) et un avertissement est ecrit au demarrage ;
+    - si un retour OAuth arrive quand meme sans state valide, une ligne claire est ecrite dans les journaux :
+      "OAuth /auth/google/callback : retour sans state valide - host=... cookie_session_recu=... state_en_session=..."
+      (aucune valeur secrete n'est journalisee).
+
+PROBLEME 2 - journaux Render noyes sous les requetes SQL
+  app.py mettait SQLAlchemy a INFO : chaque requete du superviseur Forge (une dizaine toutes les 20 s, sur chacun
+  des 2 workers) etait ecrite dans les journaux et cachait les vraies erreurs. Maintenant WARNING par defaut.
+  Pour revoir le SQL temporairement : variable Render SQL_LOG_LEVEL=INFO (puis la supprimer).
+
+APRES LE DEPLOIEMENT
+  1. Ouvrir https://mindushub.onrender.com/connect : doit renvoyer vers https://forge.indpns.com/connect.
+  2. Se connecter avec Google depuis forge.indpns.com.
+  3. Telephone : l'application installee depuis l'ancienne adresse se nettoie a sa prochaine ouverture ;
+     le plus propre est de la supprimer puis de l'installer a nouveau depuis https://forge.indpns.com/download.
+  4. Verifier sur Render (Environment) que ces variables pointent bien vers forge.indpns.com ou sont absentes :
+       BASE_URL, OAUTH_REDIRECT_BASE, GOOGLE_REDIRECT_URI, DASHBOARD_URL, INDPNS_REDIRECT_URI
+       SESSION_COOKIE_DOMAIN : absente, ou ".indpns.com"
+  5. Google Cloud Console : URI de redirection https://forge.indpns.com/auth/google/callback.
+     GitHub / GitLab / Bitbucket : meme chose avec /auth/<plateforme>/callback.
+  6. Quand c'est possible, remplacer l'ancienne adresse par forge.indpns.com dans les webhooks (Tranzak, Stripe...).
+
+VARIABLES FACULTATIVES (les valeurs par defaut conviennent)
+  CANONICAL_HOST    adresse officielle (defaut : forge.indpns.com)
+  LEGACY_HOSTS      anciennes adresses a rediriger, separees par des virgules (defaut : mindushub.onrender.com + l'adresse
+                    onrender.com que Render renseigne dans RENDER_EXTERNAL_HOSTNAME)
+  DOMAIN_REDIRECT=0 desactive les redirections (retour arriere sans toucher au code)
+  SQL_LOG_LEVEL     WARNING (defaut) ou INFO
+
+TESTS : python -m unittest tests.test_domain_guard -v

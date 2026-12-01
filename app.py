@@ -27,8 +27,13 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
 
-logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
-logging.getLogger('sqlalchemy.engine.Engine').setLevel(logging.INFO)
+# Requêtes SQL : à INFO, SQLAlchemy écrit CHAQUE requête dans les journaux Render (le superviseur Forge en lance
+# une dizaine toutes les 20 s sur chaque worker) et noie les vraies erreurs. WARNING par défaut ; pour déboguer
+# temporairement, mettre SQL_LOG_LEVEL=INFO dans les variables Render (sans toucher au code).
+SQL_LOG_LEVEL = os.environ.get('SQL_LOG_LEVEL', 'WARNING').upper()
+_sql_level = getattr(logging, SQL_LOG_LEVEL, logging.WARNING)
+logging.getLogger('sqlalchemy.engine').setLevel(_sql_level)
+logging.getLogger('sqlalchemy.engine.Engine').setLevel(_sql_level)
 
 jobs_logger = logging.getLogger('jobs_routes')
 jobs_logger.setLevel(logging.DEBUG)
@@ -87,6 +92,11 @@ app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = 3600 * 24 * 7
 
+# Une seule adresse officielle (forge.indpns.com) : redirige l'ancienne adresse onrender.com, nettoie son ancien
+# service worker et journalise les retours OAuth sans « state » valide. Voir domain_guard.py.
+import domain_guard
+domain_guard.init_app(app)
+
 
 @app.teardown_request
 def _reset_ai_cost_context(_exc=None):
@@ -100,7 +110,10 @@ def _reset_ai_cost_context(_exc=None):
 # ============================================================
 # CONFIGURATION SSO (écoute sur le domaine .indpns.com si disponible)
 # ============================================================
-session_cookie_domain = os.environ.get('SESSION_COOKIE_DOMAIN')
+session_cookie_domain, _cookie_domain_warning = domain_guard.validate_cookie_domain(
+    os.environ.get('SESSION_COOKIE_DOMAIN'), app.config['CANONICAL_HOST'])
+if _cookie_domain_warning:
+    force_log("⚠️ " + _cookie_domain_warning)
 if session_cookie_domain:
     app.config['SESSION_COOKIE_DOMAIN'] = session_cookie_domain
     force_log(f"🍪 SESSION_COOKIE_DOMAIN configuré: {session_cookie_domain}")
