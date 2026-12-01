@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
   <title>{{ _("Mindus Forge · Sign In") }}</title>
-  <meta name="description" content="{{ _('Create an account or sign in to Mindus Forge with your email, Indpns, GitHub, GitLab or Bitbucket and start forging your code.') }}">
+  <meta name="description" content="{{ _('Create an account or sign in to Mindus Forge with your email, Google, Indpns, GitHub, GitLab or Bitbucket and start forging your code.') }}">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
@@ -583,7 +583,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
   .success-message { background: rgba(52, 199, 89, 0.1); border: 1px solid rgba(52, 199, 89, 0.3); color: #86efac; padding: .75rem 1rem; border-radius: 4px; margin-bottom: 1rem; font-size: .875rem; }
   .auth-sep { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; color: var(--text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
   .auth-sep::before, .auth-sep::after { content: ""; flex: 1; height: 1px; background: var(--border-color); }
-  .oauth-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .oauth-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
   .oauth-icon { display: flex; align-items: center; justify-content: center; height: 52px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: all .2s ease; text-decoration: none; }
   .oauth-icon:hover { background: var(--bg-card-hover); border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5); }
   .oauth-icon:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
@@ -721,6 +721,12 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
               {{ _("Security validation failed. Please try again.") }}
             {% elif request.args.get('error') == 'invalid_link' %}
               {{ _("This link is invalid or has expired.") }}
+            {% elif request.args.get('error') == 'google_not_configured' %}
+              {{ _("Google sign-in is not available yet. Please use another method.") }}
+            {% elif request.args.get('error') == 'email_not_verified' %}
+              {{ _("Your Google email address is not verified. Verify it with Google, then try again.") }}
+            {% elif request.args.get('error') == 'domain_not_allowed' %}
+              {{ _("This Google account is not allowed. Use an account from the authorized organization.") }}
             {% elif request.args.get('error') == 'email_in_use' %}
               {{ _("This email address is already used by another account. Sign in with the method you used to create it.") }}
             {% else %}
@@ -847,12 +853,15 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           </form>
 
           <!-- ============================================================ -->
-          <!-- 4 BOUTONS DE CONNEXION : logo seul, alignés horizontalement   -->
+          <!-- 5 BOUTONS DE CONNEXION : logo seul, alignés horizontalement   -->
           <!-- ============================================================ -->
           <div class="auth-sep"><span>{{ _("or") }}</span></div>
           <div class="oauth-row" role="group" aria-label="{{ _('Continue with another account') }}">
             <a href="/auth/indpns" class="oauth-icon" aria-label="Indpns" title="Indpns">
               <img src="https://i.postimg.cc/Dy6tfyjN/pns-by-mindus.png" alt="">
+            </a>
+            <a href="/auth/google" class="oauth-icon" aria-label="Google" title="Google">
+              <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/google/google-original.svg" alt="">
             </a>
             <a href="/auth/github" class="oauth-icon" aria-label="GitHub" title="GitHub">
               <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="" class="icon-github">
@@ -909,7 +918,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           </div>
           <h3 class="text-lg font-bold text-white mb-3">{{ _("OAuth 2.0 Standard") }}</h3>
           <p class="text-sm text-gray-400 leading-relaxed">
-            {{ _("With Indpns, GitHub, GitLab or Bitbucket, we never see your password: authentication happens on their servers. With an email account, your password is stored only as a salted hash, never in clear text.") }}
+            {{ _("With Google, Indpns, GitHub, GitLab or Bitbucket, we never see your password: authentication happens on their servers. With an email account, your password is stored only as a salted hash, never in clear text.") }}
           </p>
         </div>
 
