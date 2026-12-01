@@ -188,6 +188,21 @@ class TestOAuthDiagnostics(unittest.TestCase):
             logger.removeHandler(handler)
         self.assertEqual([r for r in records if r.levelno >= logging.WARNING], [])
 
+    def test_provider_error_callback_is_not_reported_as_a_state_problem(self):
+        # ex. Bitbucket : error=invalid_scope — routes.py journalise déjà l'erreur, le state n'est pas vérifié
+        import logging
+        logger = logging.getLogger('domain_guard')
+        records = []
+        handler = logging.Handler()
+        handler.emit = records.append
+        logger.addHandler(handler)
+        try:
+            r = self.client.get('/auth/google/callback?error=invalid_scope&state=abc', base_url=f'https://{NEW}')
+        finally:
+            logger.removeHandler(handler)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual([x for x in records if x.levelno >= logging.WARNING], [])
+
     def test_state_value_is_never_logged(self):
         secret = 'SUPER-SECRET-STATE-VALUE'
         with self.assertLogs('domain_guard', level='WARNING') as cm:
