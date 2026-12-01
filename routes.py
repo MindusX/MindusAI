@@ -1226,6 +1226,8 @@ def init_routes(app):
             'state': state,
             'response_type': 'code'
         }
+        if not scope:
+            params.pop('scope')        # Bitbucket Cloud : permissions définies sur le consumer, jamais dans l'URL
         
         if platform == 'bitbucket':
             params['response_type'] = 'code'

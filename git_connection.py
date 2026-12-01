@@ -328,6 +328,8 @@ def build_authorize_url(base_url: str, provider: str, state: str) -> Optional[st
         return None
     params = {'client_id': cfg['client_id'], 'redirect_uri': f"{base_url.rstrip('/')}/auth/{provider}/callback",
               'scope': cfg['scope'], 'state': state, 'response_type': 'code'}
+    if not params['scope']:
+        params.pop('scope')           # Bitbucket Cloud : permissions définies sur le consumer, jamais dans l'URL
     return f"{cfg['authorize_url']}?{urlencode(params)}"
 
 

@@ -147,6 +147,8 @@ def _redirect_url(canonical):
 
 def _log_oauth_callback_problem(host, canonical):
     """Écrit pourquoi un retour OAuth n'a pas de « state » valide (rien n'est modifié, aucun secret n'est journalisé)."""
+    if request.args.get('error'):
+        return        # le fournisseur renvoie une erreur (ex. invalid_scope) : routes.py la journalise, le state n'est pas vérifié
     state_url = request.args.get('state')
     state_session = session.get('oauth_state')
     if state_session and state_url and state_session == state_url:

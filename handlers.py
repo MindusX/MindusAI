@@ -78,7 +78,10 @@ OAUTH_CONFIG = {
         'token_url': 'https://bitbucket.org/site/oauth2/access_token',
         'userinfo_url': 'https://api.bitbucket.org/2.0/user',
         'emails_url': 'https://api.bitbucket.org/2.0/user/emails',
-        'scope': 'account email repository write',
+        # Bitbucket Cloud : les permissions sont celles cochées sur le CONSUMER (Workspace settings > OAuth consumers) ;
+        # le paramètre `scope` de la demande est vérifié mais ignoré, et « write » n'est pas un scope valide
+        # (→ invalid_scope : Unknown scope: write). On n'envoie donc aucun scope.
+        'scope': '',
         'client_id': None,
         'client_secret': None
     },

@@ -1,0 +1,27 @@
+CORRECTIF : CONNEXION BITBUCKET  ->  "invalid_scope - Unknown scope: write"
+(ce zip contient aussi le correctif precedent "domaine" : il le remplace, copiez tout)
+
+FICHIERS (a copier a la meme place dans le projet, puis commit + push ; Render redemarre tout seul)
+  handlers.py                 MODIFIE  Bitbucket : scope vide (l'ancien "account email repository write" contenait "write", qui n'existe pas)
+  routes.py                   MODIFIE  connexion /auth/bitbucket : le parametre scope n'est plus envoye s'il est vide
+  git_connection.py           MODIFIE  "connecter une plateforme" (/integrations) : idem
+  domain_guard.py             MODIFIE  plus de faux avertissement "state" quand le fournisseur renvoie lui-meme une erreur
+  app.py, tests/test_domain_guard.py, LISEZMOI-DOMAINE.txt   inchanges depuis le zip precedent (27 tests)
+
+CAUSE
+  Bitbucket Cloud ne lit pas les scopes dans l'URL : les permissions sont celles cochees sur le CONSUMER.
+  Il verifie quand meme que les noms envoyes existent, et "write" n'est pas un scope Bitbucket -> invalid_scope.
+  Maintenant l'URL est :  https://bitbucket.org/site/oauth2/authorize?client_id=...&redirect_uri=...&state=...&response_type=code
+
+A FAIRE DANS BITBUCKET (Workspace settings > OAuth consumers > votre consumer > Edit)
+  Callback URL : https://forge.indpns.com/auth/bitbucket/callback   (identique, sans "/" final)
+  Permissions a cocher :
+    Account      : Email, Read
+    Repositories : Read, Write
+  (c'est ce qui remplace l'ancien scope "account email repository write")
+  Les permissions du consumer sont figees au moment de l'autorisation : si vous les changez, deconnectez puis
+  reconnectez Bitbucket dans Mindus Forge pour obtenir un nouveau jeton.
+
+SUR RENDER : BITBUCKET_CLIENT_ID = la Key du consumer, BITBUCKET_CLIENT_SECRET = son Secret.
+
+TESTS : python -m unittest tests.test_domain_guard tests.test_git_connection
