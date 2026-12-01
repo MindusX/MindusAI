@@ -1,0 +1,44 @@
+CONNEXION / INSCRIPTION AVEC GOOGLE + URL OFFICIELLE https://forge.indpns.com
+
+FICHIERS (a copier a la meme place dans le projet, puis commit + push) :
+  google_auth.py              NOUVEAU  tout le flux Google (config, URL, echange du code, profil verifie)
+  app.py                      lit les variables GOOGLE_*, journal de demarrage, URL par defaut = forge.indpns.com
+  handlers.py                 'google' ajoute a OAUTH_CONFIG + statistiques admin ; URL par defaut = forge.indpns.com
+  routes.py                   /auth/google et /auth/google/callback
+  sso_routes.py, model_catalog.py   URL par defaut = forge.indpns.com
+  templates/conect.html       bouton Google (5 boutons) + messages d'erreur
+  templates/privacy.html      paragraphe "Sign in with Google" (exige par la verification Google)
+  templates/admin_dashboard.html   le graphique des plateformes compte maintenant Google et Indpns
+  tests/test_google_auth.py   18 tests
+
+VARIABLES D'ENVIRONNEMENT A AJOUTER SUR RENDER
+  Obligatoires :
+    GOOGLE_CLIENT_ID          xxxx.apps.googleusercontent.com
+    GOOGLE_CLIENT_SECRET      GOCSPX-xxxx
+  Recommandee (deja correcte par defaut) :
+    GOOGLE_REDIRECT_URI       https://forge.indpns.com/auth/google/callback
+  Facultatives (pour piloter Google plus tard, sans toucher au code) :
+    GOOGLE_SCOPES             permissions en plus de "openid email profile" (separees par des espaces)
+    GOOGLE_ACCESS_TYPE        online (defaut) ou offline (donne un refresh_token pour appeler les API Google plus tard)
+    GOOGLE_PROMPT             select_account (defaut) ou consent
+    GOOGLE_HOSTED_DOMAIN      ex. monentreprise.com : n'accepte que ce domaine Google Workspace
+
+ADRESSES PAR DEFAUT (a verifier sur Render : si ces variables existent deja, leur valeur gagne)
+    BASE_URL=https://forge.indpns.com   OAUTH_REDIRECT_BASE=https://forge.indpns.com
+    DASHBOARD_URL=https://forge.indpns.com/dashboard   INDPNS_REDIRECT_URI=https://forge.indpns.com/auth/indpns/callback
+
+GOOGLE CLOUD CONSOLE (console.cloud.google.com)
+  1. APIs et services > Ecran de consentement OAuth : type Externe ; nom Mindus Forge ; lien de confidentialite
+     https://forge.indpns.com/privacy ; conditions https://forge.indpns.com/terme ; domaine autorise indpns.com.
+     Scopes : openid, email, profile (ils ne demandent PAS de verification Google). Puis "Publier l'application".
+  2. Identifiants > Creer des identifiants > ID client OAuth > Application Web.
+       Origines JavaScript autorisees :  https://forge.indpns.com
+       URI de redirection autorises  :  https://forge.indpns.com/auth/google/callback
+     (identique au caractere pres a GOOGLE_REDIRECT_URI ; pas de "/" final)
+  3. Copier l'ID client et le secret dans GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, puis redemarrer le service.
+  Au demarrage, le journal affiche "OAUTH GOOGLE : CONFIGURE" avec l'URI de redirection a declarer.
+
+AUTRES PLATEFORMES : l'URI de redirection de GitHub, GitLab, Bitbucket et Indpns doit aussi devenir
+  https://forge.indpns.com/auth/<plateforme>/callback  (ou garder l'ancienne via OAUTH_REDIRECT_BASE / INDPNS_REDIRECT_URI).
+
+TESTS : python -m unittest tests.test_google_auth

@@ -81,7 +81,7 @@ PROVIDERS = {
         'auth_header': 'Authorization',
         'auth_prefix': 'Bearer',
         'extra_headers': {
-            'HTTP-Referer': 'https://mindushub.onrender.com',
+            'HTTP-Referer': 'https://forge.indpns.com',
             'X-Title': 'Mindus Forge',
         },
         'chat_path': '/chat/completions',

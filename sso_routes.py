@@ -376,12 +376,12 @@ def sso_info():
         {
             "service": "mindus-forge",
             "sso_enabled": true,
-            "issue_token_endpoint": "https://mindushub.onrender.com/api/sso/issue-token",
+            "issue_token_endpoint": "https://forge.indpns.com/api/sso/issue-token",
             "allowed_hosts": [...],
             "jwt_expiration_minutes": 5
         }
     """
-    base_url = current_app.config.get('BASE_URL', 'https://mindushub.onrender.com')
+    base_url = current_app.config.get('BASE_URL', 'https://forge.indpns.com')
     sso_enabled = bool(current_app.config.get('JWT_SECRET_KEY'))
 
     return jsonify({

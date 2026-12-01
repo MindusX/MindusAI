@@ -35,6 +35,7 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕 OAUTH INDPNS (ÉCOSYSTÈME) :
     - oauth_login(platform='indpns') : construit l'URL OIDC + PKCE
     - oauth_callback(platform='indpns') : échange code → tokens → userinfo
+    - oauth_login/oauth_callback(platform='google') : OIDC + PKCE, voir google_auth.py
 
 🔥 MODEL CATALOG (Phase 1) :
     - POST /api/gemini/chat/message         → lit model_id et le passe à ChatEngine
@@ -1119,7 +1120,7 @@ def init_routes(app):
             return redirect(url_for('git_integration.connect_start', provider=git_platform))
         # Compte e-mail (ou Indpns sans plateforme connectée) : il n'y a rien à « reconnecter » côté connexion.
         platform = session.get('account_platform') or session.get('user_platform')
-        if platform in ('github', 'gitlab', 'bitbucket', 'indpns'):
+        if platform in ('github', 'gitlab', 'bitbucket', 'indpns', 'google'):
             session.clear()
             return redirect(url_for('oauth_login', platform=platform))
         return redirect(url_for('git_integration.integrations_page'))
@@ -1186,6 +1187,22 @@ def init_routes(app):
                 traceback.print_exc()
                 return redirect(url_for('connect', error='server_error'))
         
+        # ============================================================
+        # GOOGLE (OpenID Connect + PKCE) — voir google_auth.py
+        # ============================================================
+        if platform == 'google':
+            import google_auth
+            if not google_auth.is_configured(app):
+                logger.error("❌ Google non configuré (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET)")
+                return redirect(url_for('connect', error='google_not_configured'))
+            state = generate_state_token()
+            code_verifier, code_challenge = generate_pkce_pair()
+            session['oauth_state'] = state
+            session['oauth_platform'] = 'google'
+            session['google_code_verifier'] = code_verifier
+            logger.info("🔐 Redirection OAuth Google")
+            return redirect(google_auth.build_authorize_url(app, state, code_challenge))
+
         # ============================================================
         # CAS STANDARD : GITHUB / GITLAB / BITBUCKET
         # ============================================================
@@ -1382,6 +1399,72 @@ def init_routes(app):
                 # 10. Redirection vers le dashboard
                 return redirect(app.config['DASHBOARD_URL'])
             
+            # ============================================================
+            # GOOGLE (OpenID Connect + PKCE) — voir google_auth.py
+            # ============================================================
+            if platform == 'google':
+                import google_auth
+                code_verifier = session.pop('google_code_verifier', None)
+                if not code_verifier:
+                    logger.error("❌ code_verifier PKCE manquant pour Google")
+                    return redirect(url_for('connect', error='invalid_state'))
+
+                tokens, token_error = google_auth.exchange_code(app, code, code_verifier)
+                if token_error or not tokens:
+                    logger.error(f"❌ Erreur échange tokens Google : {token_error}")
+                    return redirect(url_for('connect', error='token_error'))
+                access_token = tokens.get('access_token')
+                refresh_token = tokens.get('refresh_token')     # fourni seulement si GOOGLE_ACCESS_TYPE=offline
+
+                user_data, profile_error = google_auth.fetch_profile(app, access_token)
+                if not user_data:
+                    logger.error(f"❌ Profil Google refusé : {profile_error}")
+                    return redirect(url_for('connect', error=profile_error or 'userinfo_error'))
+
+                user_data['access_token'] = access_token
+                if refresh_token:           # Google n'en renvoie un qu'à l'accord : on n'écrase pas l'ancien par du vide
+                    user_data['refresh_token'] = refresh_token
+
+                try:
+                    baserow_user = create_or_update_user(app, user_data, 'google')
+                except EmailAlreadyUsed:
+                    return redirect(url_for('connect', error='email_in_use'))
+                if not baserow_user:
+                    logger.error("❌ Erreur création/mise à jour utilisateur Google")
+                    return redirect(url_for('connect', error='database_error'))
+
+                session['user_id'] = baserow_user.get('id')
+                session['user_email'] = user_data['email']
+                session['user_name'] = user_data.get('name') or user_data.get('username')
+                session['user_platform'] = 'google'
+                session['user_avatar'] = user_data.get('avatar_url')
+                session['access_token'] = access_token
+                session['logged_in'] = True
+                session['has_custom_email'] = False
+                session.permanent = True
+
+                for key, value in get_default_settings().items():
+                    if key not in session:
+                        session[key] = value
+
+                try:
+                    from payments_handlers import reset_monthly_quotas
+                    if baserow_user.get('id'):
+                        reset_monthly_quotas(baserow_user.get('id'))
+                except Exception as reset_error:
+                    logger.warning(f"⚠️ Erreur reset mensuel des quotas: {reset_error}")
+
+                try:    # Google n'est pas une plateforme Git : on garde la plateforme Git déjà connectée, s'il y en a une
+                    import git_connection as _gc
+                    _u = User.query.get(session['user_id'])
+                    if _u:
+                        _gc.apply_to_session(_u, login={'platform': 'google', 'token': access_token, 'user_data': user_data})
+                except Exception as _git_err:
+                    logger.warning(f"⚠️ Plateforme Git non synchronisée: {_git_err}")
+
+                logger.info(f"✅ Connexion Google réussie : user_id={session.get('user_id')}")
+                return redirect(app.config['DASHBOARD_URL'])
+
             # ============================================================
             # CAS STANDARD : GITHUB / GITLAB / BITBUCKET
             # ============================================================
@@ -1597,7 +1680,7 @@ def init_routes(app):
         platform = session.get('user_platform')
         
         repos = []
-        if access_token and platform and platform != 'indpns':
+        if access_token and platform and platform not in ('indpns', 'google'):
             repos = get_user_repos(platform, access_token, limit=6)
         
         stats = {

@@ -123,7 +123,7 @@ app.config['BITBUCKET_CLIENT_SECRET'] = os.environ.get('BITBUCKET_CLIENT_SECRET'
 INDPNS_DEFAULT_AUTHORIZE_URL = 'https://authprime-uccr.onrender.com/oauth/authorize'
 INDPNS_DEFAULT_TOKEN_URL = 'https://authprime-uccr.onrender.com/oauth/token'
 INDPNS_DEFAULT_USERINFO_URL = 'https://authprime-uccr.onrender.com/oauth/userinfo'
-INDPNS_DEFAULT_REDIRECT_URI = 'https://mindushub.onrender.com/auth/indpns/callback'
+INDPNS_DEFAULT_REDIRECT_URI = 'https://forge.indpns.com/auth/indpns/callback'
 
 app.config['INDPNS_CLIENT_ID'] = os.environ.get('INDPNS_CLIENT_ID')
 app.config['INDPNS_CLIENT_SECRET'] = os.environ.get('INDPNS_CLIENT_SECRET')
@@ -168,6 +168,28 @@ else:
         force_log("   - INDPNS_CLIENT_SECRET")
     force_log("   Le bouton 'Continue with Indpns' ne fonctionnera pas.")
     force_log("=" * 60)
+
+# ============================================================
+# CONFIGURATION OAUTH GOOGLE (créer un compte / se connecter avec Google)
+# Variables : GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (obligatoires) ; GOOGLE_REDIRECT_URI, GOOGLE_SCOPES,
+# GOOGLE_ACCESS_TYPE, GOOGLE_PROMPT, GOOGLE_HOSTED_DOMAIN (facultatives) — voir google_auth.py
+# ============================================================
+import google_auth
+google_auth.configure_app(app, os.environ)
+_google_status = google_auth.status(app)
+force_log("=" * 60)
+if _google_status['configured']:
+    force_log("🔐 OAUTH GOOGLE : ✅ CONFIGURÉ")
+    force_log(f"   Client ID        : {_google_status['client_id']}")
+    force_log(f"   Redirect URI     : {_google_status['redirect_uri']}   (à déclarer dans Google Cloud)")
+    force_log(f"   Scopes           : {_google_status['scopes']}")
+    force_log(f"   Access type      : {_google_status['access_type']}  ·  Prompt : {_google_status['prompt']}")
+    if _google_status['hosted_domain']:
+        force_log(f"   Domaine imposé   : {_google_status['hosted_domain']}")
+else:
+    force_log("🔐 OAUTH GOOGLE : ❌ NON CONFIGURÉ — variables manquantes sur Render : " + ", ".join(_google_status['missing']))
+    force_log("   Le bouton 'Google' de la page de connexion ne fonctionnera pas.")
+force_log("=" * 60)
 
 # Configuration Stripe
 app.config['STRIPE_SECRET_KEY'] = os.environ.get('STRIPE_SECRET_KEY')
@@ -278,9 +300,9 @@ app.config['DEEPSEEK_API_KEY'] = os.environ.get('DEEPSEEK_API_KEY')
 app.config['GITHUB_PAT_TOKEN'] = os.environ.get('GITHUB_PAT_TOKEN')
 
 # URLs de redirection
-app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'https://mindushub.onrender.com')
-app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindushub.onrender.com/dashboard')
-app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://mindushub.onrender.com')
+app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'https://forge.indpns.com')
+app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://forge.indpns.com/dashboard')
+app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://forge.indpns.com')
 
 # ============================================================
 # 🆕 CONFIGURATION DES PROVIDERS IA (multi-provider)
@@ -1635,6 +1657,7 @@ if app.config['GITHUB_CLIENT_ID']:
 force_log(f"🔐 OAuth GitLab: {'✅' if app.config['GITLAB_CLIENT_ID'] else '❌'}")
 force_log(f"🔐 OAuth Bitbucket: {'✅' if app.config['BITBUCKET_CLIENT_ID'] else '❌'}")
 force_log(f"🔐 OAuth Indpns: {'✅' if app.config['INDPNS_CLIENT_ID'] else '❌'}")
+force_log(f"🔐 OAuth Google: {'✅' if google_auth.is_configured(app) else '❌'}")
 
 if app.config['INDPNS_CLIENT_ID']:
     force_log(f"   ├─ Redirect URI : {app.config['INDPNS_REDIRECT_URI']}")
@@ -1718,9 +1741,9 @@ force_log("🔐 SSO ÉCOSYSTÈME INDPNS")
 force_log("=" * 80)
 if app.config.get('JWT_SECRET_KEY'):
     force_log(f"🔐 JWT Secret Key: ✅ configurée")
-    force_log(f"🌐 Issue Token Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/issue-token")
-    force_log(f"🌐 Whoami Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/whoami")
-    force_log(f"🌐 SSO Info Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/info")
+    force_log(f"🌐 Issue Token Endpoint: {app.config.get('BASE_URL', 'https://forge.indpns.com')}/api/sso/issue-token")
+    force_log(f"🌐 Whoami Endpoint: {app.config.get('BASE_URL', 'https://forge.indpns.com')}/api/sso/whoami")
+    force_log(f"🌐 SSO Info Endpoint: {app.config.get('BASE_URL', 'https://forge.indpns.com')}/api/sso/info")
 else:
     force_log("🔐 JWT Secret Key: ❌ NON configurée")
 

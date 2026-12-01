@@ -82,6 +82,18 @@ OAUTH_CONFIG = {
         'client_id': None,
         'client_secret': None
     },
+    # GOOGLE (OpenID Connect + PKCE) : valeurs complétées par google_auth.apply_config() depuis GOOGLE_*
+    'google': {
+        'authorize_url': 'https://accounts.google.com/o/oauth2/v2/auth',
+        'token_url': 'https://oauth2.googleapis.com/token',
+        'userinfo_url': 'https://openidconnect.googleapis.com/v1/userinfo',
+        'scope': 'openid email profile',
+        'client_id': None,
+        'client_secret': None,
+        'is_oidc': True,
+        'use_pkce': True,
+        'id_token_claim': 'sub',
+    },
     # 🆕🆕🆕 OAUTH INDPNS (ÉCOSYSTÈME)
     'indpns': {
         'authorize_url': 'https://authprime-uccr.onrender.com/oauth/authorize',
@@ -171,6 +183,17 @@ def update_oauth_config(app):
     if app.config.get('INDPNS_SCOPE'):
         OAUTH_CONFIG['indpns']['scope'] = app.config['INDPNS_SCOPE']
     
+    # Google (OIDC)
+    try:
+        import google_auth
+        google_auth.apply_config(app, OAUTH_CONFIG)
+        if OAUTH_CONFIG['google']['client_id'] and OAUTH_CONFIG['google']['client_secret']:
+            logger.info("   🔐 Google : ✅ configuré")
+        else:
+            logger.warning("   🔐 Google : ❌ NON configuré (GOOGLE_CLIENT_ID ou GOOGLE_CLIENT_SECRET manquant)")
+    except Exception as _g_err:
+        logger.warning(f"   🔐 Google : configuration ignorée ({_g_err})")
+
     logger.info("Configuration OAuth mise à jour")
     
     # Log de vérification Indpns
@@ -2298,7 +2321,7 @@ def get_admin_stats() -> dict:
         admin_users = User.query.filter_by(is_admin=True).count()
         
         users_by_platform = {}
-        platforms = ['github', 'gitlab', 'bitbucket', 'indpns']
+        platforms = ['github', 'gitlab', 'bitbucket', 'indpns', 'google']
         for platform in platforms:
             count = User.query.filter_by(platform=platform).count()
             users_by_platform[platform] = count
@@ -3386,7 +3409,7 @@ def build_indpns_authorize_url(app) -> Tuple[str, str]:
     # Récupère redirect_uri
     redirect_uri = app.config.get(
         'INDPNS_REDIRECT_URI',
-        'https://mindushub.onrender.com/auth/indpns/callback'
+        'https://forge.indpns.com/auth/indpns/callback'
     )
     
     # Construit l'URL
@@ -3435,7 +3458,7 @@ def exchange_indpns_code_for_tokens(
     
     redirect_uri = app.config.get(
         'INDPNS_REDIRECT_URI',
-        'https://mindushub.onrender.com/auth/indpns/callback'
+        'https://forge.indpns.com/auth/indpns/callback'
     )
     
     token_data = {
