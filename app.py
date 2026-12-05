@@ -1031,6 +1031,13 @@ def register_blueprints():
         force_log(f"⚠️ Erreur blueprint PWA: {e}")
 
     try:
+        from studio_contact_routes import studio_contact_bp
+        app.register_blueprint(studio_contact_bp)
+        force_log("✉️ Blueprint formulaires de contact enregistré (/api/forms/<site>/contact — Studio INDPNS)")
+    except Exception as e:
+        force_log(f"⚠️ Erreur blueprint formulaires de contact: {e}")
+
+    try:
         from admin_routes import admin_bp
         app.register_blueprint(admin_bp)
         force_log("👑 Blueprint Admin enregistré (préfixe /admin)")

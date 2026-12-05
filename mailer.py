@@ -65,19 +65,22 @@ def _clean_header(value: str) -> str:
     return ' '.join(str(value or '').replace('\r', ' ').replace('\n', ' ').split())
 
 
-def send_mail(to: str, subject: str, text_body: str, html_body: str = '') -> bool:
+def send_mail(to: str, subject: str, text_body: str, html_body: str = '', reply_to: str = '') -> bool:
     try:
         to_addr = parseaddr(_clean_header(to))[1]
         if not to_addr or '@' not in to_addr:
             return False
         subject = _clean_header(subject)[:200]
+        reply_addr = parseaddr(_clean_header(reply_to))[1] if reply_to else ''
+        if reply_addr and '@' not in reply_addr:
+            reply_addr = ''
         kind = provider()
         if kind == 'resend':
-            return _send_resend(to_addr, subject, text_body, html_body)
+            return _send_resend(to_addr, subject, text_body, html_body, reply_addr)
         if kind == 'brevo':
-            return _send_brevo(to_addr, subject, text_body, html_body)
+            return _send_brevo(to_addr, subject, text_body, html_body, reply_addr)
         if kind == 'smtp':
-            return _send_smtp(to_addr, subject, text_body, html_body)
+            return _send_smtp(to_addr, subject, text_body, html_body, reply_addr)
         logger.warning("mailer: aucun fournisseur d'e-mail configuré (RESEND_API_KEY ou SMTP_HOST + MAIL_FROM)")
         return False
     except Exception as e:
@@ -92,8 +95,10 @@ def send_mail(to: str, subject: str, text_body: str, html_body: str = '') -> boo
         return False
 
 
-def _send_resend(to_addr, subject, text_body, html_body) -> bool:
+def _send_resend(to_addr, subject, text_body, html_body, reply_to='') -> bool:
     payload = {'from': _from_addr(), 'to': [to_addr], 'subject': subject, 'text': text_body}
+    if reply_to:
+        payload['reply_to'] = reply_to
     if html_body:
         payload['html'] = html_body
     req = urllib.request.Request(
@@ -107,13 +112,15 @@ def _send_resend(to_addr, subject, text_body, html_body) -> bool:
     return ok
 
 
-def _send_brevo(to_addr, subject, text_body, html_body) -> bool:
+def _send_brevo(to_addr, subject, text_body, html_body, reply_to='') -> bool:
     """API HTTPS de Brevo (port 443 : fonctionne sur Render gratuit). L'expéditeur MAIL_FROM doit être validé dans Brevo."""
     name, addr = parseaddr(_from_addr())
     sender = {'email': addr}
     if name:
         sender['name'] = name
     payload = {'sender': sender, 'to': [{'email': to_addr}], 'subject': subject, 'textContent': text_body}
+    if reply_to:
+        payload['replyTo'] = {'email': reply_to}
     if html_body:
         payload['htmlContent'] = html_body
     req = urllib.request.Request(
@@ -127,9 +134,11 @@ def _send_brevo(to_addr, subject, text_body, html_body) -> bool:
     return ok
 
 
-def _send_smtp(to_addr, subject, text_body, html_body) -> bool:
+def _send_smtp(to_addr, subject, text_body, html_body, reply_to='') -> bool:
     msg = EmailMessage()
     msg['From'] = _from_addr()
+    if reply_to:
+        msg['Reply-To'] = reply_to
     msg['To'] = to_addr
     msg['Subject'] = subject
     msg.set_content(text_body)

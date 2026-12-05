@@ -1,0 +1,13 @@
+CORRECTION — Mindus Forge, formulaire de contact Studio
+
+Problème trouvé : les fichiers ont été copiés dans un sous-dossier "forge/" du projet.
+Render ne lit que les fichiers à la RACINE (Dockerfile : COPY *.py ./), donc le nouveau code n'était pas chargé
+et /api/forms/ping répondait "Not Found". Ton app.py et ton mailer.py étaient restés identiques à l'ancienne version.
+
+À FAIRE
+1. Décompresse ce zip directement à la RACINE du projet Forge (à côté de app.py), en acceptant de remplacer
+   app.py et mailer.py. Fichiers : app.py, mailer.py, studio_contact_routes.py, models_forms.py, tests/test_studio_contact.py.
+2. SUPPRIME du projet : le dossier "forge/" (y compris les fichiers parasites "H" et "tests/#U2713") et le dossier "studio/".
+3. Commit + push, puis vérifie le redéploiement sur Render.
+4. Dans les logs : "Blueprint formulaires de contact enregistré". Puis https://forge.indpns.com/api/forms/ping doit afficher {"ok":true}.
+5. Variable Render à ajouter : FORMS_STUDIO_TO = l'adresse qui reçoit les messages (voir .env.forms.example).
