@@ -270,3 +270,38 @@ def send_action_code_email(to: str, first_name: str, code: str, action: str, min
             f'<p style="line-height:1.55;color:#555;font-size:13px;margin:0">Valid for {int(minutes)} minutes, works once. '
             f'If this was not you, ignore this message and change your password. Never share this code.</p></div>')
     return send_mail(to, subject, text, body)
+
+
+def send_vip_code_email(to: str, first_name: str, code: str, plan_label: str, credits: int, url: str,
+                        expires_at=None, remaining_uses: int = 1, personal: bool = False,
+                        message: str = '') -> bool:
+    """Code VIP envoyé par un administrateur à un utilisateur.
+    expires_at : datetime UTC ou None. personal : le code est réservé à l'adresse destinataire."""
+    name = _clean_header(first_name) or 'there'
+    code = _clean_header(code)[:50]
+    plan_label = _clean_header(plan_label)[:40]
+    message = str(message or '').replace('\r', '').strip()[:500]
+    expiry = f"Valid until {expires_at.strftime('%B %d, %Y at %H:%M')} UTC." if expires_at else 'This code has no expiration date.'
+    uses = 'It can be used once.' if remaining_uses <= 1 else f'It can be used {int(remaining_uses)} more times.'
+    reserved = ' It is reserved for this email address: sign in with it to activate.' if personal else ''
+    credit_line = f' with {int(credits):,} credits' if credits else ''
+    steps = f'Sign in, open the VIP page, enter your code, then select the {plan_label} plan and activate it.'
+    subject = f'Your {plan_label} code · Mindus Forge'
+    text = (f"Hi {name},\n\nHere is your Mindus Forge {plan_label} code{credit_line}:\n\n{code}\n\n"
+            + (f"{message}\n\n" if message else '')
+            + f"{steps}\n{url}\n\n{expiry} {uses}{reserved}")
+    n, c, p, u = (html.escape(x) for x in (name, code, plan_label, url))
+    note = (f'<p style="line-height:1.55;margin:0 0 20px;padding:10px 14px;border-left:3px solid #111;background:#f9fafb">'
+            f'{html.escape(message).replace(chr(10), "<br>")}</p>') if message else ''
+    body = (f'<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">'
+            f'{_logo_html()}<h2 style="margin:0 0 12px;font-size:20px">Your {p} code</h2>'
+            f'<p style="line-height:1.55;margin:0 0 20px">Hi {n}, here is your Mindus Forge {p} code{credit_line}.</p>'
+            f'<p style="margin:0 0 20px;text-align:center"><span style="display:inline-block;background:#f3f4f6;border:1px solid #e5e7eb;'
+            f'border-radius:6px;padding:14px 18px;font-family:Consolas,Menlo,monospace;font-size:20px;font-weight:700;'
+            f'letter-spacing:1px;color:#111;user-select:all">{c}</span></p>'
+            f'{note}<p style="line-height:1.55;margin:0 0 20px">{html.escape(steps)}</p>'
+            f'<p style="margin:0 0 20px"><a href="{u}" style="background:#111;color:#fff;text-decoration:none;'
+            f'padding:12px 20px;border-radius:4px;font-weight:700;display:inline-block">Activate my VIP code</a></p>'
+            f'<p style="line-height:1.55;color:#555;font-size:13px;margin:0">{html.escape(expiry + " " + uses + reserved)}</p></div>')
+    return send_mail(to, subject, text, body)
+

@@ -1096,6 +1096,7 @@ def create_vip_code(
         logger.info(f"✅ Code VIP créé: {code} (plan: {plan_type}, assigné à: {assigned_email or 'aucun'})")
         
         return {
+            'id': vip_code.id,
             'code': code,
             'plan_type': plan_type,
             'max_uses': max_uses,

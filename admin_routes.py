@@ -10,7 +10,7 @@ AVEC GESTION DES ALERTES DE SÉCURITÉ VIP.
 🆕🆕🆕🆕🆕 NOUVEAU: GESTION COMPLÈTE DES JOBS (VOIR CODE SOURCE + TÉLÉCHARGER ZIP)
 """
 
-from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, Response
+from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, Response, current_app
 from functools import wraps
 import logging
 import os
@@ -185,6 +185,9 @@ def api_get_users():
         plan_filter = request.args.get('plan_filter', None)
         
         result = get_admin_users(page, per_page, search, plan_filter)
+        # Pour le bouton « Supprimer » : seul le Super Admin peut supprimer, et jamais son propre compte.
+        result['current_user_id'] = session.get('user_id')
+        result['can_delete_users'] = is_super_admin(session.get('user_id'))
         return jsonify(result)
         
     except Exception as e:
@@ -550,6 +553,11 @@ def api_create_vip_code():
                     'error': f'Utilisateur avec l\'email "{assigned_email}" non trouvé. Vérifiez l\'adresse email.'
                 }), 404
             
+            # L'activation compare avec custom_email (sinon email) : on assigne cette adresse-là.
+            primary_email = (user.custom_email or user.email or '').strip().lower()
+            if primary_email and 'noreply' not in primary_email:
+                assigned_email = primary_email
+            
             logger.info(f"✅ Code VIP sera assigné à l'utilisateur {user.id} ({user.name or user.username}) - {assigned_email}")
         else:
             logger.info(f"ℹ️ Code VIP sans restriction d'email (utilisable par tout le monde)")
@@ -620,6 +628,84 @@ def api_delete_vip_code(code_id):
         except:
             pass
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# Format d'adresse accepté pour l'envoi d'un code VIP.
+_VIP_EMAIL_RE = re.compile(r"^[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\"]+$")
+_VIP_PLAN_LABELS = {'vip_solo': 'VIP Solo', 'vip_pro': 'VIP Pro', 'vip_enterprise': 'VIP Enterprise'}
+
+
+@admin_bp.route('/api/vip-codes/<int:code_id>/send', methods=['POST'])
+@admin_required
+def api_send_vip_code(code_id):
+    """
+    Envoie un code VIP existant par e-mail.
+    Body: { email: str (optionnel si le code est assigné), message: str (optionnel, 500 car. max) }
+    """
+    def fail(error, status=400):
+        return jsonify({'success': False, 'error': error}), status
+
+    try:
+        rollback_db_session()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return fail('Invalid request')
+
+        vip_code = VipCode.query.get(code_id)
+        if not vip_code:
+            return fail('VIP code not found', 404)
+        if vip_code.is_expired():
+            return fail('This VIP code has expired')
+        used = vip_code.used_count or 0
+        max_uses = vip_code.max_uses or 1
+        if used >= max_uses:
+            return fail('This VIP code has already been fully used')
+
+        assigned = (vip_code.assigned_email or '').strip().lower()
+        email = str(data.get('email') or assigned).strip().lower()
+        if not email or len(email) > 254 or not _VIP_EMAIL_RE.match(email):
+            return fail('Please enter a valid email address')
+        if email.endswith('@users.noreply.github.com'):
+            return fail('This GitHub no-reply address cannot receive emails')
+        if assigned and email != assigned:
+            return fail(f'This code is reserved for {assigned}: it can only be sent to that address')
+
+        import mailer
+        if not mailer.is_configured():
+            return fail('Email is not configured on the server: set MAIL_FROM and RESEND_API_KEY, '
+                        'BREVO_API_KEY or SMTP_HOST', 503)
+
+        user = User.query.filter(
+            db.or_(db.func.lower(User.email) == email, db.func.lower(User.custom_email) == email)
+        ).first()
+        first_name = ''
+        if user:
+            full = (user.name or user.username or '').strip()
+            first_name = full.split()[0] if full else ''
+
+        import credits_wallet
+        credits = credits_wallet.plan_credits(vip_code.plan_type) * credits_wallet.VIP_MONTHS_OF_CREDITS
+        base_url = (current_app.config.get('BASE_URL') or request.host_url).rstrip('/')
+
+        sent = mailer.send_vip_code_email(
+            email, first_name, vip_code.code,
+            _VIP_PLAN_LABELS.get(vip_code.plan_type, vip_code.plan_type),
+            credits, f'{base_url}/vip',
+            expires_at=vip_code.expires_at,
+            remaining_uses=max_uses - used,
+            personal=bool(assigned),
+            message=str(data.get('message') or ''),
+        )
+        if not sent:
+            return fail('The email could not be sent. Check the server logs (mailer).', 502)
+
+        logger.info(f"📧 Code VIP #{vip_code.id} envoyé à {email} par admin {session.get('user_id')}")
+        return jsonify({'success': True, 'sent_to': email, 'message': f'VIP code sent to {email}'})
+
+    except Exception as e:
+        logger.error(f"Erreur API send_vip_code: {e}")
+        rollback_db_session()
+        return fail('Unexpected error while sending the code', 500)
 
 
 @admin_bp.route('/api/users/search', methods=['GET'])
