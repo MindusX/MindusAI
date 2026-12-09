@@ -2,131 +2,147 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <meta name="robots" content="noindex">
 <title>Moyen de paiement — Mindus Forge</title>
+<link rel="icon" href="{{ url_for('static', filename='img/mindus-logo.png') }}">
 <style>
+:root{--text:#1a1a1a;--label:#30313d;--muted:#6b7280;--line:#e3e3e3;--blue:#0074d4;--blue-d:#0063b8;--soft:#f6f6f6;--err:#c0123c}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{min-height:100vh;background:radial-gradient(circle at 50% -10%,#16263d 0,#0a0e16 60%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#f3f6fb;display:flex;align-items:center;justify-content:center;padding:20px;-webkit-font-smoothing:antialiased}
-.panel{width:min(100%,520px);background:#101826;border:1px solid #24344b;border-radius:20px;padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.55)}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
-.back{display:inline-flex;align-items:center;gap:8px;color:#9fb0c7;text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px 6px 2px;border-radius:8px}
-.back:hover{color:#fff}
-.back svg{width:18px;height:18px}
-.secure{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#7f93ad;font-weight:600}
-.secure svg{width:14px;height:14px}
-.summary{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #24344b;border-radius:14px;background:#0c1320;margin-bottom:22px}
-.summary .ico{flex:none;width:44px;height:44px;border-radius:12px;background:#17263b;display:flex;align-items:center;justify-content:center;color:#7db4ff}
-.summary .ico svg{width:22px;height:22px}
-.summary .txt{min-width:0}
-.summary .kicker{font-size:11px;letter-spacing:1.4px;font-weight:700;color:#7f93ad;text-transform:uppercase}
-.summary .name{font-size:19px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
-.summary .desc{font-size:13px;color:#9fb0c7;margin-top:2px}
-h1{font-size:20px;margin:0 0 4px;font-weight:800;letter-spacing:-.2px}
-.lead{margin:0 0 16px;color:#9fb0c7;font-size:14px;line-height:1.5}
-.opts{display:grid;gap:12px}
-.opt{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border:1.5px solid #2b3d56;background:#131e30;color:inherit;border-radius:14px;cursor:pointer;font:inherit;transition:border-color .15s,background .15s,box-shadow .15s}
-.opt:hover:not([disabled]){border-color:#4c7fc4;background:#16243a}
-.opt[aria-checked="true"]{border-color:#3b8cff;background:#14243d;box-shadow:0 0 0 3px rgba(59,140,255,.18)}
+body{background:#fff;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit}
+
+/* Barre du haut */
+.bar{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #ececec;background:#fff;position:sticky;top:0;z-index:20}
+.back{display:inline-flex;color:#8a8a8a;padding:6px;margin:-6px;border-radius:8px;text-decoration:none}
+.back:hover{color:#444}
+.merchant{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.merchant img{width:24px;height:24px;object-fit:contain}
+.brand{font-weight:700;font-size:16px;letter-spacing:-.2px}
+.grow{flex:1}
+.secure{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.secure svg.i{width:15px;height:15px}
+
+/* Mise en page */
+.layout{max-width:560px;margin:0 auto;padding:0 16px 40px}
+.summary{text-align:center;padding:28px 0 6px}
+.kicker{margin:0;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.2px}
+.sum-name{margin:6px 0 0;font-size:22px;font-weight:700;color:#3d3d3d;overflow-wrap:anywhere}
+.sum-desc{margin:4px 0 0;font-size:16px;color:#6f6f6f}
+h2{font-size:21px;font-weight:700;margin:26px 0 6px;letter-spacing:-.2px}
+.lead{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.5}
+
+/* Moyens de paiement (liste type Stripe) */
+.methods{border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow:hidden}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px;border:0;background:#fff;cursor:pointer;transition:background .15s}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt:hover:not([disabled]){background:#fafafa}
+.opt[aria-checked="true"]{background:#f7fbff}
 .opt[disabled]{opacity:.5;cursor:not-allowed}
-.opt .badge{flex:none;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#1c2c45;color:#cfe0ff}
-.opt .badge svg{width:24px;height:24px}
+.opt:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.radio{flex:none;order:-2;width:20px;height:20px;border-radius:50%;border:1.5px solid #b9b9b9;background:#fff;transition:border-color .15s}
+.radio svg{display:none}
+.opt[aria-checked="true"] .radio{border:6px solid var(--blue)}
+.badge{flex:none;order:-1;width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#f1f1f1;color:#1a1a1a}
 .opt.stripe .badge{background:#635bff;color:#fff}
 .opt.tranzak .badge{background:#0f9d6b;color:#fff}
-.opt .body{flex:1;min-width:0}
-.opt .title{display:block;font-weight:800;font-size:16px}
-.opt .sub{display:block;font-size:13px;color:#9fb0c7;margin-top:3px;line-height:1.35}
-.opt .price{display:block;font-size:13px;color:#cfe0ff;font-weight:700;margin-top:6px}
-.radio{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #4a5d79;display:flex;align-items:center;justify-content:center;color:transparent;transition:all .15s}
-.opt[aria-checked="true"] .radio{border-color:#3b8cff;background:#3b8cff;color:#fff}
-.radio svg{width:13px;height:13px}
-.btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;padding:15px;border-radius:12px;border:0;background:#1479ed;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;transition:background .15s,opacity .15s}
-.btn:hover:not([disabled]){background:#0f6bd6}
+.badge svg{width:22px;height:22px}
+.body{flex:1;min-width:0}
+.title{display:block;font-weight:600;font-size:17px}
+.sub{display:block;font-size:14px;color:var(--muted);margin-top:2px;line-height:1.35}
+.price{display:block;font-size:14px;font-weight:700;color:var(--text);margin-top:5px}
+
+.err{display:none;gap:9px;align-items:flex-start;margin:18px 0 0;padding:12px 14px;border-radius:8px;background:#fdf0f3;border:1px solid #f5c6d1;color:var(--err);font-size:14.5px}
+.err.show{display:flex}
+.err svg{flex:none;width:18px;height:18px;margin-top:1px}
+
+.btn{width:100%;height:56px;margin-top:24px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .15s,opacity .15s}
+.btn:hover:not([disabled]){background:var(--blue-d)}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
-.btn svg{width:18px;height:18px}
-.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .7s linear infinite;display:none}
+.btn svg{width:19px;height:19px}
+.spin{display:none;width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:sp .7s linear infinite}
 .btn.loading .spin{display:inline-block}.btn.loading .arrow{display:none}
 @keyframes sp{to{transform:rotate(360deg)}}
-.err{display:none;align-items:flex-start;gap:8px;margin-top:14px;padding:11px 12px;border-radius:10px;background:#2a1417;border:1px solid #5c2329;color:#ffb4b4;font-size:13px;line-height:1.4}
-.err.show{display:flex}.err svg{flex:none;width:16px;height:16px;margin-top:1px}
-.foot{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:18px;font-size:12px;color:#7f93ad}
-.foot svg{width:13px;height:13px}
+.cancel{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#4b5563;font-weight:600;font-size:16px;text-decoration:none}
+.cancel:hover{background:#fafafa;color:#111}
+.foot{margin:30px 0 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;color:#6b6b6b;font-size:14px;text-align:center}
+.foot svg.i{width:14px;height:14px}
+
+@media (min-width:900px){
+  .bar{padding:16px 32px}
+  .layout{max-width:1060px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);column-gap:88px;padding:0 32px 60px}
+  .summary{text-align:left;padding-top:56px;position:sticky;top:90px;align-self:start}
+  .sum-name{font-size:26px}
+  .pay{padding-top:44px}
+  h2:first-child{margin-top:4px}
+}
 </style>
 </head>
 <body>
-<main class="panel">
-  <div class="top">
-    <a class="back" href="{{ back_url }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-      Retour
-    </a>
-    <span class="secure">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      Paiement sécurisé
-    </span>
-  </div>
+<header class="bar">
+  <a class="back" href="{{ back_url }}" aria-label="Retour">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+  </a>
+  <span class="merchant"><img src="{{ url_for('static', filename='img/mindus-logo.png') }}" alt="Mindus Forge"></span>
+  <span class="brand">Mindus Forge</span>
+  <span class="grow"></span>
+  <span class="secure"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Paiement sécurisé</span>
+</header>
 
+<div class="layout">
   <section class="summary" aria-label="Récapitulatif">
-    <div class="ico">
-      {% if kind == 'pack' %}
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-      {% else %}
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v6c0 5 3.8 8.4 9 9 5.2-.6 9-4 9-9V7Z"/><path d="m9 12 2 2 4-4"/></svg>
-      {% endif %}
-    </div>
-    <div class="txt">
-      <div class="kicker">Mindus Forge · {{ 'Pack de crédits' if kind == 'pack' else 'Abonnement' }}</div>
-      <div class="name">{{ item_name }}</div>
-      <div class="desc">{{ item_desc }}</div>
-    </div>
+    <p class="kicker">{{ 'Pack de crédits' if kind == 'pack' else 'Abonnement' }}</p>
+    <p class="sum-name">{{ item_name }}</p>
+    <p class="sum-desc">{{ item_desc }}</p>
   </section>
 
-  <h1>Choisissez votre moyen de paiement</h1>
-  <p class="lead">Le paiement s'effectue sur une page sécurisée. Vous pourrez l'annuler avant de valider.</p>
+  <main class="pay">
+    <h2>Moyens de paiement</h2>
+    <p class="lead">Le paiement s'effectue sur une page sécurisée. Vous pourrez l'annuler avant de valider.</p>
 
-  <div class="opts" role="radiogroup" aria-label="Moyen de paiement">
-    <button type="button" class="opt stripe" role="radio" aria-checked="true" data-provider="stripe">
-      <span class="badge">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
-      </span>
-      <span class="body">
-        <span class="title">Stripe</span>
-        <span class="sub">Carte bancaire · Page de paiement Stripe</span>
-        {% if stripe_price %}<span class="price">{{ stripe_price }}</span>{% endif %}
-      </span>
-      <span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    <div class="methods" role="radiogroup" aria-label="Moyen de paiement">
+      <button type="button" class="opt stripe" role="radio" aria-checked="true" data-provider="stripe">
+        <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span>
+        <span class="body">
+          <span class="title">Stripe</span>
+          <span class="sub">Carte bancaire · Page de paiement Stripe</span>
+          {% if stripe_price %}<span class="price">{{ stripe_price }}</span>{% endif %}
+        </span>
+        <span class="radio"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></span>
+      </button>
+
+      <button type="button" class="opt tranzak" role="radio" aria-checked="false" data-provider="tranzak"{% if not tranzak_ready %} disabled aria-disabled="true"{% endif %}>
+        <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
+        <span class="body">
+          <span class="title">Tranzak</span>
+          <span class="sub">{% if tranzak_ready %}{{ tranzak_methods }}{% else %}Momentanément indisponible{% endif %}</span>
+          {% if tranzak_ready and tranzak_price %}<span class="price">{{ tranzak_price }}</span>{% endif %}
+        </span>
+        <span class="radio"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></span>
+      </button>
+    </div>
+
+    <div class="err" id="error" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+      <span id="errorText"></span>
+    </div>
+
+    <button type="button" class="btn" id="continue">
+      <span class="spin" aria-hidden="true"></span>
+      <span id="continueLabel">Continuer avec Stripe</span>
+      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
     </button>
+    <a class="cancel" href="{{ back_url }}">Annuler</a>
 
-    <button type="button" class="opt tranzak" role="radio" aria-checked="false" data-provider="tranzak"{% if not tranzak_ready %} disabled aria-disabled="true"{% endif %}>
-      <span class="badge">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
-      </span>
-      <span class="body">
-        <span class="title">Tranzak</span>
-        <span class="sub">{% if tranzak_ready %}{{ tranzak_methods }}{% else %}Momentanément indisponible{% endif %}</span>
-        {% if tranzak_ready and tranzak_price %}<span class="price">{{ tranzak_price }}</span>{% endif %}
-      </span>
-      <span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-    </button>
-  </div>
-
-  <div class="err" id="error" role="alert">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-    <span id="errorText"></span>
-  </div>
-
-  <button type="button" class="btn" id="continue">
-    <span class="spin" aria-hidden="true"></span>
-    <span id="continueLabel">Continuer avec Stripe</span>
-    <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-  </button>
-
-  <div class="foot">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v6c0 5 3.8 8.4 9 9 5.2-.6 9-4 9-9V7Z"/></svg>
-    Connexion chiffrée · Mindus Forge
-  </div>
-</main>
+    <div class="foot">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v6c0 5 3.8 8.4 9 9 5.2-.6 9-4 9-9V7Z"/></svg>
+      Connexion chiffrée · Mindus Forge
+    </div>
+  </main>
+</div>
 
 <script>
 (function(){
