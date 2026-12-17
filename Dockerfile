@@ -88,18 +88,12 @@ EXPOSE 5000
 # ============================================================
 # COMMANDE DE DÉMARRAGE OPTIMISÉE
 # ============================================================
+# 1) python neon_to_supabase.py : migration Neon -> Supabase, UNE seule fois (si SUPABASE_DATABASE_URL est définie).
+#    Aux redémarrages suivants il trouve le marqueur « terminé » et ne fait rien. Il ne bloque jamais le démarrage
+#    (le « ; » enchaîne gunicorn même si la migration échoue : le site reste alors sur Neon).
+# 2) exec gunicorn : le serveur (mêmes options qu'avant).
 # workers=2, threads=4 (signalisation d appels par polling) pour économiser la mémoire
 # timeout=120 pour éviter les timeouts au démarrage
 # max-requests=20000 : recyclage rare (un recyclage tue les générations en cours ; le superviseur les reprend)
 # max-requests-jitter=2000 pour étaler les redémarrages
-CMD ["gunicorn", \
-     "--config", "gunicorn.conf.py", \
-     "--bind", "0.0.0.0:5000", \
-     "--workers", "2", \
-     "--threads", "4", \
-     "--timeout", "120", \
-     "--keep-alive", "5", \
-     "--max-requests", "20000", \
-     "--max-requests-jitter", "2000", \
-     "--worker-class", "gthread", \
-     "app:app"]
+CMD ["sh", "-c", "python neon_to_supabase.py; exec gunicorn --config gunicorn.conf.py --bind 0.0.0.0:5000 --workers 2 --threads 4 --timeout 120 --keep-alive 5 --max-requests 20000 --max-requests-jitter 2000 --worker-class gthread app:app"]

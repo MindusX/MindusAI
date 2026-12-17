@@ -263,7 +263,16 @@ else:
 # ============================================================
 # CONFIGURATION POSTGRESQL
 # ============================================================
-database_url = os.environ.get('DATABASE_URL')
+# Migration Neon -> Supabase (voir neon_to_supabase.py) : si SUPABASE_DATABASE_URL est définie, la migration est
+# faite UNE fois (marqueur dans la base), puis Mindus Forge utilise Supabase. En cas d'échec : repli sur DATABASE_URL.
+_db_provider = 'DATABASE_URL'
+try:
+    import neon_to_supabase
+    database_url, _db_provider = neon_to_supabase.resolve_database_url(log=force_log)
+except Exception as _mig_err:
+    force_log(f"⚠️ Module de migration indisponible ({_mig_err}) : DATABASE_URL utilisée telle quelle")
+    database_url = os.environ.get('DATABASE_URL')
+_use_supabase = _db_provider == 'supabase'
 if database_url:
     if database_url.startswith('postgres://'):
         database_url = database_url.replace('postgres://', 'postgresql://', 1)
@@ -283,7 +292,7 @@ if database_url:
         'pool_pre_ping': True,
         'pool_recycle': 300,
         'pool_size': 2,
-        'max_overflow': 5,
+        'max_overflow': 3 if _use_supabase else 5,
         'connect_args': {
             'keepalives': 1,
             'keepalives_idle': 5,
@@ -293,7 +302,10 @@ if database_url:
         }
     }
     force_log(f"✅ Configuration PostgreSQL OK")
-    force_log(f"   📍 Database URL: {database_url[:50]}...")
+    try:
+        force_log(f"   📍 Base utilisée : {neon_to_supabase.describe_url(database_url)} ({_db_provider})")
+    except Exception:
+        force_log("   📍 Base utilisée : (adresse masquée)")
 else:
     force_log("❌ DATABASE_URL non trouvée dans les variables d'environnement")
 
@@ -535,6 +547,13 @@ with app.app_context():
         force_log("=" * 60)
         force_log("✅ run_migrations() TERMINÉE")
         force_log("=" * 60)
+
+        # Supabase : active la sécurité RLS sur les nouvelles tables (ferme l'API REST publique de Supabase).
+        if _use_supabase:
+            try:
+                neon_to_supabase.harden_rls(app.config['SQLALCHEMY_DATABASE_URI'], log=force_log)
+            except Exception as _rls_err:
+                force_log(f"⚠️ RLS Supabase non vérifiée : {_rls_err}")
 
         # Vérification preferred_generation_level
         try:
