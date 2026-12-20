@@ -288,7 +288,26 @@ def get_tools_definition() -> list:
                 }
             }
         },
-    ] + _repo_tools() + _platform_tools() + _web_tools() + _app_tools()
+    ] + _repo_tools() + _platform_tools() + _web_tools() + _app_tools() + _filestudio_tools()
+
+
+
+def _filestudio_tools() -> list:
+    """Outils FileStudio (documents, feuilles de calcul, présentations et lecture de fichiers)."""
+    try:
+        import filestudio_tools
+        return filestudio_tools.tools_definition()
+    except Exception as e:
+        logger.warning(f"Outils FileStudio indisponibles: {e}")
+        return []
+
+
+def _filestudio_tool_names() -> set:
+    try:
+        import filestudio_tools
+        return set(filestudio_tools.TOOL_NAMES)
+    except Exception:
+        return set()
 
 
 def _repo_tools() -> list:
@@ -487,6 +506,10 @@ def execute_tool(
         elif tool_name in _platform_tool_names():
             import platform_tools
             return platform_tools.execute(tool_name, tool_args, user_id, user_message)
+
+        elif tool_name in _filestudio_tool_names():
+            import filestudio_tools
+            return filestudio_tools.execute(tool_name, tool_args, user_id, user_message)
 
         else:
             logger.warning(f"[Tool] Tool inconnu: {tool_name}")

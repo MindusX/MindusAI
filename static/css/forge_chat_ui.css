@@ -421,3 +421,50 @@ html.dark .sb-link a:hover, html.dark .sb-repo a:hover, html.dark .ag-step-detai
 .cf-no { padding: 8px 14px; border: 1px solid var(--border-color); border-radius: 10px; background: transparent; color: var(--text-secondary); font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .cf-no:hover, .cf-no:focus-visible { background: var(--bg-hover); color: var(--text-primary); }
 @media (max-width: 480px) { .cf-actions .zp-btn, .cf-actions .cf-no { flex: 1; justify-content: center; } }
+
+
+/* Mindus Forge — conversation viewport (Claude-like fixed shell).
+   The document itself never scrolls; only #chatContainer scrolls. */
+html, body {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+body.h-dvh {
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh;
+}
+body.h-dvh > main,
+body.h-dvh main.flex-1 {
+  min-height: 0 !important;
+}
+main.flex-1.flex.flex-col {
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+#chatContainer {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  max-height: 100%;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+}
+#chatInputContainer {
+  flex: 0 0 auto !important;
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+}
+@media (max-width: 768px) {
+  #chatContainer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  #chatInputContainer {
+    margin-bottom: max(0px, env(safe-area-inset-bottom));
+    border-radius: 16px;
+  }
+}

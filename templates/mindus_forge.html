@@ -1030,7 +1030,7 @@
             .level-learn-more { margin: 0.25rem 1rem 0.5rem; font-size: 0.7rem; }
         }
     </style>
-    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.3.0">
+    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.4.0">
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
     <!-- Connexion internet coupée : affichée ici, la reprise est automatique au retour du réseau -->
@@ -1352,7 +1352,7 @@
     </aside>
 
     <!-- MAIN CONTENT -->
-    <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+    <main class="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
         <header class="flex-none bg-transparent backdrop-blur-sm pt-safe">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2 overflow-hidden">
@@ -1658,7 +1658,7 @@
         </div>
 
         <!-- Chat Zone -->
-        <div class="flex-1 overflow-y-auto custom-scrollbar" id="chatContainer">
+        <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar" id="chatContainer">
             <div class="max-w-3xl mx-auto py-6 md:py-10 px-4 space-y-6 md:space-y-10">
                 <template x-if="messages.length === 0 && !isLoading && !isStreaming">
                     <div class="text-center py-12">
@@ -2129,7 +2129,7 @@
                     </div>
                 </div>
 
-                <div id="chatInputContainer" class="border border-[var(--border-color)] rounded-[16px] focus-within:border-[var(--border-hover)] transition-all duration-200 shadow-sm bg-[var(--bg-card)] backdrop-blur-sm overflow-hidden" :class="isDragging ? 'drag-active' : (chatInputFocused ? 'chat-input-focused' : '')" @dragover.prevent="handleDragOver" @dragleave="handleContainerDragLeave" @drop.prevent="handleDrop">
+                <div id="chatInputContainer" class="flex-none border border-[var(--border-color)] rounded-[16px] focus-within:border-[var(--border-hover)] transition-all duration-200 shadow-sm bg-[var(--bg-card)] backdrop-blur-sm overflow-hidden" :class="isDragging ? 'drag-active' : (chatInputFocused ? 'chat-input-focused' : '')" @dragover.prevent="handleDragOver" @dragleave="handleContainerDragLeave" @drop.prevent="handleDrop">
 
                     <div x-show="importedFiles.length > 0" class="border-b border-[var(--border-color)]">
                         <div class="px-4 pt-3 pb-2 flex items-center justify-between">
