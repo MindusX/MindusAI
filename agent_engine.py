@@ -760,6 +760,7 @@ class AgentRunner:
         lang: str,
         model_id: Optional[str],
         user_id: int,
+        only_fs: bool = False,
     ) -> Generator[Dict[str, Any], None, None]:
         from chat_engine import (  # noqa: WPS433 — import tardif : le module peut être absent
             HAS_TOOLS, get_tools_definition, execute_tool, extract_tool_calls,
@@ -775,13 +776,25 @@ class AgentRunner:
             chat_tools.set_user_message(prompt)             # garde-fou : pas d'action sur une simple question
         except Exception:
             pass
-        confirmed = engine._is_confirmation(prompt, history)
+        confirmed = False if only_fs else engine._is_confirmation(prompt, history)
         force_tool = 'deploy_website' if confirmed else None
         if confirmed:
             messages.append({'role': 'system', 'content': engine._TOOL_STEERING})
+        if only_fs:
+            messages.append({'role': 'system', 'content': (
+                "L'utilisateur veut un FICHIER. Appelle IMMÉDIATEMENT l'outil fs_* adapté (fs_create_document pour PDF/Word, "
+                "fs_create_spreadsheet pour Excel/CSV, fs_create_presentation pour PowerPoint, fs_create_chart pour un graphique) "
+                "en rédigeant TOI-MÊME le contenu complet et soigné dans les arguments (Markdown pour un document). "
+                "Ne demande PAS de confirmation, ne propose PAS un plan : fais-le. Pour un graphique à insérer dans un document, "
+                "crée d'abord le graphique, puis le document avec ![titre](file:<file_id>). "
+                "Après l'outil, réponds en une ou deux phrases ; n'écris AUCUN lien toi-même : le système affiche les liens réels.")})
 
         yield {'type': 'step', 'id': 'tools_think', 'label': tr(lang, 'tools_think'), 'state': 'running'}
         tools = get_tools_definition()
+        if only_fs:
+            tools = [t for t in tools if str(t['function']['name']).startswith('fs_')]
+            if not tools:
+                return
         full_messages = [{'role': 'system', 'content': engine.system_prompt}] + messages
         resolved = engine._resolve_model_id(model_id)
         chain = list(engine._get_provider_chain(resolved))
@@ -836,7 +849,7 @@ class AgentRunner:
             if not ai_message.get('tool_calls') and content and (
                 '<|tool_call_start|>' in content or '<function=' in content or re.search(
                     r'(?:\[?\s*|"(?:name|tool|function)"\s*:\s*")(deploy_website|list_connected_platforms|prepare_deployment|get_platform_status|'
-                    r'suggest_platform_connection|list_available_platforms)\s*(?:[\(\{]|")', content)):
+                    r'suggest_platform_connection|list_available_platforms|fs_[a-z_]+)\s*(?:[\(\{]|")', content)):
                 parsed = engine._parse_text_tool_call(content)
                 if parsed:
                     tool_name, args, clean = parsed
@@ -863,6 +876,8 @@ class AgentRunner:
                     detail = ''
                     if tc['name'] == 'deploy_website' and ok:
                         detail = str(((result or {}).get('data') or {}).get('url') or '')
+                    elif str(tc['name']).startswith('fs_') and ok:
+                        detail = _clip(str(((result or {}).get('data') or {}).get('filename') or ''), 120)
                     elif not ok:
                         detail = _clip(str((result or {}).get('error') or ''), 160)
                     yield {'type': 'step', 'id': step_id, 'label': label,
@@ -880,8 +895,21 @@ class AgentRunner:
         # jamais à partir de ce que le modèle raconte (adresses inventées, « ✅ déployé » sans déploiement...).
         import truth_guard
         final_content = truth_guard.strip_tool_text(final_content or '')
-        report = truth_guard.render_deploy_report(history_calls, lang)
-        if report:
+        if only_fs:
+            # FICHIERS : les liens affichés viennent UNIQUEMENT des résultats réels de FileStudio (le texte du modèle n'en invente pas).
+            import filestudio_tools
+            fs_report = filestudio_tools.render_report(history_calls, lang)
+            intro = filestudio_tools.strip_unproven_urls(final_content, fs_report['urls']).strip()
+            if fs_report['text']:
+                final_content = ((intro[:500] + '\n\n') if intro else '') + fs_report['text']
+            else:
+                final_content = intro
+            report = None
+        else:
+            report = truth_guard.render_deploy_report(history_calls, lang)
+        if only_fs:
+            pass
+        elif report:
             guard = truth_guard.TruthGuard(allowed=report['urls'] + list(truth_guard.real_urls_for_user(user_id, prompt)),
                                            deployed=True, lang=lang, add_notice=False)
             intro = guard.clean(final_content) if report['success'] else ''
@@ -987,10 +1015,19 @@ class AgentRunner:
                 from chat_engine import HAS_TOOLS
             except Exception:
                 HAS_TOOLS = False
-            if HAS_TOOLS and user_id and not steer_text and engine._needs_tools(prompt, history):
+            # 1 bis) FICHIERS : « crée-moi un PDF / Excel / PowerPoint / graphique » -> outils FileStudio (jamais un site ni un projet)
+            fs_mode = False
+            try:
+                import filestudio_tools as _fsmod
+                fs_mode = bool(HAS_TOOLS and user_id and not steer_text and _fsmod.is_configured()
+                               and _fsmod.looks_like_file_request(prompt))
+            except Exception:
+                fs_mode = False
+            if HAS_TOOLS and user_id and not steer_text and (fs_mode or engine._needs_tools(prompt, history)):
                 produced = False
                 try:
-                    for ev in self._tool_mode(prompt, history, attach_ctx, generation_level, lang, model_id, int(user_id)):
+                    for ev in self._tool_mode(prompt, history, attach_ctx, generation_level, lang, model_id, int(user_id),
+                                              only_fs=fs_mode):
                         if ev['type'] == '_model':
                             used_model = ev['model']
                             continue

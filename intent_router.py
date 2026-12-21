@@ -537,6 +537,16 @@ def decide(prompt: str, attachments: Optional[list], history: Optional[List[Dict
             logger.info(f"[Intent] confirmé par bouton : {ok['action']}")
             return dec
 
+    # 0 bis) demande de FICHIER (PDF, Excel, PowerPoint, graphique...) : conversation normale, l'IA utilise FileStudio.
+    #        Jamais la carte « Créer ce site ? », même si le sujet du document est une plateforme ou une application.
+    try:
+        import filestudio_tools
+        if not attachments and filestudio_tools.looks_like_file_request(prompt):
+            logger.info("[Intent] demande de fichier -> FileStudio (aucune création de projet)")
+            return {'kind': None, 'style': 'talk', 'plugins': [], 'reason': 'file_request'}
+    except Exception as e:
+        logger.debug(f"[Intent] détection fichier indisponible: {e}")
+
     # 1) décisions STRUCTURELLES (sans langue ni mot-clé) : arrêt d'une mise à jour, dépôt Git nommé
     try:
         structural = route(prompt, attachments, history, last_site, user_id=user_id, structural_only=True)

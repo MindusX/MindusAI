@@ -186,5 +186,64 @@ class FileStudioTests(unittest.TestCase):
         self.assertFalse(rx.search("Bonjour, comment ça va ?"))
 
 
+class FileRoutingTests(unittest.TestCase):
+    """La demande de fichier ne doit JAMAIS déclencher la carte « Créer ce site ? »."""
+
+    FILE_ASKS = [
+        "Salut je veux que tu me crée une fichier pdf qui contient le plan de la création d'un plateforme de aprantissage de langage de programmation python",
+        "Crée-moi un CV professionnel en PDF",
+        "Transforme ces données en fichier Excel",
+        "Prépare une présentation PowerPoint sur notre application mobile",
+        "Crée un graphique à partir de ces données",
+        "Génère un rapport Word sur la plateforme web",
+        "make me a spreadsheet of my budget",
+        "liste mes fichiers",
+    ]
+    NOT_FILE = [
+        "Crée-moi un site web pour mon restaurant",
+        "Crée une landing page pour ma plateforme",
+        "Comment créer un pdf avec Python ?",
+        "Bonjour, ça va ?",
+        "Génère un site vitrine et un PDF du menu",
+    ]
+
+    def test_detector(self):
+        for t in self.FILE_ASKS:
+            self.assertTrue(fs.looks_like_file_request(t), t)
+        for t in self.NOT_FILE:
+            self.assertFalse(fs.looks_like_file_request(t), t)
+
+    def test_site_detectors_ignore_file_requests(self):
+        import chat_site_builder as sb
+        for t in self.FILE_ASKS[:6]:
+            self.assertFalse(sb.wants_site_creation(t), t)
+            self.assertFalse(sb.wants_project_creation(t), t)
+        self.assertTrue(sb.wants_site_creation("Crée-moi un site web pour mon restaurant"))
+
+    def test_router_returns_plain_chat_for_files(self):
+        try:
+            import intent_router
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        d = intent_router.decide(self.FILE_ASKS[0], None, [], None, user_id=1)
+        self.assertIsNone(d.get("kind"))
+        self.assertEqual(d.get("reason"), "file_request")
+
+    def test_report_uses_only_real_results(self):
+        calls = [{"name": "fs_create_document", "result": {"success": True, "data": {
+            "filename": "Plan.pdf", "download_url": "https://h/files/a?sig=1", "size_bytes": 4096}}},
+            {"name": "fs_create_chart", "result": {"success": False, "error": "bad data"}}]
+        r = fs.render_report(calls, "fr")
+        self.assertIn("[Plan.pdf](https://h/files/a?sig=1)", r["text"])
+        self.assertEqual(r["urls"], ["https://h/files/a?sig=1"])
+        self.assertIn("ready", fs.render_report(calls, "en")["text"])
+        err = fs.render_report([calls[1]], "fr")
+        self.assertIn("bad data", err["text"]); self.assertEqual(err["urls"], [])
+
+    def test_invented_links_are_removed(self):
+        out = fs.strip_unproven_urls("Voici http://evil.example/x.pdf et https://h/files/a?sig=1 ok", ["https://h/files/a?sig=1"])
+        self.assertNotIn("evil", out); self.assertIn("https://h/files/a?sig=1", out)
+
+
 if __name__ == "__main__":
     unittest.main()

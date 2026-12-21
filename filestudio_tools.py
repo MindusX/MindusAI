@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 import time
 from collections import defaultdict, deque
@@ -403,3 +404,67 @@ def execute(tool_name: str, tool_args: dict, user_id: int, user_message: Optiona
     else:  # 400/404 : message pensé pour le modèle (entrée invalide, fichier expiré...) → il peut corriger
         msg, code = str(body.get("error") or f"Requête refusée (HTTP {r.status_code}).")[:400], str(body.get("code") or "INVALID")
     return {"success": False, "error": msg, "code": code}
+
+
+# ============================================================
+# Détection « l'utilisateur veut un FICHIER » (sert au routage du chat) + compte rendu vérifiable
+# ============================================================
+_FILE_NOUN = (r"(?:pdf|word|docx?|excel|xlsx?|csv|powerpoint|pptx?|diaporama|pr[ée]sentation|slides?|tableur|"
+              r"feuille\s+de\s+calcul|spreadsheet|graphique|diagramme|chart|fichier|document|rapport|\bcv\b|curriculum|"
+              r"facture|devis|contrat|lettre|archivo|documento|informe)")
+_FILE_VERB = (r"(?:cr[ée]+\w*|g[ée]n[èe]r\w*|fais|faire|fabrique\w*|pr[ée]par\w*|produi\w*|r[ée]dige\w*|[ée]cri[sv]\w*|"
+              r"transform\w*|convert\w*|export\w*|mets?|donne\w*|make|create|generate|prepare|write|draft|export|convert|"
+              r"build|produce|haz\w*|crea\w*|genera\w*|prepara\w*)")
+_FILE_QUESTION = re.compile(r"(?i)^\s*(?:comment|pourquoi|c['’]est quoi|qu['’]est[- ]ce|explique|how (?:do|can|to)|why|what(?:'s| is)|explain)\b")
+_SITE_WORDS = re.compile(r"(?i)\b(site\s*(?:web|internet|vitrine)?|web\s*site|landing|page\s+web|portfolio|boutique|e-?shop|html)\b")
+_MY_FILES = re.compile(r"(?i)\b(?:mes|my)\s+(?:fichiers|files|documents)\b|\bfile_id\b")
+
+
+def looks_like_file_request(text: str) -> bool:
+    """True si le message demande clairement de créer/convertir un fichier bureautique (PDF, Word, Excel, PowerPoint, graphique...)
+    ou de gérer ses fichiers générés. Prudent : les demandes de site web / projet de code restent dans le circuit habituel."""
+    t = (text or "").strip()
+    if not t or len(t) > 6000 or "```" in t or _FILE_QUESTION.search(t):
+        return False
+    if _SITE_WORDS.search(t):
+        return False
+    if _MY_FILES.search(t):
+        return True
+    return bool(re.search(rf"(?is)\b{_FILE_VERB}\b[^.!?\n]{{0,90}}?{_FILE_NOUN}", t))
+
+
+_URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
+
+
+def render_report(history_calls: list, lang: str = "fr") -> dict:
+    """Compte rendu écrit à partir des RÉSULTATS réels des outils fs_* (jamais de ce que le modèle raconte).
+    Retourne {'text': str, 'urls': [liens prouvés]} ; text vide s'il n'y a rien à annoncer."""
+    en = lang == "en"
+    lines, urls, errors = [], [], []
+    for call in history_calls or []:
+        if not str(call.get("name", "")).startswith(PREFIX):
+            continue
+        res = call.get("result") or {}
+        if not res.get("success"):
+            if res.get("error"):
+                errors.append(str(res["error"]))
+            continue
+        d = res.get("data") or {}
+        url = d.get("download_url")
+        if url and d.get("filename"):
+            urls.append(url)
+            size = d.get("size_bytes")
+            kb = f" ({round(size / 1024)} KB)" if isinstance(size, int) and size else ""
+            lines.append(f"- [{d['filename']}]({url}){kb}")
+    out = ""
+    if lines:
+        out = ("**Your files are ready (links valid 24 h):**\n" if en else "**Vos fichiers sont prêts (liens valables 24 h) :**\n") + "\n".join(lines)
+    elif errors:
+        out = (f"The file could not be created: {errors[-1]}" if en else f"Le fichier n'a pas pu être créé : {errors[-1]}")
+    return {"text": out, "urls": urls}
+
+
+def strip_unproven_urls(text: str, allowed: list) -> str:
+    """Retire du texte du modèle tout lien qui n'est pas un lien réellement renvoyé par FileStudio."""
+    ok = set(allowed or [])
+    return _URL_RE.sub(lambda m: m.group(0) if m.group(0) in ok else "", text or "")

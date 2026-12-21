@@ -89,9 +89,20 @@ _NOT_CREATION = re.compile(
 _DEMONSTRATIVE = re.compile(r"(?i)\b(?:ce|cet|cette|ces|this|that|these|those|este|esta|ese|esa)\s*$")
 
 
+def _is_file_request(text: str) -> bool:
+    """« Crée-moi un PDF / Excel / PowerPoint ... » : c'est un FICHIER (FileStudio), jamais un site ni un projet de code."""
+    try:
+        import filestudio_tools
+        return filestudio_tools.looks_like_file_request(text)
+    except Exception:
+        return False
+
+
 def wants_site_creation(prompt: str, attachments: Optional[list] = None) -> bool:
     """True si le message demande clairement de CRÉER un site web (statique) neuf."""
     text = (prompt or '').strip()
+    if _is_file_request(text):
+        return False
     if not text or len(text) > 4000 or attachments:
         return False
     if '```' in text:                       # du code collé : conversation normale
@@ -140,6 +151,8 @@ _PROJECT_ONLY = re.compile(r"(?i)\b(api|backend|back-end|bot|saas|crm|erp|logici
 def wants_project_creation(prompt: str, attachments: Optional[list] = None) -> bool:
     """True si le message demande clairement de CRÉER un projet (application, API, site avec framework...)."""
     text = (prompt or '').strip()
+    if _is_file_request(text):
+        return False
     if not text or len(text) > 4000 or attachments or '```' in text:
         return False
     if _QUESTION.search(text) or _NOT_CREATION.search(text) or _SNIPPET_ASK.search(text):
