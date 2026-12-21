@@ -1280,6 +1280,11 @@ class ChatEngine:
         r"slack|notion|gmail|outlook|\be-?mail|agenda|calendar|google\s+(?:drive|sheets|calendar)|\bjira\b|asana|airtable|hubspot|"
         r"stripe|sentry|telegram|\blinear\b|plugin|calcul|compar|\bprix\b|tarif", re.IGNORECASE)
 
+    _FILE_TOPIC_RE = re.compile(
+        r"\bpdf\b|\bword\b|\bdocx?\b|excel|\bxlsx?\b|\bcsv\b|powerpoint|\bpptx?\b|diaporama|pr[ée]sentation|"
+        r"tableur|feuille de calcul|spreadsheet|slides?\b|graphique|diagramme|\bchart\b|\bcv\b|curriculum|"
+        r"\bfichier|\bdocument|\brapport|\bfacture|\bdevis\b|contrat|lettre de", re.IGNORECASE)
+
     def _build_messages(
         self,
         prompt: str,
@@ -1326,6 +1331,15 @@ class ChatEngine:
                 user_content = f"{_web.capabilities_notice()}\n\n{user_content}"
             except Exception as e:
                 logger.debug(f"Capacités Internet indisponibles: {e}")
+
+        # FileStudio : consigne courte, seulement si le message parle de fichiers/documents et que le service est configuré.
+        if self._FILE_TOPIC_RE.search(prompt or ''):
+            try:
+                import filestudio_tools
+                if filestudio_tools.is_configured():
+                    user_content = f"{filestudio_tools.capabilities_notice()}\n\n{user_content}"
+            except Exception as e:
+                logger.debug(f"Consigne FileStudio indisponible: {e}")
 
         # Le gros bloc « déploiement » n'est injecté QUE si le message parle de mise en ligne : sinon un simple
         # « Salut » pousse le modèle à planifier un déploiement que personne n'a demandé.

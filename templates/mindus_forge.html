@@ -2,7 +2,7 @@
 <html lang="{{ current_lang|default('en') }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
     <title>{{ _("Mindus Forge · AI Assistant") }}</title>
     {% include '_mf_theme_boot.html' %}
@@ -30,6 +30,7 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
     <script src="/static/js/forge_chat_ui.js?v=1.1.0"></script>
+    <script src="/static/js/forge_shell_lock.js?v=1.0.0"></script>
 
     <style>
         :root {
@@ -1030,7 +1031,7 @@
             .level-learn-more { margin: 0.25rem 1rem 0.5rem; font-size: 0.7rem; }
         }
     </style>
-    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.4.0">
+    <link rel="stylesheet" href="/static/css/forge_chat_ui.css?v=1.5.0">
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
     <!-- Connexion internet coupée : affichée ici, la reprise est automatique au retour du réseau -->

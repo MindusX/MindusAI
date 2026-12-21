@@ -423,44 +423,57 @@ html.dark .sb-link a:hover, html.dark .sb-repo a:hover, html.dark .ag-step-detai
 @media (max-width: 480px) { .cf-actions .zp-btn, .cf-actions .cf-no { flex: 1; justify-content: center; } }
 
 
-/* Mindus Forge — conversation viewport (Claude-like fixed shell).
-   The document itself never scrolls; only #chatContainer scrolls. */
-html, body {
+/* Mindus Forge — coque FIXE (comme l'application Claude).
+   Le document ne défile JAMAIS : seuls #chatContainer, la liste des discussions et les fenêtres défilent.
+   --mf-vh (posée par forge_shell_lock.js) suit la hauteur visible réelle, clavier mobile compris. */
+html {
   height: 100%;
-  min-height: 0;
   overflow: hidden !important;
   overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
 }
-body.h-dvh {
-  height: 100dvh !important;
+body, body.h-dvh {
+  position: fixed !important;
+  inset: 0;
+  width: 100%;
+  height: var(--mf-vh, 100dvh) !important;
   min-height: 0 !important;
-  max-height: 100dvh;
+  max-height: var(--mf-vh, 100dvh);
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: manipulation;           /* pas de zoom au double-tap ; le pincement reste possible */
+  -webkit-tap-highlight-color: transparent;
 }
 body.h-dvh > main,
-body.h-dvh main.flex-1 {
-  min-height: 0 !important;
-}
+body.h-dvh main.flex-1,
 main.flex-1.flex.flex-col {
   min-height: 0 !important;
+  min-width: 0;
   overflow: hidden !important;
 }
+/* Barre du haut et zone de saisie : toujours visibles, jamais emportées par le défilement */
+main > header { flex: 0 0 auto; }
 #chatContainer {
   flex: 1 1 0% !important;
   min-height: 0 !important;
   max-height: 100%;
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  overscroll-behavior-y: contain;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   scrollbar-gutter: stable;
 }
+#chatContainer pre, #chatContainer table { max-width: 100%; overflow-x: auto; }
+#chatContainer img, #chatContainer video { max-width: 100%; height: auto; }
 #chatInputContainer {
   flex: 0 0 auto !important;
   position: relative;
   z-index: 2;
   max-width: 100%;
 }
+#chatInput { overscroll-behavior: contain; }
+.sidebar, aside.sidebar-transition { overscroll-behavior: contain; }
 @media (max-width: 768px) {
   #chatContainer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   #chatInputContainer {

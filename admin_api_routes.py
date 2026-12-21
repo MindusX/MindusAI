@@ -879,3 +879,21 @@ def duplicate_emails_route():
     except Exception as e:
         logger.error(f"Erreur duplicate-emails: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# FILESTUDIO : vérification de disponibilité (admin)
+# ============================================================
+
+@admin_api_bp.route('/filestudio/health', methods=['GET'])
+@admin_required
+def api_filestudio_health():
+    """État du service FileStudio (joignable ? jeton accepté ?). Ne renvoie jamais le jeton."""
+    try:
+        import filestudio_tools
+        status = filestudio_tools.health()
+        status.pop('url', None)
+        return jsonify({'success': True, **status})
+    except Exception:
+        logger.exception("Erreur api_filestudio_health")
+        return jsonify({'success': False, 'error': 'Vérification impossible'}), 500
