@@ -342,6 +342,25 @@ def _request(method: str, path: str, user_id=None, payload: Optional[dict] = Non
     raise requests.ConnectionError("FileStudio injoignable")  # pragma: no cover
 
 
+def diagnostics() -> dict:
+    """Auto-test complet côté Space (PDF, Word, Excel, PowerPoint, graphique, lecture, polices, disque)."""
+    if not is_configured():
+        return {"ok": False, "error": "FILESTUDIO_API_TOKEN manquant."}
+    try:
+        r = _request("GET", "/diagnostics", user_id="healthcheck")
+        try:
+            body = r.json()
+        except Exception:
+            body = {}
+        if r.status_code == 404:
+            return {"ok": False, "error": "Le Space n'a pas la dernière version (route /diagnostics absente) : mettez à jour ses fichiers."}
+        if r.status_code in (401, 403):
+            return {"ok": False, "error": "Jeton refusé par FileStudio."}
+        return {"ok": bool(body.get("ok")), "http": r.status_code, "checks": body.get("checks"), "version": body.get("version")}
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}"}
+
+
 def health() -> dict:
     """Vérifie la disponibilité du Space et la validité du jeton (sans rien créer). Ne renvoie jamais le jeton."""
     out = {"configured": is_configured(), "url": _base_url(), "reachable": False, "auth_ok": False}
@@ -400,7 +419,10 @@ def execute(tool_name: str, tool_args: dict, user_id: int, user_message: Optiona
     elif r.status_code == 429:
         msg, code = "FileStudio est saturé, réessaie dans une minute.", "RATE_LIMIT"
     elif r.status_code >= 500:
-        msg, code = "FileStudio a rencontré une erreur, réessaie dans un instant.", "UPSTREAM"
+        # Notre serveur FileStudio renvoie « Internal error (TypeName) » : utile pour diagnostiquer, sans détail sensible.
+        reason = str(body.get("error") or "")[:120] if isinstance(body, dict) and body.get("ok") is False else ""
+        msg = "FileStudio a rencontré une erreur" + (f" ({reason})" if reason else "") + ", réessaie dans un instant."
+        code = "UPSTREAM"
     else:  # 400/404 : message pensé pour le modèle (entrée invalide, fichier expiré...) → il peut corriger
         msg, code = str(body.get("error") or f"Requête refusée (HTTP {r.status_code}).")[:400], str(body.get("code") or "INVALID")
     return {"success": False, "error": msg, "code": code}

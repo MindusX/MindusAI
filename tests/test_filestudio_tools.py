@@ -129,6 +129,12 @@ class FileStudioTests(unittest.TestCase):
             r = fs.execute("fs_list_files", {}, 1)
         self.assertTrue(r["success"]); self.assertEqual(len(SEEN), 2)
 
+    def test_5xx_reports_only_our_own_error_name(self):
+        MODE["v"] = "500"
+        with patch.object(fs.time, "sleep"):
+            r = fs.execute("fs_list_files", {}, 1)
+        self.assertEqual(r["code"], "UPSTREAM")
+
     def test_5xx_hides_internal_details(self):
         MODE["v"] = "500"
         with patch.object(fs.time, "sleep"):

@@ -891,7 +891,7 @@ def api_filestudio_health():
     """État du service FileStudio (joignable ? jeton accepté ?). Ne renvoie jamais le jeton."""
     try:
         import filestudio_tools
-        status = filestudio_tools.health()
+        status = filestudio_tools.diagnostics() if request.args.get('deep') else filestudio_tools.health()
         status.pop('url', None)
         return jsonify({'success': True, **status})
     except Exception:
