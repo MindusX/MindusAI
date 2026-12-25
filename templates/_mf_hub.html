@@ -1,19 +1,44 @@
-{#- Hub du dashboard : tous les outils en boutons. Modifier la liste _hub pour ajouter un lien. -#}
-{%- set _hub = [
- (_("Build and publish"), [('/mindus_forge','hammer',_("Mindus Forge")),('/deploy-website','globe',_("Create a Website")),('/all_project','folder',_("My Projects")),('/plugins','puzzle',_("Plugins")),('/integrations','git-branch',_("Integrations")),('/explore','compass',_("Explore Hub"))]),
- (_("Jobs"), [('/jobs','briefcase',_("Browse Jobs")),('/jobs/create','plus',_("Post a Job")),('/my-jobs','building',_("My Job Offers")),('/my-applications','file-check',_("My Applications"))]),
- (_("Network"), [('/profile','user',_("My Profile")),('/profile/edit','pencil',_("Edit Profile")),('/profile/settings','settings',_("Profile Settings")),('/search_profile','search',_("Search Profiles")),('/profile/connections','users',_("My Network")),('/messages','message-circle',_("All Messages")),('/calls','phone',_("Calls"))]),
- (_("Settings"), [('/parametre','sliders-horizontal',_("General Settings")),('/api-keys','key',_("API Keys")),('/credits','coins',_("Credits")),('/vip','crown',_("VIP Access")),('/pricing','credit-card',_("Pricing")),('/generation-levels','zap',_("Generation Levels")),('/token-documentation','book-open',_("Token Guide")),('/documentation','book',_("Documentation")),('/contact','mail',_("Contact Support"))])
-] %}
+{#- Hub du dashboard : 4 formes de boutons (cartes, liste, bouton groupé, pastilles). -#}
 <nav class="hub" aria-label="{{ _('Dashboard') }}">
-{%- for title, links in _hub %}
-    <section>
-        <h2>{{ title }}</h2>
-        <div class="hub-grid">
-        {%- for href, icon, label in links %}
-            <a class="hub-tile" href="{{ href }}"><i data-lucide="{{ icon }}"></i><span>{{ label }}</span></a>
-        {%- endfor %}
-        </div>
-    </section>
-{%- endfor %}
+  <div class="hub-main">
+    <h2>{{ _("Build and publish") }}</h2>
+    <div class="h-cards">
+    {%- for href, icon, label, desc in [
+      ('/mindus_forge','hammer',_("Mindus Forge"),_("Turn an idea into a live website or app.")),
+      ('/deploy-website','rocket',_("Create a Website"),_("Choose a name, set your options and follow the deployment step by step.")),
+      ('/plugins','puzzle',_("Plugins"),_("Connect GitHub, GitLab or Bitbucket to load and deploy your repositories.")) ] %}
+      <a class="h-card" href="{{ href }}"><i data-lucide="{{ icon }}"></i><b>{{ label }}</b><small>{{ desc }}</small></a>
+    {%- endfor %}
+    </div>
+
+    <h2>{{ _("My Projects") }}</h2>
+    <div class="h-list">
+    {%- for href, icon, label in [('/all_project','folder-git-2',_("My Projects")),('/integrations','git-branch',_("Integrations")),('/explore','compass',_("Explore Hub"))] %}
+      <a href="{{ href }}"><i data-lucide="{{ icon }}"></i><span>{{ label }}</span><i class="h-end" data-lucide="chevron-right"></i></a>
+    {%- endfor %}
+    </div>
+
+    <h2>{{ _("Jobs") }}</h2>
+    <div class="h-segment">
+    {%- for href, icon, label in [('/jobs','briefcase',_("Browse Jobs")),('/jobs/create','plus',_("Post a Job")),('/my-jobs','building',_("My Job Offers")),('/my-applications','file-check',_("My Applications"))] %}
+      <a href="{{ href }}"><i data-lucide="{{ icon }}"></i><span>{{ label }}</span></a>
+    {%- endfor %}
+    </div>
+  </div>
+
+  <aside class="hub-side">
+    <h2>{{ _("Network") }}</h2>
+    <div class="h-pills">
+    {%- for href, icon, label in [('/profile','user',_("My Profile")),('/profile/edit','pencil',_("Edit Profile")),('/profile/settings','settings',_("Profile Settings")),('/search_profile','search',_("Search Profiles")),('/profile/connections','users',_("My Network")),('/messages','message-circle',_("All Messages")),('/calls','phone',_("Calls"))] %}
+      <a href="{{ href }}"><i data-lucide="{{ icon }}"></i><span>{{ label }}</span></a>
+    {%- endfor %}
+    </div>
+
+    <h2>{{ _("Settings") }}</h2>
+    <div class="h-mini">
+    {%- for href, icon, label in [('/parametre','sliders-horizontal',_("General Settings")),('/api-keys','key',_("API Keys")),('/credits','coins',_("Credits")),('/vip','crown',_("VIP Access")),('/pricing','credit-card',_("Pricing")),('/generation-levels','zap',_("Generation Levels")),('/token-documentation','book-open',_("Token Guide")),('/documentation','book',_("Documentation")),('/contact','mail',_("Contact Support"))] %}
+      <a href="{{ href }}"><i data-lucide="{{ icon }}"></i><span>{{ label }}</span></a>
+    {%- endfor %}
+    </div>
+  </aside>
 </nav>
