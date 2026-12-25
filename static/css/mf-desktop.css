@@ -1,0 +1,20 @@
+/* Hub du dashboard */
+.hub { display: grid; gap: 24px; margin: 8px 0 32px; }
+.hub h2 { font-size: 1rem; font-weight: 600; margin: 0 0 10px; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.hub-tile { display: flex; flex-direction: column; gap: 14px; padding: 16px; min-height: 96px; border: 1px solid var(--border-color, rgba(127,127,127,.25)); border-radius: 8px; color: inherit; text-decoration: none; font-size: .875rem; font-weight: 500; }
+.hub-tile svg, .hub-tile i { width: 22px; height: 22px; color: #00b877; }
+.hub-tile:hover { border-color: #00b877; background: rgba(0,229,153,.08); }
+.hub-tile:focus-visible { outline: 2px solid #00b877; outline-offset: 2px; }
+
+/* Ordinateur : les pages utilisent toute la largeur */
+@media (min-width: 1024px) {
+  main .db-page, main .cr-page, body.mf-flat main .st-page, main .ak-page, main .nw, main .sp,
+  main .mx-auto[class*="max-w-"] { max-width: 1600px !important; width: 100%; padding-left: 40px !important; padding-right: 40px !important; }
+  body.mf-with-sidebar main.app { max-width: 1200px; padding-left: 40px; padding-right: 40px; }
+  body.mf-with-sidebar .search { max-width: 1120px; }
+  body.mf-with-sidebar:has(#sidebar.w-80) .searchbar { left: 20rem; }
+  body.mf-with-sidebar .mf-page-main > main:not(.app) { max-width: 1100px; }
+}
+/* Bouton menu toujours à droite (page Intégrations) */
+.mf-page-main > header.top > .mf-menu-btn:first-child { order: 9; margin-left: 12px; }

@@ -164,6 +164,8 @@ html[data-theme="light"] #sidebar .hub-header .hub-chevron.open { color: var(--m
 html[data-theme="light"] #sidebar .sidebar-user { border-color: var(--mf-g-line); }
 </style>
 
+<link rel="stylesheet" href="/static/css/mf-desktop.css?v=1">
+
 {%- set _p = (request.path if request is defined and request else '') -%}
 {#- Liste des liens : (href, icône lucide, libellé, mode de détection) — modes : exact | prefix | jobs -#}
 {%- set _groups = [
@@ -292,6 +294,17 @@ html[data-theme="light"] #sidebar .sidebar-user { border-color: var(--mf-g-line)
         </a>
     </div>
 </aside>
+<script>
+/* Ordinateur (>= 1024px) : barre ouverte par défaut, sans animation au chargement. */
+(function () {
+    var sb = document.getElementById('sidebar');
+    if (!sb || window.innerWidth < 1024) return;
+    sb.style.transition = 'none';
+    sb.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+    sb.classList.add('w-80', 'translate-x-0');
+    requestAnimationFrame(function () { requestAnimationFrame(function () { sb.style.transition = ''; }); });
+})();
+</script>
 
 <script>
 (function () {

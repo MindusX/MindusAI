@@ -1,0 +1,19 @@
+{#- Hub du dashboard : tous les outils en boutons. Modifier la liste _hub pour ajouter un lien. -#}
+{%- set _hub = [
+ (_("Build and publish"), [('/mindus_forge','hammer',_("Mindus Forge")),('/deploy-website','globe',_("Create a Website")),('/all_project','folder',_("My Projects")),('/plugins','puzzle',_("Plugins")),('/integrations','git-branch',_("Integrations")),('/explore','compass',_("Explore Hub"))]),
+ (_("Jobs"), [('/jobs','briefcase',_("Browse Jobs")),('/jobs/create','plus',_("Post a Job")),('/my-jobs','building',_("My Job Offers")),('/my-applications','file-check',_("My Applications"))]),
+ (_("Network"), [('/profile','user',_("My Profile")),('/profile/edit','pencil',_("Edit Profile")),('/profile/settings','settings',_("Profile Settings")),('/search_profile','search',_("Search Profiles")),('/profile/connections','users',_("My Network")),('/messages','message-circle',_("All Messages")),('/calls','phone',_("Calls"))]),
+ (_("Settings"), [('/parametre','sliders-horizontal',_("General Settings")),('/api-keys','key',_("API Keys")),('/credits','coins',_("Credits")),('/vip','crown',_("VIP Access")),('/pricing','credit-card',_("Pricing")),('/generation-levels','zap',_("Generation Levels")),('/token-documentation','book-open',_("Token Guide")),('/documentation','book',_("Documentation")),('/contact','mail',_("Contact Support"))])
+] %}
+<nav class="hub" aria-label="{{ _('Dashboard') }}">
+{%- for title, links in _hub %}
+    <section>
+        <h2>{{ title }}</h2>
+        <div class="hub-grid">
+        {%- for href, icon, label in links %}
+            <a class="hub-tile" href="{{ href }}"><i data-lucide="{{ icon }}"></i><span>{{ label }}</span></a>
+        {%- endfor %}
+        </div>
+    </section>
+{%- endfor %}
+</nav>

@@ -1,0 +1,7 @@
+MISE À JOUR ORDINATEUR
+Copier ces fichiers aux mêmes emplacements, puis commit + push (Render redéploie).
+- templates/_mf_sidebar.html : barre latérale ouverte par défaut (>= 1024px)
+- templates/mindus_forge.html : idem pour Forge
+- templates/_mf_header_bar.html : menu en haut à droite
+- templates/_mf_hub.html (nouveau) + templates/dashboard.html : hub de boutons
+- static/css/mf-desktop.css (nouveau) : pleine largeur
