@@ -945,6 +945,10 @@ def init_routes(app):
     def notice():
         return render_template('notice.html')
     
+    @app.route('/extensions/vscode')
+    def vscode_extension():
+        return render_template('vscode_extension.html')
+    
     @app.route('/about')
     def about():
         return render_template('about.html')

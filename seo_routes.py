@@ -17,6 +17,7 @@ PUBLIC_SITEMAP_PATHS = (
     "/generation-levels",
     "/contact",
     "/explore",
+    "/extensions/vscode",
     "/privacy",
     "/notice",
     "/terme",

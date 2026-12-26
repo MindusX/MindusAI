@@ -1,0 +1,45 @@
+{# Section « Développeurs » : extension VS Code (accueil + page /extensions/vscode) #}
+<style>
+.vx-grid{display:grid;gap:40px;grid-template-columns:minmax(0,1fr);align-items:center;margin-top:36px}
+@media(min-width:1000px){.vx-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.vx-cmd{display:flex;gap:8px;align-items:center;margin:22px 0;border:1px solid var(--line-2);padding:8px 8px 8px 14px;font:13px var(--mono)}
+.vx-cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap}
+.vx-cmd button{font:inherit;cursor:pointer;background:var(--g);color:#04120c;border:0;padding:8px 14px}
+.vx-btns{display:flex;flex-wrap:wrap;gap:12px}
+.vx-ide{border:1px solid var(--isl-line);background:var(--isl);color:var(--isl-fg);font:12.5px/1.7 var(--mono);min-width:0}
+.vx-top{display:flex;justify-content:space-between;gap:8px;padding:8px 14px;border-bottom:1px solid var(--isl-line);color:var(--isl-mut)}
+.vx-body{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.vx-body{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.vx-plan{border-right:1px solid var(--isl-line)}}
+.vx-plan,.vx-diff{padding:14px;min-width:0}
+.vx-plan ol{list-style:decimal;padding-left:20px;margin:8px 0}
+.vx-diff div{white-space:pre;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.vx-add{background:rgba(0,229,153,.14);color:#8ff0c8}.vx-del{background:rgba(248,113,113,.14);color:#fca5a5}
+.vx-ok{display:inline-block;margin-top:12px;border:1px solid var(--g);color:var(--g);padding:3px 12px}
+</style>
+<section id="vscode" class="nf-sec" aria-labelledby="vx-title">
+  <div class="nf-wrap">
+    <h2 class="nf-h2" id="vx-title">{{ _("Mindus Forge, inside your editor.") }} <span class="mut">{{ _("Now live for VS Code.") }}</span></h2>
+    <div class="vx-grid">
+      <div style="min-width:0">
+        <p class="nf-lead" style="margin-top:0">{{ _("An AI developer agent that plans, shows you every change before writing it, and asks before running any command.") }}</p>
+        <div class="vx-cmd"><code>ext install mindusforge.mindus-forge</code><button type="button" data-copy="ext install mindusforge.mindus-forge" data-done="{{ _('Copied') }}">{{ _("Copy") }}</button></div>
+        <div class="vx-btns">
+          <a class="btn-primary" href="https://marketplace.visualstudio.com/items?itemName=mindusforge.mindus-forge" target="_blank" rel="noopener noreferrer">{{ _("Install for VS Code") }}</a>
+          {% if request.path != '/extensions/vscode' %}<a class="btn-outline" href="/extensions/vscode">{{ _("See all features") }}</a>{% else %}<a class="btn-outline" href="/api-keys">{{ _("Create an API key") }}</a>{% endif %}
+        </div>
+      </div>
+      <div class="vx-ide" role="img" aria-label="{{ _('Example: the agent plan next to a code change waiting for approval') }}">
+        <div class="vx-top"><span>AI Agent</span><span>auth.py</span></div>
+        <div class="vx-body">
+          <div class="vx-plan">{{ _("Plan to approve") }}<ol><li>{{ _("Read the login route") }}</li><li>{{ _("Add a rate limit") }}</li><li>{{ _("Run the tests") }}</li></ol></div>
+          <div class="vx-diff"><div>@app.post("/login")</div><div class="vx-add">+ @limiter.limit("5/minute")</div><div>def login():</div><div class="vx-del">-   return check(request)</div><div class="vx-add">+   return check(request.form)</div><span class="vx-ok">{{ _("Apply changes") }}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+document.querySelectorAll('#vscode [data-copy]').forEach(function(b){b.addEventListener('click',function(){
+  if(navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(function(){var t=b.textContent;b.textContent=b.dataset.done;setTimeout(function(){b.textContent=t},1600)});
+});});
+</script>
