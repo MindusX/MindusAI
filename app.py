@@ -1175,6 +1175,16 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # 🤖 GitHub Agent : déclare ses routes /api/v1/github-agent/* AVANT l'enregistrement du blueprint public
+    try:
+        from github_agent import init_github_agent
+        init_github_agent(app)
+        force_log("🤖✅ GitHub Agent : page /github-agent et routes API déclarées")
+    except Exception as e:
+        force_log(f"❌ Erreur GitHub Agent: {e}")
+        import traceback
+        traceback.print_exc()
+
     try:
         from api_public_routes import api_public_bp
         app.register_blueprint(api_public_bp)

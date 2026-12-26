@@ -47,6 +47,7 @@ from models_core import (
 # 1bis. Portefeuille de crédits + coût IA (dépendent de User)
 from models_wallet import CreditLedger, AiCostLog
 from models_git import GitConnection
+from github_agent_models import GitHubAgentRun
 
 # 2. Modèles API (dépendent de User)
 from models_api import (
@@ -111,6 +112,7 @@ from migrations import run_migrations
 # RÉEXPORT DE TOUS LES MODÈLES
 # ============================================================
 __all__ = [
+    'GitHubAgentRun',
     # Core
     'db',
     'User',
