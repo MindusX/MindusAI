@@ -1540,7 +1540,9 @@ def call(method, url, **kw):
                     <tr><td>413</td><td>INPUT_TOO_LARGE / REQUEST_TOO_COSTLY</td><td>{{ _("The input is above the limit of this model. Shorten it or choose another model.") }}</td></tr>
                     <tr><td>429</td><td>MODEL_RATE_LIMITED / MODEL_DAILY_LIMIT / DAILY_LIMIT / USER_BUDGET_EXCEEDED</td><td>{{ _("A limit was reached. Wait for Retry-After seconds, or until 00:00 UTC for daily limits.") }}</td></tr>
                     <tr><td>403</td><td>MODEL_NOT_ALLOWED / SUBSCRIPTION_INACTIVE</td><td>{{ _("This model is not offered through the chat API, or your subscription is not active.") }}</td></tr>
-                    <tr><td>502 / 503</td><td>PROVIDER_ERROR / SERVICE_AT_CAPACITY</td><td>{{ _("The AI provider failed or the service is at capacity. You were not charged; retry later.") }}</td></tr>
+                    <tr><td>429</td><td>PROVIDER_QUOTA_EXCEEDED</td><td>{{ _("The quota of the AI provider is used up. Wait for Retry-After seconds. You were not charged.") }}</td></tr>
+                    <tr><td>500</td><td>PROVIDER_REQUEST_REJECTED / PROVIDER_CONFIG_ERROR</td><td>{{ _("The platform could not use the AI provider (rejected request or configuration). You were not charged; contact support.") }}</td></tr>
+                    <tr><td>502 / 503 / 504</td><td>PROVIDER_ERROR / PROVIDER_EMPTY_RESPONSE / PROVIDER_TIMEOUT / SERVICE_AT_CAPACITY</td><td>{{ _("The AI provider failed or the service is at capacity. You were not charged; retry later.") }}</td></tr>
                 </tbody>
             </table></div>
             {% raw %}<div class="dc-code"><div class="dc-code-head"><span class="dc-label">cURL</span></div><pre data-lang="bash">curl -X POST https://forge.indpns.com/api/v1/chat/completions \

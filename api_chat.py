@@ -42,6 +42,11 @@ RÉGLAGES (variables d'environnement Render, toutes facultatives)
   API_CHAT_USER_CONCURRENCY          2       appels simultanés par utilisateur
   API_CHAT_MAX_CONCURRENT            8       appels simultanés au total (par processus)
   API_CHAT_TIMEOUT_SECONDS           60      délai maximal d'un appel fournisseur
+  API_CHAT_TOTAL_TIMEOUT_SECONDS     75      délai maximal, nouvelles tentatives comprises
+  PROVIDER_MAX_ATTEMPTS              3       essais par modèle (pannes passagères seulement)
+  PROVIDER_MAX_WAIT_SECONDS          20      attente maximale entre deux essais (au-delà : réponse 429 immédiate)
+  GROQ_TPM_LIMIT                     8000    jetons/minute de votre compte Groq (borne la taille des requêtes ; 0 = aucune)
+  MINDUS_API_REASONING_EFFORT        low     raisonnement GPT-OSS pour le chat API (low | medium | high)
 
 ⚠️ Les compteurs « par minute » et « simultanés » sont gardés en mémoire, par processus gunicorn (comme les
 quotas de api_public_routes). Les compteurs « par jour » et les budgets viennent de la base (ai_cost_log).
@@ -57,6 +62,7 @@ from collections import deque
 from datetime import datetime
 
 import ai_cost
+import provider_call
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +150,12 @@ def limits_for(model):
     catalog_out = int(model.get('max_tokens') or 2048)
     lim['max_output_tokens'] = max(MIN_OUTPUT_TOKENS, min(lim['max_output_tokens'], catalog_out, ctx // 2))
     lim['max_input_tokens'] = max(256, min(lim['max_input_tokens'], ctx - lim['max_output_tokens']))
+    # Groq limite les JETONS PAR MINUTE (8 000 pour GPT-OSS) : une requête « entrée + sortie » plus grosse
+    # est toujours refusée (HTTP 413), même si la fenêtre de contexte du modèle est bien plus grande.
+    tpm = _env_int('GROQ_TPM_LIMIT', 8000)
+    if tpm > 0 and provider_call.is_groq_gpt_oss(model):
+        lim['max_output_tokens'] = max(MIN_OUTPUT_TOKENS, min(lim['max_output_tokens'], tpm // 3))
+        lim['max_input_tokens'] = max(256, min(lim['max_input_tokens'], tpm - lim['max_output_tokens'] - 256))
     return lim
 
 
@@ -389,40 +401,47 @@ def _candidates(engine, requested, in_tokens, out_tokens, blocked):
     return out
 
 
+def _provider_error(failure, model):
+    """Échec du fournisseur → erreur API précise. Aucun de ces cas n'est débité."""
+    details = {'model': model['id'], 'provider_status': failure.provider_status}
+    free = ' You were not charged.'
+    if failure.kind == 'rate_limit':
+        wait = max(1, int(math.ceil(failure.retry_after or 30)))
+        # Attente courte : le client (dont l'Action GitHub) réessaie seul. Attente longue : quota épuisé.
+        code = 'MODEL_RATE_LIMITED' if wait <= 65 else 'PROVIDER_QUOTA_EXCEEDED'
+        return ChatLimitError(429, code, f'The AI provider rate limit was reached. Retry in {wait}s.' + free,
+                              details=details, retry_after=wait)
+    status, code, message = {
+        'too_large': (413, 'INPUT_TOO_LARGE', 'The request is too large for the AI provider limit. Shorten the input.'),
+        'bad_request': (500, 'PROVIDER_REQUEST_REJECTED', 'The AI provider rejected the request.'),
+        'config': (500, 'PROVIDER_CONFIG_ERROR', 'The AI model is not correctly configured on the platform.'),
+        'timeout': (504, 'PROVIDER_TIMEOUT', 'The AI provider took too long to answer. Try again shortly.'),
+        'empty': (502, 'PROVIDER_EMPTY_RESPONSE', 'The AI provider returned no usable answer. Try again.'),
+        'generation': (502, 'PROVIDER_EMPTY_RESPONSE', 'The AI provider returned no usable answer. Try again.'),
+        'not_configured': (503, 'MODEL_UNAVAILABLE', 'No model is available for this request right now.'),
+    }.get(failure.kind, (502, 'PROVIDER_ERROR', 'The AI provider could not answer right now. Try again shortly.'))
+    return ChatLimitError(status, code, message + free, details=details)
+
+
 def _call_provider(engine, candidates, full_messages, max_out, temperature, timeout):
-    """Retourne (texte, usage, finish_reason, modèle_utilisé, sortie_max_appliquée) ou lève ChatLimitError(502/503)."""
-    last_error = 'no provider available'
-    for m in candidates:
+    """Retourne (texte, usage, finish_reason, modèle_utilisé, sortie_max_appliquée) ou lève ChatLimitError."""
+    deadline = time.monotonic() + max(10.0, _env_float('API_CHAT_TOTAL_TIMEOUT_SECONDS', 75.0))
+    first_failure = None
+    for i, m in enumerate(candidates):
         lim = limits_for(m)
         out = max(MIN_OUTPUT_TOKENS, min(max_out, lim['max_output_tokens']))
-        temp = temperature
-        if m.get('provider') == 'anthropic':
-            temp = min(temp, 1.0)
+        temp = min(temperature, 1.0) if m.get('provider') == 'anthropic' else temperature
         try:
-            req = engine._build_provider_request(m['id'], full_messages, temperature=temp, max_tokens=out, stream=False)
-            if not req:
-                last_error = f"{m['id']}: provider not configured"
-                continue
-            resp = engine.http_client.post(req['url'], json=req['payload'], headers=req['headers'], timeout=timeout)
-            if resp.status_code != 200:
-                last_error = f"{m['id']}: HTTP {resp.status_code}"
-                logger.warning(f"[API_CHAT] {m['id']} HTTP {resp.status_code}: {resp.text[:160]}")
-                continue
-            data = resp.json()
-            choice = (data.get('choices') or [{}])[0]
-            text = (choice.get('message') or {}).get('content') or ''
-            if not text and data.get('content'):          # format Anthropic natif
-                text = ''.join(b.get('text', '') for b in data['content'] if b.get('type') == 'text')
-            if not str(text).strip():
-                last_error = f"{m['id']}: empty response"
-                continue
-            return str(text), (data.get('usage') or None), choice.get('finish_reason') or 'stop', m, out
-        except Exception as e:
-            last_error = f"{m['id']}: {type(e).__name__}"
-            logger.warning(f"[API_CHAT] {m['id']} erreur : {e}")
-            continue
-    logger.error(f"[API_CHAT] tous les modèles ont échoué ({last_error})")
-    raise ChatLimitError(502, 'PROVIDER_ERROR', 'The AI provider could not answer right now. You were not charged. Try again shortly.')
+            text, usage, finish = provider_call.call(
+                engine, m, full_messages, max_tokens=out, temperature=temp, timeout=timeout,
+                deadline=deadline, has_fallback=i + 1 < len(candidates))
+            return text, usage, finish, m, out
+        except provider_call.ProviderFailure as e:
+            first_failure = first_failure or (e, m)       # on rapporte la cause sur le modèle demandé
+    failure, model = first_failure or (provider_call.ProviderFailure('not_configured'), candidates[0])
+    logger.error(f"[API_CHAT] tous les modèles ont échoué ({model['id']}: {failure.kind}, "
+                 f"HTTP fournisseur {failure.provider_status})")
+    raise _provider_error(failure, model)
 
 
 # ============================================================

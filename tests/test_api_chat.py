@@ -260,7 +260,7 @@ class TestChat(Base):
         out = self.ask('groq-gpt-oss-120b', max_tokens=100000)
         self.assertLessEqual(out['limits']['max_output_tokens'], 2048)
         self.assertEqual(out['limits']['requested_max_tokens'], 100000)
-        self.assertLessEqual(self.engine.http_client.calls[0]['max_tokens'], 2048)
+        self.assertLessEqual(self.engine.http_client.calls[0]['max_completion_tokens'], 2048)
 
     def test_output_reduced_when_credits_are_short(self):
         self.sub.forge_credits = 2

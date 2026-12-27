@@ -96,6 +96,7 @@ class Sub:
 class Provider:
     """Fournisseur IA simulé : reply(messages) -> texte."""
     reply = staticmethod(lambda messages: 'ok')
+    respond = None                                   # respond(payload) -> réponse HTTP simulée (erreurs comprises)
 
 
 class _Resp:
@@ -109,7 +110,8 @@ class _Resp:
 
 
 class Engine:
-    http_client = types.SimpleNamespace(post=lambda url, json=None, **kw: _Resp(Provider.reply(json['messages'])))
+    http_client = types.SimpleNamespace(
+        post=lambda url, json=None, **kw: Provider.respond(json) if Provider.respond else _Resp(Provider.reply(json['messages'])))
 
     def _get_provider_chain(self, _):
         return []

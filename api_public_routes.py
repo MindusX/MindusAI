@@ -1308,7 +1308,7 @@ def send_chat_message(session_uuid):
 
 
 @endpoint(
-    'POST', '/chat/completions', tag='Chat', scope='write', errors=(402, 413, 502, 503),
+    'POST', '/chat/completions', tag='Chat', scope='write', errors=(402, 413, 502, 503, 504),
     summary='Chat completion (no session)',
     description='Stateless chat: you send the whole conversation in `messages` and get one answer. Nothing is saved. '
                 'Use it for server-side integrations; use the session endpoint to keep a history. ' + _CHAT_LIMITS_NOTE,
