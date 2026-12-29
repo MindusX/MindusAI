@@ -1,23 +1,37 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Admin · Universal MCP Hub</title>
-<link rel="stylesheet" href="/static/mcp/mcp.css?v=1">
+    {% include '_mf_theme_boot.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+    <title>Universal MCP Hub · Admin · Mindus Forge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    {% include '_pwa_head.html' %}
+    <link rel="stylesheet" href="/static/mcp/mcp.css?v=2">
 </head>
-<body>
-<header class="bar"><div class="wrap">
-  <a class="brand" href="/admin"><img src="/static/img/mindus-logo.png" alt=""> Admin · Universal MCP Hub</a>
-  <a href="/mcp">Marketplace</a><a href="/admin">Dashboard</a>
-</div></header>
-<div class="wrap" style="padding-top:24px;padding-bottom:60px">
+<body class="h-dvh flex overflow-hidden">
+{% set shell_active = 'admin' %}
+{% include '_mf_shell_top.html' %}
+<div class="mx mx-page">
+  <div class="mx-head">
+    <div>
+      <h1 class="mx-title">Universal MCP Hub</h1>
+      <p class="mx-desc">Administration of the public catalog and of the MCP endpoints.</p>
+    </div>
+    <div class="row">
+      <a class="btn" href="/mcp">Marketplace</a>
+      <a class="btn" href="/admin">{{ _("Admin Panel") }}</a>
+    </div>
+  </div>
   <div id="message" role="status" aria-live="polite"></div>
   <div class="stats" id="stats"></div>
-  <div class="card" style="margin-top:14px"><h3>Most used (user connections)</h3><div id="used" class="row"></div></div>
+  <div class="card" style="margin-top:12px"><h3>Most used (user connections)</h3><div id="used" class="row"></div></div>
 
-  <div class="card" style="margin-top:22px">
+  <div class="card" style="margin-top:12px">
     <h3>Add a server by URL (discovery runs automatically)</h3>
     <form id="add" class="row">
       <div class="grow"><input id="endpoint" type="url" required placeholder="https://example.com/mcp" aria-label="Endpoint"></div>
@@ -26,7 +40,7 @@
     </form>
   </div>
 
-  <h2 style="margin-top:34px">Catalog</h2>
+  <h2>Catalog</h2>
   <div class="row" style="margin:12px 0">
     <div class="grow"><input id="q" type="search" placeholder="Search" aria-label="Search"></div>
     <div style="flex:0 1 220px"><select id="availability" aria-label="Type"><option value="">All types</option><option value="connectable">connectable</option><option value="needs_adapter">needs_adapter</option><option value="api_only">api_only</option><option value="unavailable">unavailable</option></select></div>
@@ -34,16 +48,17 @@
     <button class="btn" id="new">New listing</button>
   </div>
   <p class="mut" id="count"></p>
-  <div id="list" style="display:grid;gap:10px"></div>
+  <div id="list" class="stack"></div>
   <div class="pager"><button class="btn small" id="prev">Previous</button><span class="mut" id="page"></span><button class="btn small" id="next">Next</button></div>
 
-  <h2 style="margin-top:34px">Audit log</h2>
-  <div class="card" id="audit"></div>
-</div>
+  <h2>Audit log</h2>
+  <div class="card list" id="audit"></div>
 
-<dialog id="editor" style="margin:auto;width:min(640px,94vw);background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:20px">
-  <form id="form" method="dialog" style="display:grid;gap:10px"></form>
-</dialog>
+  <dialog id="editor">
+    <form id="form" method="dialog" style="display:grid;gap:12px"></form>
+  </dialog>
+</div>
+{% include '_mf_shell_bottom.html' %}
 
 <script src="/static/mcp/mcp.js?v=1"></script>
 <script>
@@ -132,5 +147,7 @@
   load().catch((e) => say(e.message, true));
 })();
 </script>
+<script>if (window.lucide) window.lucide.createIcons();</script>
+{% include '_mf_theme_tail.html' %}
 </body>
 </html>

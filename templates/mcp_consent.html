@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
+{% include '_public_theme_boot.html' %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Authorize access — Mindus Forge</title>
-<link rel="stylesheet" href="/static/mcp/mcp.css?v=1">
+<link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+<link rel="stylesheet" href="/static/css/public-theme.css?v=1">
+<link rel="stylesheet" href="/static/css/public-pro.css?v=1">
+<link rel="stylesheet" href="/static/mcp/mcp.css?v=2">
 </head>
-<body>
-<div class="wrap" style="max-width:520px;padding-top:48px;padding-bottom:48px">
+<body class="mx-public mx-consent">
+<main class="mx">
   <div class="card">
     <div class="row"><img src="/static/img/mindus-logo.png" alt="" style="height:28px"><b>Mindus Forge</b></div>
     {% if error %}
@@ -25,8 +29,8 @@
         {% for key, value in params.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
         <input type="hidden" name="csrf" value="{{ csrf }}">
         {% for scope, label in scopes %}
-          <label class="row" style="flex-wrap:nowrap;margin:10px 0;color:var(--tx)">
-            <input type="checkbox" name="grant" value="{{ scope }}" style="width:18px;min-height:18px" {% if scope in checked %}checked{% endif %}>
+          <label class="scope">
+            <input type="checkbox" name="grant" value="{{ scope }}" {% if scope in checked %}checked{% endif %}>
             <span>{{ label }} <span class="mut">({{ scope }})</span></span>
           </label>
         {% endfor %}
@@ -38,6 +42,7 @@
       <p class="mut">You can revoke this at any time in My Integrations.</p>
     {% endif %}
   </div>
-</div>
+</main>
+{% include '_public_theme_fab.html' %}
 </body>
 </html>

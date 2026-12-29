@@ -1,22 +1,32 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>{{ _("My Integrations") }} — Mindus Forge</title>
-<link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
-<link rel="stylesheet" href="/static/mcp/mcp.css?v=1">
+    {% include '_mf_theme_boot.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+    <title>{{ _("My Integrations") }} · Mindus Forge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    {% include '_pwa_head.html' %}
+    <link rel="stylesheet" href="/static/mcp/mcp.css?v=2">
 </head>
-<body>
-<header class="bar"><div class="wrap">
-  <a class="brand" href="/dashboard"><img src="/static/img/mindus-logo.png" alt=""> {{ _("My Integrations") }}</a>
-  <a href="/mcp#plugins">{{ _("Catalog") }}</a>
-  <a href="/plugins">{{ _("Platforms") }}</a>
-  <a class="btn small" href="/mindus_forge">Mindus Forge</a>
-</div></header>
-
-<div class="wrap" style="padding-top:26px;padding-bottom:60px">
+<body class="h-dvh flex overflow-hidden">
+{% set shell_active = 'my-integrations' %}
+{% include '_mf_shell_top.html' %}
+<div class="mx mx-page">
+  <div class="mx-head">
+    <div>
+      <h1 class="mx-title">{{ _("My Integrations") }}</h1>
+      <p class="mx-desc">Connect MCP servers to your account and choose what each tool is allowed to do.</p>
+    </div>
+    <div class="row">
+      <a class="btn" href="/mcp#plugins">{{ _("Catalog") }}</a>
+      <a class="btn" href="/plugins">{{ _("Platforms") }}</a>
+    </div>
+  </div>
   <div id="message" role="status" aria-live="polite"></div>
   <div id="approvals"></div>
 
@@ -34,16 +44,17 @@
     <p class="mut">Public servers need only the URL. Secrets are stored encrypted and are never shown again or sent to AI models.</p>
   </div>
 
-  <h2 style="margin-top:34px">Connections</h2>
-  <div id="connections" style="display:grid;gap:14px;margin-top:12px"></div>
+  <h2>Connections</h2>
+  <div id="connections" class="stack"></div>
 
-  <h2 style="margin-top:40px">Recent executions</h2>
-  <div class="card" id="activity"></div>
+  <h2>Recent executions</h2>
+  <div class="card list" id="activity"></div>
 
-  <h2 style="margin-top:40px">AI applications with access to my account</h2>
-  <p class="mut">Assistants you authorized to use Mindus Forge through <code>{{ base }}/mcp</code>.</p>
-  <div class="card" id="grants" style="margin-top:10px"></div>
+  <h2>AI applications with access to my account</h2>
+  <p class="mut" style="margin-bottom:10px">Assistants you authorized to use Mindus Forge through <code>{{ base }}/mcp</code>.</p>
+  <div class="card list" id="grants"></div>
 </div>
+{% include '_mf_shell_bottom.html' %}
 
 <script src="/static/mcp/mcp.js?v=1"></script>
 <script>
@@ -58,13 +69,13 @@
   function say(text, bad) { $('message').replaceChildren(text ? h('p', { class: `notice ${bad ? 'bad' : ''}`, style: 'margin-bottom:14px' }, text) : ''); }
   async function act(button, work) {
     if (button) button.disabled = true;
-    try { await work(); } catch (error) { say(error.message, true); window.scrollTo({ top: 0 }); }
+    try { await work(); } catch (error) { say(error.message, true); $('mf-scroll').scrollTo({ top: 0 }); }
     finally { if (button) button.disabled = false; }
   }
   const button = (label, click, extra = '') => h('button', { class: `btn small ${extra}`, onclick: (e) => act(e.target, click) }, label);
 
   function toolRow(c, t) {
-    const select = h('select', { 'aria-label': `Permission for ${t.name}`, style: 'width:130px' },
+    const select = h('select', { 'aria-label': `Permission for ${t.name}`, style: 'width:140px' },
       [['allow', 'Allow'], ['ask', 'Ask first'], ['deny', 'Blocked']].map(([v, l]) => h('option', { value: v, selected: t.mode === v }, l)));
     select.addEventListener('change', () => act(select, async () => { await api(`/api/mcp/connections/${c.id}/permissions`, 'POST', { tool: t.name, mode: select.value }); await load(); }));
     const args = h('textarea', { 'aria-label': `Arguments for ${t.name}` }, '{}');
@@ -117,7 +128,7 @@
 
   async function loadSide() {
     const [pending, activity, grants] = await Promise.all([api('/api/mcp/confirmations'), api('/api/mcp/activity'), api('/api/mcp/grants')]);
-    $('approvals').replaceChildren(...pending.map((p) => h('div', { class: 'card', id: `confirm-${p.id}`, style: 'border-color:var(--warn);margin-bottom:14px' },
+    $('approvals').replaceChildren(...pending.map((p) => h('div', { class: 'card', id: `confirm-${p.id}`, style: 'border-color:var(--mx-warn);margin-bottom:14px' },
       h('h3', {}, 'Approval needed: ', h('code', {}, p.tool), ` on ${p.connection}`),
       h('pre', {}, JSON.stringify(p.arguments, null, 2)),
       h('div', { class: 'row' },
@@ -146,5 +157,7 @@
   load().then(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); }).catch((e) => say(e.message, true));
 })();
 </script>
+<script>if (window.lucide) window.lucide.createIcons();</script>
+{% include '_mf_theme_tail.html' %}
 </body>
 </html>

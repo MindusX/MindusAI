@@ -1,42 +1,41 @@
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en') }}">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#05070d">
-<title>INDPNS MCP Marketplace — Mindus Forge</title>
-<meta name="description" content="Connect your AI to integrations through the INDPNS Universal MCP Hub.">
-<link rel="canonical" href="{{ base }}/mcp">
-<link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
-<link rel="stylesheet" href="/static/mcp/mcp.css?v=1">
+  {% include '_public_theme_boot.html' %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+  <title>INDPNS MCP Marketplace — Mindus Forge</title>
+  <meta name="description" content="Connect your AI to integrations through the INDPNS Universal MCP Hub.">
+  <link rel="canonical" href="{{ base }}/mcp">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/css/public-theme.css?v=1">
+  <link rel="stylesheet" href="/static/css/public-pro.css?v=1">
+  <link rel="stylesheet" href="/static/mcp/mcp.css?v=2">
 </head>
-<body>
-<header class="bar"><div class="wrap">
-  <a class="brand" href="/"><img src="/static/img/mindus-logo.png" alt=""> INDPNS MCP Marketplace</a>
-  <a href="#plugins">{{ _("Plugins") }}</a>
-  <a href="#mindus">Mindus Forge MCP</a>
-  <a class="hide-sm" href="#developers">{{ _("Developers") }}</a>
-  <a href="#docs">{{ _("Documentation") }}</a>
-  <a class="btn small" href="{{ '/my-integrations' if signed_in else '/connect' }}">{{ _("My Integrations") if signed_in else _("Sign in") }}</a>
-</div></header>
+<body class="mx-public antialiased">
+{% include '_public_nav.html' %}
 
-<div class="hero">
-  <svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <line x1="600" y1="250" x2="140" y2="90"/><line x1="600" y1="250" x2="300" y2="420"/><line x1="600" y1="250" x2="1060" y2="100"/>
-    <line x1="600" y1="250" x2="940" y2="430"/><line x1="600" y1="250" x2="90" y2="300"/><line x1="600" y1="250" x2="1130" y2="300"/>
-    <circle cx="140" cy="90" r="4"/><circle cx="300" cy="420" r="3"/><circle cx="1060" cy="100" r="4"/><circle cx="940" cy="430" r="3"/><circle cx="90" cy="300" r="3"/><circle cx="1130" cy="300" r="4"/>
-  </svg>
-  <div class="wrap">
-    <h1>One Connection.<br><span class="grad">Unlimited AI Capabilities.</span></h1>
+<main class="mx">
+  <div class="mx-hero">
+    <span class="kicker">INDPNS Universal MCP Hub</span>
+    <h1>One Connection.<br>Unlimited AI Capabilities.</h1>
     <p class="lead">Connect your AI to hundreds of integrations through the INDPNS Universal MCP Hub.</p>
     <div class="row">
       <a class="btn primary" href="#plugins">{{ _("Explore Plugins") }}</a>
       <a class="btn" href="#mindus">{{ _("Connect Mindus Forge") }}</a>
     </div>
   </div>
-</div>
+  <div class="mx-tabs">
+    <a class="btn small" href="#plugins">{{ _("Plugins") }}</a>
+    <a class="btn small" href="#mindus">Mindus Forge MCP</a>
+    <a class="btn small" href="#developers">{{ _("Developers") }}</a>
+    <a class="btn small" href="#docs">{{ _("Documentation") }}</a>
+    <a class="btn small" href="{{ '/my-integrations' if signed_in else '/connect' }}">{{ _("My Integrations") if signed_in else _("Sign in") }}</a>
+  </div>
 
-<section id="plugins"><div class="wrap">
+<section id="plugins">
   <h2>{{ _("Plugins") }}</h2>
   <p class="lead">{{ total }} listings. A listing is not a guarantee: each card says whether it has a remote MCP endpoint and whether Mindus Forge has tested it.</p>
   <div class="row" style="margin:18px 0 10px">
@@ -53,9 +52,9 @@
   <p class="mut" id="count" aria-live="polite"></p>
   <div class="grid" id="cards"></div>
   <div class="pager"><button class="btn small" id="prev">Previous</button><span class="mut" id="page"></span><button class="btn small" id="next">Next</button></div>
-</div></section>
+</section>
 
-<section id="mindus"><div class="wrap">
+<section id="mindus">
   <h2>{{ _("Connect Mindus Forge") }}</h2>
   <p class="lead">Mindus Forge is itself an MCP server. Add this URL in an MCP-compatible assistant and approve access with your own account.</p>
   <div class="row" style="margin:18px 0"><pre class="grow" id="url">{{ base }}/mcp</pre><button class="btn" id="copy">Copy</button></div>
@@ -63,9 +62,9 @@
     {% for t in server_tools %}<div class="card hover"><h3><code>{{ t.name }}</code></h3><p class="mut">{{ t.description }}</p>
       <div class="row"><span class="tag info">{{ t.scope }}</span>{% if t.approval %}<span class="tag warn">needs your approval</span>{% elif t.read_only %}<span class="tag">read only</span>{% endif %}</div></div>{% endfor %}
   </div>
-</div></section>
+</section>
 
-<section id="platforms"><div class="wrap">
+<section id="platforms">
   <h2>Supported AI platforms</h2>
   <p class="lead">Any client that speaks the Model Context Protocol over Streamable HTTP with OAuth can connect. Availability of custom servers depends on each product and plan. No partnership or endorsement is implied.</p>
   <div class="grid" style="margin-top:18px">
@@ -73,18 +72,18 @@
     <div class="card"><h3>Claude</h3><p class="mut">Add a custom connector with the server URL above, then approve the permissions on Mindus Forge.</p></div>
     <div class="card"><h3>Other MCP agents</h3><p class="mut">Use OAuth 2.1 with PKCE, or send a Mindus Forge API key as a Bearer token.</p></div>
   </div>
-</div></section>
+</section>
 
-<section id="developers"><div class="wrap">
+<section id="developers">
   <h2>{{ _("Developers") }}</h2>
   <p class="lead">Stateless Streamable HTTP, JSON responses. Create a key on the <a href="/api-keys">API Keys</a> page: <code>read</code> gives read tools, <code>write</code> gives all tools.</p>
 <pre>curl {{ base }}/mcp \
   -H "Authorization: Bearer $MINDUS_API_KEY" \
   -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'</pre>
-</div></section>
+</section>
 
-<section id="docs"><div class="wrap">
+<section id="docs">
   <h2>{{ _("Documentation") }}</h2>
   <details open><summary>Getting started</summary><div>Sign in to Mindus Forge, open <a href="/my-integrations">My Integrations</a>, paste an MCP server URL and click Connect. Tools are discovered automatically.</div></details>
   <details><summary>Connecting MCP servers</summary><div>Both Streamable HTTP and the older SSE transport are supported. The URL must be a public <code>https://</code> MCP endpoint. A REST API address is not an MCP server: it needs an adapter first.</div></details>
@@ -92,9 +91,12 @@
   <details><summary>Using tools</summary><div>Each tool is Allowed, Ask first, or Blocked. Read-only tools are allowed by default; everything else asks first. In the Mindus Forge chat, naming a connected server or asking for something its tools do lets the model use them.</div></details>
   <details><summary>Security and permissions</summary><div><ul><li>Private, local and cloud-metadata addresses are refused, including after redirects and DNS changes.</li><li>Tool descriptions and results are treated as untrusted data.</li><li>Tools with suspicious descriptions are blocked until you review them.</li><li>Your connections, credentials and logs are visible only to your account.</li></ul></div></details>
   <details><summary>Troubleshooting</summary><div><ul><li><b>Not an MCP server</b>: check the exact endpoint in the provider's documentation (often ends with <code>/mcp</code> or <code>/sse</code>).</li><li><b>Authorization required</b>: click Authorize or add a token.</li><li><b>Client ID required</b>: the provider has no automatic registration; create an app there and paste its client ID. Redirect URL: <code>{{ base }}/mcp/oauth/callback</code></li><li><b>Blocked address</b>: only public HTTPS servers can be reached; a server on your own computer cannot.</li></ul></div></details>
-</div></section>
-<footer><div class="wrap">Product names and logos belong to their owners. Listing does not imply partnership. · <a href="/privacy">Privacy</a></div></footer>
+</section>
+  <p class="mut mx-fine">Product names and logos belong to their owners. Listing does not imply partnership. · <a href="/privacy">Privacy</a></p>
+</main>
 
+{% include '_public_footer.html' %}
+<script src="/static/mcp/public-nav.js?v=1"></script>
 <script src="/static/mcp/mcp.js?v=1"></script>
 <script>
 (() => {
@@ -143,5 +145,6 @@
   load();
 })();
 </script>
+{% include '_public_theme_fab.html' %}
 </body>
 </html>
