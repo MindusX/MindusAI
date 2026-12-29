@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Authorize access — Mindus Forge</title>
+<link rel="stylesheet" href="/static/mcp/mcp.css?v=1">
+</head>
+<body>
+<div class="wrap" style="max-width:520px;padding-top:48px;padding-bottom:48px">
+  <div class="card">
+    <div class="row"><img src="/static/img/mindus-logo.png" alt="" style="height:28px"><b>Mindus Forge</b></div>
+    {% if error %}
+      <div class="notice bad">{{ error }}</div>
+    {% elif sign_in %}
+      <h2>Sign in first</h2>
+      <p class="mut">“{{ app_name }}” wants to use your Mindus Forge account. Sign in, then come back here and continue.</p>
+      <div class="row"><a class="btn primary" href="/connect" target="_blank" rel="noopener">Sign in to Mindus Forge</a><button class="btn" id="again">Continue</button></div>
+      <script>document.getElementById('again').addEventListener('click', function () { location.reload(); });</script>
+    {% else %}
+      <h2>Allow “{{ app_name }}”?</h2>
+      <p class="mut">This name is chosen by the application and is not verified. After your answer you return to <b>{{ redirect_host }}</b>. Continue only if you started this yourself.</p>
+      <form method="post" action="/oauth/mcp/authorize">
+        {% for key, value in params.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {% for scope, label in scopes %}
+          <label class="row" style="flex-wrap:nowrap;margin:10px 0;color:var(--tx)">
+            <input type="checkbox" name="grant" value="{{ scope }}" style="width:18px;min-height:18px" {% if scope in checked %}checked{% endif %}>
+            <span>{{ label }} <span class="mut">({{ scope }})</span></span>
+          </label>
+        {% endfor %}
+        <div class="row" style="margin-top:18px">
+          <button class="btn primary" name="decision" value="allow">Allow</button>
+          <button class="btn" name="decision" value="deny">Cancel</button>
+        </div>
+      </form>
+      <p class="mut">You can revoke this at any time in My Integrations.</p>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>

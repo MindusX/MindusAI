@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05070d">
+<title>INDPNS MCP Marketplace — Mindus Forge</title>
+<meta name="description" content="Connect your AI to integrations through the INDPNS Universal MCP Hub.">
+<link rel="canonical" href="{{ base }}/mcp">
+<link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+<link rel="stylesheet" href="/static/mcp/mcp.css?v=1">
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="/"><img src="/static/img/mindus-logo.png" alt=""> INDPNS MCP Marketplace</a>
+  <a href="#plugins">{{ _("Plugins") }}</a>
+  <a href="#mindus">Mindus Forge MCP</a>
+  <a class="hide-sm" href="#developers">{{ _("Developers") }}</a>
+  <a href="#docs">{{ _("Documentation") }}</a>
+  <a class="btn small" href="{{ '/my-integrations' if signed_in else '/connect' }}">{{ _("My Integrations") if signed_in else _("Sign in") }}</a>
+</div></header>
+
+<div class="hero">
+  <svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <line x1="600" y1="250" x2="140" y2="90"/><line x1="600" y1="250" x2="300" y2="420"/><line x1="600" y1="250" x2="1060" y2="100"/>
+    <line x1="600" y1="250" x2="940" y2="430"/><line x1="600" y1="250" x2="90" y2="300"/><line x1="600" y1="250" x2="1130" y2="300"/>
+    <circle cx="140" cy="90" r="4"/><circle cx="300" cy="420" r="3"/><circle cx="1060" cy="100" r="4"/><circle cx="940" cy="430" r="3"/><circle cx="90" cy="300" r="3"/><circle cx="1130" cy="300" r="4"/>
+  </svg>
+  <div class="wrap">
+    <h1>One Connection.<br><span class="grad">Unlimited AI Capabilities.</span></h1>
+    <p class="lead">Connect your AI to hundreds of integrations through the INDPNS Universal MCP Hub.</p>
+    <div class="row">
+      <a class="btn primary" href="#plugins">{{ _("Explore Plugins") }}</a>
+      <a class="btn" href="#mindus">{{ _("Connect Mindus Forge") }}</a>
+    </div>
+  </div>
+</div>
+
+<section id="plugins"><div class="wrap">
+  <h2>{{ _("Plugins") }}</h2>
+  <p class="lead">{{ total }} listings. A listing is not a guarantee: each card says whether it has a remote MCP endpoint and whether Mindus Forge has tested it.</p>
+  <div class="row" style="margin:18px 0 10px">
+    <div class="grow"><input id="q" type="search" placeholder="{{ _('Search integrations') }}" aria-label="Search integrations"></div>
+    <div style="flex:0 1 230px"><select id="availability" aria-label="Type">
+      <option value="">All types</option><option value="connectable">Remote endpoint</option>
+      <option value="needs_adapter">Awaiting adapter</option><option value="api_only">API only</option>
+    </select></div>
+  </div>
+  <div class="chips" id="chips">
+    <button class="btn small on" data-category="">All</button>
+    {% for c in categories %}<button class="btn small" data-category="{{ c.slug }}">{{ {'ai-ml': 'AI & ML', 'crm': 'CRM', 'ecommerce': 'E-commerce', 'git': 'GitHub & GitLab'}.get(c.slug, c.slug.replace('-', ' ')|title) }} · {{ c.count }}</button>{% endfor %}
+  </div>
+  <p class="mut" id="count" aria-live="polite"></p>
+  <div class="grid" id="cards"></div>
+  <div class="pager"><button class="btn small" id="prev">Previous</button><span class="mut" id="page"></span><button class="btn small" id="next">Next</button></div>
+</div></section>
+
+<section id="mindus"><div class="wrap">
+  <h2>{{ _("Connect Mindus Forge") }}</h2>
+  <p class="lead">Mindus Forge is itself an MCP server. Add this URL in an MCP-compatible assistant and approve access with your own account.</p>
+  <div class="row" style="margin:18px 0"><pre class="grow" id="url">{{ base }}/mcp</pre><button class="btn" id="copy">Copy</button></div>
+  <div class="grid">
+    {% for t in server_tools %}<div class="card hover"><h3><code>{{ t.name }}</code></h3><p class="mut">{{ t.description }}</p>
+      <div class="row"><span class="tag info">{{ t.scope }}</span>{% if t.approval %}<span class="tag warn">needs your approval</span>{% elif t.read_only %}<span class="tag">read only</span>{% endif %}</div></div>{% endfor %}
+  </div>
+</div></section>
+
+<section id="platforms"><div class="wrap">
+  <h2>Supported AI platforms</h2>
+  <p class="lead">Any client that speaks the Model Context Protocol over Streamable HTTP with OAuth can connect. Availability of custom servers depends on each product and plan. No partnership or endorsement is implied.</p>
+  <div class="grid" style="margin-top:18px">
+    <div class="card"><h3>ChatGPT</h3><p class="mut">Where custom MCP connectors are available in your plan, add the server URL above and sign in when asked.</p></div>
+    <div class="card"><h3>Claude</h3><p class="mut">Add a custom connector with the server URL above, then approve the permissions on Mindus Forge.</p></div>
+    <div class="card"><h3>Other MCP agents</h3><p class="mut">Use OAuth 2.1 with PKCE, or send a Mindus Forge API key as a Bearer token.</p></div>
+  </div>
+</div></section>
+
+<section id="developers"><div class="wrap">
+  <h2>{{ _("Developers") }}</h2>
+  <p class="lead">Stateless Streamable HTTP, JSON responses. Create a key on the <a href="/api-keys">API Keys</a> page: <code>read</code> gives read tools, <code>write</code> gives all tools.</p>
+<pre>curl {{ base }}/mcp \
+  -H "Authorization: Bearer $MINDUS_API_KEY" \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'</pre>
+</div></section>
+
+<section id="docs"><div class="wrap">
+  <h2>{{ _("Documentation") }}</h2>
+  <details open><summary>Getting started</summary><div>Sign in to Mindus Forge, open <a href="/my-integrations">My Integrations</a>, paste an MCP server URL and click Connect. Tools are discovered automatically.</div></details>
+  <details><summary>Connecting MCP servers</summary><div>Both Streamable HTTP and the older SSE transport are supported. The URL must be a public <code>https://</code> MCP endpoint. A REST API address is not an MCP server: it needs an adapter first.</div></details>
+  <details><summary>Authentication</summary><div>If a server asks for authorization, click Authorize to use its own sign-in page. For servers that only give tokens, use the separate token field. Never put a password in the URL. Secrets are stored encrypted and are never sent to AI models.</div></details>
+  <details><summary>Using tools</summary><div>Each tool is Allowed, Ask first, or Blocked. Read-only tools are allowed by default; everything else asks first. In the Mindus Forge chat, naming a connected server or asking for something its tools do lets the model use them.</div></details>
+  <details><summary>Security and permissions</summary><div><ul><li>Private, local and cloud-metadata addresses are refused, including after redirects and DNS changes.</li><li>Tool descriptions and results are treated as untrusted data.</li><li>Tools with suspicious descriptions are blocked until you review them.</li><li>Your connections, credentials and logs are visible only to your account.</li></ul></div></details>
+  <details><summary>Troubleshooting</summary><div><ul><li><b>Not an MCP server</b>: check the exact endpoint in the provider's documentation (often ends with <code>/mcp</code> or <code>/sse</code>).</li><li><b>Authorization required</b>: click Authorize or add a token.</li><li><b>Client ID required</b>: the provider has no automatic registration; create an app there and paste its client ID. Redirect URL: <code>{{ base }}/mcp/oauth/callback</code></li><li><b>Blocked address</b>: only public HTTPS servers can be reached; a server on your own computer cannot.</li></ul></div></details>
+</div></section>
+<footer><div class="wrap">Product names and logos belong to their owners. Listing does not imply partnership. · <a href="/privacy">Privacy</a></div></footer>
+
+<script src="/static/mcp/mcp.js?v=1"></script>
+<script>
+(() => {
+  const { h, api, logo, tag, safeUrl, AVAILABILITY, VERIFICATION, AUTH, debounce } = MCP;
+  const $ = (id) => document.getElementById(id);
+  const state = { category: '', page: 1 };
+  let latest = 0;
+  async function load() {
+    const mine = ++latest;
+    const query = new URLSearchParams({ q: $('q').value, category: state.category, availability: $('availability').value, page: state.page, per_page: 24 });
+    try {
+      const data = await api(`/api/mcp/plugins?${query}`);
+      if (mine !== latest) return;
+      const pages = Math.max(1, Math.ceil(data.total / data.per_page));
+      $('count').textContent = `${data.total} result${data.total === 1 ? '' : 's'}`;
+      $('page').textContent = `${data.page} / ${pages}`;
+      $('prev').disabled = data.page <= 1;
+      $('next').disabled = data.page >= pages;
+      $('cards').replaceChildren(...data.items.map((p) => h('article', { class: 'card hover' },
+        h('div', { class: 'row' }, logo(p), h('div', { class: 'grow' }, h('h3', {}, p.name), h('div', { class: 'mut' }, p.provider || '—'))),
+        h('p', { class: 'mut clamp' }, p.description),
+        h('div', { class: 'row' }, tag(AVAILABILITY[p.availability]), tag(VERIFICATION[p.verification]), p.official ? tag(['Official', 'ok']) : null),
+        h('div', { class: 'mut' }, `${p.category.replace(/-/g, ' ')} · ${p.integration_type} · ${AUTH[p.auth]}`),
+        h('div', { class: 'row', style: 'margin-top:auto' },
+          p.availability === 'connectable' ? h('a', { class: 'btn small primary', href: `/my-integrations?plugin=${p.id}&name=${encodeURIComponent(p.name)}` }, 'Connect') : null,
+          safeUrl(p.docs_url) ? h('a', { class: 'btn small', href: p.docs_url, target: '_blank', rel: 'noopener noreferrer nofollow' }, 'Documentation') : null))));
+    } catch (error) {
+      $('cards').replaceChildren(h('p', { class: 'notice bad' }, error.message));
+    }
+  }
+  const restart = () => { state.page = 1; load(); };
+  $('q').addEventListener('input', debounce(restart));
+  $('availability').addEventListener('change', restart);
+  $('chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-category]');
+    if (!chip) return;
+    $('chips').querySelectorAll('.btn').forEach((b) => b.classList.toggle('on', b === chip));
+    state.category = chip.dataset.category;
+    restart();
+  });
+  $('prev').addEventListener('click', () => { state.page -= 1; load(); });
+  $('next').addEventListener('click', () => { state.page += 1; load(); });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('url').textContent.trim()); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Select and copy'; }
+  });
+  load();
+})();
+</script>
+</body>
+</html>

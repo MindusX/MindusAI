@@ -1185,6 +1185,19 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # 🔌 INDPNS Universal MCP Hub : /mcp (marketplace + serveur MCP), /my-integrations, /admin/mcp
+    try:
+        from mcp_hub_routes import init_mcp_hub
+        init_mcp_hub(app, db)
+        # Supabase : les tables du Hub sont créées après le passage RLS du démarrage, on le refait pour elles.
+        if _use_supabase:
+            neon_to_supabase.harden_rls(app.config['SQLALCHEMY_DATABASE_URI'], log=force_log)
+        force_log("🔌✅ MCP Hub : /mcp, /my-integrations et /admin/mcp enregistrés")
+    except Exception as e:
+        force_log(f"❌ Erreur MCP Hub: {e}")
+        import traceback
+        traceback.print_exc()
+
     try:
         from api_public_routes import api_public_bp
         app.register_blueprint(api_public_bp)

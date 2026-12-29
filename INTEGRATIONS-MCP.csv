@@ -1,0 +1,501 @@
+﻿name,category,provider,availability,auth,verification,endpoint,docs_url,source
+Airtable,databases,Airtable,connectable,oauth,listed,https://mcp.airtable.com/mcp,https://airtable.com,awesome-remote-mcp-servers
+Asana,project-management,Asana,connectable,oauth,listed,https://mcp.asana.com/v2/mcp,https://asana.com,awesome-remote-mcp-servers
+Audioscrape,ai-ml,Audioscrape,connectable,oauth,listed,https://mcp.audioscrape.com,https://www.audioscrape.com,awesome-remote-mcp-servers
+Atlassian,software-development,Atlassian,connectable,oauth,listed,https://mcp.atlassian.com/v1/mcp,https://atlassian.com,awesome-remote-mcp-servers
+Attio,crm,Attio,connectable,oauth,listed,https://mcp.attio.com/mcp,https://attio.com,awesome-remote-mcp-servers
+AWS Knowledge,software-development,AWS,connectable,none,listed,https://knowledge-mcp.global.api.aws,https://aws.github.io/,awesome-remote-mcp-servers
+BGPT,search,BGPT,connectable,none,listed,https://bgpt.pro/mcp/mcp,https://bgpt.pro/mcp,awesome-remote-mcp-servers
+Box,file-management,Box,connectable,oauth,listed,https://mcp.box.com,https://box.com,awesome-remote-mcp-servers
+Buildkite,software-development,Buildkite,connectable,oauth,listed,https://mcp.buildkite.com/mcp,https://buildkite.com,awesome-remote-mcp-servers
+Calendly,productivity,Calendly,connectable,oauth,listed,https://mcp.calendly.com,https://calendly.com,awesome-remote-mcp-servers
+Canva,design,Canva,connectable,oauth,listed,https://mcp.canva.com/mcp,https://canva.com,awesome-remote-mcp-servers
+Carbon Voice,productivity,Carbon Voice,connectable,oauth,listed,https://mcp.carbonvoice.app,https://getcarbon.app,awesome-remote-mcp-servers
+Circleback,productivity,Circleback,connectable,oauth,listed,https://circleback.ai/api/mcp,https://circleback.ai,awesome-remote-mcp-servers
+ClickUp,project-management,ClickUp,connectable,oauth,listed,https://mcp.clickup.com/mcp,https://clickup.com,awesome-remote-mcp-servers
+Close CRM,crm,Close,connectable,oauth,listed,https://mcp.close.com/mcp,https://close.com/,awesome-remote-mcp-servers
+Cloudflare Workers,software-development,Cloudflare,connectable,oauth,listed,https://bindings.mcp.cloudflare.com/mcp,https://cloudflare.com,awesome-remote-mcp-servers
+Cloudflare Observability,monitoring,Cloudflare,connectable,oauth,listed,https://observability.mcp.cloudflare.com/mcp,https://cloudflare.com,awesome-remote-mcp-servers
+Cloudinary,content-management,Cloudinary,connectable,oauth,listed,https://asset-management.mcp.cloudinary.com/mcp,https://cloudinary.com,awesome-remote-mcp-servers
+Cortex,software-development,Cortex,connectable,api_key,listed,https://mcp.cortex.io/mcp,https://cortex.io,awesome-remote-mcp-servers
+Dialer,other,Dialer,connectable,oauth,listed,https://getdialer.app/mcp,https://getdialer.app,awesome-remote-mcp-servers
+EAN-Search.org,other,EAN-Search.org,connectable,oauth,listed,https://www.ean-search.org/mcp,https://www.ean-search.org,awesome-remote-mcp-servers
+Egnyte,file-management,Egnyte,connectable,oauth,listed,https://mcp-server.egnyte.com/mcp,https://egnyte.com,awesome-remote-mcp-servers
+Fathom,productivity,Fathom,connectable,oauth,listed,https://api.fathom.ai/mcp,https://fathom.ai,awesome-remote-mcp-servers
+Figma,design,Figma,connectable,oauth,listed,https://mcp.figma.com/mcp,https://figma.com,awesome-remote-mcp-servers
+Firecrawl,web-browsing,Firecrawl,connectable,oauth,listed,https://mcp.firecrawl.dev/v2/mcp-oauth,https://www.firecrawl.dev/?utm_source=awesome-remote-mcp-servers&utm_medium=integration,awesome-remote-mcp-servers
+Fireflies.ai,productivity,Fireflies.ai,connectable,oauth,listed,https://api.fireflies.ai/mcp,https://fireflies.ai,awesome-remote-mcp-servers
+Find-A-Domain,productivity,Find-A-Domain,connectable,none,listed,https://api.findadomain.dev/mcp,https://findadomain.dev,awesome-remote-mcp-servers
+Gamma,design,Gamma,connectable,oauth,listed,https://mcp.gamma.app/mcp,https://gamma.app,awesome-remote-mcp-servers
+GitHub,git,GitHub,connectable,oauth,listed,https://api.githubcopilot.com/mcp,https://github.com,awesome-remote-mcp-servers
+Globalping,software-development,Globalping,connectable,oauth,listed,https://mcp.globalping.dev/mcp,https://globalping.io/,awesome-remote-mcp-servers
+Grafbase,software-development,Grafbase,connectable,oauth,listed,https://api.grafbase.com/mcp,https://grafbase.com,awesome-remote-mcp-servers
+Granola,productivity,Granola,connectable,oauth,listed,https://mcp.granola.ai/mcp,https://granola.ai,awesome-remote-mcp-servers
+Hive Intelligence,other,Hive Intelligence,connectable,oauth,listed,https://hiveintelligence.xyz/mcp,https://hiveintelligence.xyz/,awesome-remote-mcp-servers
+Instant,software-development,Instant,connectable,oauth,listed,https://mcp.instantdb.com/mcp,https://www.instantdb.com/,awesome-remote-mcp-servers
+Intercom,other,Intercom,connectable,oauth,listed,https://mcp.intercom.com/mcp,https://intercom.com,awesome-remote-mcp-servers
+Indeed,other,Indeed,connectable,oauth,listed,https://mcp.indeed.com/claude/mcp,https://indeed.com,awesome-remote-mcp-servers
+Invidio,other,Invidio,connectable,oauth,listed,https://mcp.invideo.io/mcp,https://invideo.io/,awesome-remote-mcp-servers
+Jam,software-development,Jam.dev,connectable,oauth,listed,https://mcp.jam.dev/mcp,https://jam.dev/,awesome-remote-mcp-servers
+LiveScore MCP,other,LiveScore MCP,connectable,none,listed,https://livescoremcp.com/mcp,https://github.com/holoduke/livescore-mcp,awesome-remote-mcp-servers
+Linear,project-management,Linear,connectable,oauth,listed,https://mcp.linear.app/mcp,https://linear.app,awesome-remote-mcp-servers
+Listenetic,productivity,Listenetic,connectable,oauth,listed,https://mcp.listenetic.com/v1/mcp,https://app.listenetic.com,awesome-remote-mcp-servers
+Malware Patrol,other,Malware Patrol,connectable,api_key,listed,https://mcp.malwarepatrol.net/v1,https://malwarepatrol.net,awesome-remote-mcp-servers
+Meta Ads by Pipeboard,other,Pipeboard,connectable,oauth,listed,https://mcp.pipeboard.co/meta-ads-mcp,https://pipeboard.co,awesome-remote-mcp-servers
+Metro MCP,other,Anurag,connectable,oauth,listed,https://metro-mcp.anuragd.me/mcp,https://metro-mcp.anuragd.me/,awesome-remote-mcp-servers
+Miro,design,Miro,connectable,oauth,listed,https://mcp.miro.com/,https://miro.com,awesome-remote-mcp-servers
+MorningStar,analytics,MorningStar,connectable,oauth,listed,https://mcp.morningstar.com/mcp,https://morningstar.com,awesome-remote-mcp-servers
+monday.com,productivity,monday MCP,connectable,oauth,listed,https://mcp.monday.com/mcp,https://github.com/mondaycom/mcp,awesome-remote-mcp-servers
+mypromind.com,other,mypromind MCP,connectable,oauth,listed,https://www.mypromind.com/interface/mcp,https://www.mypromind.com,awesome-remote-mcp-servers
+Neon,databases,Neon,connectable,oauth,listed,https://mcp.neon.tech/mcp,https://neon.tech,awesome-remote-mcp-servers
+Netlify,software-development,Netlify,connectable,oauth,listed,https://netlify-mcp.netlify.app/mcp,https://netlify.com,awesome-remote-mcp-servers
+Notion,project-management,Notion,connectable,oauth,listed,https://mcp.notion.com/mcp,https://notion.so,awesome-remote-mcp-servers
+Octagon,other,Octagon,connectable,oauth,listed,https://mcp.octagonagents.com/mcp,https://octagonai.co,awesome-remote-mcp-servers
+OneContext,ai-ml,OneContext,connectable,oauth,listed,https://rag-mcp-2.whatsmcp.workers.dev/sse,https://onecontext.ai,awesome-remote-mcp-servers
+Otter.ai,productivity,Otter.ai,connectable,oauth,listed,https://mcp.otter.ai/mcp,https://otter.ai,awesome-remote-mcp-servers
+PayPal,payments,PayPal,connectable,oauth,listed,https://mcp.paypal.com/mcp,https://paypal.com,awesome-remote-mcp-servers
+Parallel Task MCP,other,Parallel Web Systems,connectable,oauth,listed,https://task-mcp.parallel.ai/mcp,https://parallel.ai,awesome-remote-mcp-servers
+Parallel Search MCP,other,Parallel Web Systems,connectable,oauth,listed,https://search-mcp.parallel.ai/mcp,https://parallel.ai,awesome-remote-mcp-servers
+Peek.com,other,Peek.com,connectable,none,listed,https://mcp.peek.com,https://peek.com,awesome-remote-mcp-servers
+Plaid,payments,Plaid,connectable,oauth,listed,https://api.dashboard.plaid.com/mcp/,https://plaid.com,awesome-remote-mcp-servers
+Prisma Postgres,databases,Prisma Postgres,connectable,oauth,listed,https://mcp.prisma.io/mcp,https://www.prisma.io/docs/postgres/integrations/mcp-server#remote-mcp-server,awesome-remote-mcp-servers
+Port IO,software-development,Port IO,connectable,oauth,listed,https://mcp.port.io/v1,https://port.io,awesome-remote-mcp-servers
+Ramp,payments,Ramp,connectable,oauth,listed,https://ramp-mcp-remote.ramp.com/mcp,https://ramp.com,awesome-remote-mcp-servers
+Read AI,productivity,Read AI,connectable,oauth,listed,https://api.read.ai/mcp,https://read.ai,awesome-remote-mcp-servers
+Reeve,other,Reeve,connectable,oauth,listed,https://api.reeve.fyi/mcp,https://www.reeve.fyi,awesome-remote-mcp-servers
+Rube,other,Composio,connectable,oauth,listed,https://rube.app/mcp,https://composio.dev,awesome-remote-mcp-servers
+Scorecard,other,Scorecard,connectable,oauth,listed,https://scorecard-mcp.dare-d5b.workers.dev/sse,https://scorecard.io,awesome-remote-mcp-servers
+Sentry,software-development,Sentry,connectable,oauth,listed,https://mcp.sentry.dev/mcp,https://sentry.io,awesome-remote-mcp-servers
+Slack,communication,Slack,connectable,oauth,listed,https://mcp.slack.com/mcp,https://slack.com,awesome-remote-mcp-servers
+Stack Overflow,software-development,StackOverflow,connectable,oauth,listed,https://mcp.stackoverflow.com,https://stackoverflow.com,awesome-remote-mcp-servers
+Stripe,payments,Stripe,connectable,oauth,listed,https://mcp.stripe.com/,https://stripe.com,awesome-remote-mcp-servers
+Stytch,other,Stytch,needs_adapter,oauth,listed,',https://stytch.com,awesome-remote-mcp-servers
+Supabase,databases,Supabase,connectable,oauth,listed,https://mcp.supabase.com/mcp,https://supabase.com,awesome-remote-mcp-servers
+Square,payments,Square,connectable,oauth,listed,https://mcp.squareup.com/mcp,https://square.com,awesome-remote-mcp-servers
+ThoughtSpot,analytics,ThoughtSpot,connectable,oauth,listed,https://agent.thoughtspot.app/mcp,https://thoughtspot.com,awesome-remote-mcp-servers
+tl;dv,productivity,tl;dv,connectable,oauth,listed,https://mcp.tldv.io/mcp,https://tldv.io,awesome-remote-mcp-servers
+Todoist,productivity,Doist,connectable,oauth,listed,https://ai.todoist.net/mcp,https://todoist.com,awesome-remote-mcp-servers
+Turkish Airlines,other,Turkish Technology,connectable,oauth,listed,https://mcp.turkishtechlab.com/mcp,https://mcp.turkishtechlab.com/,awesome-remote-mcp-servers
+TweetSave,marketing,TweetSave,connectable,none,listed,https://mcp.tweetsave.org/mcp,https://tweetsave.org,awesome-remote-mcp-servers
+xbird,marketing,xbird,connectable,api_key,listed,https://xbirdapi.up.railway.app/mcp,https://github.com/checkra1neth/xbird-skill,awesome-remote-mcp-servers
+Vercel,software-development,Vercel,connectable,oauth,listed,https://mcp.vercel.com/,https://vercel.com,awesome-remote-mcp-servers
+VibeMarketing,marketing,VibeMarketing,connectable,oauth,listed,https://vibemarketing.ninja/mcp,https://vibemarketing.ninja,awesome-remote-mcp-servers
+Webflow,content-management,Webflow,connectable,oauth,listed,https://mcp.webflow.com/mcp,https://webflow.com,awesome-remote-mcp-servers
+Wix,content-management,Wix,connectable,oauth,listed,https://mcp.wix.com/mcp,https://wix.com,awesome-remote-mcp-servers
+WebZum,other,WebZum,connectable,none,listed,https://webzum.com/api/mcp,https://webzum.com,awesome-remote-mcp-servers
+Simplescraper,web-browsing,Simplescraper,connectable,oauth,listed,https://mcp.simplescraper.io/mcp,https://simplescraper.io,awesome-remote-mcp-servers
+WayStation,productivity,WayStation,connectable,oauth,listed,https://waystation.ai/mcp,https://waystation.ai,awesome-remote-mcp-servers
+Zenable,security,Zenable,connectable,oauth,listed,https://mcp.zenable.app/,https://zenable.io,awesome-remote-mcp-servers
+Zine,other,Zine,connectable,oauth,listed,https://www.zine.ai/mcp,https://www.zine.ai/,awesome-remote-mcp-servers
+Zoom,communication,Zoom,connectable,oauth,listed,https://mcp.zoom.us/mcp/zoom/streamable,https://zoom.us,awesome-remote-mcp-servers
+Cloudflare Docs,software-development,Cloudflare,connectable,none,listed,https://docs.mcp.cloudflare.com/mcp,https://cloudflare.com,awesome-remote-mcp-servers
+Astro Docs,software-development,Astro,connectable,none,listed,https://mcp.docs.astro.build/mcp,https://astro.build,awesome-remote-mcp-servers
+Context Awesome,other,Context Awesome,connectable,none,listed,https://www.context-awesome.com/api/mcp,https://www.context-awesome.com/,awesome-remote-mcp-servers
+Resemble AI,software-development,Resemble AI,connectable,none,listed,https://mcp.resemble.ai/mcp,https://resemble.ai,awesome-remote-mcp-servers
+DeepWiki,ai-ml,Devin,connectable,none,listed,https://mcp.deepwiki.com/mcp,https://devin.ai/,awesome-remote-mcp-servers
+Exa Search,search,Exa,connectable,none,listed,https://mcp.exa.ai/mcp,https://exa.ai,awesome-remote-mcp-servers
+Hugging Face,software-development,Hugging Face,connectable,none,listed,https://hf.co/mcp,https://huggingface.co,awesome-remote-mcp-servers
+Semgrep,software-development,Semgrep,connectable,oauth,listed,https://mcp.semgrep.ai/mcp,https://semgrep.dev/,awesome-remote-mcp-servers
+Remote MCP,other,Remote MCP,connectable,none,listed,https://mcp.remote-mcp.com,https://remote-mcp.com/,awesome-remote-mcp-servers
+OpenMesh,other,OpenMesh,connectable,none,listed,https://api.openmesh.dev/mcp,https://openmesh.dev,awesome-remote-mcp-servers
+OpenZeppelin Cairo Contracts,software-development,OpenZeppelin,connectable,none,listed,https://mcp.openzeppelin.com/contracts/cairo/mcp,https://openzeppelin.com,awesome-remote-mcp-servers
+OpenZeppelin Solidity Contracts,software-development,OpenZeppelin,connectable,none,listed,https://mcp.openzeppelin.com/contracts/solidity/mcp,https://openzeppelin.com,awesome-remote-mcp-servers
+OpenZeppelin Stellar Contracts,software-development,OpenZeppelin,connectable,none,listed,https://mcp.openzeppelin.com/contracts/stellar/mcp,https://openzeppelin.com,awesome-remote-mcp-servers
+OpenZeppelin Stylus Contracts,software-development,OpenZeppelin,connectable,none,listed,https://mcp.openzeppelin.com/contracts/stylus/mcp,https://openzeppelin.com,awesome-remote-mcp-servers
+GitMCP,software-development,GitMCP,connectable,none,listed,https://gitmcp.io/docs,https://gitmcp.io,awesome-remote-mcp-servers
+Google Big Query,analytics,Google,connectable,api_key,listed,https://bigquery.googleapis.com/mcp,https://docs.cloud.google.com/bigquery/docs/reference/mcp,awesome-remote-mcp-servers
+Google Compute Engine,software-development,Google,connectable,api_key,listed,https://compute.googleapis.com/mcp,https://docs.cloud.google.com/compute/docs/reference/mcp,awesome-remote-mcp-servers
+Google GKE,software-development,Google,connectable,api_key,listed,https://container.googleapis.com/mcp,https://docs.cloud.google.com/kubernetes-engine/docs/reference/mcp,awesome-remote-mcp-servers
+Google Maps,other,Google,connectable,api_key,listed,https://mapstools.googleapis.com/mcp,https://developers.google.com/maps/ai/grounding-lite/reference/mcp,awesome-remote-mcp-servers
+HubSpot,crm,HubSpot,connectable,api_key,listed,https://app.hubspot.com/mcp/v1/http,https://hubspot.com,awesome-remote-mcp-servers
+Needle,ai-ml,Needle,connectable,api_key,listed,https://mcp.needle-ai.com/mcp,https://needle-ai.com,awesome-remote-mcp-servers
+Zapier,automation,Zapier,connectable,api_key,listed,https://mcp.zapier.com/api/mcp/mcp,https://zapier.com,awesome-remote-mcp-servers
+Apify,other,Apify,connectable,api_key,listed,https://mcp.apify.com,https://apify.com,awesome-remote-mcp-servers
+Dappier,ai-ml,Dappier,connectable,api_key,listed,https://mcp.dappier.com/mcp,https://dappier.com/,awesome-remote-mcp-servers
+Mercado Libre,ecommerce,Mercado Libre MCP Server,connectable,api_key,listed,https://mcp.mercadolibre.com/mcp,https://mcp.mercadolibre.com/,awesome-remote-mcp-servers
+Mercado Pago,payments,Mercado Pago MCP Server,connectable,api_key,listed,https://mcp.mercadopago.com/mcp,https://mcp.mercadopago.com/,awesome-remote-mcp-servers
+SearchAPI,search,SearchAPI,connectable,api_key,listed,https://www.searchapi.io/mcp,https://www.searchapi.io,awesome-remote-mcp-servers
+Short.io,other,Short.io,connectable,api_key,listed,https://ai-assistant.short.io/mcp,https://short.io,awesome-remote-mcp-servers
+zip1.io,other,zip1.io,connectable,none,listed,https://zip1.io/mcp,https://zip1.io,awesome-remote-mcp-servers
+Telnyx,communication,Telnyx,connectable,api_key,listed,https://api.telnyx.com/v2/mcp,https://telnyx.com,awesome-remote-mcp-servers
+Dodo Payments,payments,Dodo Payments,connectable,api_key,listed,https://mcp.dodopayments.com/mcp,https://dodopayments.com,awesome-remote-mcp-servers
+Polar Signals,software-development,Polar Signals,connectable,api_key,listed,https://api.polarsignals.com/api/mcp/,https://www.polarsignals.com/blog/posts/2025/07/17/the-mcp-for-performance-engineering,awesome-remote-mcp-servers
+Manifold,other,Manifold,connectable,none,listed,https://api.manifold.markets/v0/mcp,https://manifold.markets,awesome-remote-mcp-servers
+Javadocs,software-development,Javadocs.dev,connectable,none,listed,https://www.javadocs.dev/mcp,https://javadocs.dev,awesome-remote-mcp-servers
+CustomGPT.ai,ai-ml,CustomGPT.ai,connectable,unknown,listed,https://mcp.customgpt.ai,https://customgpt.ai,awesome-remote-mcp-servers
+Ferryhopper,other,Ferryhopper,connectable,none,listed,https://mcp.ferryhopper.com/mcp,https://ferryhopper.github.io/fh-mcp/,awesome-remote-mcp-servers
+SubwayInfo NYC,other,SubwayInfo NYC,connectable,none,listed,https://subwayinfo.nyc/mcp,https://subwayinfo.nyc,awesome-remote-mcp-servers
+Wolfram,productivity,Wolfram Research,connectable,none,listed,https://agenttools.wolfram.com/mcp,https://www.wolfram.com/,awesome-remote-mcp-servers
+Sienna by Knobs.co,ecommerce,Knobs.co,connectable,none,listed,https://sienna.knobs.co/mcp,https://knobs.co/pages/agents,awesome-remote-mcp-servers
+SQLite (Archived),databases,modelcontextprotocol,needs_adapter,unknown,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+AIS Fleet,other,AIS Fleet,connectable,unknown,listed,https://mcp.aisfleet.com/sse,https://mcp.aisfleet.com/sse,docker/mcp-registry
+Azure Kubernetes Service (AKS),cloud-infrastructure,Azure,needs_adapter,unknown,listed,',https://github.com/Azure/aks-mcp,docker/mcp-registry
+Alfresco,productivity,AlfrescoLabs,needs_adapter,unknown,listed,',https://github.com/AlfrescoLabs/alfresco-mcp-server,docker/mcp-registry
+AWS Bedrock AgentCore,ai-ml,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon Kendra Index,ai-ml,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon Neptune,databases,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon Q Business,ai-ml,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Apollo,ai-ml,apollographql,needs_adapter,unknown,listed,',https://github.com/apollographql/apollo-mcp-server,docker/mcp-registry
+Arm,software-development,arm,needs_adapter,unknown,listed,',https://github.com/arm/mcp,docker/mcp-registry
+ArXiv,search,jasonleinart,needs_adapter,unknown,listed,',https://github.com/jasonleinart/arxiv-mcp-server,docker/mcp-registry
+ast-grep,software-development,dgageot,needs_adapter,unknown,listed,',https://github.com/dgageot/mcp-ast-grep,docker/mcp-registry
+Astra DB,databases,datastax,needs_adapter,api_key,listed,',https://github.com/datastax/astra-db-mcp,docker/mcp-registry
+Atlan,databases,atlanhq,needs_adapter,api_key,listed,',https://github.com/atlanhq/agent-toolkit,docker/mcp-registry
+Atlas Docs,cloud-infrastructure,CartographAI,needs_adapter,unknown,listed,',https://github.com/CartographAI/atlas-docs-mcp,docker/mcp-registry
+Audiense Insights,cloud-infrastructure,AudienseCo,needs_adapter,api_key,listed,',https://github.com/AudienseCo/mcp-audiense-insights,docker/mcp-registry
+AWS API,cloud-infrastructure,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS AppSync,cloud-infrastructure,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Bedrock Custom Model Import,ai-ml,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Bedrock Data Automation,ai-ml,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS CDK,cloud-infrastructure,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Core,cloud-infrastructure,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Data Processing,analytics,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Diagram,cloud-infrastructure,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Documentation,cloud-infrastructure,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS HealthOmics,other,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS IoT SiteWise,other,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS KB Retrieval (Archived),cloud-infrastructure,modelcontextprotocol,needs_adapter,api_key,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+Amazon Location Service,other,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon MSK,other,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Pricing,other,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Terraform,cloud-infrastructure,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Billing and Cost Management,payments,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Cloud Control API,cloud-infrastructure,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS CloudFormation,cloud-infrastructure,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS CloudTrail,security,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon CloudWatch Application Signals,monitoring,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon CloudWatch,monitoring,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Cost Explorer,other,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon DynamoDB,databases,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon ElastiCache,databases,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS IAM,security,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon ElastiCache for Memcached,databases,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS Labs Nova Canvas,ai-ml,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon Redshift,analytics,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+AWS S3 Tables,analytics,awslabs,needs_adapter,api_key,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon Timestream for InfluxDB,databases,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Amazon ElastiCache/MemoryDB for Valkey,databases,awslabs,needs_adapter,unknown,listed,',https://github.com/awslabs/mcp,docker/mcp-registry
+Azure,cloud-infrastructure,microsoft,needs_adapter,unknown,listed,',https://github.com/microsoft/mcp,docker/mcp-registry
+Beagle Security,cloud-infrastructure,beaglesecurity,needs_adapter,api_key,listed,',https://github.com/beaglesecurity/beagle-security-mcp-server,docker/mcp-registry
+Bitrefill,cloud-infrastructure,bitrefill,needs_adapter,api_key,listed,',https://github.com/bitrefill/bitrefill-mcp-server,docker/mcp-registry
+Brave Search,search,brave,needs_adapter,api_key,listed,',https://github.com/brave/brave-search-mcp-server,docker/mcp-registry
+Bright Data,web-browsing,Bright Data,connectable,api_key,listed,https://mcp.brightdata.com/mcp,https://mcp.brightdata.com/mcp,docker/mcp-registry
+Browserbase,cloud-infrastructure,browserbase,needs_adapter,api_key,listed,',https://github.com/browserbase/mcp-server-browserbase,docker/mcp-registry
+Camunda BPM Process Engine,productivity,lepoco,needs_adapter,unknown,listed,',https://github.com/lepoco/mcp-camunda,docker/mcp-registry
+CData Connect Cloud,cloud-infrastructure,CDataSoftware,needs_adapter,api_key,listed,',https://github.com/CDataSoftware/connectcloud-mcp-server,docker/mcp-registry
+CharmHealth,productivity,CharmHealth,needs_adapter,api_key,listed,',https://github.com/CharmHealth/charm-mcp-server,docker/mcp-registry
+Chroma,cloud-infrastructure,chroma-core,needs_adapter,api_key,listed,',https://github.com/chroma-core/chroma-mcp,docker/mcp-registry
+CircleCI,cloud-infrastructure,CircleCI,connectable,oauth,listed,https://mcp.circleci.com/v1/mcp,https://mcp.circleci.com/v1/mcp,docker/mcp-registry
+Official ClickHouse,databases,ClickHouse,needs_adapter,api_key,listed,',https://github.com/ClickHouse/mcp-clickhouse,docker/mcp-registry
+Cloud Run,cloud-infrastructure,GoogleCloudPlatform,needs_adapter,unknown,listed,',https://github.com/GoogleCloudPlatform/cloud-run-mcp,docker/mcp-registry
+Cloudflare AI Gateway,ai-ml,Cloudflare AI Gateway,connectable,oauth,listed,https://ai-gateway.mcp.cloudflare.com/sse,https://ai-gateway.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare Audit Logs,security,Cloudflare Audit Logs,connectable,oauth,listed,https://auditlogs.mcp.cloudflare.com/sse,https://auditlogs.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare AutoRAG,ai-ml,Cloudflare AutoRAG,connectable,oauth,listed,https://autorag.mcp.cloudflare.com/sse,https://autorag.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare Browser Rendering,other,Cloudflare Browser Rendering,connectable,oauth,listed,https://browser.mcp.cloudflare.com/sse,https://browser.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare Container,cloud-infrastructure,Cloudflare Container,connectable,oauth,listed,https://containers.mcp.cloudflare.com/sse,https://containers.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare Digital Experience Monitoring,monitoring,Cloudflare Digital Experience Monitoring,connectable,oauth,listed,https://dex.mcp.cloudflare.com/sse,https://dex.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare DNS Analytics,analytics,Cloudflare DNS Analytics,connectable,oauth,listed,https://dns-analytics.mcp.cloudflare.com/sse,https://dns-analytics.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare GraphQL,analytics,Cloudflare GraphQL,connectable,oauth,listed,https://graphql.mcp.cloudflare.com/sse,https://graphql.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare Logpush,monitoring,Cloudflare Logpush,connectable,oauth,listed,https://logs.mcp.cloudflare.com/sse,https://logs.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare One CASB,security,Cloudflare One CASB,connectable,oauth,listed,https://casb.mcp.cloudflare.com/sse,https://casb.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare Radar,analytics,Cloudflare Radar,connectable,oauth,listed,https://radar.mcp.cloudflare.com/sse,https://radar.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare Workers Bindings,cloud-infrastructure,Cloudflare Workers Bindings,connectable,oauth,listed,https://bindings.mcp.cloudflare.com/sse,https://bindings.mcp.cloudflare.com/sse,docker/mcp-registry
+Cloudflare Workers Builds,cloud-infrastructure,Cloudflare Workers Builds,connectable,oauth,listed,https://builds.mcp.cloudflare.com/sse,https://builds.mcp.cloudflare.com/sse,docker/mcp-registry
+CockroachDB,databases,amineelkouhen,needs_adapter,api_key,listed,',https://github.com/amineelkouhen/mcp-cockroachdb,docker/mcp-registry
+Context7,software-development,Context7,connectable,api_key,listed,https://mcp.context7.com/mcp,https://mcp.context7.com/mcp,docker/mcp-registry
+Couchbase,databases,Couchbase-Ecosystem,needs_adapter,api_key,listed,',https://github.com/Couchbase-Ecosystem/mcp-server-couchbase,docker/mcp-registry
+Cylera,productivity,Cylera,needs_adapter,api_key,listed,',https://github.com/Cylera/cylera-mcp-server,docker/mcp-registry
+Shodan,cloud-infrastructure,Cyreslab-AI,needs_adapter,api_key,listed,',https://github.com/Cyreslab-AI/shodan-mcp-server,docker/mcp-registry
+Dart AI,cloud-infrastructure,its-dart,needs_adapter,api_key,listed,',https://github.com/its-dart/dart-mcp-server,docker/mcp-registry
+MCP Database Server,databases,Souhar-dya,needs_adapter,unknown,listed,',https://github.com/Souhar-dya/mcp-db-server,docker/mcp-registry
+Databutton,cloud-infrastructure,databutton,needs_adapter,unknown,listed,',https://github.com/databutton/databutton-mcp,docker/mcp-registry
+Descope,cloud-infrastructure,descope-sample-apps,needs_adapter,api_key,listed,',https://github.com/descope-sample-apps/descope-mcp-server,docker/mcp-registry
+Desktop Commander,cloud-infrastructure,wonderwhy-er,needs_adapter,unknown,listed,',https://github.com/wonderwhy-er/DesktopCommanderMCP,docker/mcp-registry
+DevHub CMS,cloud-infrastructure,devhub,needs_adapter,api_key,listed,',https://github.com/devhub/devhub-cms-mcp,docker/mcp-registry
+Docker Docs,software-development,Docker Docs,connectable,unknown,listed,https://mcp-docs.docker.com/mcp,https://mcp-docs.docker.com/mcp,docker/mcp-registry
+Docker Hub,cloud-infrastructure,docker,needs_adapter,api_key,listed,',https://github.com/docker/hub-mcp,docker/mcp-registry
+.NET Types Explorer,software-development,V0v1kkk,needs_adapter,unknown,listed,',https://github.com/V0v1kkk/DotNetMetadataMcpServer,docker/mcp-registry
+DreamFactory,databases,dreamfactorysoftware,needs_adapter,unknown,listed,',https://github.com/dreamfactorysoftware/df-mcp,docker/mcp-registry
+Private Web Search,cloud-infrastructure,nickclyde,needs_adapter,unknown,listed,',https://github.com/nickclyde/duckduckgo-mcp-server,docker/mcp-registry
+Dynatrace,monitoring,dynatrace-oss,needs_adapter,api_key,listed,',https://github.com/dynatrace-oss/dynatrace-mcp,docker/mcp-registry
+E2B,cloud-infrastructure,e2b-dev,needs_adapter,api_key,listed,',https://github.com/e2b-dev/mcp-server,docker/mcp-registry
+EduBase,cloud-infrastructure,EduBase,needs_adapter,api_key,listed,',https://github.com/EduBase/MCP,docker/mcp-registry
+Effect,productivity,tim-smart,needs_adapter,unknown,listed,',https://github.com/tim-smart/effect-mcp,docker/mcp-registry
+Elasticsearch,databases,elastic,needs_adapter,api_key,listed,',https://github.com/elastic/mcp-server-elasticsearch,docker/mcp-registry
+ElevenLabs,ai-ml,elevenlabs,needs_adapter,api_key,listed,',https://github.com/elevenlabs/elevenlabs-mcp,docker/mcp-registry
+EverArt (Archived),search,modelcontextprotocol,needs_adapter,api_key,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+Exa,search,exa-labs,needs_adapter,api_key,listed,',https://github.com/exa-labs/exa-mcp-server,docker/mcp-registry
+Excalidraw,productivity,Excalidraw,connectable,unknown,listed,https://excalidraw-mcp-app.vercel.app/mcp,https://excalidraw-mcp-app.vercel.app/mcp,docker/mcp-registry
+Explorium B2B Data,search,explorium-ai,needs_adapter,api_key,listed,',https://github.com/explorium-ai/mcp-explorium,docker/mcp-registry
+Fetch,cloud-infrastructure,modelcontextprotocol,needs_adapter,unknown,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+Fibery,cloud-infrastructure,Fibery-inc,needs_adapter,api_key,listed,',https://github.com/Fibery-inc/fibery-mcp-server,docker/mcp-registry
+Filesystem,cloud-infrastructure,modelcontextprotocol,needs_adapter,unknown,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+Firewalla,security,amittell,needs_adapter,api_key,listed,',https://github.com/amittell/firewalla-mcp-server,docker/mcp-registry
+FlexPrice,cloud-infrastructure,flexprice,needs_adapter,api_key,listed,',https://github.com/flexprice/mcp-server,docker/mcp-registry
+Gemini API Docs,ai-ml,kgprs,needs_adapter,unknown,listed,',https://github.com/kgprs/gemini-api-docs-mcp,docker/mcp-registry
+GitHub Chat,git,AsyncFuncAI,needs_adapter,api_key,listed,',https://github.com/AsyncFuncAI/github-chat-mcp,docker/mcp-registry
+GitHub (Archived),git,modelcontextprotocol,needs_adapter,api_key,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+GitLab (Archived),git,modelcontextprotocol,needs_adapter,api_key,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+glif.app,cloud-infrastructure,glifxyz,needs_adapter,api_key,listed,',https://github.com/glifxyz/glif-mcp-server,docker/mcp-registry
+Gmail,google-workspace,Sallytion,needs_adapter,api_key,listed,',https://github.com/Sallytion/Gmail-MCP,docker/mcp-registry
+Google Flights,other,kgprs,needs_adapter,unknown,listed,',https://github.com/kgprs/Google-Flights-MCP-Server,docker/mcp-registry
+Google Maps Comprehensive,cloud-infrastructure,vicpeacock,needs_adapter,api_key,listed,',https://github.com/vicpeacock/google-maps-comprehensive-mcp,docker/mcp-registry
+Google Maps (Archived),cloud-infrastructure,modelcontextprotocol,needs_adapter,api_key,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+Grafana,monitoring,grafana,needs_adapter,api_key,listed,',https://github.com/grafana/mcp-grafana,docker/mcp-registry
+Gyazo,cloud-infrastructure,nota,needs_adapter,api_key,listed,',https://github.com/nota/gyazo-mcp-server,docker/mcp-registry
+Hackle,cloud-infrastructure,hackle-io,needs_adapter,api_key,listed,',https://github.com/hackle-io/hackle-mcp,docker/mcp-registry
+Handwriting OCR,cloud-infrastructure,Handwriting-OCR,needs_adapter,api_key,listed,',https://github.com/Handwriting-OCR/handwriting-ocr-mcp-server,docker/mcp-registry
+Humanitarian Data Exchange,search,dividor,needs_adapter,api_key,listed,',https://github.com/dividor/hdx-mcp,docker/mcp-registry
+Heroku,cloud-infrastructure,heroku,needs_adapter,api_key,listed,',https://github.com/heroku/heroku-mcp-server,docker/mcp-registry
+Hostinger API,cloud-infrastructure,hostinger,needs_adapter,api_key,listed,',https://github.com/hostinger/api-mcp-server,docker/mcp-registry
+Hoverfly,productivity,kapishmalik,needs_adapter,unknown,listed,',https://github.com/kapishmalik/hoverfly-mcp-server,docker/mcp-registry
+Hummingbot: Trading Agent,finance,hummingbot,needs_adapter,api_key,listed,',https://github.com/hummingbot/mcp,docker/mcp-registry
+Husqvarna Automower,cloud-infrastructure,jeanlaurent,needs_adapter,api_key,listed,',https://github.com/jeanlaurent/mcp-husqvarna-automower,docker/mcp-registry
+Hyperbrowser,cloud-infrastructure,hyperbrowserai,needs_adapter,api_key,listed,',https://github.com/hyperbrowserai/mcp,docker/mcp-registry
+Hyperspell,cloud-infrastructure,hyperspell,needs_adapter,api_key,listed,',https://github.com/hyperspell/hyperspell-mcp,docker/mcp-registry
+Iaptic,cloud-infrastructure,iaptic,needs_adapter,api_key,listed,',https://github.com/iaptic/mcp-server-iaptic,docker/mcp-registry
+Incident.io,monitoring,Incident.io,connectable,oauth,listed,https://mcp.incident.io/mcp,https://mcp.incident.io/mcp,docker/mcp-registry
+Inspektor Gadget,monitoring,inspektor-gadget,needs_adapter,unknown,listed,',https://github.com/inspektor-gadget/ig-mcp-server,docker/mcp-registry
+InVideo,other,InVideo,connectable,unknown,listed,https://mcp.invideo.io/sse,https://mcp.invideo.io/sse,docker/mcp-registry
+JetBrains,cloud-infrastructure,GannaChernyshova,needs_adapter,unknown,listed,',https://github.com/GannaChernyshova/mcp-jetbrains,docker/mcp-registry
+Kafka Schema Registry,databases,aywengo,needs_adapter,api_key,listed,',https://github.com/aywengo/kafka-schema-reg-mcp,docker/mcp-registry
+Kagi Search,cloud-infrastructure,kagisearch,needs_adapter,api_key,listed,',https://github.com/kagisearch/kagimcp,docker/mcp-registry
+Keboola,cloud-infrastructure,keboola,needs_adapter,api_key,listed,',https://github.com/keboola/mcp-server,docker/mcp-registry
+Knowledge Graph,productivity,gzileni,needs_adapter,unknown,listed,',https://github.com/gzileni/kgrag_mcp_server,docker/mcp-registry
+Kong Konnect,cloud-infrastructure,Kong,needs_adapter,api_key,listed,',https://github.com/Kong/mcp-konnect,docker/mcp-registry
+Kubectl,cloud-infrastructure,rohitg00,needs_adapter,unknown,listed,',https://github.com/rohitg00/kubectl-mcp-server,docker/mcp-registry
+Kubernetes,cloud-infrastructure,Flux159,needs_adapter,unknown,listed,',https://github.com/Flux159/mcp-server-kubernetes,docker/mcp-registry
+Lara Translate,cloud-infrastructure,translated,needs_adapter,api_key,listed,',https://github.com/translated/lara-mcp,docker/mcp-registry
+LINE,cloud-infrastructure,line,needs_adapter,api_key,listed,',https://github.com/line/line-bot-mcp-server,docker/mcp-registry
+LinkedIn,other,stickerdaniel,needs_adapter,api_key,listed,',https://github.com/stickerdaniel/linkedin-mcp-server,docker/mcp-registry
+LLM Text,ai-ml,LLM Text,connectable,unknown,listed,https://mcp.llmtxt.dev/sse,https://mcp.llmtxt.dev/sse,docker/mcp-registry
+Maestro,monitoring,maestro-org,needs_adapter,api_key,listed,',https://github.com/maestro-org/maestro-mcp-server,docker/mcp-registry
+Mapbox Developer,cloud-infrastructure,mapbox,needs_adapter,api_key,listed,',https://github.com/mapbox/mcp-devkit-server,docker/mcp-registry
+Mapbox,other,mapbox,needs_adapter,api_key,listed,',https://github.com/mapbox/mcp-server,docker/mcp-registry
+Markdownify,productivity,zcaceres,needs_adapter,unknown,listed,',https://github.com/zcaceres/markdownify-mcp,docker/mcp-registry
+Markitdown,productivity,microsoft,needs_adapter,unknown,listed,',https://github.com/microsoft/markitdown,docker/mcp-registry
+Maven Tools,software-development,arvindand,needs_adapter,unknown,listed,',https://github.com/arvindand/maven-tools-mcp,docker/mcp-registry
+API Gateway,cloud-infrastructure,rflpazini,needs_adapter,unknown,listed,',https://github.com/rflpazini/mcp-api-gateway,docker/mcp-registry
+Python Interpreter,productivity,akuadane,needs_adapter,unknown,listed,',https://github.com/akuadane/mcp-code-interpreter,docker/mcp-registry
+Discord,cloud-infrastructure,slimslenderslacks,needs_adapter,api_key,listed,',https://github.com/slimslenderslacks/mcp-discord,docker/mcp-registry
+GitHub PRs and Issues Analyser,git,saidsef,needs_adapter,unknown,listed,',https://github.com/saidsef/mcp-github-pr-issue-analyser,docker/mcp-registry
+Hacker News,other,AayushBahukhandi,needs_adapter,unknown,listed,',https://github.com/AayushBahukhandi/hackernews-mcp,docker/mcp-registry
+Python Refactoring Assistant,software-development,slamer59,needs_adapter,unknown,listed,',https://github.com/slamer59/mcp-python-refactoring,docker/mcp-registry
+Reddit,communication,KrishnaRandad2023,needs_adapter,api_key,listed,',https://github.com/KrishnaRandad2023/mcp-reddit,docker/mcp-registry
+Memory,ai-ml,modelcontextprotocol,needs_adapter,unknown,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+Metabase,business-intelligence,easecloudio,needs_adapter,api_key,listed,',https://github.com/easecloudio/mcp-metabase-server,docker/mcp-registry
+Microsoft Learn,microsoft,Microsoft Learn,connectable,unknown,listed,https://learn.microsoft.com/api/mcp,https://learn.microsoft.com/api/mcp,docker/mcp-registry
+Minecraft Wiki,other,L3-N0X,needs_adapter,unknown,listed,',https://github.com/L3-N0X/Minecraft-Wiki-MCP,docker/mcp-registry
+MongoDB,databases,mongodb-js,needs_adapter,api_key,listed,',https://github.com/mongodb-js/mongodb-mcp-server,docker/mcp-registry
+MultiversX,cloud-infrastructure,multiversx,needs_adapter,unknown,listed,',https://github.com/multiversx/mx-mcp,docker/mcp-registry
+n8n,productivity,czlonkowski,needs_adapter,api_key,listed,',https://github.com/czlonkowski/n8n-mcp,docker/mcp-registry
+Nasdaq Data Link,finance,stefanoamorelli,needs_adapter,api_key,listed,',https://github.com/stefanoamorelli/nasdaq-data-link-mcp,docker/mcp-registry
+Neo4j Cloud Aura Api,cloud-infrastructure,neo4j-contrib,needs_adapter,api_key,listed,',https://github.com/neo4j-contrib/mcp-neo4j,docker/mcp-registry
+Neo4j Cypher,cloud-infrastructure,neo4j-contrib,needs_adapter,api_key,listed,',https://github.com/neo4j-contrib/mcp-neo4j,docker/mcp-registry
+Neo4j Data Modeling,cloud-infrastructure,neo4j-contrib,needs_adapter,unknown,listed,',https://github.com/neo4j-contrib/mcp-neo4j,docker/mcp-registry
+Neo4j Memory,cloud-infrastructure,neo4j-contrib,needs_adapter,api_key,listed,',https://github.com/neo4j-contrib/mcp-neo4j,docker/mcp-registry
+Neo4j,cloud-infrastructure,neo4j,needs_adapter,api_key,listed,',https://github.com/neo4j/mcp,docker/mcp-registry
+Next.js DevTools,other,kgprs,needs_adapter,unknown,listed,',https://github.com/kgprs/next-devtools-mcp,docker/mcp-registry
+Node.js Sandbox,cloud-infrastructure,alfonsograziano,needs_adapter,unknown,listed,',https://github.com/alfonsograziano/node-code-sandbox-mcp,docker/mcp-registry
+Novita,ai-ml,novitalabs,needs_adapter,unknown,listed,',https://github.com/novitalabs/novita-mcp-server,docker/mcp-registry
+NPM Sentinel,cloud-infrastructure,Nekzus,needs_adapter,unknown,listed,',https://github.com/Nekzus/npm-sentinel-mcp,docker/mcp-registry
+Obsidian,productivity,docker,needs_adapter,api_key,listed,',https://github.com/docker/mcp-obsidian,docker/mcp-registry
+Okta,ai-ml,fctr-id,needs_adapter,api_key,listed,',https://github.com/fctr-id/okta-mcp-server,docker/mcp-registry
+Omi,ai-ml,BasedHardware,needs_adapter,api_key,listed,',https://github.com/BasedHardware/omi,docker/mcp-registry
+ONLYOFFICE DocSpace,productivity,ONLYOFFICE,needs_adapter,api_key,listed,',https://github.com/ONLYOFFICE/docspace-mcp,docker/mcp-registry
+OpenAPI Schema,cloud-infrastructure,slimslenderslacks,needs_adapter,unknown,listed,',https://github.com/slimslenderslacks/mcp-openapi-schema,docker/mcp-registry
+OpenAPI Toolkit,productivity,lepoco,needs_adapter,unknown,listed,',https://github.com/lepoco/openapi.client,docker/mcp-registry
+Airbnb Search,search,openbnb-org,needs_adapter,unknown,listed,',https://github.com/openbnb-org/mcp-server-airbnb,docker/mcp-registry
+Openweather,search,mschneider82,needs_adapter,api_key,listed,',https://github.com/mschneider82/mcp-openweather,docker/mcp-registry
+Opik,cloud-infrastructure,comet-ml,needs_adapter,api_key,listed,',https://github.com/comet-ml/opik-mcp,docker/mcp-registry
+Opine,productivity,cody-docker,needs_adapter,api_key,listed,',https://github.com/cody-docker/opine-mcp-server,docker/mcp-registry
+Oracle Database,databases,samscarrow,needs_adapter,api_key,listed,',https://github.com/samscarrow/oracle-mcp-server,docker/mcp-registry
+OSP Marketing Tools,cloud-infrastructure,open-strategy-partners,needs_adapter,unknown,listed,',https://github.com/open-strategy-partners/osp_marketing_tools,docker/mcp-registry
+Oxylabs,cloud-infrastructure,oxylabs,needs_adapter,api_key,listed,',https://github.com/oxylabs/oxylabs-mcp,docker/mcp-registry
+Paper Search,search,openags,needs_adapter,unknown,listed,',https://github.com/openags/paper-search-mcp,docker/mcp-registry
+Perplexity,cloud-infrastructure,ppl-ai,needs_adapter,api_key,listed,',https://github.com/ppl-ai/modelcontextprotocol,docker/mcp-registry
+Program Integrity Alliance,ai-ml,Program-Integrity-Alliance,needs_adapter,api_key,listed,',https://github.com/Program-Integrity-Alliance/pia-mcp-local,docker/mcp-registry
+Pica,other,picahq,needs_adapter,api_key,listed,',https://github.com/picahq/mcp,docker/mcp-registry
+Pinecone Assistant,databases,pinecone-io,needs_adapter,api_key,listed,',https://github.com/pinecone-io/assistant-mcp,docker/mcp-registry
+ExecuteAutomation Playwright,ai-ml,executeautomation,needs_adapter,unknown,listed,',https://github.com/executeautomation/mcp-playwright,docker/mcp-registry
+Playwright,cloud-infrastructure,microsoft,needs_adapter,unknown,listed,',https://github.com/microsoft/playwright-mcp,docker/mcp-registry
+Plugged.in Proxy,productivity,VeriTeknik,needs_adapter,api_key,listed,',https://github.com/VeriTeknik/pluggedin-mcp-proxy,docker/mcp-registry
+PomoDash,productivity,dannyytv,needs_adapter,api_key,listed,',https://github.com/dannyytv/pomodash-mcp-server,docker/mcp-registry
+Postman,cloud-infrastructure,postmanlabs,needs_adapter,api_key,listed,',https://github.com/postmanlabs/postman-mcp-server,docker/mcp-registry
+Pref Editor,cloud-infrastructure,charlesmuchene,needs_adapter,unknown,listed,',https://github.com/charlesmuchene/pref-editor-mcp-server,docker/mcp-registry
+Prometheus,monitoring,pab1it0,needs_adapter,unknown,listed,',https://github.com/pab1it0/prometheus-mcp-server,docker/mcp-registry
+Proxmox VE,cloud-infrastructure,GethosTheWalrus,needs_adapter,api_key,listed,',https://github.com/GethosTheWalrus/proxmox-mcp,docker/mcp-registry
+Pulumi,cloud-infrastructure,Pulumi,connectable,oauth,listed,https://mcp.ai.pulumi.com/mcp,https://mcp.ai.pulumi.com/mcp,docker/mcp-registry
+Puppeteer (Archived),cloud-infrastructure,modelcontextprotocol,needs_adapter,unknown,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+QuantConnect,finance,QuantConnect,needs_adapter,unknown,listed,',https://github.com/QuantConnect/mcp-server,docker/mcp-registry
+Razorpay,cloud-infrastructure,razorpay,needs_adapter,api_key,listed,',https://github.com/razorpay/razorpay-mcp-server,docker/mcp-registry
+Redis Cloud,databases,redis,needs_adapter,api_key,listed,',https://github.com/redis/mcp-redis-cloud,docker/mcp-registry
+Redis,databases,redis,needs_adapter,api_key,listed,',https://github.com/redis/mcp-redis,docker/mcp-registry
+Ref - Up-To-Date Docs,cloud-infrastructure,ref-tools,needs_adapter,api_key,listed,',https://github.com/ref-tools/ref-tools-mcp,docker/mcp-registry
+Render,cloud-infrastructure,render-oss,needs_adapter,api_key,listed,',https://github.com/render-oss/render-mcp-server,docker/mcp-registry
+Resend,communication,slimslenderslacks,needs_adapter,api_key,listed,',https://github.com/slimslenderslacks/mcp-send-email,docker/mcp-registry
+RISKEN,cloud-infrastructure,ca-risken,needs_adapter,api_key,listed,',https://github.com/ca-risken/risken-mcp-server,docker/mcp-registry
+WiseVision ROS2,cloud-infrastructure,wise-vision,needs_adapter,unknown,listed,',https://github.com/wise-vision/mcp_server_ros_2,docker/mcp-registry
+Rust Filesystem,productivity,rust-mcp-stack,needs_adapter,unknown,listed,',https://github.com/rust-mcp-stack/rust-mcp-filesystem,docker/mcp-registry
+SchemaCrawler AI,databases,schemacrawler,needs_adapter,api_key,listed,',https://github.com/schemacrawler/SchemaCrawler-AI,docker/mcp-registry
+Schogini Image Border,productivity,schogini,needs_adapter,unknown,listed,',https://github.com/schogini/schogini_mcp_image_border,docker/mcp-registry
+ScrapeGraph,cloud-infrastructure,ScrapeGraphAI,needs_adapter,api_key,listed,',https://github.com/ScrapeGraphAI/scrapegraph-mcp,docker/mcp-registry
+Scrapezy,cloud-infrastructure,Scrapezy,needs_adapter,api_key,listed,',https://github.com/Scrapezy/mcp,docker/mcp-registry
+Securenote.link,communication,jackalterman,needs_adapter,unknown,listed,',https://github.com/jackalterman/securenote-link-MCP-server,docker/mcp-registry
+Sentry (Archived),cloud-infrastructure,modelcontextprotocol,needs_adapter,api_key,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+Sequa.AI,cloud-infrastructure,sequa-ai,needs_adapter,api_key,listed,',https://github.com/sequa-ai/sequa-mcp,docker/mcp-registry
+Sequential Thinking,ai-ml,modelcontextprotocol,needs_adapter,unknown,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+SimpleCheckList,productivity,DevMayur,needs_adapter,unknown,listed,',https://github.com/DevMayur/SimpleCheckList,docker/mcp-registry
+Singlestore,databases,singlestore-labs,needs_adapter,api_key,listed,',https://github.com/singlestore-labs/mcp-server-singlestore,docker/mcp-registry
+Slack (Archived),communication,modelcontextprotocol,needs_adapter,api_key,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+SmartBear,cloud-infrastructure,SmartBear,needs_adapter,api_key,listed,',https://github.com/SmartBear/smartbear-mcp,docker/mcp-registry
+SonarQube,productivity,SonarSource,needs_adapter,api_key,listed,',https://github.com/SonarSource/sonarqube-mcp-server,docker/mcp-registry
+SQLite,databases,neverinfamous,needs_adapter,unknown,listed,',https://github.com/neverinfamous/sqlite-mcp-server,docker/mcp-registry
+StackGen,cloud-infrastructure,stackgenhq,needs_adapter,api_key,listed,',https://github.com/stackgenhq/homebrew-stackgen,docker/mcp-registry
+StackHawk,cloud-infrastructure,stackhawk,needs_adapter,api_key,listed,',https://github.com/stackhawk/stackhawk-mcp,docker/mcp-registry
+Supadata,search,supadata-ai,needs_adapter,api_key,listed,',https://github.com/supadata-ai/mcp,docker/mcp-registry
+Suzieq,monitoring,PovedaAqui,needs_adapter,api_key,listed,',https://github.com/PovedaAqui/suzieq-mcp,docker/mcp-registry
+Synter,marketing,Synter,connectable,unknown,listed,https://mcp.synterai.com,https://mcp.synterai.com,docker/mcp-registry
+Task Orchestrator,ai-ml,jpicklyk,needs_adapter,unknown,listed,',https://github.com/jpicklyk/task-orchestrator,docker/mcp-registry
+Tavily,search,tavily-ai,needs_adapter,api_key,listed,',https://github.com/tavily-ai/tavily-mcp,docker/mcp-registry
+Teamwork,productivity,teamwork,needs_adapter,api_key,listed,',https://github.com/teamwork/mcp,docker/mcp-registry
+Tembo,cloud-infrastructure,tembo-io,needs_adapter,api_key,listed,',https://github.com/tembo-io/mcp-server-tembo,docker/mcp-registry
+Temporal,cloud-infrastructure,GethosTheWalrus,needs_adapter,api_key,listed,',https://github.com/GethosTheWalrus/temporal-mcp,docker/mcp-registry
+Hashicorp Terraform,cloud-infrastructure,hashicorp,needs_adapter,unknown,listed,',https://github.com/hashicorp/terraform-mcp-server,docker/mcp-registry
+Testkube,cloud-infrastructure,kubeshop,needs_adapter,api_key,listed,',https://github.com/kubeshop/testkube,docker/mcp-registry
+Text-to-GraphQL,cloud-infrastructure,Arize-ai,needs_adapter,api_key,listed,',https://github.com/Arize-ai/text-to-graphql-mcp,docker/mcp-registry
+ThingsBoard,monitoring,thingsboard,needs_adapter,api_key,listed,',https://github.com/thingsboard/thingsboard-mcp,docker/mcp-registry
+Tigris Data,cloud-infrastructure,tigrisdata,needs_adapter,api_key,listed,',https://github.com/tigrisdata/tigris-mcp-server,docker/mcp-registry
+Time,cloud-infrastructure,modelcontextprotocol,needs_adapter,unknown,listed,',https://github.com/modelcontextprotocol/servers,docker/mcp-registry
+Triplewhale,cloud-infrastructure,Triple-Whale,needs_adapter,api_key,listed,',https://github.com/Triple-Whale/mcp-server-triplewhale,docker/mcp-registry
+Uberall,ecommerce,uberall,needs_adapter,unknown,listed,',https://github.com/uberall/uberall-mcp-server,docker/mcp-registry
+Unreal Engine,other,ChiR24,needs_adapter,unknown,listed,',https://github.com/ChiR24/Unreal_mcp,docker/mcp-registry
+Vectra AI RUX,ai-ml,vectra-ai-research,needs_adapter,api_key,listed,',https://github.com/vectra-ai-research/vectra-ai-mcp-server,docker/mcp-registry
+VeyraX,cloud-infrastructure,VeyraX,needs_adapter,api_key,listed,',https://github.com/VeyraX/veyrax-mcp,docker/mcp-registry
+VictoriaLogs,monitoring,VictoriaMetrics-Community,needs_adapter,api_key,listed,',https://github.com/VictoriaMetrics-Community/mcp-victorialogs,docker/mcp-registry
+VictoriaMetrics,monitoring,VictoriaMetrics-Community,needs_adapter,api_key,listed,',https://github.com/VictoriaMetrics-Community/mcp-victoriametrics,docker/mcp-registry
+VictoriaTraces,monitoring,VictoriaMetrics-Community,needs_adapter,api_key,listed,',https://github.com/VictoriaMetrics-Community/mcp-victoriatraces,docker/mcp-registry
+Vizro,business-intelligence,mckinsey,needs_adapter,unknown,listed,',https://github.com/mckinsey/vizro,docker/mcp-registry
+Vuln NIST,search,HaroldFinchIFT,needs_adapter,unknown,listed,',https://github.com/HaroldFinchIFT/vuln-nist-mcp-server,docker/mcp-registry
+Wayfound,ai-ml,Wayfound,connectable,api_key,listed,https://app.wayfound.ai/sse,https://app.wayfound.ai/sse,docker/mcp-registry
+Wikipedia,cloud-infrastructure,Rudra-ravi,needs_adapter,unknown,listed,',https://github.com/Rudra-ravi/wikipedia-mcp,docker/mcp-registry
+WolframAlpha,cloud-infrastructure,SecretiveShell,needs_adapter,api_key,listed,',https://github.com/SecretiveShell/MCP-wolfram-alpha,docker/mcp-registry
+YouTube Transcripts,search,jkawamoto,needs_adapter,unknown,listed,',https://github.com/jkawamoto/mcp-youtube-transcript,docker/mcp-registry
+Zen,cloud-infrastructure,beehiveinnovations,needs_adapter,api_key,listed,',https://github.com/beehiveinnovations/zen-mcp-server,docker/mcp-registry
+Zerodha Kite Connect,finance,anshuljain90,needs_adapter,api_key,listed,',https://github.com/anshuljain90/zerodha-kite-mcp,docker/mcp-registry
+Zscaler,security,zscaler,needs_adapter,api_key,listed,',https://github.com/zscaler/zscaler-mcp-server,docker/mcp-registry
+Vercel (Mindus plugin),hosting-deployment,Vercel,api_only,api_key,listed,',https://vercel.com/account/tokens,Mindus Forge plugins
+Render (Mindus plugin),hosting-deployment,Render,api_only,api_key,listed,',https://dashboard.render.com/u/settings#api-keys,Mindus Forge plugins
+Netlify (Mindus plugin),hosting-deployment,Netlify,api_only,api_key,listed,',https://app.netlify.com/user/applications#personal-access-tokens,Mindus Forge plugins
+TinyPages (Mindus plugin),hosting-deployment,TinyPages,api_only,api_key,listed,',https://api-docs.tiiny.host,Mindus Forge plugins
+Cloudflare Pages (Mindus plugin),hosting-deployment,Cloudflare Pages,api_only,api_key,listed,',https://dash.cloudflare.com/profile/api-tokens,Mindus Forge plugins
+Railway (Mindus plugin),hosting-deployment,Railway,api_only,api_key,listed,',https://railway.app/account/tokens,Mindus Forge plugins
+Fly.io (Mindus plugin),hosting-deployment,Fly.io,api_only,api_key,listed,',https://fly.io/user/personal_access_tokens,Mindus Forge plugins
+Firebase Hosting (Mindus plugin),hosting-deployment,Firebase Hosting,api_only,oauth,listed,',https://firebase.google.com/docs/hosting/api-deploy,Mindus Forge plugins
+DigitalOcean (Mindus plugin),hosting-deployment,DigitalOcean,api_only,oauth,listed,',https://docs.digitalocean.com/reference/api/,Mindus Forge plugins
+AWS Amplify (Mindus plugin),hosting-deployment,AWS Amplify,api_only,oauth,listed,',https://docs.amplify.aws/,Mindus Forge plugins
+Heroku (Mindus plugin),hosting-deployment,Heroku,api_only,oauth,listed,',https://devcenter.heroku.com/articles/platform-api-reference,Mindus Forge plugins
+Surge (Mindus plugin),hosting-deployment,Surge,api_only,api_key,listed,',https://surge.sh/help/getting-started-with-surge,Mindus Forge plugins
+GitHub Pages (Mindus plugin),git,GitHub Pages,api_only,api_key,listed,',https://github.com/settings/tokens,Mindus Forge plugins
+GitHub (Mindus plugin),git,GitHub,api_only,api_key,listed,',https://github.com/settings/tokens,Mindus Forge plugins
+GitLab (Mindus plugin),git,GitLab,api_only,api_key,listed,',https://gitlab.com/-/profile/personal_access_tokens,Mindus Forge plugins
+Bitbucket (Mindus plugin),git,Bitbucket,api_only,api_key,listed,',https://id.atlassian.com/manage-profile/security/api-tokens,Mindus Forge plugins
+Git (Mindus plugin),git,Git,api_only,api_key,listed,',https://git-scm.com/,Mindus Forge plugins
+npm (Mindus plugin),software-development,npm,api_only,api_key,listed,',https://www.npmjs.com/settings/tokens,Mindus Forge plugins
+PyPI (Mindus plugin),software-development,PyPI,api_only,api_key,listed,',https://pypi.org/manage/account/token/,Mindus Forge plugins
+NuGet (Mindus plugin),software-development,NuGet,api_only,api_key,listed,',https://www.nuget.org/account/apikeys,Mindus Forge plugins
+Docker Hub (Mindus plugin),hosting-deployment,Docker Hub,api_only,api_key,listed,',https://hub.docker.com/settings/security,Mindus Forge plugins
+Kubernetes (Mindus plugin),hosting-deployment,Kubernetes,api_only,api_key,listed,',https://kubernetes.io/docs/reference/access-authn-authz/authentication/,Mindus Forge plugins
+AWS (Mindus plugin),hosting-deployment,AWS,api_only,api_key,listed,',https://docs.aws.amazon.com/,Mindus Forge plugins
+Azure (Mindus plugin),hosting-deployment,Azure,api_only,oauth,listed,',https://docs.microsoft.com/en-us/rest/api/azure/,Mindus Forge plugins
+Google Cloud (Mindus plugin),hosting-deployment,Google Cloud,api_only,oauth,listed,',https://cloud.google.com/docs,Mindus Forge plugins
+MongoDB Atlas (Mindus plugin),databases,MongoDB Atlas,api_only,api_key,listed,',https://www.mongodb.com/docs/atlas/configure-api-access/,Mindus Forge plugins
+PostgreSQL (Mindus plugin),databases,PostgreSQL,api_only,api_key,listed,',https://www.postgresql.org/docs/,Mindus Forge plugins
+Supabase (Mindus plugin),databases,Supabase,api_only,api_key,listed,',https://supabase.com/dashboard/account/tokens,Mindus Forge plugins
+OpenAI (Mindus plugin),software-development,OpenAI,api_only,api_key,listed,',https://platform.openai.com/api-keys,Mindus Forge plugins
+Anthropic (Mindus plugin),software-development,Anthropic,api_only,api_key,listed,',https://console.anthropic.com/account/keys,Mindus Forge plugins
+Slack (Mindus plugin),software-development,Slack,api_only,oauth,listed,',https://api.slack.com/apps,Mindus Forge plugins
+Discord (Mindus plugin),software-development,Discord,api_only,oauth,listed,',https://discord.com/developers/applications,Mindus Forge plugins
+Notion (Mindus plugin),software-development,Notion,api_only,oauth,listed,',https://developers.notion.com/docs/authorization,Mindus Forge plugins
+Linear (Mindus plugin),software-development,Linear,api_only,oauth,listed,',https://developers.linear.app/docs,Mindus Forge plugins
+Stripe (Mindus plugin),payments,Stripe,api_only,api_key,listed,',https://dashboard.stripe.com/apikeys,Mindus Forge plugins
+Gmail (Mindus plugin),google-workspace,Gmail,api_only,api_key,listed,',https://myaccount.google.com/apppasswords,Mindus Forge plugins
+Outlook (Mindus plugin),microsoft,Outlook,api_only,api_key,listed,',https://account.live.com/proofs/AppPassword,Mindus Forge plugins
+SendGrid (Mindus plugin),communication,SendGrid,api_only,api_key,listed,',https://app.sendgrid.com/settings/api_keys,Mindus Forge plugins
+Resend (Mindus plugin),communication,Resend,api_only,api_key,listed,',https://resend.com/api-keys,Mindus Forge plugins
+Mailgun (Mindus plugin),communication,Mailgun,api_only,api_key,listed,',https://app.mailgun.com/settings/api_security,Mindus Forge plugins
+Twilio (Mindus plugin),communication,Twilio,api_only,api_key,listed,',https://console.twilio.com/,Mindus Forge plugins
+Telegram (Mindus plugin),communication,Telegram,api_only,api_key,listed,',https://t.me/BotFather,Mindus Forge plugins
+Google Calendar (Mindus plugin),google-workspace,Google Calendar,api_only,api_key,listed,',https://console.cloud.google.com/apis/credentials,Mindus Forge plugins
+Google Drive (Mindus plugin),google-workspace,Google Drive,api_only,api_key,listed,',https://console.cloud.google.com/apis/credentials,Mindus Forge plugins
+Google Sheets (Mindus plugin),google-workspace,Google Sheets,api_only,api_key,listed,',https://console.cloud.google.com/apis/credentials,Mindus Forge plugins
+Airtable (Mindus plugin),databases,Airtable,api_only,api_key,listed,',https://airtable.com/create/tokens,Mindus Forge plugins
+Trello (Mindus plugin),software-development,Trello,api_only,api_key,listed,',https://trello.com/power-ups/admin,Mindus Forge plugins
+Asana (Mindus plugin),software-development,Asana,api_only,api_key,listed,',https://app.asana.com/0/my-apps,Mindus Forge plugins
+Jira (Mindus plugin),software-development,Jira,api_only,api_key,listed,',https://id.atlassian.com/manage-profile/security/api-tokens,Mindus Forge plugins
+HubSpot (Mindus plugin),software-development,HubSpot,api_only,api_key,listed,',https://app.hubspot.com/l/private-apps,Mindus Forge plugins
+Shopify (Mindus plugin),software-development,Shopify,api_only,api_key,listed,',https://help.shopify.com/en/manual/apps/app-types/custom-apps,Mindus Forge plugins
+Zapier (Mindus plugin),software-development,Zapier,api_only,api_key,listed,',https://zapier.com/app/zaps,Mindus Forge plugins
+PayPal (Mindus plugin),payments,PayPal,api_only,api_key,listed,',https://developer.paypal.com/dashboard/applications,Mindus Forge plugins
+Clerk (Mindus plugin),software-development,Clerk,api_only,api_key,listed,',https://dashboard.clerk.com/last-active?path=api-keys,Mindus Forge plugins
+Auth0 (Mindus plugin),software-development,Auth0,api_only,api_key,listed,',https://manage.auth0.com/#/applications,Mindus Forge plugins
+Neon (Mindus plugin),databases,Neon,api_only,api_key,listed,',https://console.neon.tech/app/settings/api-keys,Mindus Forge plugins
+Turso (Mindus plugin),databases,Turso,api_only,api_key,listed,',https://turso.tech/app,Mindus Forge plugins
+Upstash Redis (Mindus plugin),databases,Upstash Redis,api_only,api_key,listed,',https://console.upstash.com/account/api,Mindus Forge plugins
+Cloudinary (Mindus plugin),databases,Cloudinary,api_only,api_key,listed,',https://console.cloudinary.com/settings/api-keys,Mindus Forge plugins
+Cloudflare R2 (Mindus plugin),databases,Cloudflare R2,api_only,api_key,listed,',https://dash.cloudflare.com/?to=/:account/r2/api-tokens,Mindus Forge plugins
+Sentry (Mindus plugin),software-development,Sentry,api_only,api_key,listed,',https://sentry.io/settings/account/api/auth-tokens/,Mindus Forge plugins
+PostHog (Mindus plugin),software-development,PostHog,api_only,api_key,listed,',https://app.posthog.com/settings/user-api-keys,Mindus Forge plugins
+Algolia (Mindus plugin),software-development,Algolia,api_only,api_key,listed,',https://dashboard.algolia.com/account/api-keys,Mindus Forge plugins
+Groq (Mindus plugin),ai-ml,Groq,api_only,api_key,listed,',https://console.groq.com/keys,Mindus Forge plugins
+Gemini (Mindus plugin),ai-ml,Gemini,api_only,api_key,listed,',https://aistudio.google.com/app/apikey,Mindus Forge plugins
+Pour Cli,other,pourdev,needs_adapter,unknown,listed,',https://github.com/pourdev/pour-cli,awesome-mcp-servers
+Orbit Sentinel,other,viventine-space,needs_adapter,unknown,listed,',https://github.com/viventine-space/orbit-sentinel-mcp,awesome-mcp-servers
+Arlcoin.Io,other,armanalabsai,needs_adapter,unknown,listed,',https://github.com/armanalabsai/arlcoin.io/tree/main/packages/mcp,awesome-mcp-servers
+Aidc Ai,design,aidc2026ai-melon,needs_adapter,unknown,listed,',https://github.com/aidc2026ai-melon/aidc-ai-mcp,awesome-mcp-servers
+3Dtexel,design,Gatyh,needs_adapter,unknown,listed,',https://github.com/Gatyh/3dtexel-mcp,awesome-mcp-servers
+Opengenes,other,longevity-genie,needs_adapter,unknown,listed,',https://github.com/longevity-genie/opengenes-mcp,awesome-mcp-servers
+Browserless,web-browsing,browserless,needs_adapter,unknown,listed,',https://github.com/browserless/browserless-mcp,awesome-mcp-servers
+4Everland Hosting,cloud-infrastructure,4everland,needs_adapter,unknown,listed,',https://github.com/4everland/4everland-hosting-mcp,awesome-mcp-servers
+Onlinecompiler,software-development,onlinecompiler-io,needs_adapter,unknown,listed,',https://github.com/onlinecompiler-io/onlinecompiler-mcp,awesome-mcp-servers
+Plori,ai-ml,plori-ai,needs_adapter,unknown,listed,',https://github.com/plori-ai/plori,awesome-mcp-servers
+Agent Cold Email,communication,YS-projectcalc,needs_adapter,unknown,listed,',https://github.com/YS-projectcalc/agent-cold-email,awesome-mcp-servers
+Bee Public,ai-ml,heossihq,needs_adapter,unknown,listed,',https://github.com/heossihq/bee-public,awesome-mcp-servers
+Vernot Protocol,other,cipherandrowhq,needs_adapter,unknown,listed,',https://github.com/cipherandrowhq/vernot-protocol/tree/main/kit/vernot-mcp,awesome-mcp-servers
+Bouncewatch,crm,bouncewatch,needs_adapter,unknown,listed,',https://github.com/bouncewatch/mcp,awesome-mcp-servers
+Astrofabric,business-intelligence,sam1siam,needs_adapter,unknown,listed,',https://github.com/sam1siam/astrofabric-mcp,awesome-mcp-servers
+Dingo,analytics,DataEval,needs_adapter,unknown,listed,',https://github.com/DataEval/dingo,awesome-mcp-servers
+Chartlink Agents,business-intelligence,oscarleoo,needs_adapter,unknown,listed,',https://github.com/oscarleoo/chartlink-agents,awesome-mcp-servers
+Aiven,databases,Aiven-Open,needs_adapter,unknown,listed,',https://github.com/Aiven-Open/mcp-aiven,awesome-mcp-servers
+Parcel Shipping Rates,hosting-deployment,smklog,needs_adapter,unknown,listed,',https://github.com/smklog/parcel-shipping-rates-mcp,awesome-mcp-servers
+2Ools,software-development,2ools,needs_adapter,unknown,listed,',https://github.com/2ools/mcp-server,awesome-mcp-servers
+Apirro,ecommerce,Apirro-AI,needs_adapter,unknown,listed,',https://github.com/Apirro-AI/apirro-mcp,awesome-mcp-servers
+Servomotor,other,Gearotons,needs_adapter,unknown,listed,',https://github.com/Gearotons/servomotor-mcp,awesome-mcp-servers
+Ambee,other,ambeelabs,needs_adapter,unknown,listed,',https://github.com/ambeelabs/ambee-mcp,awesome-mcp-servers
+Conv2Pdf,file-management,jamalofski,needs_adapter,unknown,listed,',https://github.com/jamalofski/conv2pdf-mcp,awesome-mcp-servers
+Agents Plugin,finance,roicai,needs_adapter,unknown,listed,',https://github.com/roicai/agents-plugin,awesome-mcp-servers
+Findsaunaplunge,other,findsaunaplunge,needs_adapter,unknown,listed,',https://github.com/findsaunaplunge/mcp,awesome-mcp-servers
+Zerostack,other,zerostack-rf,needs_adapter,unknown,listed,',https://github.com/zerostack-rf/zerostack-mcp,awesome-mcp-servers
+Cli,security,true-alter,needs_adapter,unknown,listed,',https://github.com/true-alter/cli,awesome-mcp-servers
+Verbatimcv,other,VerbatimCV,needs_adapter,unknown,listed,',https://github.com/VerbatimCV/verbatimcv-mcp,awesome-mcp-servers
+Artifacta,productivity,SagaPeak,needs_adapter,unknown,listed,',https://github.com/SagaPeak/artifacta-mcp,awesome-mcp-servers
+Librejustice,other,librejustice,needs_adapter,unknown,listed,',https://github.com/librejustice/librejustice,awesome-mcp-servers
+Catastro Gps,other,TheHiddenPandaDev,needs_adapter,unknown,listed,',https://github.com/TheHiddenPandaDev/catastro_gps_mcp,awesome-mcp-servers
+Alttext,marketing,alttextai,needs_adapter,unknown,listed,',https://github.com/alttextai/alttext-mcp,awesome-mcp-servers
+Dotcom Tools,monitoring,dotcom-tools,needs_adapter,unknown,listed,',https://github.com/dotcom-tools/mcp,awesome-mcp-servers
+Appsgolem,content-management,apancyborg,needs_adapter,unknown,listed,',https://github.com/apancyborg/appsgolem-mcp,awesome-mcp-servers
+Feode,other,FarEastAI,needs_adapter,unknown,listed,',https://github.com/FarEastAI/feode-mcp,awesome-mcp-servers
+Claude Plugin,project-management,AIOProductOS,needs_adapter,unknown,listed,',https://github.com/AIOProductOS/claude-plugin,awesome-mcp-servers
+Addressintel,other,RantumBits,needs_adapter,unknown,listed,',https://github.com/RantumBits/addressintel-mcp,awesome-mcp-servers
+Abliteration,other,neymark,needs_adapter,unknown,listed,',https://github.com/neymark/abliteration-mcp,awesome-mcp-servers
+Agentql,search,tinyfish-io,needs_adapter,unknown,listed,',https://github.com/tinyfish-io/agentql-mcp,awesome-mcp-servers
+Agent Passport,security,aeoess,needs_adapter,unknown,listed,',https://github.com/aeoess/agent-passport-mcp,awesome-mcp-servers
+Agent,marketing,adaptlypost,needs_adapter,unknown,listed,',https://github.com/adaptlypost/agent,awesome-mcp-servers
+Bridge,crm,asyntai,needs_adapter,unknown,listed,',https://github.com/asyntai/mcp-bridge,awesome-mcp-servers
+Lara,other,translated,needs_adapter,unknown,listed,',https://github.com/translated/lara-mcp,awesome-mcp-servers
+Aviation Data,other,flight-master-dast,needs_adapter,unknown,listed,',https://github.com/flight-master-dast/aviation-data-mcp,awesome-mcp-servers
+Gitwarren App,git,klarluft,needs_adapter,unknown,listed,',https://github.com/klarluft/gitwarren-app,awesome-mcp-servers
+Aiia,productivity,dpkdhingra91,needs_adapter,unknown,listed,',https://github.com/dpkdhingra91/aiia-mcp-server,awesome-mcp-servers
+Chap,other,BrightbeamAI,needs_adapter,unknown,listed,',https://github.com/BrightbeamAI/chap,awesome-mcp-servers
+Den Archi,design,odd-Innocent,needs_adapter,unknown,listed,',https://github.com/odd-Innocent/den_archi_mcp,awesome-mcp-servers
+Labelgrid,design,labelgrid,needs_adapter,unknown,listed,',https://github.com/labelgrid/labelgrid-mcp,awesome-mcp-servers

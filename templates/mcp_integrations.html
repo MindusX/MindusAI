@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ _("My Integrations") }} — Mindus Forge</title>
+<link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+<link rel="stylesheet" href="/static/mcp/mcp.css?v=1">
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="/dashboard"><img src="/static/img/mindus-logo.png" alt=""> {{ _("My Integrations") }}</a>
+  <a href="/mcp#plugins">{{ _("Catalog") }}</a>
+  <a href="/plugins">{{ _("Platforms") }}</a>
+  <a class="btn small" href="/mindus_forge">Mindus Forge</a>
+</div></header>
+
+<div class="wrap" style="padding-top:26px;padding-bottom:60px">
+  <div id="message" role="status" aria-live="polite"></div>
+  <div id="approvals"></div>
+
+  <div class="card">
+    <h3>{{ _("Add an MCP server") }}</h3>
+    <form id="add" class="row">
+      <div class="grow" style="flex-basis:320px"><input id="url" type="url" inputmode="url" placeholder="https://example.com/mcp" aria-label="MCP server URL" autocomplete="off"></div>
+      <button class="btn primary" id="connect">{{ _("Connect") }}</button>
+    </form>
+    <details><summary>Options: token or name (only if the server needs it)</summary><div class="grid">
+      <div><label for="name">Display name</label><input id="name" autocomplete="off"></div>
+      <div><label for="token">Access token or API key</label><input id="token" type="password" autocomplete="new-password"></div>
+      <div><label for="header">Header name</label><input id="header" placeholder="Authorization"></div>
+    </div></details>
+    <p class="mut">Public servers need only the URL. Secrets are stored encrypted and are never shown again or sent to AI models.</p>
+  </div>
+
+  <h2 style="margin-top:34px">Connections</h2>
+  <div id="connections" style="display:grid;gap:14px;margin-top:12px"></div>
+
+  <h2 style="margin-top:40px">Recent executions</h2>
+  <div class="card" id="activity"></div>
+
+  <h2 style="margin-top:40px">AI applications with access to my account</h2>
+  <p class="mut">Assistants you authorized to use Mindus Forge through <code>{{ base }}/mcp</code>.</p>
+  <div class="card" id="grants" style="margin-top:10px"></div>
+</div>
+
+<script src="/static/mcp/mcp.js?v=1"></script>
+<script>
+(() => {
+  const { h, api, tag, debounce, when } = MCP;
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  let pluginId = Number(params.get('plugin')) || null;
+  const open = new Set();
+  const STATUS = { connected: ['Connected', 'ok'], auth_required: ['Authorization required', 'warn'], error: ['Error', 'bad'], pending: ['Pending', ''] };
+
+  function say(text, bad) { $('message').replaceChildren(text ? h('p', { class: `notice ${bad ? 'bad' : ''}`, style: 'margin-bottom:14px' }, text) : ''); }
+  async function act(button, work) {
+    if (button) button.disabled = true;
+    try { await work(); } catch (error) { say(error.message, true); window.scrollTo({ top: 0 }); }
+    finally { if (button) button.disabled = false; }
+  }
+  const button = (label, click, extra = '') => h('button', { class: `btn small ${extra}`, onclick: (e) => act(e.target, click) }, label);
+
+  function toolRow(c, t) {
+    const select = h('select', { 'aria-label': `Permission for ${t.name}`, style: 'width:130px' },
+      [['allow', 'Allow'], ['ask', 'Ask first'], ['deny', 'Blocked']].map(([v, l]) => h('option', { value: v, selected: t.mode === v }, l)));
+    select.addEventListener('change', () => act(select, async () => { await api(`/api/mcp/connections/${c.id}/permissions`, 'POST', { tool: t.name, mode: select.value }); await load(); }));
+    const args = h('textarea', { 'aria-label': `Arguments for ${t.name}` }, '{}');
+    const output = h('pre', { hidden: true });
+    return h('details', {}, h('summary', {}, h('code', {}, t.name), ' ', t.read_only ? tag(['read only', '']) : null, t.suspicious ? tag(['suspicious description', 'bad']) : null, t.mode === 'deny' ? tag(['blocked', 'bad']) : null),
+      h('div', {}, h('p', {}, t.description || 'No description.'), h('div', { class: 'row' }, h('span', { class: 'mut' }, 'Permission'), select),
+        h('details', {}, h('summary', {}, 'Input schema and test'), h('div', {}, h('pre', {}, JSON.stringify(t.input_schema, null, 2)), args,
+          button('Run tool', async () => {
+            let parsed;
+            try { parsed = JSON.parse(args.value || '{}'); } catch (e) { throw new Error('Arguments must be valid JSON.'); }
+            const result = await api(`/api/mcp/connections/${c.id}/execute`, 'POST', { tool: t.name, arguments: parsed });
+            output.hidden = false;
+            output.textContent = result.status === 'confirmation_required' ? 'Waiting for your approval (see top of the page).' : (result.text || result.error || '');
+            await loadSide();
+          }), output))));
+  }
+
+  function authBox(c) {
+    const clientId = h('input', { placeholder: 'Client ID (only if the provider requires it)', 'aria-label': 'OAuth client ID' });
+    const clientSecret = h('input', { type: 'password', placeholder: 'Client secret (optional)', autocomplete: 'new-password', 'aria-label': 'OAuth client secret' });
+    return h('div', { class: 'notice' }, h('p', {}, 'This server needs authorization.'),
+      h('div', { class: 'row' }, button('Authorize', async () => {
+        const data = await api(`/api/mcp/connections/${c.id}/oauth/start`, 'POST', { client_id: clientId.value, client_secret: clientSecret.value });
+        location.href = data.authorization_url;
+      }, 'primary')), h('details', {}, h('summary', {}, 'Advanced'), h('div', { class: 'row' }, clientId, clientSecret, h('p', {}, `Redirect URL: ${location.origin}/mcp/oauth/callback. To use a token instead, add the same URL again with the token.`))));
+  }
+
+  function connectionCard(c) {
+    const tools = h('details', { open: open.has(c.id) }, h('summary', {}, `Tools (${c.tools.length}) · Resources (${c.resources.length}) · Prompts (${c.prompts.length})`),
+      h('div', {}, c.tools.map((t) => toolRow(c, t)), c.resources.length ? h('pre', {}, c.resources.map((r) => `${r.name || ''}  ${r.uri}`).join('\n')) : null,
+        c.prompts.length ? h('pre', {}, c.prompts.map((p) => `${p.name}: ${p.description}`).join('\n')) : null));
+    tools.addEventListener('toggle', () => (tools.open ? open.add(c.id) : open.delete(c.id)));
+    return h('article', { class: 'card' },
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h3', {}, c.name), h('code', { class: 'mut' }, c.url)), tag(c.enabled ? STATUS[c.status] : ['Disabled', ''])),
+      h('div', { class: 'mut' }, `${c.server_info.name || 'Unknown server'} ${c.server_info.version || ''} · protocol ${c.protocol_version || '—'} · ${c.transport} · checked ${when(c.checked_at)}`),
+      c.error ? h('p', { class: 'notice bad' }, c.error) : null,
+      c.status === 'auth_required' ? authBox(c) : null,
+      h('div', { class: 'row' },
+        button('Test and refresh', async () => { await api(`/api/mcp/connections/${c.id}/refresh`, 'POST'); await load(); }),
+        button(c.enabled ? 'Disable' : 'Enable', async () => { await api(`/api/mcp/connections/${c.id}/enabled`, 'POST', { enabled: !c.enabled }); await load(); }),
+        button('Disconnect', async () => { if (!confirm(`Disconnect ${c.name}? Stored credentials are deleted.`)) return; await api(`/api/mcp/connections/${c.id}`, 'DELETE'); await load(); }, 'danger')),
+      tools);
+  }
+
+  async function load() {
+    const list = await api('/api/mcp/connections');
+    $('connections').replaceChildren(...(list.length ? list.map(connectionCard) : [h('p', { class: 'mut' }, 'No server connected yet. Paste a URL above or pick one in the catalog.')]));
+    await loadSide();
+  }
+
+  async function loadSide() {
+    const [pending, activity, grants] = await Promise.all([api('/api/mcp/confirmations'), api('/api/mcp/activity'), api('/api/mcp/grants')]);
+    $('approvals').replaceChildren(...pending.map((p) => h('div', { class: 'card', id: `confirm-${p.id}`, style: 'border-color:var(--warn);margin-bottom:14px' },
+      h('h3', {}, 'Approval needed: ', h('code', {}, p.tool), ` on ${p.connection}`),
+      h('pre', {}, JSON.stringify(p.arguments, null, 2)),
+      h('div', { class: 'row' },
+        button('Approve and run', async () => { const r = await api(`/api/mcp/confirmations/${p.id}`, 'POST', { approve: true }); say(r.status === 'ok' ? `Done. ${String(r.text || '').slice(0, 400)}` : (r.error || r.text), r.status !== 'ok'); await load(); }, 'primary'),
+        button('Refuse', async () => { await api(`/api/mcp/confirmations/${p.id}`, 'POST', { approve: false }); await load(); })))));
+    $('activity').replaceChildren(...(activity.length ? activity.map((a) => h('div', { class: 'row' }, h('span', { class: 'grow' }, h('code', {}, a.tool_name), ` · ${a.connection || 'Mindus Forge'} · ${a.source}`), tag([a.status, a.status === 'ok' ? 'ok' : a.status === 'error' || a.status === 'denied' ? 'bad' : 'warn']), h('span', { class: 'mut' }, when(a.created_at)))) : [h('p', { class: 'mut' }, 'Nothing yet.')]));
+    $('grants').replaceChildren(...(grants.length ? grants.map((g) => h('div', { class: 'row' }, h('span', { class: 'grow' }, h('b', {}, g.name), h('div', { class: 'mut' }, `${g.scopes.join(', ')} · since ${when(g.since)} · last used ${when(g.last_used_at)}`)), button('Revoke', async () => { await api(`/api/mcp/grants/${encodeURIComponent(g.grant_id)}`, 'DELETE'); await loadSide(); }, 'danger'))) : [h('p', { class: 'mut' }, 'No application has access.')]));
+  }
+
+  $('url').addEventListener('input', () => { pluginId = null; });
+  $('add').addEventListener('submit', (e) => {
+    e.preventDefault();
+    act($('connect'), async () => {
+      say('Connecting and discovering tools…');
+      const c = await api('/api/mcp/connections', 'POST', { url: $('url').value.trim(), plugin_id: pluginId, name: $('name').value, token: $('token').value, header: $('header').value });
+      $('add').reset(); $('token').value = ''; pluginId = null; open.add(c.id);
+      say(c.status === 'connected' ? `${c.name}: connected, ${c.tools.length} tool(s) found.` : c.status === 'auth_required' ? `${c.name}: authorization is required (see below).` : `${c.name}: ${c.error}`, c.status === 'error');
+      await load();
+    });
+  });
+
+  if (params.get('error')) say(params.get('error'), true);
+  if (params.get('connected')) say('Authorization complete.');
+  if (pluginId) say(`Ready to connect “${params.get('name') || 'this integration'}”: click Connect. Add a token first only if the provider requires one.`);
+  if (pluginId) $('url').required = false;
+  load().then(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); }).catch((e) => say(e.message, true));
+})();
+</script>
+</body>
+</html>

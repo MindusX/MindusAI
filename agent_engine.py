@@ -926,6 +926,28 @@ class AgentRunner:
             yield {'type': 'text', 'text': final_content[i:i + 40]}
         yield {'type': '_model', 'model': used_model}
 
+    # ---------- outils MCP connectés par l'utilisateur ----------
+    def _mcp_mode(self, prompt, history, attach_ctx, level, lang, model_id, user_id, site_ctx, named_only, outcome):
+        """Émet les événements des outils MCP. outcome['answered'] indique si la demande a été traitée."""
+        try:
+            app = (site_ctx or {}).get('app')
+            hub = app.extensions.get('mcp_hub') if app is not None else None
+            if not hub or not user_id:
+                return
+            import mcp_hub_chat
+            for ev in mcp_hub_chat.run(self, hub, prompt, history, attach_ctx, level, lang, model_id, int(user_id),
+                                       named_only=named_only):
+                if ev['type'] == '_model':
+                    outcome['model'] = ev['model']
+                    continue
+                if ev['type'] == 'text':
+                    outcome['answered'] = True
+                yield ev
+        except GeneratorExit:
+            raise
+        except Exception as mcp_err:
+            logger.error(f"[Agent] Outils MCP indisponibles: {mcp_err}", exc_info=True)
+
     # ---------- point d'entrée ----------
     def run(
         self,
@@ -963,6 +985,14 @@ class AgentRunner:
             # 1 bis) Le chat utilise LE MÊME système que la page « Deploy a website » pour CRÉER un site / un projet,
             #        le MODIFIER (site déjà créé dans cette conversation) et le METTRE EN LIGNE (« héberge-le »).
             #        Le code n'est jamais écrit dans la conversation : une carte montre les étapes en direct.
+            # MCP : un serveur ou un outil connecté cité par son nom passe avant la détection de projet.
+            mcp = {}
+            yield from self._mcp_mode(prompt, history, attach_ctx, generation_level, lang, model_id, user_id, site_ctx,
+                                      True, mcp)
+            if mcp.get('answered'):
+                yield {'type': 'done', 'model': mcp.get('model'), 'seconds': round(time.time() - t0, 1)}
+                return
+
             steer_text = ''             # consigne système quand la demande est une QUESTION (« peux-tu créer un projet ? »)
             decision = {'kind': None}
             # DÉCISION : le MODÈLE comprend le message (toute langue), le SYSTÈME confirme avant toute action lourde.
@@ -1008,6 +1038,14 @@ class AgentRunner:
                                                   model_id, site_ctx, decision, cancel=site_ctx.get('cancel')):
                         yield ev
                     yield {'type': 'done', 'model': None, 'seconds': round(time.time() - t0, 1)}
+                    return
+
+            # MCP : ni projet ni question sur la création -> le modèle peut utiliser les outils autorisés.
+            if not steer_text:
+                yield from self._mcp_mode(prompt, history, attach_ctx, generation_level, lang, model_id, user_id,
+                                          site_ctx, False, mcp)
+                if mcp.get('answered'):
+                    yield {'type': 'done', 'model': mcp.get('model'), 'seconds': round(time.time() - t0, 1)}
                     return
 
             # 2) Mode outils (déploiement)

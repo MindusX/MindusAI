@@ -18,6 +18,7 @@ PUBLIC_SITEMAP_PATHS = (
     "/contact",
     "/explore",
     "/extensions/vscode",
+    "/mcp",
     "/privacy",
     "/notice",
     "/terme",

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Universal MCP Hub</title>
+<link rel="stylesheet" href="/static/mcp/mcp.css?v=1">
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="/admin"><img src="/static/img/mindus-logo.png" alt=""> Admin · Universal MCP Hub</a>
+  <a href="/mcp">Marketplace</a><a href="/admin">Dashboard</a>
+</div></header>
+<div class="wrap" style="padding-top:24px;padding-bottom:60px">
+  <div id="message" role="status" aria-live="polite"></div>
+  <div class="stats" id="stats"></div>
+  <div class="card" style="margin-top:14px"><h3>Most used (user connections)</h3><div id="used" class="row"></div></div>
+
+  <div class="card" style="margin-top:22px">
+    <h3>Add a server by URL (discovery runs automatically)</h3>
+    <form id="add" class="row">
+      <div class="grow"><input id="endpoint" type="url" required placeholder="https://example.com/mcp" aria-label="Endpoint"></div>
+      <div class="grow"><input id="newname" placeholder="Name (optional)" aria-label="Name"></div>
+      <button class="btn primary">Add and test</button>
+    </form>
+  </div>
+
+  <h2 style="margin-top:34px">Catalog</h2>
+  <div class="row" style="margin:12px 0">
+    <div class="grow"><input id="q" type="search" placeholder="Search" aria-label="Search"></div>
+    <div style="flex:0 1 220px"><select id="availability" aria-label="Type"><option value="">All types</option><option value="connectable">connectable</option><option value="needs_adapter">needs_adapter</option><option value="api_only">api_only</option><option value="unavailable">unavailable</option></select></div>
+    <button class="btn" id="testall">Test the endpoints on this page</button>
+    <button class="btn" id="new">New listing</button>
+  </div>
+  <p class="mut" id="count"></p>
+  <div id="list" style="display:grid;gap:10px"></div>
+  <div class="pager"><button class="btn small" id="prev">Previous</button><span class="mut" id="page"></span><button class="btn small" id="next">Next</button></div>
+
+  <h2 style="margin-top:34px">Audit log</h2>
+  <div class="card" id="audit"></div>
+</div>
+
+<dialog id="editor" style="margin:auto;width:min(640px,94vw);background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:20px">
+  <form id="form" method="dialog" style="display:grid;gap:10px"></form>
+</dialog>
+
+<script src="/static/mcp/mcp.js?v=1"></script>
+<script>
+(() => {
+  const { h, api, tag, debounce, when, AVAILABILITY, VERIFICATION } = MCP;
+  const $ = (id) => document.getElementById(id);
+  const base = '/admin/mcp/api';
+  let page = 1, items = [];
+  const FIELDS = [['name'], ['description', 'area'], ['category'], ['provider'], ['docs_url'], ['endpoint'], ['icon_url'],
+    ['integration_type', ['mcp-remote', 'mcp-local', 'api']], ['auth', ['none', 'oauth', 'api_key', 'unknown']],
+    ['availability', ['connectable', 'needs_adapter', 'api_only', 'unavailable']]];
+  const say = (text, bad) => $('message').replaceChildren(text ? h('p', { class: `notice ${bad ? 'bad' : ''}`, style: 'margin-bottom:14px' }, text) : '');
+  const run = async (el, work) => { if (el) el.disabled = true; try { await work(); } catch (e) { say(e.message, true); } finally { if (el) el.disabled = false; } };
+  const button = (label, click, extra = '') => h('button', { class: `btn small ${extra}`, onclick: (e) => run(e.target, click) }, label);
+
+  function edit(item) {
+    const inputs = FIELDS.map(([key, kind]) => {
+      const value = item ? item[key] : '';
+      const input = Array.isArray(kind) ? h('select', { name: key }, kind.map((o) => h('option', { value: o, selected: value === o }, o)))
+        : kind === 'area' ? h('textarea', { name: key }, value) : h('input', { name: key, value });
+      return h('div', {}, h('label', {}, key), input);
+    });
+    $('form').replaceChildren(h('h3', {}, item ? `Edit ${item.name}` : 'New listing'), ...inputs,
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: (e) => run(e.target, async () => {
+        const data = Object.fromEntries(new FormData($('form')));
+        try {
+          await api(item ? `${base}/plugins/${item.id}` : `${base}/plugins`, item ? 'PATCH' : 'POST', data);
+        } catch (error) { alert(error.message); return; }
+        $('editor').close(); say('Saved.'); await load();
+      }) }, 'Save'), h('button', { class: 'btn', value: 'cancel' }, 'Cancel')));
+    $('editor').showModal();
+  }
+
+  async function test(item) {
+    const result = await api(`${base}/plugins/${item.id}/test`, 'POST');
+    say(`${item.name}: ${result.detail}`, !result.ok);
+  }
+
+  function row(p) {
+    return h('div', { class: 'card' },
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h3', {}, p.name), h('div', { class: 'mut' }, `${p.category} · ${p.provider || '—'} · ${p.source}`), p.endpoint ? h('code', { class: 'mut' }, p.endpoint) : null),
+        tag(AVAILABILITY[p.availability]), tag(VERIFICATION[p.verification]), p.enabled ? null : tag(['Disabled', 'bad'])),
+      h('div', { class: 'row' },
+        button('Edit', async () => edit(p)),
+        p.endpoint ? button('Test / verify', async () => { await test(p); await load(); }) : null,
+        button(p.enabled ? 'Disable' : 'Enable', async () => { await api(`${base}/plugins/${p.id}`, 'PATCH', { enabled: !p.enabled }); await load(); }),
+        button('Delete', async () => { if (!confirm(`Remove ${p.name} from the public catalog? User accounts and data are kept.`)) return; await api(`${base}/plugins/${p.id}`, 'DELETE'); await load(); }, 'danger')));
+  }
+
+  async function load() {
+    const query = new URLSearchParams({ q: $('q').value, availability: $('availability').value, page, per_page: 20 });
+    const [data, summary] = await Promise.all([api(`${base}/plugins?${query}`), api(`${base}/stats`)]);
+    items = data.items;
+    const pages = Math.max(1, Math.ceil(data.total / data.per_page));
+    $('count').textContent = `${data.total} listing(s)`;
+    $('page').textContent = `${data.page} / ${pages}`;
+    $('prev').disabled = page <= 1; $('next').disabled = page >= pages;
+    $('list').replaceChildren(...items.map(row));
+    const s = summary.stats;
+    $('stats').replaceChildren(...[['total', 'Total MCPs'], ['active', 'Active'], ['inactive', 'Inactive'], ['connectable', 'With remote endpoint'], ['verified', 'Verified'], ['failed', 'Failed tests'], ['pending', 'Pending verification'], ['connections', 'User connections'], ['failed_connections', 'Failed connections']]
+      .map(([k, label]) => h('div', { class: 'card' }, h('b', {}, s[k] ?? 0), h('span', { class: 'mut' }, label))));
+    $('used').replaceChildren(...((s.most_used || []).length ? s.most_used.map((u) => tag([`${u.name} · ${u.calls}`, 'info'])) : [h('span', { class: 'mut' }, 'No connection yet.')]));
+    $('audit').replaceChildren(...(summary.audit.length ? summary.audit.map((a) => h('div', { class: 'mut' }, `${when(a.created_at)} · admin ${a.admin_id} · ${a.action} ${a.target} ${a.detail}`)) : [h('p', { class: 'mut' }, 'Empty.')]));
+  }
+
+  const restart = () => { page = 1; load().catch((e) => say(e.message, true)); };
+  $('q').addEventListener('input', debounce(restart));
+  $('availability').addEventListener('change', restart);
+  $('prev').addEventListener('click', () => { page -= 1; load(); });
+  $('next').addEventListener('click', () => { page += 1; load(); });
+  $('new').addEventListener('click', () => edit(null));
+  $('testall').addEventListener('click', (e) => run(e.target, async () => {
+    const targets = items.filter((p) => p.endpoint);
+    let done = 0;
+    for (const p of targets) { say(`Testing ${++done} / ${targets.length}: ${p.name}…`); await api(`${base}/plugins/${p.id}/test`, 'POST').catch(() => null); }
+    say(`${targets.length} endpoint(s) tested.`); await load();
+  }));
+  $('add').addEventListener('submit', (e) => {
+    e.preventDefault();
+    run(e.submitter, async () => {
+      say('Adding and testing…');
+      const data = await api(`${base}/plugins`, 'POST', { endpoint: $('endpoint').value.trim(), name: $('newname').value.trim() || undefined });
+      $('add').reset(); say(data.test ? data.test.detail : 'Added.', data.test && !data.test.ok); await load();
+    });
+  });
+  load().catch((e) => say(e.message, true));
+})();
+</script>
+</body>
+</html>
