@@ -383,7 +383,8 @@ def build_blueprint(hub, server, auth, admin_required):
 
     @admin('/admin/mcp')
     def admin_page():
-        return render_template('mcp_admin.html', base=base_url())
+        # L'administration vit dans le dashboard admin existant (onglet « Universal MCP Hub »).
+        return redirect('/admin/?tab=mcp')
 
     @admin('/admin/mcp/api/stats')
     def admin_stats():

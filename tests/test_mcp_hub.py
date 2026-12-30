@@ -372,7 +372,7 @@ class RouteTests(Base):
         self.assertEqual(client.get('/my-integrations').status_code, 302)
         self.assertEqual(self.client(1).get('/my-integrations').status_code, 200)
         self.assertEqual(self.client(1).get('/admin/mcp').status_code, 403)
-        self.assertEqual(self.client(99).get('/admin/mcp').status_code, 200)
+        self.assertEqual(self.client(99).get('/admin/mcp').headers['Location'], '/admin/?tab=mcp')
 
     def test_user_api_auth_csrf_and_isolation(self):
         self.assertEqual(self.client().get('/api/mcp/connections').status_code, 401)

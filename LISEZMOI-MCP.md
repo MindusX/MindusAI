@@ -6,7 +6,7 @@
 | Marketplace publique (GET dans un navigateur) | `/mcp` |
 | Serveur MCP de Mindus Forge (POST JSON-RPC) | `/mcp` |
 | Mes intégrations | `/my-integrations` |
-| Administration | `/admin/mcp` |
+| Administration | Dashboard admin `/admin/` → onglet « Universal MCP Hub » |
 
 ## Déploiement (Render)
 1. Copiez les fichiers du zip à la racine du dépôt (ils remplacent `app.py`, `agent_engine.py`, etc.). Vérifiez avec `git diff`.
@@ -14,7 +14,7 @@
 3. Au démarrage : les tables `mcp_*` sont créées (`CREATE TABLE IF NOT EXISTS`, rien n'est supprimé), la RLS Supabase est appliquée,
    puis le catalogue (500 fiches) est inséré en arrière-plan.
 4. Cherchez dans les logs : `MCP Hub : /mcp, /my-integrations et /admin/mcp enregistrés`. Un échec affiche `Erreur MCP Hub` sans bloquer l'application.
-5. Testez : `/mcp`, puis `/my-integrations` avec l'adresse d'un serveur MCP public, puis `/admin/mcp` → « Test the endpoints on this page ».
+5. Testez : `/mcp`, puis `/my-integrations` avec l'adresse d'un serveur MCP public, puis `/admin/` → onglet « Universal MCP Hub » → « Test this page ».
 
 ## Variables d'environnement (toutes facultatives)
 | Variable | Effet |

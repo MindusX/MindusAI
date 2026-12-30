@@ -1120,6 +1120,10 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
           <span>{{ _("Notifications") }}</span>
           <span id="sidebar-notif-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-none hidden">0</span>
         </button>
+        <button onclick="switchTab('mcp'); closeSidebar();" class="admin-nav-item" id="tab-mcp-nav">
+          <i data-lucide="plug"></i>
+          <span>{{ _("Universal MCP Hub") }}</span>
+        </button>
         <button onclick="switchTab('settings'); closeSidebar();" class="admin-nav-item" id="tab-settings-nav">
           <i data-lucide="settings"></i>
           <span>{{ _("Settings") }}</span>
@@ -1132,10 +1136,6 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       <a href="/download" id="download-app-btn-sidebar" class="sidebar-link sidebar-download" title="{{ _('Download the app') }}">
         <i data-lucide="download"></i>
         <span>{{ _("Download") }}</span>
-      </a>
-      <a href="/admin/mcp" class="sidebar-link">
-        <i data-lucide="plug"></i>
-        <span>{{ _("Universal MCP Hub") }}</span>
       </a>
       <a href="/admin/logout" class="sidebar-link">
         <i data-lucide="log-out"></i>
@@ -1250,6 +1250,10 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
                   <i data-lucide="bell" class="w-5 h-5"></i>
                   <span>{{ _("Notifications") }}</span>
                   <span id="more-notif-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-none hidden">0</span>
+                </button>
+                <button onclick="switchTab('mcp'); closeMoreMenu();" class="more-menu-item">
+                  <i data-lucide="plug" class="w-5 h-5"></i>
+                  <span>{{ _("Universal MCP Hub") }}</span>
                 </button>
                 <button onclick="switchTab('settings'); closeMoreMenu();" class="more-menu-item">
                   <i data-lucide="settings" class="w-5 h-5"></i>
@@ -2194,6 +2198,64 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
         </div>
 
         <!-- ============================================================
+             TAB: UNIVERSAL MCP HUB
+        ============================================================ -->
+        <div id="mcp-tab" class="tab-content animate-content" style="display: none;">
+          <div id="mcpStats" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-4"></div>
+
+          <div class="stat-card p-6 mb-4">
+            <h3 class="text-lg font-semibold text-white mb-3">{{ _("Add a server by URL") }}</h3>
+            <form id="mcpAdd" class="flex flex-col md:flex-row gap-2">
+              <input type="url" id="mcpEndpoint" required placeholder="https://example.com/mcp" aria-label="Endpoint" class="form-input flex-1">
+              <input type="text" id="mcpName" placeholder="{{ _('Name (optional)') }}" aria-label="{{ _('Name (optional)') }}" class="form-input flex-1">
+              <button type="submit" class="btn-primary justify-center">{{ _("Add and test") }}</button>
+            </form>
+          </div>
+
+          <div class="stat-card p-6 mb-4">
+            <h3 class="text-lg font-semibold text-white mb-3">{{ _("Catalog") }}</h3>
+            <div class="flex flex-col md:flex-row gap-2 mb-3">
+              <div class="flex-1 min-w-0"><input type="search" id="mcpSearch" placeholder="{{ _('Search') }}" aria-label="{{ _('Search') }}" class="form-input"></div>
+              <div class="md:w-56">
+              <select id="mcpAvailability" class="form-input" aria-label="Type">
+                <option value="">All types</option><option value="connectable">connectable</option><option value="needs_adapter">needs_adapter</option>
+                <option value="api_only">api_only</option><option value="unavailable">unavailable</option>
+              </select>
+              </div>
+              <button type="button" id="mcpTestAll" class="btn-outline justify-center">{{ _("Test this page") }}</button>
+              <button type="button" id="mcpNew" class="btn-outline justify-center">{{ _("New listing") }}</button>
+              <a href="/mcp" class="btn-outline justify-center">{{ _("Marketplace") }}</a>
+            </div>
+            <div class="admin-table overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead><tr>
+                  <th class="text-left py-2">{{ _("Name") }}</th><th class="text-left py-2">{{ _("Category") }}</th>
+                  <th class="text-left py-2">{{ _("Type") }}</th><th class="text-left py-2">{{ _("Status") }}</th><th class="text-left py-2">{{ _("Actions") }}</th>
+                </tr></thead>
+                <tbody id="mcpRows"><tr><td colspan="5" class="text-center py-4 text-gray-500">{{ _("Loading...") }}</td></tr></tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+              <span id="mcpCount" class="text-sm text-gray-500" aria-live="polite"></span>
+              <div class="flex gap-2">
+                <button type="button" id="mcpPrev" class="btn-outline text-sm">{{ _("Previous") }}</button>
+                <button type="button" id="mcpNext" class="btn-outline text-sm">{{ _("Next") }}</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-card p-6 mb-4">
+            <h3 class="text-lg font-semibold text-white mb-3">{{ _("Most used (user connections)") }}</h3>
+            <div id="mcpUsed" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="stat-card p-6">
+            <h3 class="text-lg font-semibold text-white mb-3">{{ _("Audit log") }}</h3>
+            <div class="admin-table overflow-x-auto"><table class="w-full text-sm"><tbody id="mcpAudit"></tbody></table></div>
+          </div>
+        </div>
+
+        <!-- ============================================================
              TAB: PURCHASES & REVENUE
         ============================================================ -->
         <div id="purchases-tab" class="tab-content animate-content" style="display: none;">
@@ -2326,6 +2388,10 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
     </div>
 
   </main>
+
+  <div id="mcpEditor" class="modal-overlay">
+    <div class="modal-container"><form id="mcpForm" class="space-y-3" novalidate></form></div>
+  </div>
 
   <!-- ============================================================
        MESSAGE DETAIL MODAL
@@ -3120,6 +3186,7 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       if (tab === 'notifications') { loadAdminNotifications(); }
       if (tab === 'aimodels') { loadAiModels(); }
       if (tab === 'purchases') { purReload(); }
+      if (tab === 'mcp' && window.McpAdmin) { window.McpAdmin.load(); }
       
       setTimeout(initLucide, 100);
     }
@@ -5864,6 +5931,9 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
       
       setInterval(updateNotifBadges, 30000);
       setInterval(updateSecurityBadges, 30000);
+
+      // Lien direct vers un onglet : /admin/?tab=mcp
+      if (new URLSearchParams(location.search).get('tab') === 'mcp') switchTab('mcp');
     });
     
     setTimeout(initLucide, 100);
@@ -5975,6 +6045,8 @@ html[data-theme="light"] .text-white { color: #0f1a14 !important; }
             }
         })();
     </script>
+<script src="/static/mcp/mcp.js?v=1"></script>
+<script src="/static/mcp/admin-tab.js?v=1"></script>
 {% include '_mf_theme_tail.html' %}
 </body>
 </html>
