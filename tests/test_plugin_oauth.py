@@ -57,7 +57,8 @@ class Base(unittest.TestCase):
         self._mods.start()
         self.addCleanup(self._mods.stop)
         clean = {k: v for k, v in os.environ.items() if not (k.startswith('PLUGIN_OAUTH_') or k.startswith('GOOGLE_') or k.startswith('GITHUB_'))}
-        clean.update(PLUGIN_OAUTH_GITHUB_CLIENT_ID='cid123', PLUGIN_OAUTH_GITHUB_CLIENT_SECRET='sec456')
+        clean.update(GITHUB_CLIENT_ID='login-app', GITHUB_CLIENT_SECRET='login-secret',
+                     PLUGIN_OAUTH_GITHUB_CLIENT_ID='cid123', PLUGIN_OAUTH_GITHUB_CLIENT_SECRET='sec456')
         self._env = mock.patch.dict(os.environ, clean, clear=True)
         self._env.start()
         self.addCleanup(self._env.stop)
@@ -89,6 +90,10 @@ class TestOAuthEngine(Base):
         self.assertTrue(not po.is_ready('render') and not po.is_available('render'))
         with mock.patch.dict(os.environ, {'GOOGLE_CLIENT_ID': 'g', 'GOOGLE_CLIENT_SECRET': 's'}):
             self.assertTrue(po.is_ready('gmail') and po.is_ready('google_calendar'))        # famille Google
+
+    def test_login_app_is_never_reused_by_the_plugin(self):
+        with mock.patch.dict(os.environ, {'PLUGIN_OAUTH_GITHUB_CLIENT_ID': '', 'PLUGIN_OAUTH_GITHUB_CLIENT_SECRET': ''}):
+            self.assertFalse(self.po.is_ready('github'))          # GITHUB_CLIENT_ID (connexion au site) est présent mais ignoré
 
     def test_authorize_url_has_state_and_pkce(self):
         sess = {}

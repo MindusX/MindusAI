@@ -21,6 +21,9 @@ Techniquement : OAuth 2.0 « authorization code » + **PKCE S256** (norme utilis
 - Variables Render : `PLUGIN_OAUTH_<SLUG>_CLIENT_ID` et `PLUGIN_OAUTH_<SLUG>_CLIENT_SECRET` (ex. `PLUGIN_OAUTH_GITHUB_CLIENT_ID`).
   Familles : `GOOGLE_CLIENT_ID/SECRET` (gmail, google_drive, google_calendar, google_sheets, firebase, gcp),
   `MICROSOFT_CLIENT_ID/SECRET` (outlook), `ATLASSIAN_CLIENT_ID/SECRET` (jira).
+- **GitHub et Bitbucket : application séparée obligatoire.** Le plugin ne réutilise plus l'application de
+  connexion au site (`GITHUB_CLIENT_ID`, configurée pour `/auth/github/callback`). Sans `PLUGIN_OAUTH_GITHUB_CLIENT_ID`/`_SECRET`,
+  le plugin reste en mode « clé » guidé.
 - **Tableau de bord admin** : `GET /api/plugins/oauth/setup` (connecté en admin) liste chaque plateforme, si elle est prête,
   l'adresse de retour exacte et les variables attendues.
 

@@ -256,10 +256,18 @@ def _env(*names: str) -> str:
     return ''
 
 
+DEDICATED_APP_ONLY = ("github", "bitbucket")
+
+
 def client_credentials(slug: str) -> Tuple[str, str]:
     cfg = PROVIDERS.get(slug) or {}
     up = slug.upper()
     fam = (cfg.get('family') or '').upper()
+    if slug in DEDICATED_APP_ONLY:
+        # Le plugin a sa propre application : celle de connexion au site (GITHUB_CLIENT_ID) n'est configurée que pour
+        # /auth/github/callback, et le plugin demande des permissions différentes.
+        # Les deux variables viennent de la même application : jamais de mélange identifiant / secret.
+        return _env(f'PLUGIN_OAUTH_{up}_CLIENT_ID'), _env(f'PLUGIN_OAUTH_{up}_CLIENT_SECRET')
     cid = _env(f'PLUGIN_OAUTH_{up}_CLIENT_ID', f'{up}_CLIENT_ID', f'{fam}_CLIENT_ID' if fam else '')
     sec = _env(f'PLUGIN_OAUTH_{up}_CLIENT_SECRET', f'{up}_CLIENT_SECRET', f'{fam}_CLIENT_SECRET' if fam else '')
     if not cid and fam:
