@@ -287,8 +287,6 @@ def find_user_by_platform_id(app, platform, platform_id):
                 'ID_Plateforme': user.platform_id,
                 'Avatar_URL': user.avatar_url,
                 'Profil_URL': user.profile_url,
-                'Access_Token': user.access_token,
-                'Refresh_Token': user.refresh_token,
                 'Est_Actif': user.is_active,
                 'Date_Creation': user.created_at.isoformat() if user.created_at else None,
                 'Derniere_Connexion': user.last_login.isoformat() if user.last_login else None
@@ -348,8 +346,6 @@ def create_or_update_user(app, user_data, platform):
                 'ID_Plateforme': new_user.platform_id,
                 'Avatar_URL': new_user.avatar_url,
                 'Profil_URL': new_user.profile_url,
-                'Access_Token': new_user.access_token,
-                'Refresh_Token': new_user.refresh_token,
                 'Est_Actif': new_user.is_active,
                 'Date_Creation': new_user.created_at.isoformat() if new_user.created_at else None,
                 'Derniere_Connexion': new_user.last_login.isoformat() if new_user.last_login else None
@@ -392,8 +388,6 @@ def create_or_update_user(app, user_data, platform):
                 'ID_Plateforme': existing_user.platform_id,
                 'Avatar_URL': existing_user.avatar_url,
                 'Profil_URL': existing_user.profile_url,
-                'Access_Token': existing_user.access_token,
-                'Refresh_Token': existing_user.refresh_token,
                 'Est_Actif': existing_user.is_active,
                 'Date_Creation': existing_user.created_at.isoformat() if existing_user.created_at else None,
                 'Derniere_Connexion': existing_user.last_login.isoformat() if existing_user.last_login else None
@@ -1045,8 +1039,6 @@ def get_user_full_profile(app, user_id):
             'ID_Plateforme': user.platform_id,
             'Avatar_URL': user.avatar_url,
             'Profil_URL': user.profile_url,
-            'Access_Token': user.access_token,
-            'Refresh_Token': user.refresh_token,
             'Est_Actif': user.is_active,
             'Bio': user.bio,
             'Website': user.website,

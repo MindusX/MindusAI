@@ -1,4 +1,5 @@
 """Persisted Tranzak checkout records and webhook idempotency."""
+from encrypted_types import EncryptedText
 from datetime import datetime
 from models_core import db
 
@@ -19,7 +20,7 @@ class TranzakPayment(db.Model):
     currency = db.Column(db.String(3), nullable=True)
     status = db.Column(db.String(24), nullable=False, default="created", index=True)
     payment_url = db.Column(db.Text, nullable=True)
-    client_secret = db.Column(db.Text, nullable=True)
+    client_secret = db.Column(EncryptedText, nullable=True)
     publishable_key = db.Column(db.String(255), nullable=True)
     payment_intent_id = db.Column(db.String(100), nullable=True)
     paid_at = db.Column(db.DateTime, nullable=True)

@@ -2,6 +2,7 @@
 models_api.py - Modèles pour la configuration API, les dépôts partagés, les tokens personnels
 """
 
+from encrypted_types import EncryptedText
 from datetime import datetime
 from models_core import db
 
@@ -205,7 +206,7 @@ class UserPersonalToken(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     platform = db.Column(db.String(50), nullable=False)
-    token = db.Column(db.Text, default='')
+    token = db.Column(EncryptedText, default='')   # chiffré en base
     scopes = db.Column(db.Text, default='')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_used = db.Column(db.DateTime, nullable=True)

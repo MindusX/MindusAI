@@ -4,6 +4,7 @@ import os
 import logging
 import sys
 from models import db, run_migrations
+from token_crypto import protect_session_cookie, encrypt_existing_tokens
 import re
 from datetime import datetime
 from sqlalchemy import text, inspect
@@ -88,6 +89,7 @@ if not _secret_key or _secret_key == 'dev-key-change-in-production':
     print("🚨 SECRET_KEY non définie : clé dérivée utilisée. Définis SECRET_KEY dans les variables d'environnement.", flush=True)
 app.config['SECRET_KEY'] = _secret_key
 app.config['SESSION_COOKIE_SECURE'] = True
+protect_session_cookie(app)     # le jeton Git placé dans le cookie de session est chiffré
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = 3600 * 24 * 7
@@ -547,6 +549,13 @@ with app.app_context():
         force_log("=" * 60)
         force_log("✅ run_migrations() TERMINÉE")
         force_log("=" * 60)
+
+        # Chiffre les jetons encore en clair (sans effet une fois fait). Seuls des compteurs sont journalisés.
+        try:
+            encrypted_now = encrypt_existing_tokens(db)
+            force_log(f"🔐 Jetons chiffrés à ce démarrage : {encrypted_now or 'aucun'}")
+        except Exception as _enc_err:
+            force_log(f"⚠️ Chiffrement des jetons non effectué : {type(_enc_err).__name__}")
 
         # Supabase : active la sécurité RLS sur les nouvelles tables (ferme l'API REST publique de Supabase).
         if _use_supabase:

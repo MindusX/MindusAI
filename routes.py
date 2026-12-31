@@ -2675,7 +2675,7 @@ def init_routes(app):
             'user_avatar': session.get('user_avatar'),
             'logged_in': session.get('logged_in'),
             'has_custom_email': session.get('has_custom_email', False),
-            'access_token_prefix': session.get('access_token', '')[:15] if session.get('access_token') else None,
+            'has_access_token': bool(session.get('access_token')),
             'session_keys': list(session.keys())
         })
     

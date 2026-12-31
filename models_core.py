@@ -7,6 +7,7 @@ CreditPack)
 import logging
 import os
 from flask_sqlalchemy import SQLAlchemy
+from encrypted_types import EncryptedText
 from datetime import datetime
 import uuid
 
@@ -33,8 +34,8 @@ class User(db.Model):
     platform_id = db.Column(db.String(255), default='')
     avatar_url = db.Column(db.Text, default='')
     profile_url = db.Column(db.Text, default='')
-    access_token = db.Column(db.Text, default='')
-    refresh_token = db.Column(db.Text, default='')
+    access_token = db.Column(EncryptedText, default='')     # chiffré en base
+    refresh_token = db.Column(EncryptedText, default='')    # chiffré en base
     is_active = db.Column(db.Boolean, default=True)
     is_restricted = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -185,7 +186,6 @@ class User(db.Model):
             'Email_Configured': self.email_configured, 'Nom': self.name, 'Pseudo': self.username,
             'Plateforme': self.platform, 'ID_Plateforme': self.platform_id, 'Avatar_URL': self.avatar_url,
             'Avatar_Data': bool(self.avatar_data), 'Profil_URL': self.profile_url,
-            'Access_Token': self.access_token, 'Refresh_Token': self.refresh_token,
             'Est_Actif': self.is_active, 'Est_Restricted': self.is_restricted,
             'Bio': self.bio, 'Website': self.website, 'Company': self.company,
             'Location': self.location, 'Phone': self.phone,

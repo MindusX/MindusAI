@@ -270,8 +270,6 @@ def validate_api_key(app, api_key: str) -> Optional[Dict]:
             'ID_Plateforme': user.platform_id,
             'Avatar_URL': user.avatar_url,
             'Profil_URL': user.profile_url,
-            'Access_Token': user.access_token,
-            'Refresh_Token': user.refresh_token,
             'Est_Actif': user.is_active,
             'Bio': user.bio,
             'Website': user.website,

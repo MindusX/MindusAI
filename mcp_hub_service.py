@@ -91,11 +91,13 @@ class Hub:
 
     # ------------------------------------------------------------ chiffrement
     def _fernet(self):
-        from cryptography.fernet import Fernet
-        base = os.environ.get('TOKEN_ENCRYPTION_KEY', '').strip() or str(self._secret)
-        if not base:
+        from cryptography.fernet import Fernet, MultiFernet
+        # La première clé chiffre ; les suivantes servent à relire les secrets enregistrés avant un ajout de clé.
+        bases = [b for b in (os.environ.get('TOKEN_ENCRYPTION_KEY', '').strip(), str(self._secret or '')) if b]
+        if not bases:
             raise HubError('SECRET_KEY or TOKEN_ENCRYPTION_KEY is required.', 500, 'no_key')
-        return Fernet(base64.urlsafe_b64encode(hashlib.sha256(f'{base}|mcp-hub-v1'.encode()).digest()))
+        return MultiFernet([Fernet(base64.urlsafe_b64encode(hashlib.sha256(f'{b}|mcp-hub-v1'.encode()).digest()))
+                            for b in bases])
 
     def seal(self, value):
         return self._fernet().encrypt(dumps(value).encode()).decode()

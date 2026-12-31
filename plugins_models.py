@@ -14,6 +14,7 @@ Tables créées :
   - Voir plugins_handlers.py pour les helpers de chiffrement (à venir).
 """
 
+from encrypted_types import EncryptedText
 import json
 import logging
 from datetime import datetime
@@ -141,11 +142,11 @@ class UserPluginConnection(db.Model):
 
     # ============================================================
     # TOKENS & CREDENTIALS
-    # (⚠️ À CHIFFRER en production)
+    # Chiffrés en base (token_crypto.py), en clair dans le code
     # ============================================================
-    access_token = db.Column(db.Text, comment="Token OAuth (si auth_type='oauth')")
-    refresh_token = db.Column(db.Text, comment="Refresh token OAuth (si supporté)")
-    api_key = db.Column(db.Text, comment="API key / PAT (si auth_type='api_key' ou 'pat')")
+    access_token = db.Column(EncryptedText, comment="Token OAuth (si auth_type='oauth')")
+    refresh_token = db.Column(EncryptedText, comment="Refresh token OAuth (si supporté)")
+    api_key = db.Column(EncryptedText, comment="API key / PAT (si auth_type='api_key' ou 'pat')")
     token_expires_at = db.Column(db.DateTime, comment="Expiration du token OAuth")
 
     # ============================================================

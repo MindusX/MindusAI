@@ -39,22 +39,27 @@ REFRESH_MARGIN_S = 120
 # CHIFFREMENT DES JETONS
 # ======================================================================
 def _fernet():
-    from cryptography.fernet import Fernet
+    """La première clé chiffre ; les suivantes relisent les jetons enregistrés avant l'ajout de TOKEN_ENCRYPTION_KEY."""
+    from cryptography.fernet import Fernet, MultiFernet
+    keys = []
     explicit = os.environ.get('TOKEN_ENCRYPTION_KEY', '').strip()
     if explicit:
-        key = explicit.encode()
-    else:
-        secret = None
         try:
-            from flask import current_app
-            secret = current_app.config.get('SECRET_KEY')
-        except Exception:
+            keys.append(Fernet(explicit.encode()))
+        except ValueError:          # pas au format Fernet : ignorée ici
             pass
-        secret = secret or os.environ.get('SECRET_KEY', '')
-        if not secret:
-            raise RuntimeError('SECRET_KEY ou TOKEN_ENCRYPTION_KEY requis pour chiffrer les jetons Git')
-        key = base64.urlsafe_b64encode(hashlib.sha256((str(secret) + '|git-connection-v1').encode()).digest())
-    return Fernet(key)
+    secret = None
+    try:
+        from flask import current_app
+        secret = current_app.config.get('SECRET_KEY')
+    except Exception:
+        pass
+    secret = secret or os.environ.get('SECRET_KEY', '')
+    if secret:
+        keys.append(Fernet(base64.urlsafe_b64encode(hashlib.sha256((str(secret) + '|git-connection-v1').encode()).digest())))
+    if not keys:
+        raise RuntimeError('SECRET_KEY ou TOKEN_ENCRYPTION_KEY requis pour chiffrer les jetons Git')
+    return MultiFernet(keys)
 
 
 def encrypt(value: Optional[str]) -> str:
