@@ -247,7 +247,7 @@ def get_user_email_with_fallback(app, user_id, platform, username):
         elif platform == 'bitbucket':
             fallback_email = f"{username}@bitbucket.org"
         else:
-            fallback_email = f"{username}@mindusforge.dev"
+            fallback_email = f"{username}@indpns.local"
         
         logger.info(f"Utilisation de l'email fallback pour user {user_id}: {fallback_email}")
         return fallback_email

@@ -646,7 +646,7 @@ window._ = function(text) {
     acts.hidden = true;
     var box = document.createElement('div'); box.className = 'confirm';
     var p = document.createElement('p');
-    p.textContent = window._('Delete this site permanently? This removes the repository created for this site (if any), the hosting service and the site from this platform. This cannot be undone.');
+    p.textContent = window._('Delete this site permanently? This removes the hosting service and the site from this platform. Your Git repository is kept. This cannot be undone.');
     var row = document.createElement('div'); row.className = 'row-btns'; row.style.marginTop = '0';
     var no = document.createElement('button'); no.type = 'button'; no.className = 'btn small'; no.textContent = window._('Cancel');
     var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn small danger solid'; yes.textContent = window._('Delete permanently');

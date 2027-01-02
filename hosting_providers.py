@@ -30,6 +30,7 @@ Fiabilité :
 """
 
 import base64
+import git_safety
 import hashlib
 import io
 import json
@@ -147,6 +148,7 @@ class RenderAdapter(BaseAdapter):
         for i in range(4):
             wait = 0
             try:
+                git_safety.check_request(method, url)
                 r = requests.request(method.upper(), url, **kw)
                 if r.status_code not in self.RETRY_STATUS:
                     return r
@@ -479,7 +481,7 @@ class RenderAdapter(BaseAdapter):
     # ---------- Suppression définitive ----------
     def delete_project(self, site) -> dict:
         """
-        Supprime le service Render PUIS le dépôt GitHub (créé par Mindus uniquement).
+        Supprime le service Render. Le dépôt Git de l'utilisateur est TOUJOURS conservé.
         Idempotent : « déjà supprimé » (404) compte comme un succès, on peut donc relancer.
         Retourne {'service': état, 'repo': état, 'errors': [...]}
         """
@@ -498,27 +500,9 @@ class RenderAdapter(BaseAdapter):
             else:
                 out['service'] = 'error'
                 out['errors'].append(f'Render: suppression du service refusée (HTTP {r.status_code}).')
-            if out['service'] == 'error':
-                return out          # on ne touche pas au dépôt tant que Render n'est pas nettoyé
 
-        if site.repo_full_name and '/' in site.repo_full_name:
-            owner, repo = site.repo_full_name.split('/', 1)
-            if not repo.startswith('mindus-site-'):
-                out['repo'] = 'kept'   # sécurité : jamais un dépôt qui n'a pas été créé par Mindus Forge
-            else:
-                r = self._req('delete', f'{self.GITHUB}/repos/{owner}/{repo}', headers=self._gh(), timeout=30)
-                if r.status_code == 204:
-                    out['repo'] = 'deleted'
-                elif r.status_code == 404:
-                    out['repo'] = 'already_gone'
-                elif r.status_code in (401, 403):
-                    out['repo'] = 'error'
-                    out['errors'].append(
-                        "GitHub refuse la suppression du dépôt : votre token doit avoir la permission "
-                        "« delete_repo ». Reconnectez GitHub avec cette permission puis réessayez.")
-                else:
-                    out['repo'] = 'error'
-                    out['errors'].append(f'GitHub: suppression du dépôt impossible (HTTP {r.status_code}).')
+        if site.repo_full_name:
+            out['repo'] = 'kept'      # Mindus Forge ne supprime jamais un dépôt Git (voir git_safety.py)
         return out
 
     def read_url(self, service_id: str):
@@ -544,6 +528,7 @@ class DirectUploadAdapter(BaseAdapter):
         for i in range(4):
             wait = 0
             try:
+                git_safety.check_request(method, url)
                 r = requests.request(method.upper(), url, **kw)
                 if r.status_code not in self.RETRY_STATUS:
                     return r

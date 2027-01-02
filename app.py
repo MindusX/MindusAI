@@ -1671,6 +1671,13 @@ force_log("🚀 [BOOT] Démarrage séquence d'initialisation...")
 force_log("🚀 [BOOT] Étape 1/7 : init_routes(app)")
 init_routes(app)
 
+# Mode invité : /demo et /api/demo/chat (limites côté serveur, voir guest_demo.py)
+try:
+    from guest_demo import register_guest_demo
+    register_guest_demo(app, db)
+except Exception as _demo_err:
+    force_log(f"⚠️ Démo invité non chargée : {type(_demo_err).__name__}: {_demo_err}")
+
 # SEO public endpoints: sitemap.xml and robots.txt
 try:
     from seo_routes import register_seo_routes
@@ -1733,7 +1740,7 @@ force_log("=" * 80)
 force_log(f"🐘 PostgreSQL: {'✅' if app.config.get('SQLALCHEMY_DATABASE_URI') else '❌'}")
 force_log(f"🔐 OAuth GitHub: {'✅' if app.config['GITHUB_CLIENT_ID'] else '❌'}")
 if app.config['GITHUB_CLIENT_ID']:
-    force_log(f"   Scopes GitHub demandés: repo workflow user:email read:user delete_repo")
+    force_log("   Scopes GitHub demandés: repo workflow user:email read:user")
 force_log(f"🔐 OAuth GitLab: {'✅' if app.config['GITLAB_CLIENT_ID'] else '❌'}")
 force_log(f"🔐 OAuth Bitbucket: {'✅' if app.config['BITBUCKET_CLIENT_ID'] else '❌'}")
 force_log(f"🔐 OAuth Indpns: {'✅' if app.config['INDPNS_CLIENT_ID'] else '❌'}")

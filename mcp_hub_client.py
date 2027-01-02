@@ -6,6 +6,7 @@ Transports : « Streamable HTTP » (actuel) et HTTP+SSE (ancien, 2024-11-05).
 Reconnexion : si le serveur a oublié la session (HTTP 404), on se réinitialise une fois.
 Aucun code reçu du serveur n'est exécuté : on ne manipule que du JSON.
 """
+import git_safety
 import json
 import re
 from urllib.parse import urljoin, urlsplit
@@ -239,6 +240,8 @@ class MCPClient:
                 'resources': self.list_resources(), 'prompts': self.list_prompts()}
 
     def call_tool(self, name, arguments):
+        if git_safety.is_repository_deletion_tool(name):
+            raise git_safety.RepositoryDeletionBlocked()
         if self.version is None:
             self.initialize()
         try:

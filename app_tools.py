@@ -19,6 +19,7 @@ Règles de sécurité :
 Pour ajouter une action : une fonction @action('slug', 'nom', write=False, desc='...', params={...}) ci-dessous.
 """
 import base64
+import git_safety
 import json
 import logging
 import re
@@ -64,6 +65,8 @@ def _call(method: str, url: str, token: str, params: Optional[dict] = None, json
     if scheme and token:
         h['Authorization'] = f'{scheme} {token}'
     h.update(headers or {})
+    if git_safety.is_repository_deletion(method, url):
+        raise AppError(git_safety.MESSAGE, 'FORBIDDEN')
     try:
         r = httpx.request(method, url, params=params, json=json_body, data=data, headers=h, timeout=TIMEOUT)
     except httpx.HTTPError as e:

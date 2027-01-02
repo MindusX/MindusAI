@@ -924,7 +924,7 @@ def init_routes(app):
     
     logger.info("=" * 60)
     logger.info("CONFIGURATION OAuth GITHUB")
-    logger.info(f"Scopes demandés: repo workflow user:email read:user delete_repo")
+    logger.info("Scopes demandés: repo workflow user:email read:user")
     logger.info("=" * 60)
     
     # ==================== ROUTES PUBLIQUES ====================
@@ -1218,7 +1218,7 @@ def init_routes(app):
         redirect_uri = f"{app.config['OAUTH_REDIRECT_BASE']}/auth/{platform}/callback"
         
         if platform == 'github':
-            scope = 'repo workflow user:email read:user delete_repo'
+            scope = 'repo workflow user:email read:user'
             logger.info(f"GitHub OAuth avec scopes complets: {scope}")
         else:
             scope = config['scope']
@@ -1560,7 +1560,7 @@ def init_routes(app):
                     elif platform == 'bitbucket':
                         user_email = f"{user_data.get('username')}@bitbucket.org"
                     else:
-                        user_email = f"{user_data.get('username')}@mindusforge.dev"
+                        user_email = f"{user_data.get('username')}@indpns.local"
                 
                 session['user_id'] = baserow_user.get('id')
                 session['user_email'] = user_email
@@ -1725,8 +1725,9 @@ def init_routes(app):
         return render_template('parametre.html', user=user_info)
     
     @app.route('/mindus_forge')
-    @login_required
     def mindus_forge():
+        if not session.get('user_id'):
+            return redirect('/demo')      # visiteur : la démo limitée, pas un mur de connexion
         return render_template('mindus_forge.html')
     
     @app.route('/mindus_forge/<conversation_id>')
@@ -2528,7 +2529,7 @@ def init_routes(app):
                 headers={'Accept': 'application/json', 'Content-Type': 'application/json'},
                 json={
                     'client_id': client_id,
-                    'scope': 'repo workflow delete_repo user:email'
+                    'scope': 'repo workflow user:email'
                 },
                 timeout=30
             )

@@ -30,6 +30,7 @@ Tous les messages d'erreur sont en anglais, car ils sont affichés tels quels su
 """
 
 import base64
+import git_safety
 import logging
 import os
 import re
@@ -86,6 +87,7 @@ class GitClient:
         headers = dict(self.h)
         headers.update(kw.pop('headers', None) or {})
         last = None
+        git_safety.check_request(method, url)
         for attempt in range(3):
             try:
                 r = requests.request(method, url, headers=headers, **kw)

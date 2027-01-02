@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  {% include '_public_theme_boot.html' %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/png" href="/static/img/mindus-logo.png">
+  <title>{{ _("Live demo · Mindus Forge") }}</title>
+  <meta name="description" content="{{ _('Try the Mindus Forge AI assistant without an account.') }}">
+  <link rel="canonical" href="https://forge.indpns.com/demo">
+  <style>
+    :root{--bg:#06080f;--card:#0d1220;--text:#eef2fb;--soft:#98a3bd;--line:rgba(255,255,255,.12);--blue:#2563ff;--cyan:#22d3ee}
+    :root[data-theme="light"]{--bg:#f6f8fc;--card:#fff;--text:#0b1020;--soft:#52607a;--line:rgba(10,20,50,.14)}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}
+    a{color:inherit;text-decoration:none}
+    .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+    header{border-bottom:1px solid var(--line)}
+    header .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:8px;font-weight:800;margin-right:auto;white-space:nowrap}
+    .brand img{height:26px}
+    nav.links{display:flex;gap:16px;color:var(--soft);font-size:13px;white-space:nowrap}
+    .btn{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:600;font-size:13px;background:none;color:var(--text);cursor:pointer;font-family:inherit}
+    .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+    .btn:disabled{opacity:.5;cursor:default}
+    h1{font-size:clamp(26px,4vw,40px);line-height:1.15;margin:32px 0 8px;letter-spacing:-.02em}
+    h2{font-size:20px;margin:40px 0 14px}
+    .lead{color:var(--soft);max-width:640px}
+    .chat{margin-top:22px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;height:min(62vh,560px);overflow:hidden}
+    .log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:12px}
+    .msg{max-width:86%;padding:10px 14px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line)}
+    .msg.user{align-self:flex-end;background:var(--blue);border-color:var(--blue);color:#fff}
+    .cta{display:flex;gap:8px;flex-wrap:wrap}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 10px}
+    .chips button{font-weight:500;color:var(--soft)}
+    form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+    textarea{flex:1;min-width:0;resize:none;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+    .note{color:var(--soft);font-size:12px;margin-top:8px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px}
+    .card h3{font-size:15px;margin:10px 0 4px}
+    .card p{color:var(--soft);font-size:13px}
+    .logo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line)}
+    .logo svg{width:22px;height:22px}
+    .tag{display:inline-block;margin-top:10px;font-size:11px;font-weight:700;color:var(--cyan);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+    :root[data-theme="light"] .tag{color:#0e7490}
+    .final{margin:40px 0;text-align:center}
+    .final .cta{justify-content:center;margin-top:14px}
+    .mf-theme-fab{position:fixed;right:16px;bottom:16px;z-index:60;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);display:grid;place-items:center;cursor:pointer}
+    .mf-theme-fab svg{width:18px;height:18px}
+    .mf-theme-fab .ic-moon,:root[data-theme="light"] .mf-theme-fab .ic-sun{display:none}
+    :root[data-theme="light"] .mf-theme-fab .ic-moon{display:block}
+    @media(max-width:640px){nav.links{display:none}.msg{max-width:94%}.brand{font-size:14px}header .wrap{gap:8px}header .btn{padding:7px 10px;font-size:12px}
+      .chips{flex-wrap:nowrap;overflow-x:auto}.chips button{flex:none}}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="/"><img src="/static/img/mindus-logo.png" alt="">Mindus Forge</a>
+  <nav class="links"><a href="/explore">{{ _("Explore") }}</a><a href="/pricing">{{ _("Pricing") }}</a><a href="/documentation">{{ _("Documentation") }}</a><a href="/about">{{ _("About") }}</a></nav>
+  {% if logged_in %}<a class="btn primary" href="/mindus_forge">{{ _("Open Forge") }}</a>
+  {% else %}<a class="btn" href="/connect">{{ _("Sign in") }}</a><a class="btn primary" href="/connect">{{ _("Create a free account") }}</a>{% endif %}
+</div></header>
+
+<main class="wrap">
+  <h1>{{ _("Try Mindus Forge without an account") }}</h1>
+  <p class="lead">{{ _("Ask for a plan, an explanation or a code example. This demo is isolated: it cannot access any repository, file or private data.") }}</p>
+
+  <section class="chat" aria-label="{{ _('Demo chat') }}">
+    <div class="log" id="log" aria-live="polite">
+      <div class="msg">{{ _("Hello! Describe what you would like to build, or pick an example below.") }}</div>
+    </div>
+    <div class="chips">
+      <button class="btn" type="button">{{ _("Plan a portfolio website for a photographer") }}</button>
+      <button class="btn" type="button">{{ _("Write a Flask route that validates a contact form") }}</button>
+      <button class="btn" type="button">{{ _("Connect my GitHub and analyze my repository") }}</button>
+    </div>
+    <form id="form">
+      <textarea id="input" rows="2" maxlength="{{ max_chars }}" placeholder="{{ _('Type your message') }}" aria-label="{{ _('Type your message') }}" {% if not demo_enabled %}disabled{% endif %}></textarea>
+      <button class="btn primary" id="send" {% if not demo_enabled %}disabled{% endif %}>{{ _("Send") }}</button>
+    </form>
+  </section>
+  <p class="note">{% if demo_enabled %}{{ _("Demo limit per day:") }} {{ daily }} {{ _("messages.") }} {{ _("Do not enter passwords, tokens or private data.") }}{% else %}{{ _("The demo is currently unavailable.") }}{% endif %}</p>
+
+  <h2>{{ _("Integrations") }}</h2>
+  <div class="grid">
+    {% for p in integrations %}
+    <article class="card">
+      <span class="logo" data-logo="{{ p.logo_key }}" style="background:{{ p.bg }};color:{{ p.fg }}"></span>
+      <h3>{{ p.name }}</h3>
+      <p>{{ _(p.description) }}</p>
+      <span class="tag">{{ _("Account required") }}</span>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="final">
+    <h2>{{ _("Start building your project") }}</h2>
+    <p class="lead" style="margin:0 auto">{{ _("An account unlocks project generation, your Git repositories, deployments and plugins.") }}</p>
+    <div class="cta"><a class="btn primary" href="/connect">{{ _("Create a free account") }}</a><a class="btn" href="/pricing">{{ _("Pricing") }}</a></div>
+  </div>
+</main>
+
+{% include '_public_footer.html' %}
+{% include '_public_theme_fab.html' %}
+<script src="/static/js/plugin-logos.js?v=1"></script>
+<script>
+(function () {
+  var TOKEN = {{ demo_token|tojson }};
+  var T = {{ {
+    'quota': _('You have used all your demo messages for today. Create a free account to continue.'),
+    'too_fast': _('Please wait a few seconds before the next message.'),
+    'busy': _('The demo is very busy today. Create a free account to continue.'),
+    'expired': _('This demo session has expired. Reload the page.'),
+    'session': _('This demo session has expired. Reload the page.'),
+    'too_long': _('Your message is too long for the demo.'),
+    'error': _('The assistant is unavailable right now. Please try again.'),
+    'signup': _('Create a free account'), 'signin': _('Sign in to unlock'),
+    'git': _('Unlock Git integrations'), 'deploy': _('Start building your project'), 'plugins': _('Unlock advanced AI tools')
+  }|tojson }};
+  var log = document.getElementById('log'), form = document.getElementById('form'),
+      input = document.getElementById('input'), send = document.getElementById('send'), history = [];
+  document.querySelectorAll('[data-logo]').forEach(function (el) {
+    var svg = (window.MF_PLUGIN_LOGOS || {})[el.dataset.logo];
+    if (svg) el.innerHTML = svg; else el.textContent = el.parentNode.querySelector('h3').textContent.charAt(0);
+  });
+  function add(text, cls) {
+    var div = document.createElement('div'); div.className = 'msg ' + (cls || ''); div.textContent = text;
+    log.appendChild(div); log.scrollTop = log.scrollHeight; return div;
+  }
+  function buttons(first) {
+    var box = document.createElement('div'); box.className = 'cta';
+    [[first, 'btn primary'], [T.signin, 'btn']].forEach(function (b) {
+      var a = document.createElement('a'); a.href = '/connect'; a.className = b[1]; a.textContent = b[0]; box.appendChild(a);
+    });
+    log.appendChild(box); log.scrollTop = log.scrollHeight;
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = input.value.trim();
+    if (!text || send.disabled) return;
+    add(text, 'user'); input.value = ''; send.disabled = true;
+    var wait = add('…');
+    fetch('/api/demo/chat', { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Demo-Token': TOKEN },
+      body: JSON.stringify({ message: text, history: history }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.success) {
+          wait.textContent = d.reply;
+          history.push({ role: 'user', content: text }, { role: 'assistant', content: d.reply });
+          history = history.slice(-4);
+          if (d.locked) buttons(T[d.locked] || T.signup);
+        } else {
+          wait.textContent = T[d.code] || T.error;
+          if (d.code === 'quota' || d.code === 'busy') buttons(T.signup); else input.value = text;
+        }
+      })
+      .catch(function () { wait.textContent = T.error; input.value = text; })
+      .then(function () { send.disabled = false; log.scrollTop = log.scrollHeight; });
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+  });
+  document.querySelectorAll('.chips button').forEach(function (b) {
+    b.addEventListener('click', function () { input.value = b.textContent; form.requestSubmit(); });
+  });
+})();
+</script>
+</body>
+</html>

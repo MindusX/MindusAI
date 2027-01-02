@@ -622,7 +622,7 @@ def get_vip_info():
                 ('vip_enterprise', 1000, ['Premium templates', 'Custom domain']),
             )
         },
-        'how_to_get_code': 'Contact support@mindusforge.com to get your VIP access code'
+        'how_to_get_code': 'Use the contact form at https://forge.indpns.com/contact to get your VIP access code'
     })
 
 

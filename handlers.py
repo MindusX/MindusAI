@@ -60,7 +60,7 @@ OAUTH_CONFIG = {
         'token_url': 'https://github.com/login/oauth/access_token',
         'userinfo_url': 'https://api.github.com/user',
         'emails_url': 'https://api.github.com/user/emails',
-        'scope': 'repo workflow user:email read:user delete_repo',
+        'scope': 'repo workflow user:email read:user',
         'client_id': None,
         'client_secret': None,
         'allow_signup': True

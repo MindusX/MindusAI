@@ -316,7 +316,7 @@ def checkout():
                 'error': f'Invalid plan_type. Must be one of: {valid_plans}'
             }), 400
         
-        base_url = current_app.config.get('BASE_URL', 'https://mindusforge.com')
+        base_url = current_app.config.get('BASE_URL', 'https://forge.indpns.com')
         success_url = data.get('success_url') or f"{base_url}/payments/payment-success?plan={plan_type}"
         cancel_url = data.get('cancel_url') or f"{base_url}/payments/payment-cancel?plan={plan_type}"
         
@@ -503,7 +503,7 @@ def use_credit():
 @payments_bp.route('/pricing', methods=['GET'])
 def pricing_page():
     """Page des tarifs (redirection vers la page statique)."""
-    base_url = current_app.config.get('BASE_URL', 'https://mindusforge.com')
+    base_url = current_app.config.get('BASE_URL', 'https://forge.indpns.com')
     return redirect(f"{base_url}/pricing")
 
 
@@ -866,7 +866,7 @@ def buy_pack():
                 'code': 'STRIPE_NOT_CONFIGURED'
             }), 503
         
-        base_url = current_app.config.get('BASE_URL', 'https://mindusforge.com')
+        base_url = current_app.config.get('BASE_URL', 'https://forge.indpns.com')
         success_url = f"{base_url}/payments/pack-success?pack={pack_type}"
         cancel_url = f"{base_url}/payments/pack-cancel?pack={pack_type}"
         

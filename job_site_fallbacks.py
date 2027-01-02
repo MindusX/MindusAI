@@ -281,7 +281,7 @@ FALLBACK_FOOTER_TEMPLATE = """
         {{#unless remove_watermark}}
         <div class="mf-footer-watermark">
             <span>Publié via</span>
-            <a href="https://mindusforge.com" target="_blank" rel="noopener" class="mf-footer-brand">
+            <a href="https://forge.indpns.com" target="_blank" rel="noopener" class="mf-footer-brand">
                 Mindus Forge
             </a>
         </div>

@@ -329,9 +329,9 @@ def get_or_create_stripe_customer(user_id: int) -> Optional[str]:
             logger.info(f"Client Stripe existant: {subscription.stripe_customer_id}")
             return subscription.stripe_customer_id
         
-        customer_email = user.email or user.custom_email or f"user_{user_id}@mindusforge.com"
+        customer_email = user.email or user.custom_email or f"user_{user_id}@users.forge.indpns.com"
         if customer_email and '@users.noreply.github.com' in customer_email:
-            customer_email = f"user_{user_id}@mindusforge.com"
+            customer_email = f"user_{user_id}@users.forge.indpns.com"
         
         customer_data = {
             'email': customer_email,

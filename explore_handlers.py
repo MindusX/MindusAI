@@ -43,7 +43,7 @@ def get_or_create_system_explore_user() -> int:
         system_user = User(
             username="explore_hub_system",
             name="Explore Hub System",
-            email="system@explore.mindusforge.com",
+            email="system@explore.indpns.local",
             platform="system",
             platform_id="system_0",
             is_active=True,

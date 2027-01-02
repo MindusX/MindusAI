@@ -15,7 +15,7 @@ Blueprint /api/hosting pour héberger les sites générés par Mindus Forge.
   GET  /api/hosting/sites/<id>/edit/<job_id>   -> progression de la mise à jour
   GET  /api/hosting/sites/<id>/edit/latest     -> dernière mise à jour (reprise après rechargement)
   GET  /api/hosting/edit-jobs/active           -> mise à jour à montrer au retour de l'utilisateur
-  DELETE /api/hosting/sites/<id>               -> suppression DÉFINITIVE (Render + GitHub + plateforme)
+  DELETE /api/hosting/sites/<id>               -> retire le site (hébergement + plateforme), dépôt Git conservé
   GET  /api/hosting/sites/<id>/logs            -> LOGS RENDER (build + application) + diagnostic (?type=all|build|app&minutes=60&lines=120)
   GET  /api/hosting/sites/<id>/doctor          -> tours du docteur de déploiement (diagnostic, action, logs) ; ?logs=1 pour le détail
   POST /api/hosting/sites/<id>/doctor          -> lance la réparation automatique : lit les logs, l'IA corrige, redéploie jusqu'à la mise en ligne (202)

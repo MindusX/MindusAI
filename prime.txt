@@ -580,7 +580,7 @@ FIN DU CAHIER DES CHARGES
 ----------------------------------------------------------------
 
 Prochaine étape : Démarrage Phase 1 (Migration DB)
-Contact : support@mindusforge.dev
+Contact : https://forge.indpns.com/contact
 Version : 1.0
 Date : 18 Septembre 2026
 ================================================================

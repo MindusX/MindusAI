@@ -568,7 +568,7 @@ def _run_edit(app, job_id: int, github_token: str, model_id: str = None, resume:
 # ============================================================
 def delete_site(site: HostedSite, user_id: int, github_token: str) -> dict:
     """
-    Supprime chez Render, sur GitHub, puis chez nous. Si une étape distante échoue, on s'arrête :
+    Supprime chez Render puis chez nous (le dépôt Git est conservé). Si une étape distante échoue, on s'arrête :
     le site reste visible dans « My sites » et on peut relancer la suppression.
     """
     remote = {'service': 'none', 'repo': 'none', 'errors': []}
@@ -598,5 +598,5 @@ def delete_site(site: HostedSite, user_id: int, github_token: str) -> dict:
     name = site.name
     db.session.delete(site)
     db.session.commit()
-    logger.info(f'🗑️ site {name} supprimé (Render: {remote["service"]}, GitHub: {remote["repo"]})')
+    logger.info(f'🗑️ site {name} supprimé (Render: {remote["service"]}, dépôt conservé)')
     return {'success': True, 'name': name, 'remote': remote}

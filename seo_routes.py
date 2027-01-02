@@ -13,6 +13,7 @@ CANONICAL_BASE_URL = "https://forge.indpns.com"
 PUBLIC_SITEMAP_PATHS = (
     "/",
     "/about",
+    "/demo",
     "/pricing",
     "/generation-levels",
     "/contact",
